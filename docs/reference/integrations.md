@@ -137,6 +137,4 @@ BVR fills in school forms (`bvr/forms.yaml`; see [BVR Settings](bvr-settings.md#
 
 ## Known issues
 
-- Send to Bear and Return trashes the draft when the Bear callback fails or is cancelled without an `error` parameter. `BearSender` keeps the draft only when `create()` returns `false` (the plain URL did not open, Send and Stay) or Bear's reply carries `error`. `Bear`'s callback path ignores whether `cb.open()` succeeded.
-- The `errorMessage` getter in `ulysses-v2.js` returns `this.errorMessage`, so it calls itself and reading it overflows the stack. Callers read only `errorCode`.
-- `NocoTable` clears its query params (`where`, `limit`, `fields`, `sort`) only after a successful request. After an HTTP failure they carry into the next request on the same table.
+See [bug-backlog.md](bug-backlog.md).

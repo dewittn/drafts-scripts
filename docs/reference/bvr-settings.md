@@ -157,5 +157,4 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 
 ## Known issues
 
-- `hc_coach_name` stops the template instead of rendering blank. `Staff.coachName` throws for unknown initials and for a head coach with neither `coachName` nor `name`, so the `|| ""` fallback in `TeamConfig.coachTags` never runs.
-- The ui.yaml `formURLPrompt` title says "Score Report Form", but the same prompt also asks for the US attendance form's link.
+See [bug-backlog.md](bug-backlog.md).

@@ -16,6 +16,7 @@ There are no tutorials or how-to guides yet. The change workflow (sizing, testin
 - [Build and Tooling](reference/build-tooling.md) - Rules behind the sync pipeline, watch, type check, test runner and other Bun tooling
 - [BVR Settings](reference/bvr-settings.md) - What each key in the BVR settings files means
 - [BVR Team File](reference/bvr-team-file.md) - The per-team runtime file, form links, and the migration commands
+- [Bug Backlog](reference/bug-backlog.md) - Known bugs found in the code, waiting to be fixed
 - [Testing Guide](reference/testing.md) - Comprehensive test suite documentation, infrastructure, and best practices
 - [TypeScript Migration](reference/typescript-migration.md) - Migration plan, with a resume guide at the top
 - [Type Check Findings](reference/typecheck-findings.md) - Baseline type check errors ranked by production impact
