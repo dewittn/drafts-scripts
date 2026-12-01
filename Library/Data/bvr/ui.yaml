@@ -432,12 +432,16 @@ practicePlanWeek:
         data:
           name: Ok
           value: ok
-# Create Practice Plan (Test): the tag and flag color that mark the test
-# draft apart from the week's real plan, and the message once it is made.
-practicePlanTest:
-  tag: test
-  flag: red
-  message: Test plan created. It is not in the season record; trash it when done.
+# Create Practice Plan: how a new plan draft is marked. A real plan gets
+# plan; Create Practice Plan (Test) gets test, so it stands apart from the
+# week's real plan, and shows its message.
+practicePlanMarks:
+  plan:
+    flag: blue
+  test:
+    flag: red
+    tags: [test]
+    message: Test plan created. It is not in the season record; trash it when done.
 # Create Weekly Schedule. In wording, {name} is filled in per event: {time}
 # is the practice time (levels or teams.yaml weeklySchedule.practiceTime, else
 # the calendar's), and a game's {details} and a No Practice {reason} are the

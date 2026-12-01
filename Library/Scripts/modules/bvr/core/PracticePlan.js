@@ -133,7 +133,7 @@ class PracticePlan {
    * @param {{ dryRun?: boolean }} [options] dryRun makes a new plan draft
    *   even when the week has one, and skips the team file and coaching link,
    *   so a template change can be tried and the draft trashed afterwards.
-   *   The test draft gets the tag and flag in ui.yaml's practicePlanTest.
+   *   It still unflags the week before's plan, as a real plan does.
    * @returns {void}
    */
   create({ dryRun = false } = {}) {
@@ -161,9 +161,8 @@ class PracticePlan {
     const newPlan = new Template(templateSettings).archive();
     this.#savePracticePlan(newPlan, dryRun);
     newPlan.activate();
-    if (dryRun) {
-      return this.bvr.ui.displayAppMessage("info", this.bvr.ui.settings("practicePlanTest").message);
-    }
+    this.#unflagPreviousPlan();
+    if (dryRun) return this.bvr.ui.displayAppMessage("info", this.#planMarks(dryRun).message);
 
     this.#insertPracticePlanLink(newPlan.displayTitle);
   }
@@ -200,18 +199,30 @@ class PracticePlan {
     this.bvr.ui.displayAppMessage("success", `Deleted ${title}.`);
   }
 
-  // Saves the new plan's draft before it opens in the editor, so nothing
-  // set here is lost when the editor loads it, and lists it in the team
-  // file. A test plan gets practicePlanTest's tag and flag instead of a
-  // place in the team file.
+  // Marks the draft before it opens in the editor, which would otherwise
+  // write its unmarked copy back over the flag.
   #savePracticePlan(plan, dryRun) {
-    if (dryRun) {
-      const { tag, flag } = this.bvr.ui.settings("practicePlanTest");
-      plan.draft.addTag(tag);
-      plan.flag(flag);
-    }
+    const { flag, tags = [] } = this.#planMarks(dryRun);
+    tags.forEach((tag) => plan.draft.addTag(tag));
+    plan.flag(flag);
     plan.save();
     if (!dryRun) this.store.savePracticePlan(this.planID, plan.draftID);
+  }
+
+  #planMarks(dryRun) {
+    return this.bvr.ui.settings("practicePlanMarks")[dryRun ? "test" : "plan"];
+  }
+
+  // Only the newest plan stays flagged.
+  #unflagPreviousPlan() {
+    const previousID = this.store.practicePlanKey(`W${this.#getCurrentWeek() - 1}`);
+    const draftID = this.practicePlans?.[previousID];
+    if (draftID == undefined) return;
+
+    const previous = DraftsRuntime.findDraft(draftID);
+    if (previous == undefined) return;
+    previous.isFlagged = false;
+    previous.update();
   }
 
   // Links the new plan under the team's heading in the coaching draft,
