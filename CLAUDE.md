@@ -10,7 +10,7 @@ JavaScript actions, scripts and templates for the [Drafts app](https://getdrafts
 - `bun run typecheck` - Fails only on errors not in `scripts/typecheck-baseline.json`
 - `bun run checkpoint [promote]` - Which dev commits have settled enough to move to main
 
-Every other command, and how each works, is in `docs/reference/build-tooling.md`. Never run the old Gulp pipeline (`gulpfile.js`): it leaves rendered secrets on disk and can overwrite iCloud's team files with stale copies.
+Every other command, and how each works, is in `docs/reference/build-tooling.md`.
 
 ## Which sources to trust
 

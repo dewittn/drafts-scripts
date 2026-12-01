@@ -127,7 +127,7 @@ Main is where the user goes when dev is broken and they need a working script. T
 4. Commit a fix on main the same way as on dev, push it, then merge main into dev right away (`git switch dev && git merge main`). This keeps main an ancestor of dev. Otherwise checkpoints can't fast-forward and the fix gets lost.
 5. Run `bun run sync` again after switching back to dev (and `git stash pop` if you stashed), so iCloud matches the checkout.
 
-If main itself turns out to be broken, for example a seasonal script that settled months ago but had not run since, fall back further to an earlier checkpoint tag: `git switch --detach <tag>`, then `bun run sync`. `git tag --list '20*' --sort=-creatordate` lists them, newest first. Tags before 2026.10.003 run the old Gulp pipeline under `bun run sync`, which leaves rendered secrets on disk and pushes stale local team files over iCloud's. Don't fall back past 2026.10.003 without first moving the rendered files and local team files out of the way.
+If main itself turns out to be broken, for example a seasonal script that settled months ago but had not run since, fall back further to an earlier checkpoint tag: `git switch --detach <tag>`, then `bun run sync`. `git tag --list '20*' --sort=-creatordate` lists them, newest first. Tags before 2026.10.003 build with Gulp, which was removed on 2026-12-01, so `bun run sync` fails there. Reinstalling it would bring back a pipeline that leaves rendered secrets on disk and pushes stale local team files over iCloud's, so don't fall back past 2026.10.003.
 
 ## Delegating
 

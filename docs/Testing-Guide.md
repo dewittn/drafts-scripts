@@ -255,7 +255,7 @@ scenarios:
 
 **Build process:**
 1. Edit YAML files in `Library/Data/tests/`
-2. Run `npm run sync` or `gulp yaml2json`
+2. Run `bun run sync` or `bun run yaml2json`
 3. YAML files are compiled to JSON
 4. Tests load JSON at runtime via `testData.js`
 
@@ -373,7 +373,7 @@ Complex integration test showing:
 
 1. Edit `Library/Data/tests/cp-test-data.yaml` (or create new YAML)
 2. Add settings, destinations, mockRecords, or scenarios
-3. Run `gulp yaml2json` to compile
+3. Run `bun run yaml2json` to compile
 4. Access via `createCPTestData()` in tests
 
 ### Adding Mock Services
@@ -391,7 +391,7 @@ Complex integration test showing:
 - Verify all required modules are loaded
 
 **Test data not found:**
-- Run `gulp yaml2json` to compile YAML
+- Run `bun run yaml2json` to compile YAML
 - Check file paths in `testData.js`
 - Verify YAML is valid (no syntax errors)
 

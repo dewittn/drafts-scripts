@@ -52,11 +52,11 @@ The rendered `.yaml` exists only between inject and clean, so inject cannot comp
 
 ### yaml2json
 
-It writes two-space JSON with no trailing newline, the same as the old gulp output. A file that fails to convert is logged and skipped; it does not stop the build.
+It writes two-space JSON with no trailing newline, the same as the old Gulp build. A file that fails to convert is logged and skipped; it does not stop the build.
 
 ### push
 
-`rsync -crRv --progress --delete`, with the old gulp-rsync options. There is no `-t`, so unchanged files are detected by checksum, not modification time.
+`rsync -crRv --progress --delete`, with the options the old Gulp build used. There is no `-t`, so unchanged files are detected by checksum, not modification time.
 
 push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `Library/Data/bvr/formLinks.json`. Team files and `formLinks.json` are runtime data written in iCloud: team files by Drafts and by `bvr:migrate`, `formLinks.json` by Drafts only. The local copies exist only because `data` pulls them, and they can be older than iCloud's. Excluded paths are also safe from `--delete`. The teams folder matches `teamFilesDir` in `Library/Data/bvr/settings.yaml.tpl`.
 
@@ -71,10 +71,6 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - Rebuilds are serialized, so a burst of saves cannot interleave `op inject` with yaml2json or run two rsyncs at once.
 - Every rebuild that pushes pulls runtime `.json` from iCloud first, as `sync` does. Otherwise a `records.json` Drafts wrote since the last pull would be overwritten by the older local copy.
 - The watcher tracks the files it has seen. A path that vanishes without ever being known (an editor's temp file during an atomic save) is not a deletion. Removals reach iCloud only through push's `--delete`.
-
-## Gulp fallback
-
-`gulpfile.js` is the old pipeline. Its `gulp:*` scripts were removed from `package.json` on 2026-12-01, because it leaves secrets on disk and can overwrite iCloud (see Known issues); `npx gulp sync` still runs it. In its watcher, each task must be wrapped in `series()` so its returned stream or promise signals completion. Calling `rsyncLibrary` bare never signals and stalls the queue.
 
 ## Type definitions
 
@@ -123,7 +119,3 @@ Actions shared on the Drafts Directory cannot `require()` files from this repo. 
 ## Google Form tool
 
 `bun run gform` reads a form's `viewform` page (format in [External Services](integrations.md#google-forms)). The `pageHistory` it prints, every page from 0, fits only a direct submit of a form read straight through without branching.
-
-## Known issues
-
-- The gulp pipeline does not match `scripts/build.ts`. Its sync never runs clean, so rendered `.yaml` files with secrets stay on disk. It has no inject manifest. Its `data` pulls every `.json`, so a stale iCloud copy can replace build output. Its push excludes only `*.tpl`, `*.yaml` and `.DS_Store`, so it pushes stale local team files and `formLinks.json` over iCloud's with `--delete`.

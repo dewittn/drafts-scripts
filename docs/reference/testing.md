@@ -274,7 +274,7 @@ Test data is managed in YAML files and compiled to JSON:
 
 **Source:** `Library/Data/tests/cp-test-data.yaml`
 **Compiled:** `Library/Data/tests/cp-test-data.json`
-**Build:** `npm run sync` (or `gulp yaml2json`)
+**Build:** `bun run sync` (or `bun run yaml2json`)
 
 **Structure:**
 ```yaml

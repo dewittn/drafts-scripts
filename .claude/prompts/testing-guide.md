@@ -297,7 +297,7 @@ this.getMockRecord = getMockRecord;
 this.getBVRTestData = getBVRTestData;
 ```
 
-**Build Process**: Gulp auto-converts YAML → JSON for runtime use
+**Build Process**: `bun run sync` converts YAML → JSON for runtime use
 
 ## Mock Service Implementations
 
