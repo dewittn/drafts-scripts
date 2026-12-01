@@ -23,6 +23,15 @@ class BVRUtilities {
     return fullYears < 0 ? undefined : fullYears + 1;
   }
 
+  /**
+   * @param {string} text
+   * @param {Record<string, any>} values
+   * @returns {string}
+   */
+  static fill(text, values) {
+    return `${text}`.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+  }
+
   static ordinal(number) {
     const lastTwo = number % 100;
     if (lastTwo >= 11 && lastTwo <= 13) return `${number}th`;

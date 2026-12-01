@@ -493,3 +493,25 @@ teamEmail:
     cleaned: "Cleaned {count} addresses."
     cleanedWithInvalid: "Cleaned {count} addresses. Check these, they are not valid: {addresses}"
     noSections: "This draft has no ## Player Emails or ## Parent Emails section."
+cancelGame:
+  daysAhead: 21
+  pickGame:
+    menuTitle: Cancel Game
+    menuMessage: Which game was canceled?
+  wording:
+    button: "{day} vs {opponent}"
+    today: "Today's game, {day},"
+    tomorrow: "Tomorrow's game, {day},"
+    later: "Our game on {day}"
+    subject: "Game Canceled ({day})"
+    body: |
+      Hello,
+
+      Quick update: {when} against {opponent} has been canceled. We will have practice as normal at the usual time.
+
+      If the game is rescheduled, I will let you know the new date as soon as it is set.
+
+      {sign_off}
+  messages:
+    noCalendar: "There is no calendar named {calendar}."
+    noGames: "No games on the calendar in the next {days} days."

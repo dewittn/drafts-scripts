@@ -43,7 +43,7 @@ const staff = new Staff({
 });
 const listContent = "# MSG Team Emails\n\n## Player Emails\nana@school.org\n\n## Parent Emails\nrosa@example.com, ana@school.org\n";
 
-function setup({ season = {}, list = listContent, subject = "Practice moved", usesTeamFile = true } = {}) {
+function setup({ season = {}, list = listContent, subject = "Practice moved", usesTeamFile = true, message = undefined } = {}) {
   StubTemplate.created = [];
   drafts = list == null ? {} : { LIST: fakeDraft("LIST", list) };
   const ui = mockBVRUI({ "Email Team": { button: "create", fieldValues: { subject } } });
@@ -65,7 +65,7 @@ function setup({ season = {}, list = listContent, subject = "Practice moved", us
     teamEmail: { templateFile: "bvr/team-email.mustache", draftTags: ["bvr/msg/team-email"] },
     teamEmailList: { templateFile: "bvr/team-emails.mustache" },
   };
-  new TeamEmail({ bvr: { ui, staff }, team, tmplSettings }).create();
+  new TeamEmail({ bvr: { ui, staff }, team, tmplSettings }).create(message);
   return { ui, updates, store };
 }
 const messages = (ui, type) =>
@@ -86,6 +86,14 @@ test.assertDeepEqual(email.steps, ["archive", "save", "activate"], "archived lik
 
 run = setup({ season: { ccStaff: null } });
 test.assertEqual(StubTemplate.created[0].settings.templateTags.cc, undefined, "no CC staff leaves out the CC line");
+
+test.assertEqual(email.settings.templateTags.body, undefined, "with no body for the coach to write");
+
+run = setup({ message: { subject: "Game Canceled (Wednesday 12/2)", body: "Hello,\n\nNo game." } });
+email = StubTemplate.created[0];
+test.assertEqual(run.ui.getInteractionsByType("buildMenu").length, 0, "a given subject skips the prompt");
+test.assertEqual(email.settings.templateTags.subject, "Game Canceled (Wednesday 12/2)", "and is used");
+test.assertEqual(email.settings.templateTags.body, "Hello,\n\nNo game.", "a given body fills the email");
 
 test.section("problems stop it");
 

@@ -256,6 +256,11 @@ class Team {
     new TeamEmail(this.dependencies).create();
   }
 
+  cancelGame() {
+    if (typeof GameCancellation == "undefined") require("modules/bvr/core/GameCancellation.js");
+    new GameCancellation(this.dependencies).create();
+  }
+
   createPracticePlan(options) {
     const practicePlan = new PracticePlan(this.dependencies);
     practicePlan.create(options);

@@ -98,18 +98,18 @@ class WeeklySchedule {
     if (title.toLowerCase() == "no practice") {
       return notes == ""
         ? wording.noPractice
-        : WeeklySchedule.fill(wording.noPracticeWithReason, { reason: notes });
+        : BVRUtilities.fill(wording.noPracticeWithReason, { reason: notes });
     }
 
     const game = Game.parseCalendarTitle(title);
     if (game != undefined) {
       const details = notes == "" ? wording.missingGameDetails : notes;
-      return WeeklySchedule.fill(wording.game, { ...game, details });
+      return BVRUtilities.fill(wording.game, { ...game, details });
     }
 
     if (title.toLowerCase() == "practice") {
       const time = wording.practiceTime || WeeklySchedule.timeRange(event);
-      return WeeklySchedule.fill(wording.practice, { time });
+      return BVRUtilities.fill(wording.practice, { time });
     }
 
     return event.isAllDay ? title : `${title}, ${WeeklySchedule.timeRange(event)}`;
@@ -147,7 +147,7 @@ class WeeklySchedule {
   static describeGame(game, wording) {
     const day = WeeklySchedule.dayName(game.date);
     const { result, opponent, fullScore: score } = game;
-    return WeeklySchedule.fill(wording.lastWeekGame, { day, result, opponent, score });
+    return BVRUtilities.fill(wording.lastWeekGame, { day, result, opponent, score });
   }
 
   static record(games) {
@@ -183,10 +183,6 @@ class WeeklySchedule {
   static signOff(names) {
     if (names.length <= 1) return names.join("");
     return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  }
-
-  static fill(text, values) {
-    return `${text}`.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
   }
 
   /**

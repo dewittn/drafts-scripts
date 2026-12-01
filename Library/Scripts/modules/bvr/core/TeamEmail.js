@@ -1,6 +1,7 @@
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
 if (typeof TeamEmailList == "undefined") require("modules/bvr/utils/TeamEmailList.js");
+if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 
 class TeamEmail {
   #bvr;
@@ -25,10 +26,6 @@ class TeamEmail {
     return this.#ui.settings("teamEmail").messages;
   }
 
-  static fill(message, values) {
-    return Object.entries(values).reduce((text, [key, value]) => text.replace(`{${key}}`, () => `${value}`), message);
-  }
-
   /**
    * @param {Draft} target
    * @param {DraftsUI} ui
@@ -43,15 +40,16 @@ class TeamEmail {
     target.update();
 
     const count = list.recipients.length;
-    if (list.invalid.length == 0) return ui.displayAppMessage("success", TeamEmail.fill(messages.cleaned, { count }));
+    if (list.invalid.length == 0) return ui.displayAppMessage("success", BVRUtilities.fill(messages.cleaned, { count }));
     const addresses = list.invalid.join(", ");
-    ui.displayAppMessage("warning", TeamEmail.fill(messages.cleanedWithInvalid, { count, addresses }));
+    ui.displayAppMessage("warning", BVRUtilities.fill(messages.cleanedWithInvalid, { count, addresses }));
   }
 
   /**
+   * @param {{ subject?: string, body?: string }} [message]
    * @returns {void}
    */
-  create() {
+  create({ subject, body } = {}) {
     const season = this.#season;
     if (!season.usesTeamFile) {
       return this.#ui.displayAppMessage("info", `${season.teamName} still uses records.json. Run bun run bvr:migrate first.`);
@@ -67,10 +65,10 @@ class TeamEmail {
     const cc = this.#ccRecipients();
     if (cc == undefined) return;
 
-    const subject = this.#askSubject();
-    if (subject == undefined) return;
+    const emailSubject = subject ?? this.#askSubject();
+    if (emailSubject == undefined) return;
 
-    const email = new Template(this.#emailSettings(subject, recipients, cc));
+    const email = new Template(this.#emailSettings({ subject: emailSubject, body }, recipients, cc));
     email.archive().save().activate();
   }
 
@@ -90,7 +88,7 @@ class TeamEmail {
     season.store.updateSeason(season.currentSeasonID, { teamEmailsDraftID: listDraft.draftID });
     season.store.save();
     listDraft.activate();
-    this.#ui.displayAppMessage("info", TeamEmail.fill(this.#messages.listCreated, { title: listDraft.displayTitle }));
+    this.#ui.displayAppMessage("info", BVRUtilities.fill(this.#messages.listCreated, { title: listDraft.displayTitle }));
   }
 
   #recipientsFrom(listDraft) {
@@ -98,9 +96,9 @@ class TeamEmail {
     const title = listDraft.displayTitle;
     if (list.invalid.length > 0) {
       const addresses = list.invalid.join(", ");
-      return this.#error(TeamEmail.fill(this.#messages.invalidAddresses, { title, addresses }));
+      return this.#error(BVRUtilities.fill(this.#messages.invalidAddresses, { title, addresses }));
     }
-    if (list.recipients.length == 0) return this.#error(TeamEmail.fill(this.#messages.noAddresses, { title }));
+    if (list.recipients.length == 0) return this.#error(BVRUtilities.fill(this.#messages.noAddresses, { title }));
     return list.recipients;
   }
 
@@ -109,7 +107,7 @@ class TeamEmail {
     const initials = this.#season.currentSeasonData.ccStaff || [];
     const unknown = staff.unknown(initials);
     if (unknown.length > 0) {
-      return this.#error(TeamEmail.fill(this.#messages.unknownStaff, { initials: unknown.join(", ") }));
+      return this.#error(BVRUtilities.fill(this.#messages.unknownStaff, { initials: unknown.join(", ") }));
     }
     const emails = staff.contacts(initials, "email");
     return initials.map((person, index) => TeamEmail.#formatAddress(staff.detail(person, "name"), emails[index]));
@@ -129,8 +127,9 @@ class TeamEmail {
     return subject;
   }
 
-  #emailSettings(subject, recipients, cc) {
+  #emailSettings({ subject, body }, recipients, cc) {
     const tags = { subject, to: recipients.join(", ") };
+    if (body) tags.body = body;
     if (cc.length > 0) tags.cc = cc.join(", ");
     return this.#templateSettings("teamEmail", tags);
   }

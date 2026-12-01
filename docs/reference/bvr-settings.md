@@ -137,7 +137,7 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 
 | Section | Meaning |
 |---|---|
-| `getTeamIDFromPrompt` | The team picker. It lists only teams in season, unless none are (then every team) or the action is Start New Season. One team in season is used without asking, except in Create Weekly Schedule and Email Team, which always ask |
+| `getTeamIDFromPrompt` | The team picker. It lists only teams in season, unless none are (then every team) or the action is Start New Season. One team in season is used without asking, except in Create Weekly Schedule, Email Team and Cancel Game, which always ask |
 | `editGame` | Edit Game rewrites only the report sections listed in `reportSections` (from `game-report.md`). The rest of the report (Highlights, Other/Comments) is left as typed |
 | `attendanceForm` | Record Attendance for a level with an attendance form: pick the unexcused absences, then confirm the opened form was submitted |
 | `deletePracticePlan` | The plan picker (one button per plan is added) and the confirmation, which gets the plan's title added below the message |
@@ -146,6 +146,7 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 | `weeklySchedule.wording` | `{name}` placeholders are filled per event. `{time}` is the practice time (`weeklySchedule.practiceTime` from the level or team, else the calendar's). A game's `{details}` and a No Practice `{reason}` come from the event's notes. `lastWeekGame` words each of last week's recorded games |
 | `weeklySchedule.lastWeekPage` | The pop-up of last week's games, shown after a summary is written |
 | `teamEmail.messages` | Email Team and Clean Team Emails. `{title}`, `{addresses}`, `{initials}` and `{count}` are filled in when the message is shown |
+| `cancelGame` | Cancel Game lists the calendar's games from today through `daysAhead` days. `wording` builds the email: `{when}` is the `today`, `tomorrow` or `later` line for the game's day, `{day}` reads like "Wednesday 12/2", and `{sign_off}` is the season's coaches as in the weekly email. The email goes through Email Team, so it has the same recipients and CC |
 | `attendanceDraftPrompt` | In the roster question, `[[roster]]` is the current roster draft's title and `[[season]]` the new season |
 
 ## Drafts and calendars the code depends on
