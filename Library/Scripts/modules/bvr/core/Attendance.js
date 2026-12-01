@@ -160,6 +160,7 @@ class Attendance {
       this.bvr.ui.displayAppMessage("info", this.alreadySubmitted);
       return false;
     }
+    if (!this.attendanceDraftIsLoaded) return false;
 
     const { menuSettings } = this.bvr.ui.settings("attendanceIsReady");
     if (this.hasBeenRecorded == false) {
