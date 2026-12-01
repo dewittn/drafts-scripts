@@ -11,7 +11,11 @@ There are no tutorials or how-to guides yet. The change workflow (sizing, testin
 ### 📋 [Reference](reference/)
 **Information-oriented** - Technical descriptions and API documentation
 
-- [Drafts Runtime Behavior](reference/drafts-runtime.md) - Non-obvious runtime facts (fresh context per run, global draft write-back, Eval Draft testing, 1Password)
+- [Drafts Runtime Behavior](reference/drafts-runtime.md) - Non-obvious runtime facts (fresh context per run, global draft write-back, API return values, prompts, names that must match, Eval Draft testing, 1Password)
+- [External Services](reference/integrations.md) - How Bear, Ulysses, Things, NocoDB, Kutt, Fastmail, Gmail, language models and Google Forms behave, with workarounds and known issues
+- [Build and Tooling](reference/build-tooling.md) - Rules behind the sync pipeline, watch, type check, test runner and other Bun tooling
+- [BVR Settings](reference/bvr-settings.md) - What each key in the BVR settings files means
+- [BVR Team File](reference/bvr-team-file.md) - The per-team runtime file, form links, and the migration commands
 - [Testing Guide](reference/testing.md) - Comprehensive test suite documentation, infrastructure, and best practices
 - [TypeScript Migration](reference/typescript-migration.md) - Migration plan, with a resume guide at the top
 - [Type Check Findings](reference/typecheck-findings.md) - Baseline type check errors ranked by production impact

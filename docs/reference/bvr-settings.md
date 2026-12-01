@@ -1,0 +1,161 @@
+# BVR Settings
+
+What each BVR settings file and key means. The YAML files carry no comments, so this page is their explanation. Files are under `Library/Data/bvr/`. Per-season values (start and end dates, recipients and coaches for a season, roster and season record drafts) live in the team file, described in [BVR Team File](bvr-team-file.md).
+
+## Layers
+
+Settings come in layers, merged by `TeamConfig`:
+
+1. `levels/<level>.yaml` gives the defaults for a school level: who gets absence and score messages, and which forms to submit.
+2. A team's entry in `teams.yaml` overrides any part of its level. Objects merge key by key; lists replace.
+3. A season can replace recipients and coaches in Edit Season, saved in the team file only where they differ from the defaults.
+
+People are named everywhere by initials from `staff.yaml.tpl`. That is the only file with contact details.
+
+## settings.yaml.tpl
+
+| Key | Meaning |
+|---|---|
+| `headCoach` | The usual head coach's initials, for a team without its own `headCoach` in `teams.yaml` and a season without one from Edit Season. The `hc_` template tags come from whoever the head coach is |
+| `attendanceOffice` | Initials of the attendance office. Its email gives the `attendance_email` template tag |
+| `languageModel` | The model that writes generated text, such as the weekly email's opening. Options are in [External Services](integrations.md#language-models). Remove it to skip generated text |
+| `teamFilesDir` | Folder of the per-team files. `bvr:migrate` reads the same key |
+| `formLinksFile` | The shared per-term form links file (`formLinks.json`) |
+| `coachingDraftID` | The BVR Coaching draft, which holds links to the practice plans. Clean Up Coaching Document and the practice plan actions update it |
+
+## staff.yaml.tpl
+
+People keyed by initials. Each entry has only the fields some message or template uses. `bun run inject` renders it to `staff.yaml` (deleted after sync) and `staff.json`; neither is ever committed.
+
+| Field | Meaning |
+|---|---|
+| `name`, `email`, `cell` | Contact details. Text messages use `cell`, emails use `email` |
+| `coachName` | How the weekly email signs off and `hc_coach_name` reads. Falls back to `name` |
+| `coachingSince` | Quoted `"YYYY-MM-DD"`. Gives `hc_years_coaching` as an ordinal |
+| `headCoachSince` | One quoted date per sport, keyed by `sport` from `teams.yaml`. Gives `hc_year` |
+
+Each anniversary of a `coachingSince` or `headCoachSince` date starts the next year. Pick a date a little before the season, so a welcome letter written ahead of it already counts the new year.
+
+## levels/ms.yaml and levels/us.yaml
+
+| Key | Meaning |
+|---|---|
+| `attendance.absences`, `attendance.noAbsences` | The message sent when someone is or is not absent. See "Messages" below |
+| `attendance.form` | A form from `forms.yaml` that Record Attendance fills in. Only `us.yaml` sets it (`us-attendance`) |
+| `gameReport.messages` | Messages sent with a game report |
+| `gameReport.forms` | Score forms submitted with a game report. A team's top-level `forms` in `teams.yaml` replaces this list |
+| `weeklySchedule.practiceTime` | The practice time the weekly email prints, such as `"2:35 - 3:35"` |
+| `templates.welcomeLetter` | The letter Create Welcome Letter fills in for every team at this level |
+
+Middle school texts attendance to coaches and staff. Upper school uses the school's attendance form instead: Record Attendance asks which absences are unexcused, fills in the form, and opens it to submit by hand.
+
+The attendance-office email in `us.yaml` is commented out, not deleted, since the form replaced it. To turn it back on, uncomment the `absences` block. It is sent after the form when both are set; remove `form` to send only the email. While it is commented out, Start New Season shows the attendance recipients field blank, and anything typed there is unused.
+
+### Messages
+
+A message has `type` (`text` or `email`), `recipients` (initials), and `bodyText`. An email also takes `subjectLine` and `ccRecipients`. Text messages go to each person's `cell`, emails to their `email`. `bodyText` and `subjectLine` take Drafts template tags such as `[[team_name]]` and `[[date|%m-%d-%Y]]`.
+
+A season's recipient list (from Start New Season or Edit Season) replaces only `recipients`. Type, text, cc and subject stay with the level or team.
+
+## teams.yaml
+
+One entry per team under `teamsData`. A new team needs only an entry here (`bun run new-team` writes one).
+
+| Key | Meaning |
+|---|---|
+| `id` | Team ID. Names the team file and derived template files |
+| `level` | `ms` or `us`, picking `levels/<level>.yaml` |
+| `name`, `abbr` | Display name and abbreviation |
+| `sport` | Key into `sports.yaml`, and into `headCoachSince` in staff |
+| `season` | `fall`, `winter` or `spring`. Names seasons created by `bvr:migrate` (`2026-fall`) |
+| `startDate` | Quoted `"YYYY-MM-DD"`. Belongs to the season of the same year; a team file season's own `startDate` wins |
+| `calendar` | Name of the team's calendar, read for games and the weekly email |
+| `attendanceDraftID` | The roster draft, used when the season has none |
+| `defaultTag` | The team's tag. A draft carrying it picks this team, and several tags derive from it |
+| `recapTag` | Tag for game recap drafts. Default `<defaultTag>/game/recap` |
+| `headCoach` | Initials. Default `headCoach` in `settings.yaml.tpl` |
+| `assistantCoaches` | List of initials. The first gives the `ac_name` and `ac_email` tags |
+| `forms` | Score forms to submit, replacing the level's `gameReport.forms` |
+| `attendance.formTeam` | US teams: the value of the attendance form's Team dropdown |
+| `attendance`, `gameReport`, `weeklySchedule` | Override the level's sections (objects merge, lists replace) |
+| `practicePlan.draftTags` | Tags added to new practice plan drafts |
+| `templateTags` | Plain template tags for this team |
+| `templates.*` | Template file overrides, listed below |
+| `recordDraft` | Not read by anything. Left from before team files |
+
+The Team dropdown on the US attendance form lists only the current term's teams (the winter form lists winter teams only), so confirm each team's `attendance.formTeam` against the spring form.
+
+### Derived tags and templates
+
+Tags and template files follow from `id` and `defaultTag`. Each can be overridden under `templates` in the level or team.
+
+| What | Default | Override |
+|---|---|---|
+| Game report | `bvr/game-report.md` | `templates.gameReport` |
+| Game-day Things project | `bvr/<id>-game-day-project.mustache`, if it exists | `templates.thingsProject` |
+| End of season Things project | `bvr/end-of-season-project.mustache` | `templates.endOfSeasonProject` |
+| Practice plan | `bvr/<id>-practice-plan.md` | |
+| Weekly email | `bvr/weekly-schedule.mustache`, tagged `<defaultTag>/weekly-email` | `templates.weeklySchedule` |
+| Weekly summary prompt | `bvr/weekly-summary-prompt.mustache`, the prompt for the email's opening | `templates.weeklySummaryPrompt` |
+| Roster draft | `bvr/attendance.md` | `templates.attendance` |
+| Season record row and table | `bvr/game-record-row.md`, `bvr/game-season-record.md` | `templates.recordRow`, `templates.seasonRecord` |
+| Welcome letter | The level's `templates.welcomeLetter` | `templates.welcomeLetter` |
+
+## Template tags
+
+- `hc_name`, `hc_email`, `ac_name`, `ac_email` are set to `""` when the person has no name or email, rather than left out, so the usual head coach's value never shows through. `hc_coach_name` is the exception (see "Known issues").
+- `hc_years_coaching` and `hc_year` are left out when the date is missing.
+- `ac_names` joins every assistant's name ("A and B", "A, B, and C"). `ac_many` is true with more than one assistant. `assistants` is a list for Mustache only; Drafts template tags cannot hold lists, so email and text messages skip it.
+- `current_year` exists because Mustache templates cannot use Drafts' `[[date|%Y]]`.
+- Only the team's own `level_<level>` tag is set (`level_ms: true`). Mustache treats the missing ones as false.
+- `current_season` is the season ID and `current_season_label` its label. Both are `""`, never "null", for a team file with no current season.
+
+## forms.yaml
+
+The school-wide score and attendance forms, by name. The athletic department copies each form every year, so the entry IDs stay put and only the link changes. Links are not here: they are shared per term in `formLinks.json`, entered in Drafts at Start New Season or the first submit. A season's own `formURLs` is only an override, or the home for a season with no term. See [Form links](bvr-team-file.md#form-links).
+
+| Key | Meaning |
+|---|---|
+| `title` | Display name |
+| `postData` | `true` submits the form directly; `false` opens it prefilled to review and send |
+| `fields[].key` | Which value fills the field (`teamName`, `opponent`, `scoreUs`, ...) |
+| `fields[].entryID` | The form's `entry.<id>` for the field |
+| `fields[].options` | The exact option texts the form offers |
+| `fields[].title`, `fields[].message` | The form's question and its help text, for whoever edits the file |
+
+Run `bun run gform <url> --check <form-name>` each season to confirm the entry IDs and options still match.
+
+The US attendance form (`us-attendance`) is never posted from code. Nothing may reach it without the coach pressing Submit, so `Attendance` forces `postData` off whatever `forms.yaml` says. The draft is marked submitted, and the completion action queued, only after the coach confirms the form was sent.
+
+- Its entry IDs were read from the winter form on 2026-11-07. Check them again on the spring form (`bun run gform --check us-attendance`).
+- It has three pages and no branching. Page 2 ("Which Fall Team(s)", entry 1059059554, and "Spring Teams", entry 818161226, checkboxes, not required) is left blank.
+- The "All athletes are present" checkbox accepts only its exact option text, so the `options` entry must match the form character for character.
+
+## ui.yaml
+
+Prompt text and menus. Most of it reads for itself. These sections carry behaviour:
+
+| Section | Meaning |
+|---|---|
+| `getTeamIDFromPrompt` | The team picker. It lists only teams in season, unless none are (then every team) or the action is Start New Season. One team in season is used without asking, except in Create Weekly Schedule, which always asks |
+| `editGame` | Edit Game rewrites only the report sections listed in `reportSections` (from `game-report.md`). The rest of the report (Highlights, Other/Comments) is left as typed |
+| `attendanceForm` | Record Attendance for a level with an attendance form: pick the unexcused absences, then confirm the opened form was submitted |
+| `deletePracticePlan` | The plan picker (one button per plan is added) and the confirmation, which gets the plan's title added below the message |
+| `practicePlanWeek` | Create Practice Plan's week picker. The first `weekMenu` button is the coming week; any other opens `datePrompt` |
+| `practicePlanMarks` | How a new plan draft is marked. A real plan gets `plan`; Create Practice Plan (Test) gets `test`, so the test draft stands apart from the week's real plan, and shows its message |
+| `weeklySchedule.wording` | `{name}` placeholders are filled per event. `{time}` is the practice time (`weeklySchedule.practiceTime` from the level or team, else the calendar's). A game's `{details}` and a No Practice `{reason}` come from the event's notes. `lastWeekGame` words each of last week's recorded games |
+| `weeklySchedule.lastWeekPage` | The pop-up of last week's games, shown after a summary is written |
+| `attendanceDraftPrompt` | In the roster question, `[[roster]]` is the current roster draft's title and `[[season]]` the new season |
+
+## Drafts and calendars the code depends on
+
+- **Roster draft layout.** Attendance code reads lines by position, following `Templates/bvr/attendance.md`. Counting from 0, line 2 is the `_For:` date line, lines 3 and 4 are the Recorded and Submitted checkboxes, and players start at line 5, so the checkboxes are never flipped as players. Changing the template's line layout breaks Record Attendance, Bus Ride Home, Clear Attendance and Copy Player Names.
+- **Submitted checkbox.** It stays checked until the next Record Attendance resets the draft, so "already submitted" also requires the date line to be today.
+- **Calendar game titles.** Team calendar game events are titled like `Game: Home vs Milton (B)`: location, then opponent. `Game.parseCalendarTitle` reads that shape, and Weekly Schedule and Practice Plan rely on it. Any other title (`Practice`) is not a game.
+- **Coaching draft links.** Clean Up Coaching Document never re-adds a plan link that is no longer in the coaching draft, because deleting the link by hand is how old weeks get cleared.
+- **Season record draft.** Its table is rebuilt from the team file's games rather than patched, so edits made by hand to the table are lost on the next write.
+
+## Known issues
+
+- `hc_coach_name` stops the template instead of rendering blank. `Staff.coachName` throws for unknown initials and for a head coach with neither `coachName` nor `name`, so the `|| ""` fallback in `TeamConfig.coachTags` never runs.
+- The ui.yaml `formURLPrompt` title says "Score Report Form", but the same prompt also asks for the US attendance form's link.

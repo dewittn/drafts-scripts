@@ -138,15 +138,15 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 ## JSDoc does not match the code
 
-15 errors where a `@returns` or `@param` comment disagrees with what the code does. The
+2 errors where a `@returns` or `@param` tag disagrees with what the code does. The
 code is the source of truth. Since 2026-11-20, a change that touches one of these files corrects
 its tags (see "JSDoc on shared public methods" in the `drafts-change-workflow` skill); the rest
 wait for Phase 4.
 
-- **Menu managers return action objects, not booleans.** `StatusManager.js` (lines 58, 64,
-  74, 79, 92, 100), `NavigationManager.js:43,50,51`, `MenuOrchestrator.js:90`,
-  `DocumentManager.js:75`, and `PipelineManager.js:46,77` return `{ action: ... }`
-  objects or `context.cancel()`. Their JSDoc says `boolean` or `string`.
+- **Menu managers return action objects, not booleans.** Fixed 2026-12-01 in the comment
+  sweep: the `@returns` tags in `StatusManager`, `NavigationManager`, `MenuOrchestrator`,
+  `DocumentManager` and `PipelineManager` now name the `{ action: ... }` objects and the
+  `void` from `context.cancel()`, which cleared 13 baseline errors.
 - **`AirTableDB.js:27`** (legacy/Airtable) assigns to a field whose JSDoc type does not match.
 - **`PushoverAlert.js:39`** passes `{}` where JSDoc expects a string map.
 

@@ -399,6 +399,8 @@ const mockUlysses = createMockUlysses({ debug: true });
 container.register('ulysses', () => mockUlysses, true);
 ```
 
+The Ulysses integration tests also register mock settings, so the real settings file is never read.
+
 ### 3. Use Standardized Test Data
 
 ```javascript
@@ -424,6 +426,8 @@ const originalDocID = doc1.docID;
 doc2.record.docID = 'new-id';
 test.assertNotEqual(doc1.docID, originalDocID); // Safe
 ```
+
+The same applies after a conversion: `activeDoc` and the new document share one record object, and setting the record changes its `docID` to the new sheet's. Read any document IDs you need before the record changes.
 
 ### 5. Use Descriptive Test Names
 
