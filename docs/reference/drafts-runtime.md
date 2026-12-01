@@ -22,7 +22,7 @@ const target = DraftsRuntime.findDraft(targetID); // draft when draft.uuid == ta
 
 Found on the Record Attendance action (PR #5, 2026-10-10).
 
-The same applies wherever a script changes the draft it was run on: Record Attendance, Clean Up Coaching Document, Start New Season, Send To-do's to things, and QueryLetter when the agent list is the open draft. When the draft is also loaded in the editor (Record Attendance pins it), keep the editor buffer and the draft object in agreement.
+The same applies wherever a script changes the draft it was run on: Record Attendance, Clean Up Coaching Document, Send To-do's to things, QueryLetter when the agent list is the open draft, the season record draft in `Season` (Record Score, Edit Game), the game report in `GameEditor`, Delete Practice Plan and the unflagging of last week's plan in `PracticePlan`, and `DraftsDocument` in the Content Pipeline. When the draft is also loaded in the editor (Record Attendance pins it), keep the editor buffer and the draft object in agreement.
 
 A draft that a script opens in the editor gets the same treatment. Create Practice Plan flags, tags and saves the new draft before it opens it. If the draft were marked after opening, the editor would write its unmarked copy back over the flag.
 
@@ -58,7 +58,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## iCloud files
 
-- A half-synced iCloud copy of a JSON file reads as empty or null. Code that reads runtime JSON (team files, `formLinks.json`) throws on a file that exists but is not usable, so it is never overwritten or replaced by a fallback. `CloudFS.read()` with a validate function does this. A missing file is different: it starts empty and is created, with its folder, on first save.
+- A half-synced iCloud copy of a JSON file reads as empty or null. Code that reads runtime JSON (team files, `formLinks.json`) throws on a file that exists but is not usable, so it is never overwritten or replaced by a fallback. `DataFile.loadValidated()` and `DataFile.saveValidated()` in `modules/cp/filesystems/CloudFS.js` do this, called from `TeamFileStore.load()` and `FormLinkStore.load()`. A missing file is different. A missing `formLinks.json` starts empty and is created, with its folder, on first save. A missing team file makes `Season` fall back to `records.json`, and only Start New Season creates one (`TeamFileStore.create()`).
 
 ## Dates and calendars
 
@@ -76,7 +76,10 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 | `New from selection`, `DayOne` | Drafts actions | Morning Pages |
 | `Shortcut: Attendance Taken` | Drafts action | Record Attendance, after the attendance is sent |
 | `Clear Clipboard` | Drafts action | Link Tools |
-| `Markdown Link` | Drafts action | Get URL (CP) |
+| `Markdown Link` | Drafts action | Get URL (CP), Link Tools |
+| `Insert Website Title` | Drafts action | Link Tools |
+| `Link Actions`, `Template Actions`, `File As Actions`, `NextCloud Actions`, `Bear Actions`, `Send To Actions` | Drafts action groups | Link Tools, Insert Template, File As, Send to NextCloud, Send to Bear, Send To (`ActionMenu.createFromGroup()`) |
+| `workspace` in BVR settings, `defaultWorkspace` in CP settings, `workspaceName` in a CP template's settings | Drafts workspaces | `BVR`, `ContentPipeline`, `Template` (through `DraftsRuntime.loadWorkspace()`) |
 | `Complete Game Day Tasks` | Apple Shortcut | Submit Game Report, the first time a game is submitted |
 | `Get Things Projects` | Apple Shortcut | Insert Things Project (`things.projectsShortcut` in `nr-settings.yaml`) |
 | `nextAction` in a CP template's settings | Drafts action | `Template` queues it after creating the draft |
@@ -104,4 +107,4 @@ Avoid actions that call `alert()` (such as "Singleton Simple") when driving Draf
 
 Commits are SSH-signed through `op-ssh-sign`, and `bun run sync` runs `op inject` for `.yaml.tpl` secrets. Both fail with "1Password: Could not connect to socket. Is the agent running?" when the 1Password **desktop app** is not running (the Safari extension alone does not count). Check `pgrep -x 1Password`. If it is absent, `open -a 1Password`, wait a few seconds, and retry. If it is running and Claude Code's sandbox is on, the sandbox is blocking the socket.
 
-A failed `op inject` leaves the BVR and CP JSON untouched, because the YAML conversion errors out. Re-run `bun run sync` once 1Password is up.
+A failed `op inject` leaves the BVR and CP JSON untouched, because `sync` stops at the inject step, before the YAML conversion and the push. Any `.yaml` rendered before the failure stays on disk, since the clean step never ran. Re-run `bun run sync` once 1Password is up, or run `bun run clean`.

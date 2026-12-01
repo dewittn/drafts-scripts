@@ -16,6 +16,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run data` - Copy runtime JSON from iCloud to local Library: only `.json` with no source in the repo (records, practice plans, team files, recent records). JSON built from a `.yaml` or `.yaml.tpl`, and committed JSON, is never pulled, so a stale iCloud copy cannot replace it
 - `bun run yaml2json` - Convert YAML config files to JSON (runs automatically during sync)
 - `bun run clean` - Delete the `.yaml` files rendered from `.yaml.tpl` files (`sync` already does this as its last step)
+- `bun run claude` - Run `clean`, then start Claude Code, so a session never opens with rendered secrets on disk
 - `bun scripts/build.ts push` - Run only the push step: rsync `Library/` to iCloud with `--delete`, never sending `.tpl`, `.yaml`, `Library/Data/bvr/teams/` or `formLinks.json`. Has no `package.json` script
 - `bun scripts/update-drafts-types.ts [path/to/drafts.d.ts]` - Refresh `types/drafts.d.ts` from upstream main and re-apply the project's patches; with a path, patch that local copy instead of downloading (see `types/README.md`)
 - `bun run checkpoint [promote]` - Report which dev commits have settled enough to move to main; `promote` fast-forwards main and tags it (see the `drafts-change-workflow` skill)

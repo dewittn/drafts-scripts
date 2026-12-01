@@ -13,7 +13,7 @@ Drafts files are everything under `Library/` except `Library/Tests/`. Later work
 
 Main can only move to the end of an unbroken run of settled commits, because it fast-forwards along dev's history. Docs-only commits (`docs/`, `.claude/`, `types/`, top-level `.md`) settle at once. A merged PR counts as one commit, dated when it landed on dev.
 
-`bun run checkpoint` applies the rule and prints what has settled, what is holding the rest back (the chain of commits and the shared file), and when more will settle if nothing else changes. `bun run checkpoint promote` pushes the settled commit to `origin/main`, fast-forwards local `main`, and creates and pushes a CalVer tag (`YYYY.MM.NNN`) whose message lists the included commits. It never checks out a branch, so iCloud is untouched. `promote <sha>` promotes a commit the user picked by hand and warns if it has not settled.
+`bun run checkpoint` applies the rule and prints what has settled, what is holding the rest back (the chain of commits and the shared file), and when more will settle if nothing else changes. `bun run checkpoint promote` pushes the settled commit to `origin/main`, fast-forwards local `main`, and creates and pushes a CalVer tag (`YYYY.MM.NNN`) whose message lists the included commits. It never checks out a branch, so iCloud is untouched. `promote <sha>` promotes a commit the user picked by hand and warns if it has not settled. `--days N` changes the settle window for either task.
 
 ## Why 3 days, and why only fixes hold commits back
 
@@ -57,4 +57,4 @@ Whenever commits have settled, run `bun run checkpoint promote` without asking a
 
 Hold main only while a feature is still in testing. The usual case: the user is mid-test on a change to a production workflow and has to leave before finishing, so they fall back to main for the day (see "Working on main" in SKILL.md). Don't promote again until they say the feature works. Untested rounds are never committed, so the hold only matters for committed rounds of a feature that hasn't been fully tested.
 
-Also skip promotion while the checkout is on `main`. `promote` ends with `git fetch origin main:main`, which git refuses for the checked-out branch, and by then the push to `origin/main` has already happened. Promote after switching back to `dev`.
+Also skip promotion while the checkout is on `main`. `promote` runs `git fetch origin main:main` right after pushing `origin/main`, and git refuses that fetch for the checked-out branch. `origin/main` moves, but local `main` and the tag do not. Promote after switching back to `dev`.

@@ -111,7 +111,7 @@ Testing shows the code runs as expected. It does not have to cover every case. W
 When the user says a round works in Drafts, commit right away without asking, following the global `commit` skill. Make one commit per working round, in the gitmoji style of `git log` (for example "✨ Ask before attaching the signature in Send to Fastmail"). Never commit a round that failed or hasn't been tried at all. One team working counts as tried (see the end of section 5). Changes that never reach Drafts (docs, build tooling, tests) can be committed once their own checks pass.
 
 - **On dev:** commit and push, with no PR. The global commit skill opens a PR for any branch other than main. Skip that here, because main only moves through checkpoints.
-- **On a feature branch:** commit and push each working round. As soon as a round works in Drafts and production workflows still work, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 to #8). Later refinements and ideas are ordinary commits on `dev`.
+- **On a feature branch:** commit and push each working round. As soon as a round works in Drafts and production workflows still work, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 onward). Later refinements and ideas are ordinary commits on `dev`.
 
 Then run `bun run checkpoint` and promote if anything has settled, as at the start of work. If nothing has settled, give the date the script reports ("these settle on Oct 20"), but don't promise to follow up. A later session won't remember the promise. The start-of-work check in whichever session runs next does the promotion.
 
@@ -123,11 +123,11 @@ Main is where the user goes when dev is broken and they need a working script. T
 
 1. Stop `bun run watch` if it is running.
 2. If dev has uncommitted work, stash it (`git stash push -u -m "<what it is>"`) so it survives the switch, and say so.
-3. `git switch main`, then `bun run sync`. Main may still use the older Gulp pipeline. `bun run sync` works on both.
+3. `git switch main`, then `bun run sync`.
 4. Commit a fix on main the same way as on dev, push it, then merge main into dev right away (`git switch dev && git merge main`). This keeps main an ancestor of dev. Otherwise checkpoints can't fast-forward and the fix gets lost.
 5. Run `bun run sync` again after switching back to dev (and `git stash pop` if you stashed), so iCloud matches the checkout.
 
-If main itself turns out to be broken, for example a seasonal script that settled months ago but had not run since, fall back further to an earlier checkpoint tag: `git switch --detach <tag>`, then `bun run sync`. `git tag --sort=-creatordate` lists them, newest first.
+If main itself turns out to be broken, for example a seasonal script that settled months ago but had not run since, fall back further to an earlier checkpoint tag: `git switch --detach <tag>`, then `bun run sync`. `git tag --list '20*' --sort=-creatordate` lists them, newest first. Tags before 2026.10.003 run the old Gulp pipeline under `bun run sync`, which leaves rendered secrets on disk and pushes stale local team files over iCloud's. Don't fall back past 2026.10.003 without first moving the rendered files and local team files out of the way.
 
 ## Delegating
 
