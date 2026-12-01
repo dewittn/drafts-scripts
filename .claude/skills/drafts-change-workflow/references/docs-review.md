@@ -1,0 +1,31 @@
+# Docs review
+
+Keeping the docs true to the code is routine maintenance, the same as running the tests. Every change still updates the docs it touches. This review catches what slipped through. It runs whenever commits settle, alongside the checkpoint, because that is a natural pause between sprints. It is not tied to main: it covers everything on `dev` since the last review.
+
+## Find the range
+
+The last review is the newest commit whose subject starts with `📝 Docs updated through`:
+
+```bash
+git log --format='%h %s' --grep='^📝 Docs updated through' -1
+```
+
+Its subject names the last commit it covered. Review from that commit to `HEAD`. If there is no such commit yet, start from `1d800f0` (the comment sweep, when the docs were last brought in line by hand). If the range holds only docs commits, there is nothing to review.
+
+## Run the reviewer
+
+Spawn one agent with this brief, filling in the range:
+
+> Docs review for /Users/dewittn/Programing/dewittn/Other/drafts-scripts, range `<from>..<to>` on `dev`. Read `git log --stat <from>..<to>` and the diff of every non-docs file in it. Then check each doc that covers what changed: `docs/**`, the commands and architecture sections of `CLAUDE.md`, and `.claude/skills/drafts-change-workflow/` (SKILL.md and references). Fix anything the code now contradicts, add commands, settings, actions and runtime behaviour the range introduced, and remove what no longer exists. Verify every statement against the code as it is at `<to>`. Code has no comments in this repo, so the docs are the only written explanation: write what a reader needs that names and structure can't carry, and nothing that only restates the code. Refer to code by file and function name, never line numbers. Plain declarative sentences, short paragraphs, no em dashes. Never read rendered `.json` under `Library/Data/` or a `.yaml` with a `.yaml.tpl` sibling. Edit docs only, never code, and do not commit. Report each file changed with one line on why, and anything you could not verify from the code.
+
+## Commit
+
+Read the agent's diff, then commit it on `dev`:
+
+```
+📝 Docs updated through <short hash of <to>>
+```
+
+Commit it even when the agent changed nothing, as an empty commit (`git commit --allow-empty`), so the next review starts from the right place. Docs-only commits settle at once, but the commit sits after newer code, so it reaches main with the next promotion.
+
+Report it in one line with the checkpoint, for example: "Docs updated through 1d800f0: bvr-settings.md, CLAUDE.md."

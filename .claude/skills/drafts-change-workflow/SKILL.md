@@ -13,6 +13,8 @@ Readability and modularity drive about 90% of the user's code choices. When in d
 
 Run `bun run checkpoint`. If commits have settled, run `bun run checkpoint promote` without asking, then report it in one line, for example: "Moved main to 2026.10.002 (12 commits from the last sprint)." The settle rule is the judgment the user wants applied. Asking each time adds a question, not safety. A finished sprint usually becomes eligible during the quiet stretch, when nobody is committing, so the start of the next sprint is when to catch it. See [references/checkpoints.md](references/checkpoints.md) for the rule, why it is 3 days, and the two cases where main is held back.
 
+Whenever commits settle, also run the docs review in [references/docs-review.md](references/docs-review.md) and commit it as `📝 Docs updated through <hash>`. Keeping the docs true to the code is routine maintenance, and the pause between sprints is a good time for it. Code here has no comments, so the docs are the only written record of why it works the way it does.
+
 Check the branch. Work normally happens on `dev`. If the user is on `main`, see "Working on main" below.
 
 ## 1. Size the change
