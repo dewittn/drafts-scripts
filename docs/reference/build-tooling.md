@@ -1,6 +1,31 @@
 # Build and Tooling
 
-Rules the Bun tooling under `scripts/` follows, and why. The commands themselves are listed in `CLAUDE.md` under "Development Commands". BVR migration and backup have their own page, [BVR Team File](bvr-team-file.md#commands). Checkpoints are covered in `.claude/skills/drafts-change-workflow/references/checkpoints.md`.
+Rules the Bun tooling under `scripts/` follows, and why, starting with every command. BVR migration and backup have their own page, [BVR Team File](bvr-team-file.md#commands). Checkpoints are covered in `.claude/skills/drafts-change-workflow/references/checkpoints.md`.
+
+## Commands
+
+The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` scripts.
+
+- `bun run sync` - Full pipeline: pull runtime JSON from iCloud, inject secrets, convert YAML to JSON, push `Library/` to iCloud, then delete the rendered `.yaml` files so secrets and contact details do not stay on disk. Always runs every step
+- `bun run watch` - Run `sync` once, then rebuild on every change under `Library/`
+- `bun run debug` - Display sync paths for debugging
+- `bun run test [filter] [--all]` - Run unit tests locally under Bun with a Drafts-style `require()` shim. Covers loading and pure logic only; tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
+- `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
+- `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
+- `bun run inject [--force]` - Render `<name>.yaml.tpl` files to `<name>.yaml` with the 1Password CLI. Skips templates whose content has not changed since the last render and whose `.json` is still exactly what that render produced (both tracked by hash in `.build/inject-manifest.json`); `--force` renders all, e.g. after rotating a secret
+- `bun run data` - Copy runtime JSON from iCloud to local Library: only `.json` with no source in the repo (records, practice plans, team files, recent records). JSON built from a `.yaml` or `.yaml.tpl`, and committed JSON, is never pulled, so a stale iCloud copy cannot replace it
+- `bun run yaml2json` - Convert YAML config files to JSON (runs automatically during sync)
+- `bun run clean` - Delete the `.yaml` files rendered from `.yaml.tpl` files (`sync` already does this as its last step)
+- `bun scripts/build.ts push` - Run only the push step: rsync `Library/` to iCloud with `--delete`, never sending `.tpl`, `.yaml`, `Library/Data/bvr/teams/` or `formLinks.json`. Has no `package.json` script
+- `bun scripts/update-drafts-types.ts [path/to/drafts.d.ts]` - Refresh `types/drafts.d.ts` from upstream main and re-apply the project's patches; with a path, patch that local copy instead of downloading (see `types/README.md`)
+- `bun run checkpoint [promote]` - Report which dev commits have settled enough to move to main; `promote` fast-forwards main and tags it (see the `drafts-change-workflow` skill)
+- `bun run bvr:backup` - Copy every `.json` under the Drafts `Library/Data/bvr/` to `~/Backups/drafts-bvr/<YYYY-MM-DD_HHMMSS>/` and print the folder. Plain copy, contents never printed. `BVR_BACKUP_DIR` changes the backup root; `DRAFTS_DEST` changes the source
+- `bun run bvr:migrate [--dry-run]` - Back up, then fold `records.json` and `practicePlans.json` into one `Library/Data/bvr/teams/<teamID>.json` per team in the Drafts folder. Never changes the old files; safe to re-run. `--verify` compares the two sides; `--reverse --out <dir>` rebuilds the old files for `main` into `<dir>`. See `docs/reference/bvr-team-file.md`
+- `bun run new-team <id> --name "..." --abbr ABBR --sport <sport> --level ms|us --season fall|winter|spring --start YYYY-MM-DD [--calendar <name>] [--from <team-id>] [--max-score N --selected-score N] [--dry-run]` - Scaffold a BVR team: appends it to `teams.yaml` (and a new sport to `sports.yaml`) as text, copies the `--from` team's practice plan and game-day templates with its names swapped, and prints the manual checklist. `--root <dir>` runs it against a copy of the repo
+- `bun run gform <url-or-file> [--check <form-name>]` - Print a Google Form's questions by page (title, type, `entry.<id>`, required, options, branching), its direct-submit `pageHistory`, and a `fields:` snippet for `bvr/forms.yaml`. Takes any form link, or a saved `.html` copy of the page for forms that need a sign-in (the fetch cannot log in). `--check <form-name>` compares that `forms.yaml` entry with the form and exits non-zero when an entry ID is missing or an option is not offered; run it each season. Only GETs the `viewform` page, never submits
+- `bun run community` - Build the shareable versions of actions in `community/<name>/` into single scripts with their `require()` lines inlined, for posting to the Drafts Directory. See `community/README.md`
+
+`DRAFTS_DEST=/some/scratch/dir bun run sync` sends the pipeline to a scratch folder instead of iCloud. Use it to try build changes without touching the live Drafts library.
 
 ## Sync pipeline
 
@@ -48,7 +73,7 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 ## Gulp fallback
 
-`gulpfile.js` is the old pipeline, kept as a fallback. In its watcher, each task must be wrapped in `series()` so its returned stream or promise signals completion. Calling `rsyncLibrary` bare never signals and stalls the queue.
+`gulpfile.js` is the old pipeline. Its `gulp:*` scripts were removed from `package.json` on 2026-12-01, because it leaves secrets on disk and can overwrite iCloud (see Known issues); `npx gulp sync` still runs it. In its watcher, each task must be wrapped in `series()` so its returned stream or promise signals completion. Calling `rsyncLibrary` bare never signals and stalls the queue.
 
 ## Type definitions
 

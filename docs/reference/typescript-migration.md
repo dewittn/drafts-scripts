@@ -412,11 +412,12 @@ Deliberate differences from Gulp:
 After several days of daily use without falling back to `gulp:*`:
 
 - [ ] Delete `gulpfile.js`
-- [ ] Remove the `gulp`, `gulp:sync`, `gulp:watch`, and `gulp:debug` scripts from `package.json`
+- [x] Remove the `gulp`, `gulp:sync`, `gulp:watch`, and `gulp:debug` scripts from `package.json` (2026-12-01)
 - [ ] Remove dev dependencies `gulp`, `gulp-exec`, `gulp-ext-replace`, `gulp-rsync`,
   `gulp-util`, and `fancy-log`. Keep `js-yaml`
 - [ ] Regenerate `package-lock.json` (`npm install --package-lock-only --ignore-scripts`)
-- [ ] Drop the Gulp mentions from `CLAUDE.md` and this document
+- [x] Drop the Gulp mentions from `CLAUDE.md` (2026-12-01)
+- [ ] Drop the Gulp mentions from this document and `build-tooling.md`
 - [ ] Decide whether a YAML conversion error should fail the build (see above)
 
 #### Task mapping detail
