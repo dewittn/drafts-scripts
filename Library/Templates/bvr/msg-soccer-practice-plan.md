@@ -7,15 +7,15 @@
 
 Alex/Whitney:
 
-- [ ]
+- [ ] 
 
 Players/Personnel:
 
-- [ ]
+- [ ] 
 
 Announcements:
 
-- [ ]
+- [ ] 
 
 ## Monday
 

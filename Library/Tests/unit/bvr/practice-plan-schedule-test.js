@@ -71,12 +71,31 @@ test.assertDeepEqual(
   "one tag per day of the week",
 );
 test.assertEqual(tags.monday_schedule, "- **Game: Away vs Derby** (Derby MS)", "practice is left out of a game day");
-test.assertEqual(tags.tuesday_schedule, "-", "a practice day keeps the empty bullet");
+test.assertEqual(tags.tuesday_schedule, "- ", "a practice day keeps the empty bullet");
 test.assertEqual(tags.wednesday_schedule, "- **No Practice** (Early release)\n- Team Photos", "several events, earliest first; others are not bold");
-test.assertEqual(tags.thursday_schedule, "-", "a day with nothing on the calendar keeps the empty bullet");
+test.assertEqual(tags.thursday_schedule, "- ", "a day with nothing on the calendar keeps the empty bullet");
 test.assertEqual(tags.friday_schedule, "- **No Practice** (Thanksgiving)", "No Practice with its reason");
-test.assertEqual(tags.sunday_schedule, "-", "events from the next week are left out");
-test.assertEqual(PracticePlan.scheduleTags([], monday).monday_schedule, "-", "no calendar events, every day is a practice day");
+test.assertEqual(tags.sunday_schedule, "- ", "events from the next week are left out");
+test.assertEqual(PracticePlan.scheduleTags([], monday).monday_schedule, "- ", "no calendar events, every day is a practice day");
+
+// A multi-day all-day event, Thursday to the next Monday. The calendar's end
+// is either the last day's 23:59:59 or the next midnight; both are tried.
+const allDay = (title, start, end) => ({ title, notes: "", isAllDay: true, startDate: start, endDate: end });
+const longWeekend = [allDay("Winter Break", new Date(2026, 10, 19), new Date(2026, 10, 23, 23, 59, 59))];
+const spanTags = PracticePlan.scheduleTags(longWeekend, monday);
+test.assertEqual(spanTags.wednesday_schedule, "- ", "not shown before it starts");
+test.assertEqual(spanTags.thursday_schedule, "- Winter Break", "shown on its first day");
+test.assertEqual(spanTags.friday_schedule, "- Winter Break", "shown on the days in between");
+test.assertEqual(spanTags.sunday_schedule, "- Winter Break", "shown through the end of the week");
+test.assertEqual(
+  PracticePlan.scheduleTags(longWeekend, new Date(2026, 10, 23)).monday_schedule,
+  "- Winter Break",
+  "a week it ran into from the week before shows it too",
+);
+const toMidnight = [allDay("Retreat", new Date(2026, 10, 19), new Date(2026, 10, 21))];
+const midnightTags = PracticePlan.scheduleTags(toMidnight, monday);
+test.assertEqual(midnightTags.friday_schedule, "- Retreat", "an event ending at midnight covers the day before it");
+test.assertEqual(midnightTags.saturday_schedule, "- ", "and not the day it ends at midnight");
 
 // --- newestFirst ---
 test.section("newestFirst");

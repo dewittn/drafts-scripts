@@ -8,6 +8,7 @@ class PracticePlan {
   #settings;
   #tmplSettings;
   #weekID;
+  #monday;
   #ppData;
   #dependencies;
 
@@ -76,10 +77,11 @@ class PracticePlan {
     return this.#weekID;
   }
 
-  // The Monday of the plan's week: this week on a weekday, the coming week
-  // on a weekend, as the weekly email picks it.
+  // The Monday of the plan's week: the week picked in Create Practice Plan,
+  // else this week on a weekday and the coming week on a weekend, as the
+  // weekly email picks it.
   get monday() {
-    return PracticePlan.planMonday(new Date());
+    return this.#monday ?? PracticePlan.planMonday(new Date());
   }
 
   get teamID() {
@@ -124,15 +126,23 @@ class PracticePlan {
     return new CoachingDocument(this.bvr);
   }
 
-  create() {
+  /**
+   * Asks which week, then creates that week's plan from the team's
+   * template, saves it to the team file, and links it in the coaching draft.
+   * Loads the plan instead when the week already has one.
+   * @param {{ dryRun?: boolean }} [options] dryRun makes a new plan draft
+   *   even when the week has one, and skips the team file and coaching link,
+   *   so a template change can be tried and the draft trashed afterwards.
+   *   The test draft gets the tag and flag in ui.yaml's practicePlanTest.
+   * @returns {void}
+   */
+  create({ dryRun = false } = {}) {
     if (!this.team.season.ensureCurrentSeason() || !this.#hasStartDate()) return;
     if (this.ppTmplSettings == undefined) {
       return alert("ppTmplSettings is undefined!");
     }
-    if (
-      this.practicePlans != undefined &&
-      this.practicePlans[this.planID] != undefined
-    ) {
+    if (!this.#pickWeek()) return;
+    if (!dryRun && this.practicePlans?.[this.planID] != undefined) {
       return this.load();
     }
 
@@ -147,9 +157,14 @@ class PracticePlan {
     }
     templateSettings.templateTags[this.weekIDTemplateTag] = this.weekID;
     Object.assign(templateSettings.templateTags, this.#scheduleTags());
-    const newPlan = this.bvr.createDraftFromTemplate(templateSettings);
+    PracticePlan.#requireTemplate();
+    const newPlan = new Template(templateSettings).archive();
+    this.#savePracticePlan(newPlan, dryRun);
+    newPlan.activate();
+    if (dryRun) {
+      return this.bvr.ui.displayAppMessage("info", this.bvr.ui.settings("practicePlanTest").message);
+    }
 
-    this.#savePracticePlan(newPlan.draftID);
     this.#insertPracticePlanLink(newPlan.displayTitle);
   }
 
@@ -185,8 +200,18 @@ class PracticePlan {
     this.bvr.ui.displayAppMessage("success", `Deleted ${title}.`);
   }
 
-  #savePracticePlan(draftID) {
-    this.store.savePracticePlan(this.planID, draftID);
+  // Saves the new plan's draft before it opens in the editor, so nothing
+  // set here is lost when the editor loads it, and lists it in the team
+  // file. A test plan gets practicePlanTest's tag and flag instead of a
+  // place in the team file.
+  #savePracticePlan(plan, dryRun) {
+    if (dryRun) {
+      const { tag, flag } = this.bvr.ui.settings("practicePlanTest");
+      plan.draft.addTag(tag);
+      plan.flag(flag);
+    }
+    plan.save();
+    if (!dryRun) this.store.savePracticePlan(this.planID, plan.draftID);
   }
 
   // Links the new plan under the team's heading in the coaching draft,
@@ -230,7 +255,7 @@ class PracticePlan {
   }
 
   // The template tags for the plan's week from the team's calendar (see
-  // scheduleTags). Every day reads "-" when the team has no calendar.
+  // scheduleTags). Every day reads "- " when the team has no calendar.
   #scheduleTags() {
     const monday = this.monday;
     const calendarName = this.team.calendar;
@@ -241,6 +266,16 @@ class PracticePlan {
 
     const events = calendar == undefined ? [] : calendar.events(monday, WeeklySchedule.addDays(monday, 7));
     return PracticePlan.scheduleTags(events, monday);
+  }
+
+  // Sets the plan's week from the week picker. False when cancelled.
+  #pickWeek() {
+    PracticePlan.#requireWeeklySchedule();
+    const monday = WeeklySchedule.pickWeek(this.bvr.ui, "practicePlanWeek");
+    if (monday == undefined) return false;
+
+    this.#monday = monday;
+    return true;
   }
 
   // The week number needs a start date, from the season or teams.yaml.
@@ -271,7 +306,7 @@ class PracticePlan {
 
   // One tag per day, monday_schedule to sunday_schedule, for the plan
   // template: a "- " line for each event that is not a practice (games,
-  // No Practice, anything else on the calendar), or "-" when practice is on
+  // No Practice, anything else on the calendar), or "- " when practice is on
   // as usual, leaving the day's usual empty bullet.
   static scheduleTags(events, monday) {
     PracticePlan.#requireWeeklySchedule();
@@ -280,7 +315,7 @@ class PracticePlan {
       const lines = WeeklySchedule.eventsOn(events, WeeklySchedule.addDays(monday, index))
         .filter((event) => !PracticePlan.isPractice(event))
         .map((event) => `- ${PracticePlan.describeEvent(event)}`);
-      tags[`${day.toLowerCase()}_schedule`] = lines.length > 0 ? lines.join("\n") : "-";
+      tags[`${day.toLowerCase()}_schedule`] = lines.length > 0 ? lines.join("\n") : "- ";
     });
     return tags;
   }
@@ -317,6 +352,10 @@ class PracticePlan {
   }
 
   // WeeklySchedule requires this file, so load it when first needed.
+  static #requireTemplate() {
+    if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
+  }
+
   static #requireWeeklySchedule() {
     if (typeof WeeklySchedule == "undefined") require("modules/bvr/core/WeeklySchedule.js");
   }

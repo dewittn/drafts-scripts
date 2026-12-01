@@ -7,15 +7,15 @@
 
 Alex:
 
-- [ ]
+- [ ] 
 
 Players/Personnel:
 
-- [ ]
+- [ ] 
 
 Announcements:
 
-- [ ]
+- [ ] 
 
 ## Monday
 

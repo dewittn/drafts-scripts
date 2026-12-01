@@ -403,6 +403,41 @@ deletePracticePlan:
   confirmPrompt:
     menuTitle: Delete Practice Plan
     menuMessage: Move this plan to the trash and remove it from the team file and the coaching draft?
+# Create Practice Plan's week picker. The first weekMenu button is the
+# coming week; any other opens datePrompt (see WeeklySchedule.pickWeek).
+practicePlanWeek:
+  weekMenu:
+    menuTitle: Practice Plan
+    menuMessage: Which week is the plan for?
+    menuItems:
+      - type: button
+        data:
+          name: This Coming Week
+          value: coming
+      - type: button
+        data:
+          name: Pick a Week
+          value: pick
+  datePrompt:
+    menuTitle: Practice Plan
+    menuMessage: Pick any day in the week.
+    menuItems:
+      - type: datePicker
+        data:
+          name: date
+          label: Week of
+          options:
+            mode: date
+      - type: button
+        data:
+          name: Ok
+          value: ok
+# Create Practice Plan (Test): the tag and flag color that mark the test
+# draft apart from the week's real plan, and the message once it is made.
+practicePlanTest:
+  tag: test
+  flag: red
+  message: Test plan created. It is not in the season record; trash it when done.
 # Create Weekly Schedule. In wording, {name} is filled in per event: {time}
 # is the practice time (levels or teams.yaml weeklySchedule.practiceTime, else
 # the calendar's), and a game's {details} and a No Practice {reason} are the

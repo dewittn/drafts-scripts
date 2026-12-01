@@ -277,9 +277,10 @@ class Team {
     weeklySchedule.create(date);
   }
 
-  createPracticePlan() {
+  // options: { dryRun } (see PracticePlan.create).
+  createPracticePlan(options) {
     const practicePlan = new PracticePlan(this.dependencies);
-    practicePlan.create();
+    practicePlan.create(options);
   }
 
   loadPracticePlan() {

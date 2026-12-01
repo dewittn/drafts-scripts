@@ -41,7 +41,7 @@ class WeeklySchedule {
   // calendar, and opens the email draft. With a written summary, then shows
   // last week's games, which the email leaves out.
   create(date) {
-    const monday = date == undefined ? this.#pickWeek() : WeeklySchedule.scheduleMonday(date);
+    const monday = date == undefined ? WeeklySchedule.pickWeek(this.ui, "weeklySchedule") : WeeklySchedule.scheduleMonday(date);
     if (monday == undefined) return;
 
     const calendar = Calendar.find(this.#team.calendar);
@@ -98,11 +98,15 @@ class WeeklySchedule {
       .filter((line) => line != undefined);
   }
 
-  // The events starting on date's day, earliest first.
+  // The events on date's day, earliest first: those starting that day and
+  // those running into it from an earlier day, so a multi-day event shows on
+  // every day it covers. An event ending at midnight stops the day before.
   static eventsOn(events, date) {
-    return events
-      .filter((event) => WeeklySchedule.sameDay(event.startDate, date))
-      .sort((a, b) => a.startDate - b.startDate);
+    const dayStart = WeeklySchedule.addDays(date, 0);
+    const dayEnd = WeeklySchedule.addDays(date, 1);
+    const covers = (event) =>
+      WeeklySchedule.sameDay(event.startDate, date) || (event.startDate < dayEnd && event.endDate > dayStart);
+    return events.filter(covers).sort((a, b) => a.startDate - b.startDate);
   }
 
   // One event as the email words it. Games read their field and time from
@@ -226,6 +230,28 @@ class WeeklySchedule {
     return `${text}`.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
   }
 
+  /**
+   * Asks "This Coming Week" or "Pick a Week" (then a date in it), with the
+   * weekMenu and datePrompt copy under copyKey in ui.yaml.
+   * @param {any} ui The BVR DraftsUI.
+   * @param {string} copyKey The ui.yaml section holding weekMenu and datePrompt.
+   * @returns {Date | undefined} The chosen week's Monday, or undefined when cancelled.
+   */
+  static pickWeek(ui, copyKey) {
+    const { weekMenu, datePrompt } = ui.settingsCopy(copyKey);
+    const weekPrompt = ui.buildMenu(weekMenu);
+    if (weekPrompt.show() == false) return undefined;
+
+    const comingWeek = weekMenu.menuItems[0]?.data?.value;
+    if (weekPrompt.buttonPressed == comingWeek) return WeeklySchedule.scheduleMonday(new Date());
+
+    const picker = ui.buildMenu(datePrompt);
+    if (picker.show() == false) return undefined;
+
+    const fieldName = datePrompt.menuItems[0]?.data?.name;
+    return WeeklySchedule.scheduleMonday(picker.fieldValues[fieldName]);
+  }
+
   static sameDay(a, b) {
     return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate();
   }
@@ -233,22 +259,6 @@ class WeeklySchedule {
   // **********************
   // Private Functions
   // **********************
-
-  // "This Coming Week" or a date picked in any day of the wanted week.
-  #pickWeek() {
-    const { weekMenu, datePrompt } = this.ui.settingsCopy("weeklySchedule");
-    const weekPrompt = this.ui.buildMenu(weekMenu);
-    if (weekPrompt.show() == false) return undefined;
-
-    const comingWeek = weekMenu.menuItems[0]?.data?.value;
-    if (weekPrompt.buttonPressed == comingWeek) return WeeklySchedule.scheduleMonday(new Date());
-
-    const picker = this.ui.buildMenu(datePrompt);
-    if (picker.show() == false) return undefined;
-
-    const fieldName = datePrompt.menuItems[0]?.data?.name;
-    return WeeklySchedule.scheduleMonday(picker.fieldValues[fieldName]);
-  }
 
   // What both the email and the summary prompt read: the week's days, last
   // week's games, and where the week falls in the season.
