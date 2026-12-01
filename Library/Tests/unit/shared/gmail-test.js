@@ -73,6 +73,7 @@ test.assertDeepEqual(
   {
     secret: "key",
     to: '"Jane Smith" <jane@example.com>',
+    cc: "",
     subject: "Lunch",
     text: "Hi Jane",
     html: "<p>Hi Jane</p>",
@@ -89,6 +90,17 @@ new Gmail().createDraft({
   ],
 });
 test.assertEqual(requests[0].data.to, 'a@b.com, "Jane" <jane@example.com>', "joins several recipients");
+
+const ccFields = { ...fields, cc: [{ name: "Amy Coach", email: "amy@example.com" }, { name: null, email: "ad@example.com" }] };
+reset(200, JSON.stringify({ success: true, id: "draft1", cc: '"Amy Coach" <amy@example.com>, ad@example.com' }));
+result = new Gmail().createDraft(ccFields);
+test.assertEqual(requests[0].data.cc, '"Amy Coach" <amy@example.com>, ad@example.com', "joins CC recipients the same way");
+test.assertDeepEqual(result, { success: true, id: "draft1" }, "succeeds when the web app confirms the CC");
+
+reset();
+result = new Gmail().createDraft(ccFields);
+test.assertFalsy(result.success, "fails when an old web app ignores the CC");
+test.assert(result.error.includes("Redeploy Code.gs"), "and says to redeploy");
 
 reset();
 new Gmail().createDraft({ ...fields, to: [] });

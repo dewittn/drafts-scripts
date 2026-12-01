@@ -80,6 +80,11 @@ test.assertFalsy(
 reset(sessionReply, lookupReply, createdReply);
 new Fastmail().createDraft({ subject: "Plain", text: "Body" });
 test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.htmlBody, "omits htmlBody when no HTML is given");
+test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.cc, "omits cc when no one is copied");
+
+reset(sessionReply, lookupReply, createdReply);
+new Fastmail().createDraft({ subject: "Copy", text: "Body", cc: [{ name: "Amy", email: "amy@example.com" }] });
+test.assertDeepEqual(requests[2].data.methodCalls[0][1].create.draft.cc, [{ name: "Amy", email: "amy@example.com" }], "sends CC recipients");
 
 test.section("errors");
 

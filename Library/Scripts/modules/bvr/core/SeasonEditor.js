@@ -1,3 +1,4 @@
+if (typeof Staff == "undefined") require("modules/bvr/utils/Staff.js");
 if (typeof SeasonSetup == "undefined") require("modules/bvr/core/SeasonSetup.js");
 if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
 if (typeof TeamConfig == "undefined") require("modules/bvr/utils/TeamConfig.js");
@@ -83,6 +84,7 @@ class SeasonEditor {
       (answers) => !this.#setup.reportUnknownInitials(
         TeamConfig.typedRecipients(answers, defaults),
         TeamConfig.typedCoaches(answers, coachDefaults),
+        { ccStaff: Staff.parseInitials(answers.ccStaff) },
       ),
     );
   }
@@ -91,7 +93,7 @@ class SeasonEditor {
     const section = this.#ui.settingsCopy("editSeason");
     const {
       menuSettings, labelField, startDateField, hasEndDateField, endDateField, formField,
-      attendanceField, gameReportField, headCoachField, assistantCoachesField, rosterLabel, newRosterField,
+      attendanceField, gameReportField, headCoachField, assistantCoachesField, ccStaffField, rosterLabel, newRosterField,
     } = section;
     const startDate = BVRUtilities.parseDateYMD(entry.startDate) || new Date();
     const overrides = entry.recipients || {};
@@ -125,6 +127,7 @@ class SeasonEditor {
       field.data.initialText = previous ? previous[name] : initials.join(", ");
       return field;
     };
+    ccStaffField.data.initialText = previous ? previous.ccStaff : (entry.ccStaff || []).join(", ");
     rosterLabel.data.label = entry.attendanceDraftID
       ? `Roster draft: ${this.#setup.draftTitle(entry.attendanceDraftID)}`
       : "This season has no roster draft yet.";
@@ -133,7 +136,7 @@ class SeasonEditor {
       labelField, startDateField, hasEndDateField, endDateField, ...formFields,
       recipientField(attendanceField, "attendance"), recipientField(gameReportField, "gameReport"),
       coachField(headCoachField, "head", "headCoach"), coachField(assistantCoachesField, "assistants", "assistantCoaches"),
-      rosterLabel, newRosterField,
+      ccStaffField, rosterLabel, newRosterField,
     );
 
     const seasonPrompt = this.#ui.buildMenu(menuSettings);
@@ -182,6 +185,11 @@ class SeasonEditor {
     const savedCoaches = entry.coaches == undefined ? null : entry.coaches;
     if (JSON.stringify(coaches) != JSON.stringify(savedCoaches)) edits.coaches = coaches;
 
+    const ccStaff = Staff.parseInitials(answers.ccStaff);
+    const typedCC = ccStaff.length > 0 ? ccStaff : null;
+    const savedCC = entry.ccStaff == undefined ? null : entry.ccStaff;
+    if (JSON.stringify(typedCC) != JSON.stringify(savedCC)) edits.ccStaff = typedCC;
+
     const term = this.#season.term;
     for (const formName of this.#team.formNames) {
       const effective = this.#links.effective(formName, entry.formURLs, term);
@@ -222,6 +230,10 @@ class SeasonEditor {
     if (edits.coaches !== undefined) {
       fields.coaches = edits.coaches;
       changed.push("coaches");
+    }
+    if (edits.ccStaff !== undefined) {
+      fields.ccStaff = edits.ccStaff;
+      changed.push("team email CC");
     }
     let seasonChanged = changed.length > 0;
 

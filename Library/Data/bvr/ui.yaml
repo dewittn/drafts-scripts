@@ -198,6 +198,14 @@ editSeason:
       options:
         autocorrect: false
         autocapitalization: allCharacters
+  ccStaffField:
+    type: textField
+    data:
+      name: ccStaff
+      label: CC on team emails
+      options:
+        autocorrect: false
+        autocapitalization: allCharacters
   rosterLabel:
     type: label
     data:
@@ -463,3 +471,25 @@ weeklySchedule:
     emptyDay: "{--nothing on the calendar--}"
     lastWeekGame: "{day}, {result} vs {opponent}, {score}"
     noGamesLastWeek: No games
+teamEmail:
+  subjectPrompt:
+    menuTitle: Email Team
+    menuMessage: What is the subject?
+    menuItems:
+      - type: textField
+        data:
+          name: subject
+          label: Subject
+      - type: button
+        data:
+          name: Create
+          value: create
+  messages:
+    listCreated: "Paste the player and parent emails into {title}, run Clean Team Emails, then run Email Team again."
+    invalidAddresses: "Fix these addresses in {title}, then run Email Team again: {addresses}"
+    noAddresses: "{title} has no email addresses yet. Paste them in and run Clean Team Emails."
+    unknownStaff: "No one in staff.yaml.tpl has the initials {initials}. Fix CC on team emails in Edit Season."
+    noSubject: No subject, so no email was created.
+    cleaned: "Cleaned {count} addresses."
+    cleanedWithInvalid: "Cleaned {count} addresses. Check these, they are not valid: {addresses}"
+    noSections: "This draft has no ## Player Emails or ## Parent Emails section."

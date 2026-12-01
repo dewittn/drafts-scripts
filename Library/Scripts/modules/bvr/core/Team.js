@@ -251,6 +251,11 @@ class Team {
     weeklySchedule.create(date);
   }
 
+  emailTeam() {
+    if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
+    new TeamEmail(this.dependencies).create();
+  }
+
   createPracticePlan(options) {
     const practicePlan = new PracticePlan(this.dependencies);
     practicePlan.create(options);

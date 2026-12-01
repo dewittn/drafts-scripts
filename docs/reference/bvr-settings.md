@@ -137,7 +137,7 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 
 | Section | Meaning |
 |---|---|
-| `getTeamIDFromPrompt` | The team picker. It lists only teams in season, unless none are (then every team) or the action is Start New Season. One team in season is used without asking, except in Create Weekly Schedule, which always asks |
+| `getTeamIDFromPrompt` | The team picker. It lists only teams in season, unless none are (then every team) or the action is Start New Season. One team in season is used without asking, except in Create Weekly Schedule and Email Team, which always ask |
 | `editGame` | Edit Game rewrites only the report sections listed in `reportSections` (from `game-report.md`). The rest of the report (Highlights, Other/Comments) is left as typed |
 | `attendanceForm` | Record Attendance for a level with an attendance form: pick the unexcused absences, then confirm the opened form was submitted |
 | `deletePracticePlan` | The plan picker (one button per plan is added) and the confirmation, which gets the plan's title added below the message |
@@ -145,6 +145,7 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 | `practicePlanMarks` | How a new plan draft is marked. A real plan gets `plan`; Create Practice Plan (Test) gets `test`, so the test draft stands apart from the week's real plan, and shows its message |
 | `weeklySchedule.wording` | `{name}` placeholders are filled per event. `{time}` is the practice time (`weeklySchedule.practiceTime` from the level or team, else the calendar's). A game's `{details}` and a No Practice `{reason}` come from the event's notes. `lastWeekGame` words each of last week's recorded games |
 | `weeklySchedule.lastWeekPage` | The pop-up of last week's games, shown after a summary is written |
+| `teamEmail.messages` | Email Team and Clean Team Emails. `{title}`, `{addresses}`, `{initials}` and `{count}` are filled in when the message is shown |
 | `attendanceDraftPrompt` | In the roster question, `[[roster]]` is the current roster draft's title and `[[season]]` the new season |
 
 ## Drafts and calendars the code depends on
@@ -153,6 +154,7 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 - **Submitted checkbox.** It stays checked until the next Record Attendance resets the draft, so "already submitted" also requires the date line to be today.
 - **Calendar game titles.** Team calendar game events are titled like `Game: Home vs Milton (B)`: location, then opponent. `Game.parseCalendarTitle` reads that shape, and Weekly Schedule and Practice Plan rely on it. Any other title (`Practice`) is not a game.
 - **Coaching draft links.** Clean Up Coaching Document never re-adds a plan link that is no longer in the coaching draft, because deleting the link by hand is how old weeks get cleared.
+- **Team email list.** Email Team and Clean Team Emails read only the `## Player Emails` and `## Parent Emails` sections (`TeamEmailList.headings`), and the new-list template gets those headings as tags. Clean Team Emails puts each section's good addresses on one comma line and any malformed ones on the line after, and Email Team refuses to run while that second line exists. The email goes to everyone in both sections, with the season's `ccStaff` in CC, as a `To:`/`CC:`/`Subject:` draft for Send to Gmail.
 - **Season record draft.** Its table is rebuilt from the team file's games rather than patched, so edits made by hand to the table are lost on the next write.
 
 ## Known issues

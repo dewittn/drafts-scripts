@@ -28,7 +28,9 @@ export interface SeasonEntry {
   formURLs: Record<string, string>;
   recipients: { attendance?: string[]; gameReport?: string[] } | null;
   coaches?: { head?: string; assistants?: string[] } | null;
+  ccStaff?: string[] | null;
   attendanceDraftID: string | null;
+  teamEmailsDraftID?: string | null;
   seasonRecordDraftID: string | null;
   games: Game[];
   practicePlans: Record<string, string>;
@@ -79,7 +81,9 @@ export function emptySeason(seasonID: string, startDate: string | null = null): 
     formURLs: {},
     recipients: null,
     coaches: null,
+    ccStaff: null,
     attendanceDraftID: null,
+    teamEmailsDraftID: null,
     seasonRecordDraftID: null,
     games: [],
     practicePlans: {},

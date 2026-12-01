@@ -197,6 +197,7 @@ test.assertDeepEqual(
   created[0],
   {
     to: [{ name: "Jane Smith", email: "jane@example.com" }],
+    cc: [],
     subject: "Lunch",
     text: "Hi Jane\n\n**Bold**",
     html: "<p>Hi Jane\n\n**Bold**</p>",

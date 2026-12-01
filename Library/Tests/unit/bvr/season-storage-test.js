@@ -177,7 +177,10 @@ store.addSeason("2026-winter", { startDate: "2026-11-16" });
 test.assertEqual(store.hasSeason("2026-winter"), true, "addSeason creates the entry");
 test.assertDeepEqual(
   Object.keys(file.seasons["2026-winter"]),
-  ["label", "startDate", "endDate", "formURLs", "recipients", "coaches", "attendanceDraftID", "seasonRecordDraftID", "games", "practicePlans"],
+  [
+    "label", "startDate", "endDate", "formURLs", "recipients", "coaches", "ccStaff",
+    "attendanceDraftID", "teamEmailsDraftID", "seasonRecordDraftID", "games", "practicePlans",
+  ],
   "a new entry has every schema key",
 );
 test.assertEqual(file.seasons["2026-winter"].label, "2026 Winter", "a new entry is labeled from its ID");
@@ -649,6 +652,7 @@ const editAnswers = (overrides = {}) => ({
       gameReport: "AG, WK",
       headCoach: "AG",
       assistantCoaches: "HM",
+      ccStaff: "",
       newRoster: false,
       ...overrides,
     },
@@ -943,6 +947,24 @@ test.assertEqual(file.seasons["2026-fall"].coaches, null, "setting the coaches b
 
 file = runEdit(editAnswers({ assistantCoaches: "HM, NOPE" }));
 test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 3, "unknown coach initials ask again");
+
+file = runEdit(editAnswers({ ccStaff: "hm; wk" }));
+test.assertDeepEqual(file.seasons["2026-fall"].ccStaff, ["HM", "WK"], "team email CC initials are saved for the season");
+test.assertDeepEqual(successMessages(), ["Updated 2026 Fall: team email CC."], "and listed");
+
+file = editFixture();
+file.seasons["2026-fall"].ccStaff = ["HM"];
+file = runEdit(editAnswers({ ccStaff: "HM" }), {}, file);
+test.assertEqual(editFields().ccStaff?.initialText, "HM", "the saved CC initials are shown");
+test.assertEqual(file.saves, 0, "and unchanged, save nothing");
+
+file = editFixture();
+file.seasons["2026-fall"].ccStaff = ["HM"];
+file = runEdit(editAnswers({ ccStaff: "" }), {}, file);
+test.assertEqual(file.seasons["2026-fall"].ccStaff, null, "a blank CC field copies no one");
+
+file = runEdit(editAnswers({ ccStaff: "HM, NOPE" }));
+test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 3, "unknown CC initials ask again");
 
 file = runEdit(editAnswers({ attendance: "AG, NOPE" }));
 test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 3, "unknown initials ask again, up to three times");

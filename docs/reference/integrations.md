@@ -111,6 +111,7 @@ To deploy, at script.google.com:
 Other behaviour:
 
 - The web app replies in JSON, but Google answers with an HTML page when the deployment is wrong or the script crashed. `gmail.js` then logs the page and reports that the web app did not create a draft.
+- A `CC:` line in the draft, read like `To:`, becomes the draft's CC (`cc` in the request). Fastmail sends it as the JMAP `cc` field. The web app echoes `cc` back. A web app deployed before 2026-12-01 ignores it, so Send to Gmail reports an error when CC was asked for and not confirmed: redeploy `Code.gs`.
 - Recipient names are quoted in the To header, because a comma in a name would otherwise split the recipient list.
 - After creating the draft, Send to Gmail asks whether to open Gmail. Yes opens the Gmail app on iPhone and iPad (`gmail.draftsAppURL` in `nr-settings.yaml`) and the web Drafts folder on a Mac (`gmail.draftsURL`, ending `/mail/u/0/#drafts`). The number after `/u/` is the account's position among those signed in to the browser, from 0.
 

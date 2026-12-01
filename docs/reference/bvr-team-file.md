@@ -30,7 +30,9 @@ reads the same key from the template.
       "formURLs": {},
       "recipients": null,
       "coaches": null,
+      "ccStaff": null,
       "attendanceDraftID": null,
+      "teamEmailsDraftID": null,
       "seasonRecordDraftID": "0A1B2C3D-...",
       "games": [],
       "practicePlans": { "W1": "4E5F6A7B-..." }
@@ -56,7 +58,9 @@ Each season entry:
 | `formURLs` | object | Form name (from `forms.yaml`) to a link for this team's season only, overriding the term's shared link (see "Form links"). Usually empty. Files written before this key carry `formURL: null`, which reads as `{}` and is dropped on the first save |
 | `recipients` | object or null | `{ attendance: [initials], gameReport: [initials] }`, either key optional: who gets this season's attendance and score messages, replacing the team's lists (`teams.yaml`, else the level). Only the lists change; message type, text, cc, and subject stay with the level or team, so for an email level `attendance` replaces `recipients` and leaves `ccRecipients` alone. Upper school sends no attendance message now (it uses the attendance form), so its `attendance` list is empty and unused. Null (the usual case) keeps the defaults, so a change to the level still reaches the team |
 | `coaches` | object or null | `{ head: initials, assistants: [initials] }`, either key optional: this season's coaches, replacing the team's `headCoach` and `assistantCoaches` (`teams.yaml`, else `headCoach` in `settings.yaml.tpl`) key by key. They give the `hc_` and `ac_` template tags and the weekly email sign-off. Set by Edit Season; missing in older files, which reads as null (the team's coaches) |
+| `ccStaff` | string[] or null | Initials of the staff copied on Email Team, resolved to addresses through `staff.yaml.tpl` when the email is made. Set by Edit Season; null (or missing in older files) copies no one |
 | `attendanceDraftID` | string or null | The season's roster draft. Record Attendance and Update Roster use it first, then `attendanceDraftID` in `teams.yaml`. An empty string, left by an old migration, means no draft, the same as null |
+| `teamEmailsDraftID` | string or null | The season's team email list (`## Player Emails` and `## Parent Emails`). Email Team creates it the first time it runs in a season |
 | `seasonRecordDraftID` | string or null | The season record draft. Copied verbatim from `records.json`, so an old `""` stays `""` |
 | `games` | Game[] | Exactly what `Game.toJSON()` writes, unchanged from `records.json`. Matched by `draftID`; a game without one is matched by its whole content, and repeats keep their count |
 | `practicePlans` | object | Week key (`W7`) to practice plan draft ID |
@@ -291,6 +295,8 @@ current season of a team-file team in one prompt, prefilled from the file:
 - **Head coach / Assistant coaches**, as initials, labeled "(team default)"
   without a season override. Blank keeps the team's; unknown initials ask
   again as for recipients. Coaches that match the team's clear the override.
+- **CC on team emails**, as initials. Unknown initials ask again as for
+  recipients. Blank copies no one.
 - **Roster draft**, shown by title, with a "Start a new roster draft" switch
   that makes one as Start New Season does and opens it.
 

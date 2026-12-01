@@ -108,4 +108,41 @@ test.assertDeepEqual(
   "draft exposes invalid addresses",
 );
 
+test.section("cc");
+
+email = new EmailDraft("To: a@example.com, b@example.com\nCC: Amy Coach <amy@example.com>, ad@example.com\nSubject: Team\n\nBody");
+test.assertDeepEqual(
+  email.ccRecipients,
+  [{ name: "Amy Coach", email: "amy@example.com" }, { name: null, email: "ad@example.com" }],
+  "reads the CC line",
+);
+test.assertEqual(email.recipients.length, 2, "CC addresses are not To recipients");
+test.assertEqual(email.body, "Body", "the CC line is not part of the body");
+test.assertDeepEqual(new EmailDraft("To: a@example.com\n\nBody").ccRecipients, [], "no CC line copies no one");
+test.assertDeepEqual(new EmailDraft("To: a@example.com\nCc: bad@host\n\nBody").invalidAddresses, ["bad@host"], "checks CC addresses too");
+
+test.section("extractAddresses");
+
+test.assertDeepEqual(
+  EmailDraft.extractAddresses("Jane Doe <Jane@Example.com>; bob@example.com,,\n\n  bob@example.com\tsam@example.org."),
+  { addresses: ["jane@example.com", "bob@example.com", "sam@example.org"], invalid: [] },
+  "pulls addresses from Outlook, Excel and typed lists, lowercased and without repeats",
+);
+test.assertDeepEqual(
+  EmailDraft.extractAddresses("[pat@example.com](mailto:pat@example.com), mailto:lee@example.com"),
+  { addresses: ["pat@example.com", "lee@example.com"], invalid: [] },
+  "unwraps Markdown and mailto links",
+);
+test.assertDeepEqual(
+  EmailDraft.extractAddresses("Mom: kim@example.com, (\"Dad\") dan@example.com"),
+  { addresses: ["kim@example.com", "dan@example.com"], invalid: [] },
+  "drops labels and names around the addresses",
+);
+test.assertDeepEqual(
+  EmailDraft.extractAddresses("ok@example.com, typo@gmail, @handle, x@y@z.com"),
+  { addresses: ["ok@example.com"], invalid: ["typo@gmail", "@handle", "x@y@z.com"] },
+  "keeps malformed addresses apart for review",
+);
+test.assertDeepEqual(EmailDraft.extractAddresses(""), { addresses: [], invalid: [] }, "empty text has no addresses");
+
 test.summary();

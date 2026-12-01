@@ -41,13 +41,17 @@ Updated 2026-11-15: 280 errors in 242 entries. The broken `kutt-test.js` action 
 removed (two errors), and `kutt.js` no longer has the unused `filesPath` getter that read
 `this.constructor.filesPath` (one error).
 
+Updated 2026-12-01: 262 errors in 229 entries. `createDraft` in `fastmail.js` and
+`gmail.js` now has a JSDoc tag that marks every field optional, as the code treats them,
+which cleared the five `fastmail-test.js` errors.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 33 | Likely wrong at runtime when the line runs. 8 entries are on production paths, 3 of them dead code. 4 errors are legacy/Airtable |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 75 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 15 | Comments are wrong, runtime is fine |
-| Test-only | 155 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 150 | Test patterns TypeScript cannot follow (214 at baseline) |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -159,7 +163,7 @@ with that file's row under real-bug candidates.
 |---------|--------|--------|
 | Assigned inside a callback | 133 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. This happens even with `strictNullChecks` off. A JSDoc `/** @type {MockUI} */` on the `let` fixes it, as in `mockui-test.js` (was 190). |
 | Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
-| Other | 13 | `fastmail-test.js` omits fields the `createDraft` JSDoc marks as required (5). `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `mocks.js:401` passes a number to `parseInt`. `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
+| Other | 8 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `mocks.js:401` passes a number to `parseInt`. `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 
 ## Fixed in the definitions
 

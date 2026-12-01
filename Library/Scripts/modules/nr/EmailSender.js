@@ -46,6 +46,7 @@ class EmailSender {
 
     const result = this.createClient().createDraft({
       to: email.recipients,
+      cc: email.ccRecipients,
       subject: email.subject,
       text: email.text,
       html: email.html,

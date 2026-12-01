@@ -1576,20 +1576,6 @@
   },
   {
     "file": "Library/Tests/unit/shared/fastmail-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ subject: string; text: string; }' is not assignable to parameter of type '{ to?: any[]; subject?: string; text?: string; html: any; }'.   Property 'html' is missing in type '{ subject: string; text: string; }' but required in type '{ to?: any[]; subject?: string; text?: string; html: any; }'.",
-    "line": "new Fastmail().createDraft({ subject: \"Plain\", text: \"Body\" });",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/shared/fastmail-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ subject: string; text: string; }' is not assignable to parameter of type '{ to?: any[]; subject?: string; text?: string; html: any; }'.   Property 'html' is missing in type '{ subject: string; text: string; }' but required in type '{ to?: any[]; subject?: string; text?: string; html: any; }'.",
-    "line": "result = new Fastmail().createDraft({ subject: \"Hi\", text: \"\" });",
-    "count": 4
-  },
-  {
-    "file": "Library/Tests/unit/shared/fastmail-test.js",
     "code": 2629,
     "message": "Cannot assign to 'Credential' because it is a class.",
     "line": "Credential = {",

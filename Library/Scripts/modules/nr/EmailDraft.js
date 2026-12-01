@@ -1,12 +1,14 @@
 class EmailDraft {
-  static fieldPattern = /^\s*(subject|email|to)\s*:\s*(.*?)\s*$/i;
+  static fieldPattern = /^\s*(subject|email|to|cc)\s*:\s*(.*?)\s*$/i;
   static addressPattern = /^\s*(?:"?([^"<]*?)"?\s*<\s*)?([^\s<>@,;]+@[^\s<>,;]+?)\s*>?\s*$/;
   static validEmailPattern = /^[^\s@<>()\[\],;:"]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
   static markdownLinkPattern = /\[[^\]]*\]\(\s*(?:mailto:)?([^)\s]*)\s*\)/gi;
+  static addressSeparatorPattern = /[\s,;:<>()\[\]"]+/;
 
   #subject;
   #to;
   #recipients;
+  #ccRecipients;
   #body;
   #invalidAddresses;
 
@@ -31,7 +33,8 @@ class EmailDraft {
     this.#subject = fields.subject ?? "";
     this.#to = fields.to ?? "";
     this.#recipients = EmailDraft.parseRecipients(fields.to, fields.email);
-    this.#invalidAddresses = EmailDraft.findInvalidAddresses(fields.to, fields.email);
+    this.#ccRecipients = EmailDraft.parseRecipients(fields.cc);
+    this.#invalidAddresses = EmailDraft.findInvalidAddresses(fields.to, fields.email, fields.cc);
     this.#body = lines.slice(index).join("\n").trim();
   }
 
@@ -42,8 +45,21 @@ class EmailDraft {
     return { name: match[1]?.trim() || null, email: match[2] };
   }
 
-  static findInvalidAddresses(to = "", email = "") {
-    return [to, email]
+  static extractAddresses(text = "") {
+    const cleaned = text.replace(this.markdownLinkPattern, " $1 ").replace(/mailto:/gi, " ");
+    const candidates = cleaned
+      .split(this.addressSeparatorPattern)
+      .map((part) => part.replace(/^['`]+|['`.]+$/g, "").toLowerCase())
+      .filter((part) => part.includes("@"));
+    const unique = [...new Set(candidates)];
+    return {
+      addresses: unique.filter((part) => this.validEmailPattern.test(part)),
+      invalid: unique.filter((part) => !this.validEmailPattern.test(part)),
+    };
+  }
+
+  static findInvalidAddresses(to = "", email = "", cc = "") {
+    return [to, email, cc]
       .flatMap((text) => text.split(/[,;]/))
       .map((part) => part.trim())
       .filter((part) => part.includes("@") && this.parseAddress(part) == undefined);
@@ -75,6 +91,10 @@ class EmailDraft {
 
   get to() {
     return this.#to;
+  }
+
+  get ccRecipients() {
+    return this.#ccRecipients;
   }
 
   get invalidAddresses() {

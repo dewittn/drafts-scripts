@@ -28,7 +28,11 @@ class Gmail {
     this.#secret = credential.getValue("secret");
   }
 
-  createDraft({ to = [], subject = "", text = "", html }) {
+  /**
+   * @param {{ to?: { name: string | null, email: string }[], cc?: { name: string | null, email: string }[], subject?: string, text?: string, html?: string }} fields
+   * @returns {any}
+   */
+  createDraft({ to = [], cc = [], subject = "", text = "", html }) {
     if (!this.isAuthorized) return this.#error("Missing Gmail credentials");
 
     const response = HTTP.create().request({
@@ -38,7 +42,8 @@ class Gmail {
       encoding: "json",
       data: {
         secret: this.#secret,
-        to: to.map((recipient) => Gmail.formatRecipient(recipient)).join(", "),
+        to: Gmail.#formatList(to),
+        cc: Gmail.#formatList(cc),
         subject,
         text,
         html,
@@ -49,7 +54,14 @@ class Gmail {
     const result = this.#parseResult(response);
     if (result == undefined) return this.#requestError(response);
     if (result.error) return this.#error(result.error);
+    if (cc.length > 0 && result.cc == undefined) {
+      return this.#error("The draft was made without CC. Redeploy Code.gs so the web app sets CC");
+    }
     return { success: true, id: result.id };
+  }
+
+  static #formatList(recipients) {
+    return recipients.map((recipient) => Gmail.formatRecipient(recipient)).join(", ");
   }
 
   #parseResult(response) {

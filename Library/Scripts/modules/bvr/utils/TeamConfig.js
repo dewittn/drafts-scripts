@@ -10,6 +10,8 @@ class TeamConfig {
     endOfSeasonProject: "bvr/end-of-season-project.mustache",
     weeklySchedule: "bvr/weekly-schedule.mustache",
     weeklySummaryPrompt: "bvr/weekly-summary-prompt.mustache",
+    teamEmail: "bvr/team-email.mustache",
+    teamEmailList: "bvr/team-emails.mustache",
   };
 
   #team;
@@ -204,6 +206,11 @@ class TeamConfig {
         draftTags: [`${team.defaultTag}/weekly-email`],
         summaryPrompt: templates.weeklySummaryPrompt || defaults.weeklySummaryPrompt,
       },
+      teamEmail: {
+        templateFile: templates.teamEmail || defaults.teamEmail,
+        draftTags: [`${team.defaultTag}/team-email`],
+      },
+      teamEmailList: { templateFile: templates.teamEmailList || defaults.teamEmailList },
     };
 
     const thingsProject = templates.thingsProject || this.#derivedThingsProject();

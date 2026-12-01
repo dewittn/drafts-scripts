@@ -26,7 +26,11 @@ class Fastmail {
     this.#token = credential.getValue("token");
   }
 
-  createDraft({ to = [], subject = "", text = "", html }) {
+  /**
+   * @param {{ to?: { name: string | null, email: string }[], cc?: { name: string | null, email: string }[], subject?: string, text?: string, html?: string }} fields
+   * @returns {any}
+   */
+  createDraft({ to = [], cc = [], subject = "", text = "", html }) {
     if (!this.isAuthorized) return this.#error("Missing Fastmail credentials");
 
     const session = this.#getSession();
@@ -35,7 +39,7 @@ class Fastmail {
     const mailbox = this.#draftsMailboxId(session);
     if (mailbox.error) return mailbox;
 
-    const email = this.#buildEmail(mailbox.id, { to, subject, text, html });
+    const email = this.#buildEmail(mailbox.id, { to, cc, subject, text, html });
     const result = this.#call([["Email/set", { accountId: session.accountId, create: { draft: email } }, "email"]]);
     if (result.error) return result;
 
@@ -56,7 +60,7 @@ class Fastmail {
     return { id };
   }
 
-  #buildEmail(mailboxId, { to, subject, text, html }) {
+  #buildEmail(mailboxId, { to, cc, subject, text, html }) {
     const from = [{ email: this.#username }];
 
     const bodyValues = { text: { value: text } };
@@ -69,6 +73,7 @@ class Fastmail {
       bodyValues,
       textBody: [{ partId: "text", type: "text/plain" }],
     };
+    if (cc.length > 0) email.cc = cc;
     if (html != undefined) {
       bodyValues.html = { value: html };
       email.htmlBody = [{ partId: "html", type: "text/html" }];

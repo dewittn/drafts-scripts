@@ -14,7 +14,9 @@
     "formURLs",
     "recipients",
     "coaches",
+    "ccStaff",
     "attendanceDraftID",
+    "teamEmailsDraftID",
     "seasonRecordDraftID",
     "games",
     "practicePlans"
