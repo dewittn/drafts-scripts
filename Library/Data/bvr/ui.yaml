@@ -85,6 +85,9 @@ editGame:
     menuTitle: Open the score forms?
     menuMessage: "Open each score form, filled in with the new details, to correct the submission? Nothing is sent until you submit the form yourself."
 recordDate:
+  count: 4
+  daysBack: 14
+  button: "{day} vs {opponent}"
   menuSettings:
     menuTitle: Day of Game
     menuMessage: When was the game played?
@@ -494,10 +497,30 @@ teamEmail:
     cleanedWithInvalid: "Cleaned {count} addresses. Check these, they are not valid: {addresses}"
     noSections: "This draft has no ## Player Emails or ## Parent Emails section."
 cancelGame:
+  count: 4
   daysAhead: 21
   pickGame:
     menuTitle: Cancel Game
     menuMessage: Which game was canceled?
+    menuItems:
+      - type: button
+        data:
+          name: Pick a Date
+          value: pick
+  datePrompt:
+    menuTitle: Cancel Game
+    menuMessage: Pick the day of the game.
+    menuItems:
+      - type: datePicker
+        data:
+          name: date
+          label: Date
+          options:
+            mode: date
+      - type: button
+        data:
+          name: Ok
+          value: ok
   wording:
     button: "{day} vs {opponent}"
     today: "Today's game, {day},"
@@ -514,4 +537,4 @@ cancelGame:
       {sign_off}
   messages:
     noCalendar: "There is no calendar named {calendar}."
-    noGames: "No games on the calendar in the next {days} days."
+    noGameOn: "There is no game on the calendar on {day}."

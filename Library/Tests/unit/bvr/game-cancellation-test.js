@@ -9,21 +9,8 @@ const tuesday = new Date(2026, 11, 1, 15, 30);
 const wednesday = new Date(2026, 11, 2, 15, 30);
 const applewild = { date: wednesday, opponent: "Applewild", location: "Away" };
 
-test.section("reading the calendar");
-
-test.assertDeepEqual(
-  GameCancellation.upcomingGames([
-    { title: "Practice", startDate: tuesday },
-    { title: "Game: Away vs Applewild", startDate: wednesday },
-    { title: "Game Day Bus", startDate: wednesday },
-  ]),
-  [applewild],
-  "keeps only game events, with their opponent and location",
-);
-
 test.section("wording");
 
-test.assertEqual(GameCancellation.dayLabel(wednesday), "Wednesday 12/2", "names the day and date");
 test.assertEqual(GameCancellation.when(wednesday, new Date(2026, 11, 2, 7)), "today", "a game later today is today's");
 test.assertEqual(GameCancellation.when(wednesday, new Date(2026, 11, 1, 23)), "tomorrow", "a game the next day is tomorrow's");
 test.assertEqual(GameCancellation.when(new Date(2026, 11, 5), tuesday), "later", "anything after that is by date");
@@ -49,43 +36,43 @@ test.section("picking a game");
 let created = [];
 const teamEmail = { create: (email) => created.push(email) };
 let calendarEvents = [];
-let calendarRange = [];
 /** @type {any} */ (globalThis).Calendar = {
   find: (name) =>
     name == "MSG Soccer"
-      ? { events: (start, end) => (calendarRange.push([start, end]), calendarEvents) }
+      ? { events: (start, end) => calendarEvents.filter((e) => e.startDate >= start && e.startDate < end) }
       : undefined,
 };
 
-function run({ events = [], button = "1", calendar = "MSG Soccer", cancel = false } = {}) {
+function run({ events = [], responses = {}, calendar = "MSG Soccer" } = {}) {
   created = [];
-  calendarRange = [];
   calendarEvents = events;
-  const ui = mockBVRUI(cancel ? {} : { "Cancel Game": { button } });
+  const ui = mockBVRUI(responses);
   const team = { calendar, coachNames: ["Coach Nelson", "Coach Amy"] };
-  new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(tuesday);
+  new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));
   return ui;
 }
 const twoGames = [
   { title: "Game: Home vs Milton", startDate: tuesday },
   { title: "Game: Away vs Applewild", startDate: wednesday },
 ];
+const pick = (button) => ({ "Cancel Game": { button } });
 
-let ui = run({ events: twoGames });
+let ui = run({ events: twoGames, responses: pick("game-1") });
 const buttons = ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.name);
-test.assertDeepEqual(buttons, ["Tuesday 12/1 vs Milton", "Wednesday 12/2 vs Applewild"], "lists each game as a button");
-test.assertEqual(calendarRange[0][0].getHours(), 0, "starting from the start of today");
-test.assertEqual(calendarRange[0][1].getDate(), 22, "through the days ahead in ui.yaml");
+test.assertDeepEqual(buttons, ["Tuesday 12/1 vs Milton", "Wednesday 12/2 vs Applewild", "Pick a Date"], "lists the upcoming games and Pick a Date");
 test.assertEqual(created[0]?.subject, "Game Canceled (Wednesday 12/2)", "emails the team about the picked game");
 test.assert(created[0]?.body.endsWith("Coach Nelson and Coach Amy"), "signed by the season's coaches");
 
-ui = run({ events: twoGames, cancel: true });
+ui = run({ events: twoGames });
 test.assertEqual(created.length, 0, "cancelling the picker sends nothing");
 
-ui = run({ events: [{ title: "Practice", startDate: tuesday }] });
-test.assertEqual(created.length, 0, "no games makes no email");
+ui = run({ events: twoGames, responses: { "Cancel Game": { button: "pick", fieldValues: { date: wednesday } } } });
+test.assertEqual(created[0]?.subject, "Game Canceled (Wednesday 12/2)", "Pick a Date finds the game on that day");
+
+ui = run({ events: twoGames, responses: { "Cancel Game": { button: "pick", fieldValues: { date: new Date(2026, 11, 4) } } } });
+test.assertEqual(created.length, 0, "a day with no game sends nothing");
 test.assert(
-  ui.getInteractionsByType("appMessage").some((m) => m.message == "No games on the calendar in the next 21 days."),
+  ui.getInteractionsByType("appMessage").some((m) => m.message == "There is no game on the calendar on Friday 12/4."),
   "and says so",
 );
 

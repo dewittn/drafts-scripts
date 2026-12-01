@@ -167,6 +167,37 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(queued, [{ action: "Things Parser", draftID: "PROJECT-1" }], "and queues Things Parser on the new draft");
 
+const scoredDay = new Date();
+scoredDay.setDate(scoredDay.getDate() - 2);
+/** @type {any} */ (globalThis).Calendar = {
+  find: () => ({ events: () => [{ title: "Game: Away vs Applewild", startDate: scoredDay }] }),
+};
+({ team, ui } = makeTeam("fixture-ms", { "Day of Game": { button: "game-0", fieldValues: {} } }));
+let game = new Game(team.dependencies);
+test.assert(game.recordDate([{ date: scoredDay, opponent: "Applewild", location: "Away" }]), "Record Score accepts a listed game");
+test.assertEqual(game.date, scoredDay, "taking its date");
+test.assertEqual(game.calOpponent, "Applewild", "and opponent");
+test.assertEqual(game.calLocation, "Away", "and location from the calendar");
+test.assertDeepEqual(
+  ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.value),
+  ["game-0", "today", "other"],
+  "listing the game before Today and Another Day",
+);
+
+({ team, ui } = makeTeam("fixture-ms", {
+  "Day of Game": { button: "today", fieldValues: {} },
+  "Name of Opponent": { button: "ok", fieldValues: { opponent: "Old Rivals" } },
+  "Location of Game": { button: "Away", fieldValues: {} },
+}));
+RecordingTemplate.made = [];
+team.createGameDayTasks();
+test.assertDeepEqual(
+  ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.value),
+  ["today", "other"],
+  "Game Day Tasks does not list games without a score",
+);
+/** @type {any} */ (globalThis).Calendar = { find: () => undefined };
+
 RecordingTemplate.made = [];
 queued.length = 0;
 ({ team, ui } = makeTeam("fixture-us"));

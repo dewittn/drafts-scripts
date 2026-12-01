@@ -324,27 +324,28 @@ class Game {
   recordResult() {
     if (!this.team.season.ensureCurrentSeason()) return;
 
-    const funcsToRun = [
-      "recordDate",
-      "recordOpponent",
-      "recordLocation",
-      "recordScore",
+    if (typeof GameCalendar == "undefined") require("modules/bvr/utils/GameCalendar.js");
+    const steps = [
+      () => this.recordDate(this.#unreportedGames()),
+      () => this.recordOpponent(),
+      () => this.recordLocation(),
+      () => this.recordScore(),
     ];
 
-    this.recorded = funcsToRun.every((fn) => {
-      return this[fn]();
-    });
+    this.recorded = steps.every((step) => step());
 
     if (this.recorded == false) return;
   }
 
-  recordDate() {
-    const { menuSettings } = this.bvr.ui.settings("recordDate");
-    const dayOfGame = this.bvr.ui.buildMenu(menuSettings);
-    if (dayOfGame.show() == false) return false;
+  recordDate(games = []) {
+    if (typeof GameCalendar == "undefined") require("modules/bvr/utils/GameCalendar.js");
+    const { menuSettings, button } = this.bvr.ui.settingsCopy("recordDate");
+    const picked = GameCalendar.pick(this.bvr.ui, games, { menuSettings, button });
+    if (picked == undefined) return false;
+    if (picked.game != undefined) return this.#useCalendarGame(picked.game);
 
     const firstValue = menuSettings.menuItems[0]?.data?.value;
-    this.date = dayOfGame.buttonPressed == firstValue
+    this.date = picked.choice == firstValue
       ? new Date()
       : this.#getDateFromPrompt();
 
@@ -460,6 +461,21 @@ class Game {
       return draft.uuid;
     }
     return "";
+  }
+
+  #unreportedGames() {
+    const calendar = GameCalendar.find(this.team.calendar);
+    if (calendar == undefined) return [];
+    const { count, daysBack } = this.bvr.ui.settings("recordDate");
+    return calendar.unreported(new Date(), this.currentSeasonRecord || [], { count, daysBack });
+  }
+
+  #useCalendarGame(game) {
+    this.date = game.date;
+    this.#gameData.formattedDate = this.bvr.formatDateMDY(this.date);
+    this.#gameData.calOpponent = game.opponent;
+    if (this.#validLocation(game.location)) this.#gameData.calLocation = game.location;
+    return true;
   }
 
   #getDateFromPrompt() {
