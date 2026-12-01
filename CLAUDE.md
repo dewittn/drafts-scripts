@@ -23,10 +23,10 @@ The build runs on Bun (`scripts/build.ts`). Gulp is still installed as a fallbac
 - `bun run checkpoint [promote]` - Report which dev commits have settled enough to move to main; `promote` fast-forwards main and tags it (see the `drafts-change-workflow` skill)
 - `bun run bvr:backup` - Copy every `.json` under the Drafts `Library/Data/bvr/` to `~/Backups/drafts-bvr/<YYYY-MM-DD_HHMMSS>/` and print the folder. Plain copy, contents never printed. `BVR_BACKUP_DIR` changes the backup root; `DRAFTS_DEST` changes the source
 - `bun run bvr:migrate [--dry-run]` - Back up, then fold `records.json` and `practicePlans.json` into one `Library/Data/bvr/teams/<teamID>.json` per team in the Drafts folder. Never changes the old files; safe to re-run. `--verify` compares the two sides; `--reverse --out <dir>` rebuilds the old files for `main` into `<dir>`. See `docs/reference/bvr-team-file.md`
-- `bun run new-team <id> --name "..." --abbr ABBR --sport <sport> --level ms|us --season fall|winter|spring --start YYYY-MM-DD [--calendar] [--from <team-id>] [--max-score N --selected-score N] [--dry-run]` - Scaffold a BVR team: appends it to `teams.yaml` (and a new sport to `sports.yaml`) as text, copies the `--from` team's practice plan and game-day templates with its names swapped, and prints the manual checklist. `--root <dir>` runs it against a copy of the repo
+- `bun run new-team <id> --name "..." --abbr ABBR --sport <sport> --level ms|us --season fall|winter|spring --start YYYY-MM-DD [--calendar <name>] [--from <team-id>] [--max-score N --selected-score N] [--dry-run]` - Scaffold a BVR team: appends it to `teams.yaml` (and a new sport to `sports.yaml`) as text, copies the `--from` team's practice plan and game-day templates with its names swapped, and prints the manual checklist. `--root <dir>` runs it against a copy of the repo
 - `bun run gform <url-or-file> [--check <form-name>]` - Print a Google Form's questions by page (title, type, `entry.<id>`, required, options, branching), its direct-submit `pageHistory`, and a `fields:` snippet for `bvr/forms.yaml`. Takes any form link, or a saved `.html` copy of the page for forms that need a sign-in (the fetch cannot log in). `--check <form-name>` compares that `forms.yaml` entry with the form and exits non-zero when an entry ID is missing or an option is not offered; run it each season. Only GETs the `viewform` page, never submits
 - `bun run community` - Build the shareable versions of actions in `community/<name>/` into single scripts with their `require()` lines inlined, for posting to the Drafts Directory. See `community/README.md`
-- `bun run gulp:sync`, `gulp:watch`, `gulp:debug` - The old Gulp pipeline, same behavior
+- `bun run gulp:sync`, `gulp:watch`, `gulp:debug` - The old Gulp pipeline. Not the same as `sync`: it never deletes the rendered `.yaml` files, pulls every `.json` from iCloud, and its push can overwrite iCloud's team files and `formLinks.json` with stale local copies. Use only when the Bun pipeline is broken
 
 `DRAFTS_DEST=/some/scratch/dir bun run sync` sends the pipeline to a scratch folder instead of iCloud. Use it to try build changes without touching the live Drafts library.
 
@@ -117,11 +117,12 @@ Files are developed locally in `Library/` and synchronized to the iCloud Drafts 
 `~/Library/Mobile Documents/iCloud~com~agiletortoise~Drafts5/Documents/`
 
 The sync process:
-1. Copies JSON data from iCloud to local
+1. Copies runtime JSON from iCloud to local (only `.json` with no source in the repo)
 2. Processes template files to inject secrets (`.yaml.tpl` → `.yaml`)
 3. Converts YAML config files to JSON (`.yaml` → `.json`)
 4. Syncs all files to iCloud Drafts directory
-5. Optionally watches for changes in development mode
+5. Deletes the rendered `.yaml` files
+6. Optionally watches for changes in development mode
 
 ## Secret Management
 
