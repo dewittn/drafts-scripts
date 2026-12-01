@@ -429,6 +429,16 @@ practicePlanWeek:
         data:
           name: Ok
           value: ok
+practicePlanTodos:
+  dialog:
+    menuTitle: Outstanding Todos
+    isCancellable: false
+    menuItems:
+      - type: button
+        data:
+          name: OK
+          value: ok
+          isDefault: true
 practicePlanMarks:
   plan:
     flag: blue

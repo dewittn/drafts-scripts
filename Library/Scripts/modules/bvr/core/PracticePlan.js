@@ -158,6 +158,16 @@ class PracticePlan {
     const practicePlan = Draft.find(draftID);
 
     this.bvr.pinDraft(practicePlan);
+    this.#showOutstandingTodos(practicePlan);
+  }
+
+  #showOutstandingTodos(plan) {
+    if (typeof PracticePlanTodos == "undefined") require("modules/bvr/core/PracticePlanTodos.js");
+    const groups = PracticePlanTodos.outstanding(plan?.content);
+    if (groups.length == 0) return;
+
+    const { dialog } = this.bvr.ui.settingsCopy("practicePlanTodos");
+    this.bvr.ui.buildMenu({ ...dialog, menuMessage: PracticePlanTodos.message(groups) }).show();
   }
 
   delete() {
