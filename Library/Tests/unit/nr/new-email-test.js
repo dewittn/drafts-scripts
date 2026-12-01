@@ -1,13 +1,5 @@
-/**
- * NewEmail Unit Tests
- *
- * Covers the prompt loop and draft creation using a mock UI and a stubbed
- * Template class, and checks the template against EmailDraft.
- */
-
 require("../Tests/fixtures/assertions.js");
 
-// Stubbed before the require so NewEmail's guard skips the real class.
 let createdTemplates = [];
 let templateFound = true;
 /** @type {any} */ (globalThis).Template = class {
@@ -38,7 +30,6 @@ require("modules/nr/NewEmail.js");
 
 const test = new TestAssertions("NewEmail");
 
-// Each reply answers the next menu: { shown, fieldValues }.
 function makeUI(replies) {
   const ui = { menus: [], errors: [] };
   ui.buildMenu = (menu) => {
@@ -77,7 +68,6 @@ function run(replies) {
 
 const initialText = (menu, name) => menu.menuItems.find((item) => item.data.name == name).data.initialText;
 
-// --- create() ---
 test.section("create()");
 
 let outcome = run([{ fieldValues: { name: " Jane Smith ", email: " jane@example.com " } }]);
@@ -101,7 +91,6 @@ test.assertEqual(outcome.ui.menus.length, 1, "a blank address does not ask again
 outcome = run([{ fieldValues: { name: "Jane", email: "Jane Smith <jane@example.com>" } }]);
 test.assertEqual(outcome.ui.menus.length, 1, "accepts a name and address form");
 
-// --- Asking again ---
 test.section("Asking again");
 
 outcome = run([
@@ -122,7 +111,6 @@ test.assertEqual(outcome.ui.menus[1].menuMessage, "Enter the name.", "asks again
 test.assertEqual(createdTemplates.length, 1, "creates one draft after the retry");
 test.assertEqual(settings.menuSettings.menuItems[0].data.initialText, undefined, "the settings are not changed");
 
-// --- Stopping early ---
 test.section("Stopping early");
 
 outcome = run([{ shown: false }]);
@@ -141,7 +129,6 @@ test.assertEqual(outcome.ui.menus.length, 0, "a missing template stops before pr
 test.assertEqual(outcome.ui.errors.length, 1, "a missing template shows an error");
 templateFound = true;
 
-// --- The template's shape ---
 test.section("EmailDraft reads the result");
 
 const email = new EmailDraft(

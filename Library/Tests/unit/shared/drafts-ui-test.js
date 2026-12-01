@@ -1,16 +1,8 @@
-/**
- * DraftsUI Unit Tests
- *
- * Covers showPages() with a stub Prompt and insertAtCursor() with a stub
- * editor. The Things help pages and areas come from nr-settings.yaml.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/DraftsUI.js");
 
 const test = new TestAssertions("DraftsUI");
 
-// Each prompt shown presses the next queued button; null cancels.
 let presses = [];
 let shown = [];
 /** @type {any} */ (globalThis).Prompt = {
@@ -34,7 +26,6 @@ const pages = [
 ];
 const buttonsOf = (prompt) => prompt.buttons.map((button) => button.value);
 
-// --- showPages ---
 test.section("showPages");
 
 presses = ["next", "next", "done"];
@@ -62,7 +53,6 @@ test.assertDeepEqual(
   "lists the Things areas"
 );
 
-// --- insertAtCursor ---
 test.section("insertAtCursor");
 
 function makeEditor(text, start, length = 0) {
@@ -102,7 +92,6 @@ stub = makeEditor("- Task @area(Personal)", 7, 15);
 new DraftsUI().insertAtCursor("@area(Sanity)");
 test.assertEqual(stub.text, "- Task @area(Sanity)", "replaces the selection");
 
-// --- insertAtLineEnd ---
 test.section("insertAtLineEnd");
 
 stub = makeEditor("- Buy milk\n- Call Sam", 4);
@@ -118,11 +107,8 @@ stub = makeEditor("- Call Sam", 10);
 new DraftsUI().insertAtLineEnd("\n\t");
 test.assertEqual(stub.text, "- Call Sam\n\t", "works on the last line");
 
-// --- debugLog and logError ---
-
 test.section("debugLog and logError");
 
-// Returns what fn writes to the console.
 const captureConsole = (fn) => {
   const consoleLog = console.log;
   const lines = [];
@@ -141,7 +127,6 @@ test.assertEqual(captureConsole(() => debugUI.debugLog("routing")).length, 0, "d
 debugUI.debug = true;
 test.assertDeepEqual(captureConsole(() => debugUI.debugLog("routing")), ["routing"], "debugLog writes to the console once debug is on");
 
-// With no draft log configured, logError falls back to the console.
 test.assertDeepEqual(
   captureConsole(() => new DraftsUI().logError("Cannot save", { action: "save" })),
   ['Cannot save {"action":"save"}'],

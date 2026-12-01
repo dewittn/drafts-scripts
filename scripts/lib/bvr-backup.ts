@@ -1,7 +1,3 @@
-/**
- * Copy the BVR runtime JSON into a timestamped folder outside the repo.
- * A plain file copy: restoring is dragging the files back.
- */
 import { existsSync } from "node:fs";
 import { copyFile, mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -12,14 +8,12 @@ export const defaultBackupRoot = (): string =>
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-// Local time as YYYY-MM-DD_HHMMSS, so folders sort by when they were made.
 export function backupStamp(now: Date = new Date()): string {
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   return `${date}_${time}`;
 }
 
-// A folder name that does not exist yet, in case two backups land in one second.
 function freshFolder(backupRoot: string, stamp: string): string {
   let folder = join(backupRoot, stamp);
   for (let n = 2; existsSync(folder); n++) folder = join(backupRoot, `${stamp}_${n}`);
@@ -31,8 +25,6 @@ export interface BackupResult {
   files: string[];
 }
 
-// Copy every *.json under sourceDir into a new folder under backupRoot,
-// keeping the relative tree. Returns no folder when there was nothing to copy.
 export async function backupBvrData(
   sourceDir: string,
   backupRoot: string = defaultBackupRoot(),

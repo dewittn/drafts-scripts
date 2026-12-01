@@ -1,4 +1,3 @@
-// Content Pipeline Files
 if (typeof DependencyProvider == "undefined") require("modules/cp/core/DependencyProvider.js");
 if (typeof Statuses == "undefined") require("modules/cp/core/Statuses.js");
 if (typeof Destinations == "undefined") require("modules/cp/core/Destinations.js");
@@ -11,7 +10,6 @@ if (typeof TemplateFactory == "undefined") require("modules/cp/templates/templat
 if (typeof ServiceContainer == "undefined") require("shared/core/ServiceContainer.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
-// Manager classes
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
 if (typeof DocumentManager == "undefined") require("modules/cp/managers/DocumentManager.js");
 if (typeof PipelineManager == "undefined") require("modules/cp/managers/PipelineManager.js");
@@ -38,7 +36,6 @@ class ContentPipeline {
   #dependencyProvider;
   #debug = false;
 
-  // Manager instances
   #documentManager;
   #pipelineManager;
   #statusManager;
@@ -50,10 +47,8 @@ class ContentPipeline {
     this.#services = ServiceContainer.getInstance();
     this.#activeDoc = null;
 
-    // Register services if not already registered
     this.#registerServices(table);
 
-    // Get defaultTag - handle both string (simple config) and object (multi-table config)
     const settingsDefaultTag = this.settings.defaultTag;
     if (settingsDefaultTag == undefined) {
       throw new Error(
@@ -64,7 +59,6 @@ class ContentPipeline {
       ? settingsDefaultTag
       : settingsDefaultTag[this.#tableName];
 
-    // Create dependency provider for lazy dependency injection
     this.#dependencyProvider = new DependencyProvider(
       this,
       this.#tableName,
@@ -75,7 +69,6 @@ class ContentPipeline {
   }
 
   #registerServices(table) {
-    // Settings
     if (!this.#services.has("cpSettings")) {
       this.#services.register("cpSettings", () => {
         if (typeof Settings == "undefined") {
@@ -85,7 +78,6 @@ class ContentPipeline {
       }, true);
     }
 
-    // File System
     if (!this.#services.has("cpFileSystem")) {
       this.#services.register("cpFileSystem", () => {
         if (typeof CloudFS == "undefined") {
@@ -95,7 +87,6 @@ class ContentPipeline {
       }, true);
     }
 
-    // UI
     if (!this.#services.has("cpUI")) {
       this.#services.register("cpUI", (c) => {
         if (typeof DraftsUI == "undefined") {
@@ -106,7 +97,6 @@ class ContentPipeline {
       }, true);
     }
 
-    // Text Utilities
     if (!this.#services.has("textUtilities")) {
       this.#services.register("textUtilities", () => {
         if (typeof TextUtilities == "undefined") {
@@ -116,7 +106,6 @@ class ContentPipeline {
       }, true);
     }
 
-    // Ulysses
     if (!this.#services.has("ulysses")) {
       this.#services.register("ulysses", () => {
         if (typeof Ulysses == "undefined") {
@@ -127,7 +116,6 @@ class ContentPipeline {
     }
   }
 
-  // Lazy getters for all dependencies
   get settings() {
     if (!this.#settings) {
       this.#settings = this.#services.get("cpSettings");
@@ -195,11 +183,9 @@ class ContentPipeline {
 
   get db() {
     if (!this.#db) {
-      // Tests register a mock 'cpDatabase'; production never registers one
       if (this.#services.has('cpDatabase')) {
         this.#db = this.#services.get('cpDatabase');
       } else {
-        // Use real database
         if (typeof NocoController == "undefined") {
           require("modules/cp/databases/NocoDB.js");
         }
@@ -219,12 +205,10 @@ class ContentPipeline {
     return this.#document_factory;
   }
 
-  // Alias for camelCase convention
   get documentFactory() {
     return this.document_factory;
   }
 
-  // Manager getters - lazy initialization
   get #documents() {
     if (!this.#documentManager) {
       this.#documentManager = new DocumentManager(this.#getManagerContext());
@@ -262,7 +246,6 @@ class ContentPipeline {
     return this.#navigationManager;
   }
 
-  // Create manager context object
   #getManagerContext() {
     const pipeline = this;
     return {
@@ -272,7 +255,6 @@ class ContentPipeline {
         this.#activeDoc = doc;
       },
       services: this.#services,
-      // Provide access to shared dependencies
       database: this.db,
       statuses: this.statuses,
       destinations: this.destinations,
@@ -284,8 +266,6 @@ class ContentPipeline {
   // **************
   // * Getter and Setter functions
   // **************
-  // Debug logging is off by default. A test action sets cp.debug = true
-  // to see database requests, Ulysses callbacks, and routing in the console.
   get debug() {
     return this.#debug;
   }
@@ -331,7 +311,6 @@ class ContentPipeline {
 
   // **************
   // * Welcome
-  // * Startup function
   // **************
   welcome() {
     const nextFunction = this.#menus.showWelcome();
@@ -340,7 +319,6 @@ class ContentPipeline {
 
   // **************
   // * openDoc()
-  // * Open content in Drafts or Ulysses
   // **************
   openDoc(docID, docIDType) {
     return this.#documents.open(docID, docIDType);
@@ -348,7 +326,6 @@ class ContentPipeline {
 
   // **************
   // * useCurrentDraft()
-  // * Choses action to run on the active draft
   // **************
   useCurrentDraft() {
     const nextFunction = this.#menus.showCurrentDraftMenu();
@@ -366,7 +343,6 @@ class ContentPipeline {
 
   // **************
   // * deleteContent()
-  // * Removes the active doc from Recent, the Pipeline, or deletes it (each level includes the ones below)
   // **************
   deleteContent() {
     return this.#documents.delete();
@@ -374,7 +350,6 @@ class ContentPipeline {
 
   // **************
   // * createNewDoc()
-  // * Creates a new Document from a template or a black with a destination tag
   // **************
   createNewDoc() {
     this.#activeDoc = this.#documents.create();
@@ -384,7 +359,6 @@ class ContentPipeline {
 
   // **************
   // * selectDocByStatus()
-  // * Pick a post to work with based off a Status
   // **************
   selectDocByStatus() {
     const nextFunction = this.#menus.showDocumentsByStatus();
@@ -393,7 +367,6 @@ class ContentPipeline {
 
   // **************
   // * modifyActiveDoc()
-  // * Prompts to perform action on this.#activeDoc
   // **************
   modifyActiveDoc(docIDType, docID) {
     const nextFunction = this.#documents.modify(docIDType, docID);
@@ -402,7 +375,6 @@ class ContentPipeline {
 
   // **************
   // * addDocToPipeline()
-  // * Adds doc to the Productively Pipeline in the database
   // **************
   addDocToPipeline(docIDType, docID = undefined) {
     return this.#pipeline.addDocument(docIDType, docID);
@@ -410,7 +382,6 @@ class ContentPipeline {
 
   // **************
   // * addDefaultNotesToSheet()
-  // * Adds an existing Ulysses sheet to the pipeline
   // **************
   addDefaultNotesToSheet(targetId) {
     return this.#pipeline.addDefaultNotes(targetId);
@@ -418,7 +389,6 @@ class ContentPipeline {
 
   // **************
   // * convertDraft()
-  // * Adds draft to Ulysses, Updates Pipeline, and moves draft into trash
   // **************
   convertDraft(uuid = draft.uuid) {
     return this.#pipeline.convertDraft(uuid);
@@ -426,17 +396,13 @@ class ContentPipeline {
 
   // **************
   // * updateStatusOfDoc()
-  // * Updates the status of a document
   // **************
   updateStatusOfDoc(docID, docIDType) {
     const result = this.#status.updateStatus(docID, docIDType);
 
-    // Handle cross-manager actions
     if (result && typeof result === "object" && result.action) {
       switch (result.action) {
         case "addToPipeline":
-          // Retry only once the doc is in the pipeline, so a failed or
-          // declined add cannot loop back here
           if (this.addDocToPipeline() !== true) return;
           if (this.#activeDoc?.inPipeline !== true) return;
           return this.updateStatusOfDoc(docID, docIDType);
@@ -455,7 +421,6 @@ class ContentPipeline {
 
   // **************
   // * syncStatusOfSheet()
-  // * Updates the status of a sheet based on it's AirTable Record
   // **************
   syncStatusOfSheet(targetId) {
     return this.#status.syncStatusFromDatabase(targetId);
@@ -463,12 +428,10 @@ class ContentPipeline {
 
   // **************
   // * getPublishedPostURL()
-  // * Returns the URL of a post that has been published
   // **************
   getPublishedPostURL(year = new Date().getFullYear()) {
     const result = this.#navigation.getPublishedPostURL(year);
 
-    // Handle year change request
     if (
       result && typeof result === "object" && result.action === "changeYear"
     ) {

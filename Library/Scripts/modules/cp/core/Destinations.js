@@ -60,7 +60,6 @@ class Destinations {
 
     const choseDestination = this.#ui.buildMenu(menuSettings);
 
-    // Displays prompt and returns chosen Destination
     if (choseDestination.show() == false) {
       return this.#ui.displayAppMessage("error", errorMessage);
     }
@@ -111,9 +110,6 @@ class Destinations {
       : this.#text.titleCase(destination);
   }
 
-  // Need to rewrite this in order to implement destination actions
-  // Specifically the convertDoc logic will need to be changed.
-  // Also should create a default action to fire when the status is writing
   lookupDocConvertionData(destination, status = "") {
     const destData = this.data[destination];
     return {

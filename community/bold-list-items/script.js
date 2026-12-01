@@ -14,7 +14,6 @@ require("modules/nr/BoldListItems.js");
 //   bold_max_words   The most words a label may have. Blank for no limit.
 //                    Default: blank
 
-// The value of a template tag, or fallback when the action leaves it out.
 function setting(tag, fallback) {
   const value = draft.getTemplateTag(tag).trim();
   return value === "" ? fallback : value;

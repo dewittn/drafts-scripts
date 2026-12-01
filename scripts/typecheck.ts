@@ -1,51 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Type-check the Drafts scripts with the TypeScript compiler API.
- *
- * Plain `tsc` cannot model how Drafts loads these files, for two reasons:
- *
- * 1. TypeScript marks any .js file that contains a `require("x")` call (or a
- *    `module.exports` assignment) as a CommonJS module. A module's top-level
- *    classes are not globals, so a class declared in one file is invisible to
- *    every other file. In Drafts, `require()` evaluates the file into the one
- *    shared global scope, so the classes ARE globals. No compiler option turns
- *    this detection off (moduleDetection, module: none/preserve were all tried).
- *
- *    Fix: the files are read through a compiler host that rewrites, in memory
- *    only, `require(` to `Require(` and `module.exports` to `module.Exports`.
- *    Both rewrites keep the same length, so every reported line and column
- *    matches the file on disk. `Require` is declared in types/checker-shim.d.ts.
- *
- * 2. Each action run gets a fresh JavaScript context, so actions and tests
- *    reuse top-level names (`const ui`, `const cp`, ...) freely. Checked as one
- *    program, those are hundreds of false "Cannot redeclare" errors.
- *
- *    Fix: library files (Library/Scripts, test fixtures) are checked together
- *    in one program. Each entry point (Library/Actions/**, *-test.js) is checked
- *    in its own program holding only that file plus what it transitively
- *    require()s, the same set of files Drafts would load for it.
- *
- * 3. Require check. Library files are checked together, where every class is
- *    visible, so a missing require() in one never shows there. For each action,
- *    the "Cannot find name" errors (TS2304, TS2552) in the library files of its
- *    program are reported too, once per file and position, naming the first
- *    action by path that hit it. The action is kept out of the baseline key.
- *    Limit: a class counts as loaded when any file in the chain requires it,
- *    even inside a method that has not run yet, so load order is not checked.
- *
- * Compiler options and the file list come from tsconfig.json, so editors see
- * the same settings (minus fixes 1 and 2 above). The Bun tooling in scripts/
- * is checked as well, under scripts/tsconfig.json.
- *
- * Known errors that predate type checking are recorded in
- * scripts/typecheck-baseline.json and explained in
- * docs/reference/typecheck-findings.md. Only errors not in the baseline fail.
- *
- * Usage:
- *   bun run typecheck                      # fail on errors not in the baseline
- *   bun run typecheck --all                # report every error, ignore the baseline
- *   bun run typecheck --update-baseline    # rewrite the baseline from current errors
- */
 import ts from "typescript";
 import { existsSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -76,17 +29,13 @@ const isEntry = (file: string) => file.startsWith(`${actionsDir}/`) || file.ends
 const entries = sourceFiles.filter(isEntry);
 const libraries = sourceFiles.filter((file) => !isEntry(file));
 
-// Vendor files are excluded from checking but still loaded as context, so
-// globals they define (CryptoJS, ...) resolve for the files that use them.
 const vendorFiles = [...new Bun.Glob("**/*.js").scanSync({ cwd: vendorDir, absolute: true })];
 
-// Same-length rewrites; see the header comment.
 const rewrite = (text: string) =>
   text.replace(/\brequire(\s*\()/g, "Require$1").replace(/\bmodule\.exports\b/g, "module.Exports");
 
 const isProjectScript = (file: string) => file.endsWith(".js") && file.startsWith(`${root}/Library/`);
 
-// Parse each file once and share it across every program.
 const parsed = new Map<string, ts.SourceFile>();
 const host = ts.createCompilerHost(options);
 const defaultGetSourceFile = host.getSourceFile;
@@ -100,8 +49,6 @@ host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) => {
   return sourceFile;
 };
 
-// Resolve Drafts-style require paths the same way scripts/test-runner.js does:
-// relative to Library/Scripts/, falling back to the requiring file's folder.
 function requiresOf(file: string): string[] {
   const text = ts.sys.readFile(file) ?? "";
   const found: string[] = [];
@@ -139,21 +86,13 @@ const libraryProgram = ts.createProgram([...typeFiles, ...vendorFiles, ...librar
 diagnostics.push(...libraryProgram.getOptionsDiagnostics(), ...libraryProgram.getGlobalDiagnostics());
 for (const file of [...typeFiles, ...libraries]) diagnostics.push(...fileDiagnostics(libraryProgram, file));
 
-// Require check: "Cannot find name" (and its "Did you mean" form) in a library
-// file means a class or function that file uses is not loaded by this action.
 const nameNotFound = new Set([2304, 2552]);
 const isAction = (file: string) => file.startsWith(`${actionsDir}/`) && !file.endsWith("-test.js");
 const isLibraryFile = (file: string) => file.startsWith(`${scriptsDir}/`) && !file.startsWith(`${vendorDir}/`);
 
-// One name-not-found error per file and position, however many actions hit it,
-// so it counts once against the baseline. The library program's own errors are
-// seeded first and so are never counted twice.
 const positionOf = (diagnostic: ts.Diagnostic) => `${diagnostic.file!.fileName}:${diagnostic.start}`;
 const seenNotFound = new Set(diagnostics.filter((d) => d.file && nameNotFound.has(d.code)).map(positionOf));
 
-// The action that exposed each require-check error. Shown in the output only,
-// never part of the baseline key. Actions run in sorted order, so it is the
-// first such action by path.
 const loadedVia = new Map<ts.Diagnostic, string>();
 
 function requireCheck(program: ts.Program, action: string) {
@@ -173,19 +112,12 @@ for (const entry of entries.toSorted()) {
   isAction(entry) && requireCheck(program, entry);
 }
 
-// The Bun tooling in scripts/ is TypeScript with its own strict config. It is
-// checked with plain tsc semantics and is never baselined.
 const toolingConfig = readConfig(join(import.meta.dir, "tsconfig.json"));
 const toolingDiagnostics = [
   ...ts.getConfigFileParsingDiagnostics(toolingConfig),
   ...ts.getPreEmitDiagnostics(ts.createProgram(toolingConfig.fileNames, toolingConfig.options)),
 ];
 
-// Baseline: known errors that predate type checking. Each one is explained in
-// docs/reference/typecheck-findings.md. An entry matches on file, error code,
-// message, and the trimmed text of the source line, so edits elsewhere in a
-// file do not invalidate it, but editing the offending line does. New errors
-// always fail the run.
 type BaselineEntry = { file: string; code: number; message: string; line: string; count: number };
 
 const baselinePath = join(import.meta.dir, "typecheck-baseline.json");
@@ -243,7 +175,6 @@ const formatHost: ts.FormatDiagnosticsHost = {
 };
 const format = process.stdout.isTTY ? ts.formatDiagnosticsWithColorAndContext : ts.formatDiagnostics;
 
-// Name the action on require-check errors, after baseline matching.
 const withAction = (diagnostic: ts.Diagnostic): ts.Diagnostic => {
   const action = loadedVia.get(diagnostic);
   if (action == undefined) return diagnostic;

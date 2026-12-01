@@ -1,17 +1,8 @@
-/**
- * CriticMarkup Unit Tests
- *
- * Covers adding a highlight or comment around a selection, removing the one
- * the cursor or selection is in (padded or not), inserting an empty comment,
- * and that pressing twice puts the text back.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/CriticMarkup.js");
 
 const test = new TestAssertions("CriticMarkup");
 
-// Applies a toggle to text and returns the new text and selection, or null.
 function press(text, selection, markName = "highlight") {
   const edit = CriticMarkup.toggle(text, selection, markName);
   if (!edit) return null;
@@ -19,7 +10,6 @@ function press(text, selection, markName = "highlight") {
   return { text: changed, selection: edit.selection };
 }
 
-// --- adding a highlight ---
 test.section("adding a highlight");
 
 test.assertDeepEqual(
@@ -38,7 +28,6 @@ test.assertDeepEqual(
   "wraps a selection outside an existing highlight",
 );
 
-// --- removing a highlight ---
 test.section("removing a highlight");
 
 test.assertDeepEqual(
@@ -92,7 +81,6 @@ test.assertDeepEqual(
   "inserts an empty highlight inside a comment rather than removing the comment",
 );
 
-// --- comments ---
 test.section("comments");
 
 test.assertDeepEqual(
@@ -116,7 +104,6 @@ test.assertDeepEqual(
   "removes a comment after a highlight and leaves the highlight",
 );
 
-// --- deletions ---
 test.section("deletions");
 
 test.assertDeepEqual(
@@ -160,7 +147,6 @@ test.assertDeepEqual(
   "inserts an empty deletion inside a highlight rather than removing the highlight",
 );
 
-// --- additions ---
 test.section("additions");
 
 test.assertDeepEqual(
@@ -179,7 +165,6 @@ test.assertDeepEqual(
   "accepts the addition, keeping its text",
 );
 
-// --- substitutions ---
 test.section("substitutions");
 
 test.assertDeepEqual(
@@ -208,7 +193,6 @@ test.assertDeepEqual(
   "deletes the old text when no new text was written",
 );
 
-// --- menu ---
 test.section("menu");
 
 test.assertDeepEqual(
@@ -228,7 +212,6 @@ test.assertEqual(
   "finds the innermost mark when one sits inside another",
 );
 
-// --- toggling ---
 test.section("toggling");
 
 const once = press("say hello there", [4, 5]);

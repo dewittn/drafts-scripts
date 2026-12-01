@@ -77,11 +77,8 @@ class Template {
     return this;
   }
 
-  // Drafts' flag colors in the order of its flagType numbers (0 to 6).
   static flagColors = ["orange", "red", "purple", "blue", "yellow", "green", "gray"];
 
-  // Flags the draft with a color by name ("red"). Setting flagType also
-  // flags it. An unknown color leaves the draft unflagged.
   flag(color) {
     const flagType = Template.flagColors.indexOf(`${color}`.toLowerCase());
     if (flagType != -1) this.draft.flagType = /** @type {draftFlagType} */ (flagType);
@@ -91,7 +88,6 @@ class Template {
   activate() {
     if (this.draft == undefined) return;
 
-    // find workspace and load it in drafts list
     if (this.workspaceName) DraftsRuntime.loadWorkspace(this.workspaceName);
 
     editor.load(this.draft);
@@ -110,11 +106,7 @@ class Template {
 
   #createDraft() {
     this.draft = Draft.create();
-    // draftsTags should be formatted as an array like this: ["tag1", "tag2", "tag3"]
     this.draftTags.forEach((tag) => this.draft.addTag(tag));
-    // setTemplateTag takes only strings (anything else logs "Invalid tag name
-    // and value strings"). Unset tags are skipped, numbers and booleans become
-    // text, and lists and objects are left to Mustache.
     this.templateTags
       .filter(([_key, value]) => ["string", "number", "boolean"].includes(typeof value))
       .forEach(([key, value]) => this.draft.setTemplateTag(key, `${value}`));
@@ -131,9 +123,6 @@ class Template {
       this.draft.content = this.draft.processTemplate(template);
     }
 
-    // draft.processMustacheTemplate() returns undefined in Drafts 54, so render
-    // with MustacheTemplate. It keeps the newline after a section tag that sits
-    // on its own line, so templates should put section tags inline.
     if (this.templateFile.endsWith(".mustache")) {
       const mustache = MustacheTemplate.createWithTemplate(template);
       mustache.contentType = "text";

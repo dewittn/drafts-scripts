@@ -1,53 +1,29 @@
-/**
- * DocumentFactory Comprehensive Unit Tests
- *
- * Tests DocumentFactory in isolation covering:
- * - Document loading by docIDType
- * - Document creation by type
- * - Error handling for invalid inputs
- * - Factory pattern selection logic
- */
-
-// Load test infrastructure
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/testData.js");
 require("../Tests/fixtures/mocks.js");
 
-// Load ServiceContainer framework
 require("shared/core/ServiceContainer.js");
 require("modules/cp/core/ContentPipeline.js");
 
-// Load DocumentFactory and document types
 if (typeof DocumentFactory == "undefined") require("modules/cp/documents/DocumentFactory.js");
 
-// Create test instance
 const test = new TestAssertions('DocumentFactory Comprehensive Tests');
-
-// =============================================================================
-// Setup with ServiceContainer
-// =============================================================================
 
 test.section('Setup and Configuration');
 
 const container = ServiceContainer.getInstance();
-container.reset(); // Clean slate for this test
+container.reset();
 
-// Register test mocks
 const testData = getCPTestData();
 container.register('cpFileSystem', () => createMockFS(testData), true);
 container.register('cpUI', () => createMockUI({ debug: false }), true);
 container.register('ulysses', () => createMockUlysses({ debug: false }), true);
 
-// Get services
 const contentPipeline = new ContentPipeline();
 const documentFactory = contentPipeline.documentFactory;
 
 test.assertNotNullish(documentFactory, 'DocumentFactory instance created');
 test.assertType(documentFactory, 'DocumentFactory', 'Is DocumentFactory instance');
-
-// =============================================================================
-// Section 1: Load Documents by docIDType - DraftsID
-// =============================================================================
 
 test.section('Load Document - DraftsID');
 
@@ -62,10 +38,6 @@ test.assertDoesNotThrow(() => {
   test.assertType(doc, 'DraftsDoc', 'Returns DraftsDoc instance');
   test.assertEqual(doc.docIDType, 'DraftsID', 'docIDType is DraftsID');
 }, 'Loading DraftsID document succeeds');
-
-// =============================================================================
-// Section 2: Load Documents by docIDType - UlyssesID
-// =============================================================================
 
 test.section('Load Document - UlyssesID');
 
@@ -85,10 +57,6 @@ test.assertDoesNotThrow(() => {
   test.assertEqual(doc.docID, 'TEST-ULYSSES-UUID-001', 'Has correct docID');
 }, 'Loading UlyssesID document succeeds');
 
-// =============================================================================
-// Section 3: Load Documents by docIDType - BearID
-// =============================================================================
-
 test.section('Load Document - BearID');
 
 const bearRecord = {
@@ -102,10 +70,6 @@ test.assertDoesNotThrow(() => {
   test.assertType(doc, 'BearDoc', 'Returns BearDoc instance');
   test.assertEqual(doc.docIDType, 'BearID', 'docIDType is BearID');
 }, 'Loading BearID document succeeds');
-
-// =============================================================================
-// Section 4: Load Documents by docIDType - TestID
-// =============================================================================
 
 test.section('Load Document - TestID');
 
@@ -121,27 +85,15 @@ test.assertDoesNotThrow(() => {
   test.assertEqual(doc.docIDType, 'TestID', 'docIDType is TestID');
 }, 'Loading TestID document succeeds');
 
-// =============================================================================
-// Section 5: Error Handling - Missing docIDType
-// =============================================================================
-
 test.section('Error Handling - Missing docIDType');
 
 const recordWithoutType = {
   docID: 'TEST-UUID-001'
-  // docIDType is missing
 };
 
-// Should display error and return early
 const result = documentFactory.load(recordWithoutType);
 
-// The function returns the result of displayAppMessage which could vary
-// We just verify it doesn't throw
 test.info('Missing docIDType triggers error message');
-
-// =============================================================================
-// Section 6: Error Handling - Invalid docIDType
-// =============================================================================
 
 test.section('Error Handling - Invalid docIDType');
 
@@ -150,22 +102,13 @@ const invalidRecord = {
   docIDType: 'InvalidType'
 };
 
-// Should return undefined for unrecognized types
 const invalidDoc = documentFactory.load(invalidRecord);
 
-// Based on the code, doc will be undefined for invalid types
-// This triggers the "Document could not be loaded!" error
 test.info('Invalid docIDType triggers error message');
-
-// =============================================================================
-// Section 7: Create Documents - draft type
-// =============================================================================
 
 test.section('Create Document - draft type');
 
-// Configure mock UI to handle all prompts with default response
 const mockUI = container.get('cpUI');
-// Set a default response for all menus (destination selection, draft creation, etc.)
 mockUI.setPromptResponse('default', {
   button: 'Writing',
   fieldValues: {
@@ -181,16 +124,11 @@ test.assertDoesNotThrow(() => {
   test.assertEqual(doc.docIDType, 'DraftsID', 'Created document has DraftsID type');
 }, 'Creating draft succeeds');
 
-// Test case-insensitivity
 test.assertDoesNotThrow(() => {
   const doc = documentFactory.create('DRAFT');
   test.assertNotNullish(doc, 'Document created with uppercase');
   test.assertType(doc, 'DraftsDoc', 'Returns DraftsDoc instance');
 }, 'Create is case-insensitive');
-
-// =============================================================================
-// Section 8: Create Documents - sheet type
-// =============================================================================
 
 test.section('Create Document - sheet type');
 
@@ -201,16 +139,11 @@ test.assertDoesNotThrow(() => {
   test.assertEqual(doc.docIDType, 'UlyssesID', 'Created document has UlyssesID type');
 }, 'Creating sheet succeeds');
 
-// Test case-insensitivity
 test.assertDoesNotThrow(() => {
   const doc = documentFactory.create('SHEET');
   test.assertNotNullish(doc, 'Document created with uppercase');
   test.assertType(doc, 'UlyssesDoc', 'Returns UlyssesDoc instance');
 }, 'Create is case-insensitive for sheet');
-
-// =============================================================================
-// Section 9: Create Documents - note type
-// =============================================================================
 
 test.section('Create Document - note type');
 
@@ -221,32 +154,20 @@ test.assertDoesNotThrow(() => {
   test.assertEqual(doc.docIDType, 'BearID', 'Created document has BearID type');
 }, 'Creating note succeeds');
 
-// Test case-insensitivity
 test.assertDoesNotThrow(() => {
   const doc = documentFactory.create('NOTE');
   test.assertNotNullish(doc, 'Document created with uppercase');
   test.assertType(doc, 'BearDoc', 'Returns BearDoc instance');
 }, 'Create is case-insensitive for note');
 
-// =============================================================================
-// Section 10: Error Handling - Invalid type in create()
-// =============================================================================
-
 test.section('Error Handling - Invalid create() type');
 
-// Invalid type should trigger error
 const invalidTypeResult = documentFactory.create('invalid');
 
-// The function returns the result of displayErrorMessage
 test.info('Invalid type triggers error message');
 
-// Empty string
 const emptyResult = documentFactory.create('');
 test.info('Empty string type triggers error message');
-
-// =============================================================================
-// Section 11: Document Properties After Load
-// =============================================================================
 
 test.section('Document Properties After Load');
 
@@ -266,13 +187,8 @@ test.assertEqual(fullDoc.record.Title, 'Full Test Document', 'Title from record 
 test.assertEqual(fullDoc.record.Status, 'Writing', 'Status from record accessible');
 test.assertEqual(fullDoc.record.Destination, 'Test Blog', 'Destination from record accessible');
 
-// =============================================================================
-// Section 12: Multiple Document Instances
-// =============================================================================
-
 test.section('Multiple Document Instances');
 
-// Create multiple documents to verify factory creates separate instances
 const doc1 = documentFactory.create('sheet');
 const doc2 = documentFactory.create('sheet');
 
@@ -280,7 +196,6 @@ test.assertNotNullish(doc1, 'First document created');
 test.assertNotNullish(doc2, 'Second document created');
 test.assert(doc1 !== doc2, 'Factory creates separate instances');
 
-// Load same record multiple times - should create separate instances
 const loadRecord = {
   docID: 'TEST-MULTI-UUID',
   docIDType: 'UlyssesID'
@@ -294,13 +209,8 @@ test.assertNotNullish(loaded2, 'Second load succeeds');
 test.assert(loaded1 !== loaded2, 'Load creates separate instances');
 test.assertEqual(loaded1.docID, loaded2.docID, 'Both reference same docID');
 
-// =============================================================================
-// Section 13: Document Type Mapping
-// =============================================================================
-
 test.section('Document Type Mapping');
 
-// Verify correct mapping from create type to docIDType
 const draftDoc = documentFactory.create('draft');
 test.assertEqual(draftDoc.docIDType, 'DraftsID', 'draft → DraftsID');
 
@@ -310,7 +220,6 @@ test.assertEqual(sheetDoc.docIDType, 'UlyssesID', 'sheet → UlyssesID');
 const noteDoc = documentFactory.create('note');
 test.assertEqual(noteDoc.docIDType, 'BearID', 'note → BearID');
 
-// Verify correct mapping from load docIDType to class
 const draftsLoaded = documentFactory.load({ docID: 'test1', docIDType: 'DraftsID' });
 test.assertType(draftsLoaded, 'DraftsDoc', 'DraftsID → DraftsDoc');
 
@@ -323,13 +232,8 @@ test.assertType(bearLoaded, 'BearDoc', 'BearID → BearDoc');
 const testLoaded = documentFactory.load({ docID: 'test4', docIDType: 'TestID' });
 test.assertType(testLoaded, 'TestDoc', 'TestID → TestDoc');
 
-// =============================================================================
-// Section 14: Edge Cases
-// =============================================================================
-
 test.section('Edge Cases');
 
-// Record with extra fields
 const extraFieldsRecord = {
   docID: 'TEST-EXTRA-UUID',
   docIDType: 'UlyssesID',
@@ -345,17 +249,11 @@ test.assertDoesNotThrow(() => {
   test.assertNotNullish(doc, 'Extra fields do not prevent loading');
 }, 'Handles records with extra fields');
 
-// null docID (should prompt or handle)
 const nullDocIDRecord = {
   docID: null,
   docIDType: 'UlyssesID'
 };
 
-// The factory checks for undefined, so null might be treated differently
 test.info('null docID record handling tested');
-
-// =============================================================================
-// Test Summary
-// =============================================================================
 
 test.summary();

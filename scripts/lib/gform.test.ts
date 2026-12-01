@@ -1,7 +1,3 @@
-/**
- * Tests for the pure parts of `bun run gform`. The forms are synthetic: a page
- * built around hand-written FB_PUBLIC_LOAD_DATA_ arrays, not a real form.
- */
 import { describe, expect, test } from "bun:test";
 import yaml from "js-yaml";
 import {
@@ -18,18 +14,15 @@ import {
 } from "./gform";
 import { keyFromTitle, renderCheck, renderPageHistory, renderQuestions, renderYamlSnippet, yamlString } from "./gform-report";
 
-// A viewform page around a data array, with unrelated scripts either side.
 const pageWith = (data: unknown) =>
   `<html><script>var other = {"a": 1};</script><script>var FB_PUBLIC_LOAD_DATA_ = ${JSON.stringify(data)};</script></html>`;
 
-// Items as the form data has them: [itemId, title, description, typeCode, answers].
 const shortText = (id: number, title: string, entry: number, required = 0) => [id, title, null, 0, [[entry, null, required]]];
 const dropdown = (id: number, title: string, entry: number, options: unknown[][]) => [id, title, null, 3, [[entry, options, 1]]];
 const sectionBreak = (id: number, title: string | null = null) => [id, title, null, 8];
 const textBlock = (id: number, title: string) => [id, title, null, 6];
 const choice = (value: string, goTo: number | null = null) => [value, null, goTo, null, 0];
 
-// Three pages: a name and a team, a section break, then a result and notes.
 const linearData = [
   null,
   [

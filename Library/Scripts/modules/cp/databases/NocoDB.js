@@ -39,13 +39,10 @@ class NocoController {
     return this.#database.firstRecord;
   }
 
-  // Checks if a document is in the pipeline database
-  // Return true or false
   docIsInPipeline(doc) {
     return this.retrieveRecordByDocID(doc) != undefined;
   }
 
-  // Updates or creates a NocoDB record for document
   updateUsingDoc(doc) {
     if (doc?.docID == undefined || doc?.docIDType == undefined) {
       return this.#throwError({
@@ -57,8 +54,6 @@ class NocoController {
       });
     }
 
-    // Constructs a new record that will be saved using the current doc data
-    // Copies the NocoDB ID if it exists
     const fields = {
       docID: doc.docID,
       docIDType: doc.docIDType,
@@ -71,7 +66,6 @@ class NocoController {
     const recordToSave = this.#createRecord(fields);
     if (doc.record?.id != undefined) recordToSave.id = doc.record.id;
 
-    // Scrub Record for fields that could cause a NocoDB http 422 error
     Object.keys(recordToSave.fields).forEach((key) => {
       if (this.#defaultFields.includes(key) == false) {
         recordToSave.removeField(key);
@@ -81,7 +75,6 @@ class NocoController {
     const success = this.#database.saveRecords(recordToSave);
     const savedRecord = this.#database.firstRecord;
 
-    // If there is a problem with the request throw an error
     if (success == false || savedRecord == undefined) {
       return this.#throwError({
         errorMessage: "Record could not be saved!",
@@ -99,8 +92,6 @@ class NocoController {
     return savedRecord;
   }
 
-  // Deletes the record for a document. True when the record is gone, including
-  // when there was none to delete; false on a database error.
   deleteUsingDoc(doc) {
     const record = this.retrieveRecordByDocID(doc);
     if (this.databaseError) return false;
@@ -201,9 +192,6 @@ class NocoController {
       return this.currentRecord;
     }
 
-    //
-    // If doc cannot be found using docID search again using docIDType
-    //
     if (doc?.docIDType == undefined) {
       this.#throwError({
         errorMessage: "docIDType is missing!",

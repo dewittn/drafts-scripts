@@ -1,15 +1,8 @@
-/**
- * EmailDraft Unit Tests
- *
- * Covers header field parsing, heading removal, and recipient parsing.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/nr/EmailDraft.js");
 
 const test = new TestAssertions("EmailDraft");
 
-// --- fields and body ---
 test.section("fields and body");
 
 let email = new EmailDraft(
@@ -40,7 +33,6 @@ email = new EmailDraft("\n\n# Heading\n\nSubject: First\nSubject: Second\n\nBody
 test.assertEqual(email.subject, "First", "first Subject line wins; leading blanks skipped");
 test.assertEqual(email.body, "Body", "duplicate field lines are removed");
 
-// --- signature ---
 test.section("signature");
 
 email = new EmailDraft("Subject: Hi\n\nBody\n");
@@ -52,14 +44,12 @@ email.addSignature("  ");
 email.addSignature(undefined);
 test.assertEqual(email.body, "Body", "skips an empty or missing signature");
 
-// --- plain text ---
 test.section("plain text");
 
 email = new EmailDraft("Subject: Hi\n\nCost is \\$5 \\*each\\*\n\n\\-\\-\\-\nNelson\\\\ \\a");
 test.assertEqual(email.text, "Cost is $5 *each*\n\n---\nNelson\\ \\a", "strips Markdown escapes but not other backslashes");
 test.assertEqual(email.body, "Cost is \\$5 \\*each\\*\n\n\\-\\-\\-\nNelson\\\\ \\a", "body keeps escapes for HTML");
 
-// --- recipients ---
 test.section("recipients");
 
 test.assertDeepEqual(

@@ -1,13 +1,5 @@
-/**
- * BearSender Unit Tests
- *
- * Covers the Bear: New & File and Bear: New & Return flow with a stub Bear
- * client, a stub draft, and a stub template reader.
- */
-
 require("../Tests/fixtures/assertions.js");
 
-// Stubbed before the require so BearSender's guard skips loading nr.js.
 let templatesRead = [];
 /** @type {any} */ (globalThis).fetchTemplate = (name) => {
   templatesRead.push(name);
@@ -17,7 +9,6 @@ require("modules/nr/BearSender.js");
 
 const test = new TestAssertions("BearSender");
 
-// Records each create call. Set error to make Bear report a failure.
 /** @returns {any} */
 function makeBear({ error = false } = {}) {
   return {
@@ -29,7 +20,6 @@ function makeBear({ error = false } = {}) {
   };
 }
 
-// A draft that renders templates as "<template>|<bearTags>|<content>".
 /** @returns {any} */
 function makeDraft({ tags = [], content = "Body" } = {}) {
   return {

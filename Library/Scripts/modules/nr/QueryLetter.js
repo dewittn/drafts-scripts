@@ -1,11 +1,6 @@
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 if (typeof TextUtilities == "undefined") require("modules/cp/utils/TextUtilities.js");
 
-// Generates a personalized query letter for a literary agent.
-//
-// Reads the agent list (a Markdown task list) from a source draft, prompts for
-// an agent who has not yet been queried, fills the query letter template,
-// creates the new draft in the archive, and checks the agent off in the source.
 class QueryLetter {
   #settings;
   #ui;
@@ -17,9 +12,6 @@ class QueryLetter {
     this.#sourceDraft = sourceDraft;
   }
 
-  // Splits a task label like "Jane Doe (Big Agency) - notes" into its parts.
-  // Markdown emphasis and links are stripped; the agent name is the text before
-  // the first parenthetical or dash separator.
   static parseAgentLabel(label = "") {
     const plain = label
       .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -43,15 +35,11 @@ class QueryLetter {
     const { sourceDraftUUID, sourceTag } = this.settings;
     const found = Draft.find(sourceDraftUUID) ?? Draft.query("", "all", [sourceTag])[0];
 
-    // Drafts writes the global draft back to the editor when the script ends,
-    // so a change made through a separate copy is lost if the agent list is
-    // the open draft. Work on the global object in that case.
     const openDraft = typeof draft == "undefined" ? undefined : draft;
     this.#sourceDraft = openDraft?.uuid == found?.uuid ? openDraft : found;
     return this.#sourceDraft;
   }
 
-  // Agents that have not been checked off yet, in document order.
   get remainingAgents() {
     return this.sourceDraft.incompleteTasks.map((task) => ({
       task,
@@ -91,7 +79,6 @@ class QueryLetter {
     const { menuSettings, pickerData } = this.settings;
     const names = agents.map((agent) => (agent.note ? `${agent.name} (${agent.note})` : agent.name));
 
-    // Copy settings so the picker is not pushed onto the shared menu twice.
     const menu = { ...menuSettings, menuItems: [...(menuSettings.menuItems ?? [])] };
     menu.menuItems.unshift({ type: "picker", data: { ...pickerData, columns: [names] } });
 
@@ -105,13 +92,6 @@ class QueryLetter {
     return { agent, templateTags, choiceTags: this.#choiceTags(fieldValues) };
   }
 
-  // Every other prompt field becomes a template tag with the same name.
-  // Select fields return arrays, so their choices are lowercased (the prompt
-  // shows them capitalized, the letter uses them mid-sentence) and joined
-  // into one string. Each chosen value also sets a "<field>_<choice>" tag,
-  // with spaces as underscores, so Mustache sections like {{#queryType_email}}
-  // or {{#queryType_query_manager}} can switch on it. Switches pass their
-  // true/false through, so {{#offerSample}} shows its text only when on.
   #templateTagsFrom(fieldValues) {
     const templateTags = {};
     for (const [key, value] of Object.entries(fieldValues)) {
@@ -125,9 +105,6 @@ class QueryLetter {
     return templateTags;
   }
 
-  // Draft tags from the select fields listed in tagFields. Each chosen value
-  // becomes a tag slug ("Query Manager" -> query-manager), so a new choice
-  // added in settings tags itself.
   #choiceTags(fieldValues) {
     const { tagFields = [] } = this.settings;
     const text = new TextUtilities();

@@ -1,5 +1,4 @@
 require("shared/libraries/ActionMenu.js");
-// helper to test for URL
 function isUrl(s) {
   var regexp =
     /(ftp|http|https):\/\/(\w+:{0,1}\w*@)?(\S+)(:[0-9]+)?(\/|\/([\w#!:.?+=&%@!\-\/]))?/;

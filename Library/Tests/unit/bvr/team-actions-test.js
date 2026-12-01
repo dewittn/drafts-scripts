@@ -1,16 +1,3 @@
-/**
- * Team Actions Unit Tests
- *
- * Characterization tests for Team actions the conventions refactor touches:
- * the template tags every team template gets (TmplSettings through a real
- * Team), the Things projects (Create Game Day Tasks, Create End of Season
- * Tasks), Update Roster, and Attendance's open-draft lookup. Teams come from
- * Library/Tests/fixtures/bvr/teams-levels.json; prompts use the real ui.yaml.
- *
- * Not covered here (needs Drafts): Template rendering the Things project and
- * the Things Parser action itself.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("../Tests/fixtures/bvr-stubs.js");
@@ -24,7 +11,6 @@ require("modules/bvr/core/Team.js");
 
 const test = new TestAssertions("Team actions");
 
-// Stand-in for Template: records the settings it is given.
 class RecordingTemplate {
   static basePath = "/Library/Templates";
   static made = [];
@@ -46,7 +32,6 @@ const loadedInEditor = [];
 /** @type {any} */ (globalThis).editor = { load: (target) => loadedInEditor.push(target.uuid) };
 /** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
 
-// A season standing in for Season: current, labeled, with a roster draft.
 const stubSeason = (overrides = {}) => ({
   currentSeasonID: "2026-fall",
   currentSeasonLabel: "2026 Fall",
@@ -56,7 +41,6 @@ const stubSeason = (overrides = {}) => ({
   ...overrides,
 });
 
-// A real Team from the fixture, with a stub BVR and season.
 function makeTeam(teamID, promptResponses = {}) {
   const ui = mockBVRUI(promptResponses);
   const bvr = {
@@ -80,21 +64,15 @@ function makeTeam(teamID, promptResponses = {}) {
 const infoMessages = (ui) =>
   ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "info").map((m) => m.message);
 
-// The level tags apart from the rest, so a check of the rest does not depend
-// on whether the other level's tag is false or missing (Mustache treats both
-// as off).
 function splitLevelTags(templateTags) {
   const { level_ms, level_us, ...rest } = templateTags;
   return { level_ms, level_us, rest };
 }
 
-// An object with its keys sorted, so a comparison ignores key order.
 const sorted = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
 
-// --- template tags ---
 test.section("template tags");
 
-// Create End of Season Tasks hands Template the tags every team template gets.
 RecordingTemplate.made = [];
 queued.length = 0;
 let { team, ui } = makeTeam("fixture-ms");
@@ -134,7 +112,6 @@ tags = splitLevelTags(RecordingTemplate.made[0]?.settings?.templateTags || {});
 test.assertEqual(tags.level_us, true, "a us team gets level_us");
 test.assertFalsy(tags.level_ms, "and not level_ms");
 
-// --- Things projects ---
 test.section("Things projects");
 
 RecordingTemplate.made = [];
@@ -197,7 +174,6 @@ team.createGameDayTasks();
 test.assert(infoMessages(ui).includes("No game day tasks found."), "a team without a game-day project says so");
 test.assertEqual(RecordingTemplate.made.length + queued.length, 0, "and makes nothing");
 
-// --- Update Roster ---
 test.section("Update Roster");
 
 const roster = (title) =>
@@ -223,8 +199,6 @@ rosterDraft = roster("# Attendance: FM 2025 Fall");
 updateRosterWith(rosterDraft, verify("no"));
 test.assertEqual(rosterDraft.updates, 0, "on no, the roster is left alone");
 
-// The title Start New Season gives a roster draft for this season (see
-// season-storage-test.js) matches, so it is not updated twice.
 rosterDraft = roster("# Attendance: FM 2026 Fall");
 updateRosterWith(rosterDraft, verify("yes"));
 test.assert(infoMessages(ui).includes("Roster has already been updated!"), "a roster titled \"# Attendance: <ABBR> <label>\" is already updated");
@@ -237,7 +211,6 @@ test.assert(
   "a missing roster draft is an error",
 );
 
-// --- Attendance open-draft lookup ---
 test.section("Attendance open-draft lookup");
 
 const openRoster = fakeDraft("ROSTER", "# open");
@@ -249,7 +222,6 @@ test.assertEqual(new Attendance(team.dependencies).loadDraft(), openRoster, "the
 /** @type {any} */ (globalThis).draft = fakeDraft("OTHER", "# other");
 test.assertEqual(new Attendance(team.dependencies).loadDraft(), foundRoster, "otherwise the roster comes from Draft.find");
 
-// --- Bus Ride Home ---
 test.section("Bus Ride Home");
 
 const attendanceTaken = (date, submitted = "x") =>
@@ -304,7 +276,6 @@ for (const [label, content] of [
   test.assert(infoMessages(ui).includes("Submit today's attendance before making the bus list."), `${label}: and says to submit first`);
 }
 
-// --- Copy Player Names ---
 test.section("Copy Player Names");
 
 const rosterWithBlank = `${attendanceTaken("2026-10-21")}\n- [ ] `;

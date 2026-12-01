@@ -1,18 +1,9 @@
-/**
- * FormLinkStore Unit Tests
- *
- * Covers the shared per-term form links file: validation, which seasons
- * have a term, reading and changing links, and refusing unusable files.
- * Creating a missing file on disk needs Drafts and is not covered here.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/cp/filesystems/CloudFS.js");
 require("modules/bvr/storage/FormLinkStore.js");
 
 const test = new TestAssertions("FormLinkStore");
 
-// A copy of plain data with a save() that counts calls, standing in for DataFile.
 function savable(data) {
   const file = JSON.parse(JSON.stringify(data));
   Object.defineProperty(file, "saves", { value: 0, writable: true, enumerable: false });
@@ -25,7 +16,6 @@ function savable(data) {
   return file;
 }
 
-// --- terms ---
 test.section("terms");
 
 test.assertEqual(FormLinkStore.termFor("2026-fall"), "2026-fall", "2026-fall is its own term");
@@ -35,7 +25,6 @@ test.assertEqual(FormLinkStore.termFor("2026-27"), undefined, "2026-27 has no te
 test.assertEqual(FormLinkStore.termFor("2026-summer"), undefined, "summer is not a term");
 test.assertEqual(FormLinkStore.termFor(2026), undefined, "a bare year (old files) has no term");
 
-// --- validation ---
 test.section("validation");
 
 const cases = [
@@ -51,7 +40,6 @@ for (const [name, data, valid] of cases) {
   test.assertEqual(FormLinkStore.validate(data) == undefined, valid, `validate: ${name}`);
 }
 
-// --- links ---
 test.section("links");
 
 const file = savable({ schemaVersion: 1, terms: {} });
@@ -79,7 +67,6 @@ const broken = savable({ terms: {} });
 test.assertThrows(() => new FormLinkStore(broken).save(), "refuses to save a file that would not load back", "not saved");
 test.assertEqual(broken.saves, 0, "nothing was written");
 
-// --- loading ---
 test.section("loading");
 
 const loaded = FormLinkStore.load("../Tests/fixtures/bvr/form-links.json");

@@ -1,7 +1,4 @@
 ---
-# Middle school defaults: texts to coaches and staff. A team overrides any
-# part in teams.yaml (objects merge, lists replace). People are initials from
-# staff.yaml.tpl.
 attendance:
   absences:
     type: text
@@ -19,6 +16,5 @@ gameReport:
   forms: [varsity-score-report]
 weeklySchedule:
   practiceTime: "2:35 - 3:35"
-# The letter Create Welcome Letter fills in for every team at this level.
 templates:
   welcomeLetter: bvr/ms-welcome-letter.mustache

@@ -15,15 +15,8 @@ weekIDTemplateTag: week_id
 workspace: BVR
 coachingDraftID: 4BDFFB76-6271-4B64-A9BD-A01D0D4583E8
 msgTeamNameTag: team_name
-# Initials in staff.yaml.tpl. headCoach is the usual head coach, for a team
-# without its own (teams.yaml) or season's (Edit Season); the hc_ template
-# tags come from whoever that is. attendance_email comes from attendanceOffice.
 headCoach: ME
 attendanceOffice: ATT
-# The model that writes generated text, such as the weekly email's opening
-# (see shared/libraries/LanguageModel.js). apple: mode onDevice or pcc
-# (Private Cloud Compute). anthropic: model, maxTokens, and thinking (false
-# turns it off), with the API key in Drafts' credentials. Remove it to skip generated text.
 languageModel:
   provider: anthropic
   model: claude-haiku-5-5

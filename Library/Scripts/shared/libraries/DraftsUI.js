@@ -25,16 +25,11 @@ class DraftsUI {
     return this.#settings[fnName];
   }
 
-  // A copy of settings(fnName) to change freely: settings() hands back the
-  // same object every call. JSON, since structuredClone is unreliable in Drafts.
   settingsCopy(fnName) {
     return JSON.parse(JSON.stringify(this.settings(fnName)));
   }
 
-  // Version 3 of the buildMenu function
-  // Builds and returns a prompt based on the menuSettings object
   buildMenu(menuSettings) {
-    // Create and return a prompt
     const prompt = Prompt.create();
     prompt.title = menuSettings.menuTitle;
     prompt.message = menuSettings.menuMessage;
@@ -122,8 +117,6 @@ class DraftsUI {
     return yesNo.buttonPressed;
   }
 
-  // Shows each { menuTitle, menuMessage } page in turn, with Next and Done
-  // buttons; the last page has only Done. No Cancel, since Done does the same.
   showPages(pages) {
     for (const [index, page] of pages.entries()) {
       const isLast = index == pages.length - 1;
@@ -136,8 +129,6 @@ class DraftsUI {
     }
   }
 
-  // Inserts text at the cursor, replacing any selection, with a space before
-  // it when the cursor follows other text. Leaves the cursor after it.
   insertAtCursor(text) {
     const [start] = editor.getSelectedRange();
     const before = start > 0 ? editor.getTextInRange(start - 1, 1) : "";
@@ -148,14 +139,11 @@ class DraftsUI {
     editor.activate();
   }
 
-  // The line the cursor is on, without its line break. With a selection
-  // across lines, the first of them.
   currentLine() {
     const [start, length] = editor.getSelectedLineRange();
     return editor.getTextInRange(start, length).split(/\r?\n/)[0];
   }
 
-  // Inserts text at the end of the cursor's line and leaves the cursor after it.
   insertAtLineEnd(text) {
     const [start] = editor.getSelectedLineRange();
     const end = start + this.currentLine().length;
@@ -166,12 +154,9 @@ class DraftsUI {
     editor.activate();
   }
 
-  // Errors and warnings are always logged (the action log, or the log draft
-  // when one is set): the banner is gone before it can be read.
   displayErrorMessage(errorMessage, stackTrace) {
     this.#updateDraftLog(errorMessage, stackTrace);
 
-    // Display Error Message
     app.displayErrorMessage(errorMessage);
     context.cancel(errorMessage);
     return false;
@@ -184,7 +169,6 @@ class DraftsUI {
   }
 
   displayInfoMessage(infoMessage, stackTrace) {
-    // Update Error Log if UUID is found in settings
     if (stackTrace != undefined) this.#updateDraftLog(infoMessage, stackTrace);
 
     app.displayInfoMessage(infoMessage);
@@ -197,13 +181,10 @@ class DraftsUI {
     app.displaySuccessMessage(successMessage);
   }
 
-  // Writes to the console only when debug is on, so normal runs stay quiet.
   debugLog(message) {
     if (this.#debug) console.log(message);
   }
 
-  // Records an error in the draft log without showing a message, for
-  // failures the user does not need to see right away.
   logError(message, details) {
     this.#updateDraftLog(message, details);
   }
@@ -216,7 +197,6 @@ class DraftsUI {
   }
 
   displayAppMessage(type, message, stackTrace) {
-    // Log every warning and error, and any message given details.
     const alwaysLogged = type == "warning" || type == "error";
     if (alwaysLogged || stackTrace != undefined) this.#updateDraftLog(message, stackTrace);
 

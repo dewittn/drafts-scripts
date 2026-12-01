@@ -1,16 +1,8 @@
-/**
- * QueryLetter Unit Tests
- *
- * Covers agent label parsing and the create() flow using a mock source draft,
- * mock UI, and a stubbed Template class.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/nr/QueryLetter.js");
 
 const test = new TestAssertions("QueryLetter");
 
-// --- parseAgentLabel ---
 test.section("parseAgentLabel");
 
 test.assertDeepEqual(
@@ -34,7 +26,6 @@ test.assertDeepEqual(
   "markdown link, parenthetical, and dash note",
 );
 
-// --- create() ---
 test.section("create()");
 
 const originalTemplate = Template;
@@ -122,7 +113,6 @@ const settings = {
   },
 };
 
-// Happy path
 createdTemplates = [];
 let source = makeSourceDraft([
   makeTask("Alice Agent", true),
@@ -161,7 +151,6 @@ test.assertEqual(source.updated, 1, "source draft updated once");
 test.assertEqual(ui.messages[0]?.type, "success", "success message shown");
 test.assertEqual(result, createdTemplates[0], "create() returns the template");
 
-// Second run excludes the newly completed agent
 createdTemplates = [];
 ui = makeUI(0, { genre: ["literary fiction", "magical realism"] });
 new QueryLetter(settings, ui, source).create();
@@ -174,7 +163,6 @@ test.assertDeepEqual(
 test.assertEqual(createdTemplates[0].settings.templateTags.agentNote, "Bookish Lit", "agentNote tag carries parenthetical");
 test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query"], "no query type chosen adds no extra tag");
 
-// Multi-word query type becomes a hyphenated tag
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Hal Hyphen", false)]);
 ui = makeUI(0, { queryType: ["Query Manager"] });
@@ -184,7 +172,6 @@ test.assertEqual(createdTemplates[0].settings.templateTags.queryType, "query man
 test.assertEqual(createdTemplates[0].settings.templateTags.queryType_query_manager, "query manager", "and sets a section tag with underscores");
 test.assertDeepEqual(settings.draftTags, ["authoring/wfid/query"], "shared draftTags setting is not mutated");
 
-// Switch fields pass their true/false through as section tags
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Sam Switch", false), makeTask("Ola Off", false)]);
 ui = makeUI(0, { offerSample: true });
@@ -194,7 +181,6 @@ ui = makeUI(0, { offerSample: false });
 new QueryLetter(settings, ui, source).create();
 test.assertEqual(createdTemplates[1].settings.templateTags.offerSample, false, "switch off sets a false tag");
 
-// Cancelled prompt
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Dan Deal", false)]);
 ui = makeUI(0, {}, false);
@@ -203,21 +189,18 @@ test.assertEqual(result, false, "cancelled prompt returns false");
 test.assertEqual(createdTemplates.length, 0, "no draft created when cancelled");
 test.assertDeepEqual(source.completed, [], "no task completed when cancelled");
 
-// No agents remaining
 source = makeSourceDraft([makeTask("Eve Everyone", true)]);
 ui = makeUI(0);
 new QueryLetter(settings, ui, source).create();
 test.assertEqual(ui.messages[0]?.type, "info", "info message when every agent queried");
 test.assertEqual(ui.menus.length, 0, "no prompt when every agent queried");
 
-// Missing source draft
 ui = makeUI(0);
 const missing = new QueryLetter({ ...settings, sourceDraftUUID: "nope", sourceTag: "none" }, ui, null);
 Draft = { find: () => undefined, query: () => [] };
 missing.create();
 test.assertEqual(ui.messages[0]?.type, "error", "error when source draft missing");
 
-// --- sourceDraft lookup ---
 test.section("sourceDraft lookup");
 
 const storedCopy = { uuid: "LIST-1", ...makeSourceDraft([makeTask("Fay Find", false)]) };
@@ -242,11 +225,8 @@ draft = { uuid: "OTHER", ...makeSourceDraft([]) };
 lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, makeUI(0), null);
 test.assertEqual(lookup.sourceDraft, storedCopy, "ignores the global draft when a different draft is open");
 
-// --- choice tags from nr-settings.yaml ---
 test.section("choice tags from nr-settings.yaml");
 
-// The committed queryLetter settings (the built .json inside Drafts), so a
-// renamed key or choice there fails here. Each select choice's draft tag (tagFields only) and template tags.
 const realSettings = (typeof loadRepoYAML != "undefined"
   ? loadRepoYAML("nr-settings.yaml")
   : FileManager.createCloud().readJSON("/Library/Data/nr-settings.json")).queryLetter;
@@ -275,7 +255,6 @@ test.assertDeepEqual(realSettings.draftTags, ["authoring/wfid/query"], "the sett
 
 Template = originalTemplate;
 
-// --- Template.flag ---
 test.section("Template.flag");
 
 const flagTarget = (color) => {

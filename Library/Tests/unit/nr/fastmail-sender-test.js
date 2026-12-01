@@ -1,13 +1,5 @@
-/**
- * FastmailSender Unit Tests
- *
- * Covers the Send to Fastmail flow with a stub UI, a stub Fastmail, and the
- * real fastmail settings from nr-settings.yaml.
- */
-
 require("../Tests/fixtures/assertions.js");
 
-// Stubbed before the require so FastmailSender's guard skips the real client.
 let created = [];
 /** @type {any} */
 let createResult = { success: true, email: { id: "email1" } };
@@ -35,7 +27,6 @@ let calls = { fail: [], cancel: [], app: [] };
   displaySuccessMessage: (message) => calls.app.push(message),
 };
 
-// Each queued prompt answers the next menu: { shown, fieldValues }.
 function makeUI({ prompts = [], yesNo = "no" } = {}) {
   const ui = { menus: [], yesNoMenus: [], messages: [] };
   ui.yesNoPrompt = (menu) => {
@@ -64,7 +55,6 @@ const settings = loadRepoYAML("nr-settings.yaml").fastmail;
 const noSignature = { ...settings, signature: "" };
 const complete = "Subject: Lunch\nTo: Jane Smith\nEmail: jane@example.com\n\nHi Jane";
 
-// --- invalid addresses ---
 test.section("invalid addresses");
 
 reset();
@@ -76,7 +66,6 @@ test.assertDeepEqual(calls.app, [], "shows no separate error banner");
 test.assertEqual(ui.yesNoMenus.length + ui.menus.length, 0, "asks nothing");
 test.assertEqual(created.length, 0, "creates no draft");
 
-// --- signature ---
 test.section("signature");
 
 reset();
@@ -98,7 +87,6 @@ ui = makeUI({ yesNo: "yes" });
 new FastmailSender(noSignature, ui).send(complete);
 test.assertEqual(ui.yesNoMenus.length, 0, "no question when there is no signature");
 
-// --- missing fields ---
 test.section("missing fields");
 
 const missingCases = [
@@ -140,7 +128,6 @@ test.assertEqual(
 );
 test.assertEqual(settings.missingFields.menuSettings.menuMessage, undefined, "the menu message is not saved to settings");
 
-// --- subject filled from the draft's title ---
 test.section("subject from the title");
 
 const subjectField = (menu) => menu.menuItems.find((item) => item.data.name == "subject");
@@ -167,7 +154,6 @@ ui = makeUI({ prompts: [{ fieldValues: { subject: "Lunch on Friday" } }] });
 new FastmailSender(noSignature, ui).send("Email: jane@example.com\n\nBody", "Lunch on Friday");
 test.assertEqual(created[0]?.subject, "Lunch on Friday", "the accepted subject is sent");
 
-// --- re-ask on a bad typed address ---
 test.section("re-ask on a bad address");
 
 reset();
@@ -191,7 +177,6 @@ new FastmailSender(noSignature, ui).send("Body");
 test.assertEqual(ui.menus.length, 1, "a blank address does not ask again");
 test.assertDeepEqual(created[0]?.to, [], "a blank address creates the draft without a recipient");
 
-// --- cancel ---
 test.section("cancel");
 
 reset();
@@ -203,7 +188,6 @@ test.assertEqual(created.length, 0, "creates no draft");
 test.assertDeepEqual(calls.fail, [], "does not fail the action");
 test.assertEqual(ui.messages.length, 0, "shows no message");
 
-// --- success and failure ---
 test.section("success and failure");
 
 reset();

@@ -1,14 +1,7 @@
-/**
- * The text `bun run gform` prints: the questions by page, the direct-submit
- * pageHistory, and a forms.yaml `fields:` snippet. Takes a ParsedForm from
- * gform.ts; no I/O.
- */
 import { hasBranching, pageHistory, type CheckResult, type FormQuestion, type ParsedForm } from "./gform";
 
 const pad = (text: string, width: number) => text.padEnd(width);
 
-// The form title, then each page's questions as aligned columns with the
-// options listed beneath. A branching option says where it leads.
 export function renderQuestions(form: ParsedForm): string {
   const lines = [form.title || "(untitled form)", `${form.pageCount} page(s), ${form.questions.length} question(s)`];
   for (let page = 1; page <= form.pageCount; page++) {
@@ -34,8 +27,6 @@ function questionLines(questions: FormQuestion[]): string[] {
   ]);
 }
 
-// The pageHistory a direct submit needs, with the caveat that it only fits a
-// form read straight through.
 export function renderPageHistory(form: ParsedForm): string {
   const lines = [`pageHistory for a direct submit: ${pageHistory(form)}`];
   lines.push("It only applies to direct submits (postData true). The form is read in order, page by page.");
@@ -43,8 +34,6 @@ export function renderPageHistory(form: ParsedForm): string {
   return lines.join("\n");
 }
 
-// A placeholder key for a question: its title in camelCase. The user renames
-// it to match the code that reads the field.
 export function keyFromTitle(title: string): string {
   const words = title.replace(/\(.*?\)/g, "").match(/[A-Za-z0-9]+/g) ?? [];
   if (words.length == 0) return "question";
@@ -52,16 +41,12 @@ export function keyFromTitle(title: string): string {
   return /^[0-9]/.test(key) ? `q${key[0].toUpperCase()}${key.slice(1)}` : key;
 }
 
-// A YAML scalar: plain when that is safe, otherwise double-quoted. JSON's
-// string syntax is valid YAML double-quoting.
 export function yamlString(value: string): string {
   const reserved = /^(yes|no|true|false|on|off|null|y|n)$/i;
   const plain = /^[A-Za-z][A-Za-z0-9 _./()'-]*$/.test(value) && !/\s$/.test(value) && !reserved.test(value);
   return plain ? value : JSON.stringify(value);
 }
 
-// The questions as a forms.yaml `fields:` list. Keys are placeholders, made
-// unique within the form.
 export function renderYamlSnippet(form: ParsedForm): string {
   const used = new Map<string, number>();
   const lines = ["fields:"];
@@ -79,7 +64,6 @@ export function renderYamlSnippet(form: ParsedForm): string {
   return lines.join("\n");
 }
 
-// The outcome of comparing forms.yaml's entry with the form.
 export function renderCheck(name: string, result: CheckResult): string {
   const lines = [`Checking forms.yaml "${name}" against the form:`];
   result.warnings.forEach((w) => lines.push(`  warning: ${w}`));

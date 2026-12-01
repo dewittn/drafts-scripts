@@ -1,8 +1,3 @@
-# Content Pipeline Test Data
-# This file contains standardized test fixtures for CP tests
-# Build process converts this to JSON for runtime use
-
-# Settings configuration for tests
 settings:
   defaultTag: "In Pipeline"
 
@@ -74,7 +69,6 @@ settings:
         - linkText: "Content Pipeline: Sync Status"
           actionName: "syncStatusWithUlyssesID"
 
-# Destinations data for testing
 destinations:
   table1:
     inbox:
@@ -100,7 +94,6 @@ destinations:
     inbox:
       groupID: "TEST-INBOX-ID-002"
 
-# Mock records for database tests
 mockRecords:
   - id: "recTEST001"
     docID: "TEST-DRAFT-UUID-001"
@@ -125,7 +118,6 @@ mockRecords:
     Status: "Developing"
     Destination: "inbox"
 
-# Test scenarios
 scenarios:
   simpleTextUtilities:
     inputTags:
@@ -154,4 +146,4 @@ scenarios:
     expectedSheet:
       status: "Writing"
       destination: "Test Blog"
-      contentLength: 100  # Approximate
+      contentLength: 100

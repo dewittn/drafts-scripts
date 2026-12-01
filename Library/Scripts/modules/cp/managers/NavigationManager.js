@@ -1,22 +1,13 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
 
-/**
- * NavigationManager - Handles URL generation and navigation
- *
- * Responsibilities:
- * - Getting published post URLs
- * - Function routing/navigation
- * - Year selection
- */
 class NavigationManager extends BaseManager {
   constructor(context) {
     super(context);
   }
 
   /**
-   * Get URL of a published post
-   * @param {number} year - Year to filter by
-   * @returns {string} Post URL
+   * @param {number} year
+   * @returns {string | {action: "changeYear", year: number} | void}
    */
   getPublishedPostURL(year = new Date().getFullYear()) {
     const { menuSettings, menuPicker } = this.settings.getPublishedPostURL;
@@ -30,7 +21,6 @@ class NavigationManager extends BaseManager {
       }
     );
 
-    // Build menu picker
     if (menuSettings.menuItems.length > 2) {
       menuSettings.menuItems.pop();
     }
@@ -38,29 +28,25 @@ class NavigationManager extends BaseManager {
     menuPicker["columns"] = this.ui.utilities.createPickerFromRecords(records);
     menuSettings.menuItems.push({ type: "picker", data: menuPicker });
 
-    // Display menu
     const menu = this.ui.buildMenu(menuSettings);
     if (menu.show() == false) return context.cancel();
 
     const nextFunction = menu.buttonPressed;
 
-    // Handle year change request
     if (nextFunction == "getPublishedPostURL") {
       const newYear = this.#selectYear();
       if (newYear == undefined) return context.cancel();
       return { action: "changeYear", year: newYear };
     }
 
-    // Return selected post URL
     const index = menu.fieldValues[menuPicker.name];
     return records[index]?.Link;
   }
 
   /**
-   * Route to the next function
-   * @param {string} name - Function name
-   * @param {*} args - Arguments to pass
-   * @returns {*} Result of function call
+   * @param {string} name
+   * @param {*} args
+   * @returns {{action: string, args: Array} | void}
    */
   routeToFunction(name, args) {
     const errorMessage = "Function name missing!";
@@ -82,7 +68,6 @@ class NavigationManager extends BaseManager {
     return { action: name, args: args };
   }
 
-  // Private methods
   #selectYear() {
     const { infoMessage, menuSettings } = this.settings.selectYear;
     const chooseYear = this.ui.buildMenu(menuSettings);

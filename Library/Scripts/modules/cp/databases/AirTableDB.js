@@ -39,13 +39,10 @@ class AirTableDB {
     return this.#database.firstRecord;
   }
 
-  // Checks if a document is in the pipeline database
-  // Return true or false
   docIsInPipeline(doc) {
     return this.retrieveRecordByDocID(doc) != undefined;
   }
 
-  // Updates or creates an AirTable record for document
   updateUsingDoc(doc) {
     if (doc?.docID == undefined || doc?.docIDType == undefined) {
       return this.#throwError({
@@ -57,8 +54,6 @@ class AirTableDB {
       });
     }
 
-    // Constructs a new record that will be saved using the current doc data
-    // Copies the AirTable ID if it exists
     const fields = {
       docID: doc.docID,
       docIDType: doc.docIDType,
@@ -71,7 +66,6 @@ class AirTableDB {
     const recordToSave = this.#createRecord(fields);
     if (doc.record?.id != undefined) recordToSave.id = doc.record.id;
 
-    // Scrub Record for fields that could cause an AirTable http 422 error
     Object.keys(recordToSave.fields).forEach((key) => {
       if (this.#defaultFields.includes(key) == false) {
         recordToSave.removeField(key);
@@ -81,7 +75,6 @@ class AirTableDB {
     const sucess = this.#database.saveRecords(recordToSave);
     const savedRecord = this.#database.firstRecord;
 
-    // If there is a problem with the request throw an error
     if (sucess == false || savedRecord == undefined) {
       return this.#throwError({
         errorMessage: "Record could not be saved!",

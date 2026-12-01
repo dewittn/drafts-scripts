@@ -1,10 +1,3 @@
-/**
- * WhatsForLunch Unit Tests
- *
- * Covers which days show a dialog, which say there is no lunch, and which
- * open the menu instead, with a mock UI and a stubbed editor.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/nr/WhatsForLunch.js");
 
@@ -48,12 +41,10 @@ function run(now, button) {
   return ui;
 }
 
-// --- settings ---
 test.section("settings");
 
 test.assertEqual(settings.menuTag, "bvr/menu", "shares the menu tag with Lunch Reminders");
 
-// --- show() ---
 test.section("show()");
 
 const tuesday = run(new Date(2026, 10, 17, 8));

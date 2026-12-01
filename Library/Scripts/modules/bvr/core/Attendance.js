@@ -6,7 +6,6 @@ class Attendance {
   #dependencies;
 
   constructor(dependencies) {
-    // Store dependencies but don't instantiate if not provided
     this.#dependencies = dependencies;
 
     if (dependencies != undefined) {
@@ -79,14 +78,10 @@ class Attendance {
     };
   }
 
-  // The attendance form (forms.yaml) when the level or team names one, as
-  // upper school does. Undefined for a team that only sends messages.
   get formSettings() {
     return this.settings.formSettings;
   }
 
-  // The one option of the form's "all athletes are present" checkbox, as
-  // forms.yaml lists it, since the form only accepts that exact text.
   get allPresentAnswer() {
     const field = this.formSettings.fields.find((formField) => formField.key == "allPresent");
     return field?.options?.[0];
@@ -112,8 +107,6 @@ class Attendance {
     return /\[x\]/.test(this.attendanceDraft.lines[4]);
   }
 
-  // Submitted stays checked until the next Record Attendance resets the
-  // draft, so also check the draft is dated today.
   get wasSubmittedToday() {
     const today = this.bvr.formatDateYMD(new Date());
     return this.hasBeenSubmitted && this.attendanceDraft.lines[2].includes(today);
@@ -143,7 +136,6 @@ class Attendance {
     return this.displayMsgs.alreadySubmitted;
   }
 
-  // The BVR-wide tags, with this team's season coaches (hc_name, ...) on top.
   get globalTemplateTags() {
     return { ...this.bvr.globalTags, ...this.team.coachTags };
   }
@@ -152,8 +144,6 @@ class Attendance {
     return this.names.length == 0;
   }
 
-  // The attendance draft, as the global draft when the action was run on it
-  // (see DraftsRuntime.findDraft).
   loadDraft() {
     if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
     return DraftsRuntime.findDraft(this.attendanceDraftID);
@@ -183,7 +173,7 @@ class Attendance {
     const lines = this.attendanceDraft.lines.slice(
       5,
       this.attendanceDraft.lines.length,
-    ); // split into lines
+    );
 
     lines.forEach((line) => {
       if (line.match(regEx)) this.names.push(this.bvr.cleanUpName(line));
@@ -192,12 +182,6 @@ class Attendance {
     return true;
   }
 
-  // The attendance form first when the level has one, then the attendance
-  // message when it has one, then the draft is marked submitted. Stops,
-  // leaving the draft as it was, when either one does not go through.
-  // dryRun skips the attendance message and the completion shortcut so the
-  // draft update can be tested without side effects. It still opens the
-  // form, since an opened form sends nothing until submitted by hand.
   submit({ dryRun = false } = {}) {
     if (this.formSettings != undefined && this.#submitAttendanceForm() == false) return;
     if (this.#sendAttendanceMessage({ dryRun }) == false) return;
@@ -205,8 +189,6 @@ class Attendance {
     this.submitted({ dryRun });
   }
 
-  // The level's absences or no-absences message. True when it was sent or
-  // there is none to send (or on a dry run).
   #sendAttendanceMessage({ dryRun }) {
     const msgConfig = this.noOneAbsent
       ? this.noAbsencesMsgConfig
@@ -227,11 +209,6 @@ class Attendance {
   // Attendance form
   // **********************
 
-  // Fill in the attendance form and open it to review and submit by hand. It
-  // is never posted from here: it is a school form, so nothing may reach it
-  // without the coach pressing Submit. True once the coach says it was
-  // submitted; false when there is no link, the unexcused prompt is
-  // cancelled, or the coach says it was not.
   #submitAttendanceForm() {
     const url = this.#attendanceFormURL();
     if (url == undefined) return false;
@@ -243,9 +220,6 @@ class Attendance {
     return this.#confirmFormSubmitted();
   }
 
-  // This term's link to the form, asked for once per term and shared by the
-  // term's teams (Season.ensureFormURL). Undefined, with a message, for a
-  // team with no current season or when no link is given.
   #attendanceFormURL() {
     const season = this.team.season;
     if (!season.ensureCurrentSeason()) return undefined;
@@ -258,16 +232,11 @@ class Attendance {
     return url;
   }
 
-  // The absent players whose absence is unexcused, checked in a prompt that
-  // lists only the absent ones. Absences are excused unless checked. Empty
-  // when no one is absent (no prompt); undefined when cancelled.
   #pickUnexcused() {
     if (this.noOneAbsent) return [];
     return this.#pickPlayers(this.names, "attendanceForm");
   }
 
-  // The prefilled form in the browser. postData is forced off so a forms.yaml
-  // edit can never make this submit the form directly.
   #openAttendanceForm(url, unexcused) {
     const formData = {
       hcName: this.globalTemplateTags.hc_name,
@@ -283,8 +252,6 @@ class Attendance {
     googleForm.submit();
   }
 
-  // Asked after the form opens, so the draft is marked submitted (and the
-  // completion shortcut queued) only once the coach has sent the form.
   #confirmFormSubmitted() {
     const { submittedPrompt } = this.ui.settingsCopy("attendanceForm");
     if (this.ui.yesNoPrompt(submittedPrompt) == "yes") return true;
@@ -293,10 +260,6 @@ class Attendance {
     return false;
   }
 
-  // The form's absence answers: the all-present box when no one is absent,
-  // else the absent players split into excused and unexcused, each a
-  // comma-separated list. Unused answers are undefined, so GoogleForm leaves
-  // those fields blank.
   static absenceFormData(absentNames, unexcusedNames, allPresentAnswer) {
     if (absentNames.length == 0) {
       return { allPresent: allPresentAnswer, excused: undefined, unexcused: undefined };
@@ -311,9 +274,6 @@ class Attendance {
     };
   }
 
-  // Turn today's attendance into the bus list home, or back again. Players
-  // who were absent or are picked up get checked, so the unchecked names are
-  // the ones riding the bus.
   toggleBusList() {
     this.#loadAttendanceDraft();
     if (this.wasSubmittedToday == false) {
@@ -322,7 +282,6 @@ class Attendance {
 
     const content = Attendance.flipBusList(this.attendanceDraft.content);
 
-    // Same editor and draft handling as submitted().
     editor.load(this.attendanceDraft);
     editor.setText(content);
     this.attendanceDraft.content = content;
@@ -332,13 +291,8 @@ class Attendance {
     this.ui.displayAppMessage("info", message);
   }
 
-  // Added to the date line while the draft is the bus list.
   static busListMarker = " · Bus home";
 
-  // Attendance content with every player's checkbox flipped and the bus list
-  // marker added to or removed from the date line. Lines follow
-  // bvr/attendance.md: the date is line 2, players start at line 5, so the
-  // Recorded and Submitted checkboxes are never flipped.
   static flipBusList(content) {
     return `${content}`
       .split("\n")
@@ -363,13 +317,10 @@ class Attendance {
     return line;
   }
 
-  // Clear Attendance: uncheck every player on the attendance draft. The date,
-  // Recorded, and Submitted lines are left as they are.
   clear() {
     this.#loadAttendanceDraft();
     const content = Attendance.uncheckPlayers(this.attendanceDraft.content);
 
-    // Same editor and draft handling as toggleBusList().
     editor.load(this.attendanceDraft);
     editor.setText(content);
     this.attendanceDraft.content = content;
@@ -378,8 +329,6 @@ class Attendance {
     this.ui.displayAppMessage("info", this.displayMsgs.attendanceCleared);
   }
 
-  // Attendance content with every player's checkbox unchecked. Players start
-  // at line 5 (see bvr/attendance.md).
   static uncheckPlayers(content) {
     return `${content}`
       .split("\n")
@@ -387,9 +336,6 @@ class Attendance {
       .join("\n");
   }
 
-  // Copy Player Names: pick players from the attendance draft and copy them
-  // as a "- Name" list to paste elsewhere. The draft is left as it is, since
-  // its checkboxes are today's attendance or the bus list.
   copyPlayerNames() {
     this.#loadAttendanceDraft();
     const names = Attendance.playerLines(this.attendanceDraft.content).map((line) => this.bvr.cleanUpName(line));
@@ -402,8 +348,6 @@ class Attendance {
     this.ui.displayAppMessage("success", `Copied ${picked.length} ${picked.length == 1 ? "name" : "names"}.`);
   }
 
-  // A checklist of the players, in roster order, worded by a ui.yaml section
-  // with menuSettings and playerSelect. Undefined when cancelled.
   #pickPlayers(names, uiSection) {
     const { menuSettings, playerSelect } = this.ui.settingsCopy(uiSection);
     playerSelect.data.values = names;
@@ -414,8 +358,6 @@ class Attendance {
     return prompt.fieldValues[playerSelect.data.name] || [];
   }
 
-  // The player lines of attendance content: checkboxes from line 5 on (see
-  // bvr/attendance.md) that have a name, checked or not.
   static playerLines(content) {
     return `${content}`
       .split("\n")
@@ -423,7 +365,6 @@ class Attendance {
       .filter((line) => /^- \[[ x]\]\s*\S/.test(line));
   }
 
-  // Names as a Markdown list, one "- Name" per line.
   static nameList(names) {
     return names.map((name) => `- ${name}`).join("\n");
   }
@@ -443,8 +384,6 @@ class Attendance {
       .replace(/- \[ \] Recorded/g, "- [x] Recorded")
       .replace(/- \[ \] Submitted/g, "- [x] Submitted");
 
-    // The attendance draft is loaded in the editor (see pinDraft in take()),
-    // so keep the editor buffer and the draft object in agreement.
     editor.setText(content);
     this.attendanceDraft.content = content;
     this.attendanceDraft.update();
@@ -453,9 +392,6 @@ class Attendance {
     this.team.loadPracticePlan();
   }
 
-  // The Drafts action that runs the "Attendance Taken" shortcut with the
-  // team's abbr. Action.find gives undefined for a name that does not match,
-  // and queueAction then does nothing, so a missing action is reported.
   static completionActionName = "Shortcut: Attendance Taken";
 
   #runAttendanceShortcut() {
@@ -479,8 +415,6 @@ class Attendance {
       this.attendanceDraft.tasks.forEach((task) =>
         this.attendanceDraft.resetTask(task)
       );
-      // A new day starts as attendance, even if the last one ended as the
-      // bus list.
       this.attendanceDraft.content = this.attendanceDraft.content
         .replace(lastTaken, today)
         .replace(Attendance.busListMarker, "");

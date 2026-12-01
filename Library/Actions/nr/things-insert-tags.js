@@ -2,9 +2,6 @@ require("vendor/nr.js");
 require("shared/libraries/DraftsUI.js");
 require("modules/nr/ThingsTags.js");
 
-// Lists the common Things tags with checkmarks, then types the ones picked at
-// the cursor, e.g. "@tags(Chore, Easy)". Tags are listed under `things` in
-// nr-settings.yaml.
 function insertThingsTags() {
   const { tags, tagMenu } = loadSettings("nr-settings.json").things;
   const ui = new DraftsUI();

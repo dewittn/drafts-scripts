@@ -9,8 +9,6 @@ class Game {
   #dependencies;
 
   constructor(dependencies, uuid = draft.uuid) {
-    // Store dependencies but don't instantiate BVR/Team if not provided
-    // This allows lazy initialization
     this.#dependencies = dependencies;
 
     if (dependencies != undefined) {
@@ -22,9 +20,6 @@ class Game {
     this.#gameData = this.#loadGameDataFromUUID(uuid);
   }
 
-  // A Game for any entry in the season's games[], not just the open draft's
-  // (Season renders every season record row with these). The entry is copied,
-  // so the game can be read without changing the stored data.
   static fromJSON(dependencies, gameData) {
     const game = new Game(dependencies, null);
     const date = gameData.date == undefined ? undefined : new Date(gameData.date);
@@ -32,7 +27,6 @@ class Game {
     return game;
   }
 
-  // The score picker's two columns, "0" to maxValue (also used by GameEditor).
   static scoreColumns(maxValue) {
     const columValues = Array.from(
       { length: maxValue + 1 },
@@ -41,9 +35,6 @@ class Game {
     return [columValues, columValues];
   }
 
-  // Reads a team calendar's game title, "Game: Home vs Milton (B)", into
-  // { location: "Home", opponent: "Milton (B)" }. Undefined for any other
-  // event, such as "Practice". Also used by WeeklySchedule.
   static parseCalendarTitle(title) {
     if (title == undefined || title.includes("Game") == false) return undefined;
 
@@ -306,7 +297,6 @@ class Game {
   // Templating Getter/Setter
   // **********************
 
-  // The season's head coach, else the usual one.
   get headCoachName() {
     return this.team.coachTags.hc_name || this.bvr.globalTags.hc_name;
   }
@@ -393,7 +383,6 @@ class Game {
     const { menuSettings, pickerData } = this.bvr.ui.settings("recordScore");
     const pickerColums = Game.scoreColumns(this.sport.maxScore);
 
-    // Build score picker prompt
     pickerData.columns = pickerColums;
     pickerData.selectedRows = this.selectedRows;
     menuSettings.menuItems.push({
@@ -404,8 +393,6 @@ class Game {
     const scorePrompt = this.bvr.ui.buildMenu(menuSettings);
     if (scorePrompt.show() == false) return false;
 
-    // Record score and result
-    // fieldValues will be in the format { score: [4,8] } where the array corresponds to index values
     const pickerValues = scorePrompt.fieldValues[pickerData.name];
     this.#gameData.score = pickerValues.map((value, i) => {
       return pickerColums[i][value];
@@ -568,7 +555,6 @@ class Game {
     const googleForms = this.resolveGoogleForms();
     if (this.msgSettings != undefined) this.sendMessages();
     googleForms.forEach((gform) => this.submitGoogleForm(gform));
-    // Run Shortcut to mark tasks as complete in things.
     if (!this.submitted) {
       const shortcut = Shortcut.create("Complete Game Day Tasks");
       shortcut.run();
@@ -578,9 +564,6 @@ class Game {
     this.#updateSeasonRecord();
   }
 
-  // The team's score forms with this season's links, asking for any link the
-  // season does not have yet. A form left without one is skipped, with a
-  // message, so the rest of the report still goes out.
   resolveGoogleForms() {
     const forms = this.googleFormSettings == undefined ? [] : this.googleFormSettings;
     return forms.flatMap((gform) => {
@@ -610,7 +593,6 @@ class Game {
     this.team.season.updateWith(this);
   }
 
-  // Public, like submitGoogleForm and readReportComments, for GameEditor.
   sendMessages() {
     this.msgSettings.forEach((msgConfig) =>
       this.#createAndSendMessage(msgConfig)
@@ -640,15 +622,12 @@ class Game {
     formSubmittedPrompt.show();
   }
 
-  // Highlights and comments as typed into the game report draft.
   readReportComments(gameReportDraft) {
     if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
     this.comments = this.#typedSectionText(gameReportDraft.lines, "## Other/Comments");
     this.highlights = this.#typedSectionText(gameReportDraft.lines, "## Highlights?");
   }
 
-  // A report section's text without the template's italic instruction line
-  // (when it is still there), trimmed. Empty when the heading is missing.
   #typedSectionText(lines, heading) {
     const body = MarkdownSections.body(lines, heading) || [];
     const isInstruction = /^_.*_$/.test(`${body[0] || ""}`.trim());
@@ -659,7 +638,6 @@ class Game {
   // Edit Game
   // **********************
 
-  // Team.editGame() calls this; the flow lives in GameEditor.
   editGame() {
     if (typeof GameEditor == "undefined") require("modules/bvr/core/GameEditor.js");
     return new GameEditor(this).edit();

@@ -1,18 +1,3 @@
-/**
- * Attendance Form Unit Tests
- *
- * Upper school attendance goes on the school's attendance form instead of an
- * email: Record Attendance asks which absences are unexcused, opens the form
- * prefilled (never posted), and marks the draft submitted only once the coach
- * says the form was sent. Middle school still texts, unchanged.
- *
- * Settings are the real levels/*.yaml, forms.yaml, and teams.yaml; people are
- * synthetic. The flow tests use Library/Tests/fixtures/bvr/teams-levels.json
- * and the real ui.yaml (see fixtures/bvr-stubs.js).
- *
- * Not covered here (needs Drafts): the prompts themselves and the browser.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("../Tests/fixtures/bvr-stubs.js");
@@ -26,7 +11,6 @@ const test = new TestAssertions("Attendance form");
 
 const allPresent = "Yes, all the athletes are present";
 
-// --- absenceFormData ---
 test.section("absenceFormData");
 
 test.assertDeepEqual(
@@ -50,7 +34,6 @@ test.assertDeepEqual(
   "everyone marked leaves the excused list blank",
 );
 
-// --- real settings ---
 test.section("real settings");
 
 const staff = new Staff({
@@ -99,7 +82,6 @@ test.assertDeepEqual(
   "and so does the no-absences text",
 );
 
-// --- Record Attendance flow ---
 test.section("Record Attendance flow");
 
 const formLink = "https://docs.google.com/forms/d/e/FORM-ID";
@@ -139,8 +121,6 @@ const roster = [
   "- [ ] Jordan Lee (12)",
 ].join("\n");
 
-// Record Attendance's submit step for a fixture team, with the given absent
-// names, prompt answers, and season (link). Returns what it did.
 function recordAttendance(teamID, { names, promptResponses = {}, yesNo = {}, season = {}, dryRun = false }) {
   opened.length = 0;
   queued.length = 0;
@@ -179,7 +159,6 @@ function recordAttendance(teamID, { names, promptResponses = {}, yesNo = {}, sea
   return { ui, rosterDraft, linksAsked };
 }
 
-// The entries of an opened form link, decoded, by entry ID.
 function formEntries(url) {
   const query = `${url}`.split("?")[1] || "";
   const entries = {};
@@ -194,7 +173,6 @@ const isSubmitted = (rosterDraft) => rosterDraft.content.includes("- [x] Submitt
 const fillWith = (unexcused) => ({ "Unexcused Absences": { button: "fill", fieldValues: { unexcused } } });
 const saidYes = { "Attendance Form Submitted?": "yes" };
 
-// Mixed absences, form submitted.
 let run = recordAttendance("fixture-us", {
   names: ["Alex Smith", "Jordan Lee"],
   promptResponses: fillWith(["Jordan Lee"]),
@@ -215,7 +193,6 @@ test.assert(isSubmitted(run.rosterDraft), "a yes marks the draft submitted");
 test.assertDeepEqual(queued, [{ action: "Shortcut: Attendance Taken", content: "FU" }], "and queues the completion shortcut");
 test.assertDeepEqual(sent, [], "and no email is sent for US");
 
-// Nobody absent: no unexcused prompt.
 run = recordAttendance("fixture-us", { names: [], yesNo: saidYes });
 test.assertDeepEqual(
   formEntries(opened[0]),
@@ -228,7 +205,6 @@ test.assert(
 );
 test.assert(isSubmitted(run.rosterDraft), "and is marked submitted on yes");
 
-// Form not submitted.
 run = recordAttendance("fixture-us", { names: ["Alex Smith"], promptResponses: fillWith([]) });
 test.assertEqual(formEntries(opened[0])[1275473467], "Alex Smith", "an unmarked absence is excused");
 test.assertEqual(run.rosterDraft.content, roster, "a no leaves the draft unsubmitted, to run again");
@@ -239,13 +215,11 @@ test.assert(
   "and says how to reopen the form",
 );
 
-// Unexcused prompt cancelled.
 run = recordAttendance("fixture-us", { names: ["Alex Smith"], yesNo: saidYes });
 test.assertDeepEqual(opened, [], "cancelling the unexcused prompt opens no form");
 test.assertEqual(run.rosterDraft.content, roster, "and changes nothing");
 test.assertDeepEqual(queued, [], "and queues nothing");
 
-// No link given.
 run = recordAttendance("fixture-us", { names: [], yesNo: saidYes, season: { ensureFormURL: () => undefined } });
 test.assertDeepEqual(opened, [], "no link opens no form");
 test.assertEqual(run.rosterDraft.content, roster, "and leaves the draft unsubmitted");
@@ -254,19 +228,16 @@ test.assert(
   "with a message saying why",
 );
 
-// No current season.
 run = recordAttendance("fixture-us", { names: [], yesNo: saidYes, season: { ensureCurrentSeason: () => false } });
 test.assertDeepEqual(run.linksAsked, [], "a team with no current season is not asked for a link");
 test.assertDeepEqual(opened, [], "opens no form");
 test.assertEqual(run.rosterDraft.content, roster, "and leaves the draft unsubmitted");
 
-// Dry run.
 run = recordAttendance("fixture-us", { names: ["Alex Smith"], promptResponses: fillWith([]), yesNo: saidYes, dryRun: true });
 test.assert(opened[0]?.includes("/viewform?"), "a dry run still opens the prefilled form");
 test.assert(isSubmitted(run.rosterDraft), "and marks the draft on yes");
 test.assertDeepEqual(queued, [], "but queues no shortcut");
 
-// Middle school: texts as before, no form.
 run = recordAttendance("fixture-ms", { names: ["Alex Smith"], yesNo: saidYes });
 test.assertDeepEqual(opened, [], "MS opens no form");
 test.assertDeepEqual(run.linksAsked, [], "or asks for a link");
@@ -281,7 +252,6 @@ run = recordAttendance("fixture-ms", { names: ["Alex Smith"], dryRun: true });
 test.assertDeepEqual(sent, [], "an MS dry run sends nothing");
 test.assert(isSubmitted(run.rosterDraft), "and still marks the draft");
 
-// The shortcut's Drafts action is missing (renamed or deleted).
 const findAction = /** @type {any} */ (globalThis).Action.find;
 /** @type {any} */ (globalThis).Action.find = () => undefined;
 run = recordAttendance("fixture-ms", { names: [] });

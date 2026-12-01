@@ -38,7 +38,6 @@ class Statuses {
 
     const choseStatus = this.#ui.buildMenu(menuSettings);
 
-    // Displays prompt and returns chosen status
     if (choseStatus.show() == false) {
       return this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
@@ -50,12 +49,10 @@ class Statuses {
     return choseStatus.buttonPressed;
   }
 
-  // Removes the current status from the statusList and generates an options menu
   generateStatusMenuItems(currentStatus) {
     const index = this.statusList.findIndex(
       (status) => status == currentStatus,
     );
-    // statusList.splice(0, index + 1);
     return this.statusList
       .slice(index + 1, this.statusList.length)
       .reduce(

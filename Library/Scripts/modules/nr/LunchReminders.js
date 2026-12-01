@@ -1,12 +1,6 @@
 if (typeof LunchMenu == "undefined") require("modules/nr/LunchMenu.js");
 if (typeof ThingsParser == "undefined") require("modules/nr/ThingsParser.js");
 
-// Adds a Things to-do for each school day picked from the week's lunch menu,
-// so there is a reminder to pack containers for bringing food home.
-//
-// Each to-do is scheduled for its day with a reminder at reminderTime, and
-// the day's menu goes in its notes. Days with no menu items (no school) and
-// days whose reminder time has passed are not offered.
 class LunchReminders {
   #settings;
   #ui;
@@ -18,8 +12,6 @@ class LunchReminders {
     this.#menuDraft = menuDraft;
   }
 
-  // Days worth a reminder: they have food on the menu and their reminder
-  // time is still ahead of now.
   static upcomingDays(days, now, reminderTime) {
     return days.filter((day) => day.items.length > 0 && LunchReminders.reminderAt(day.date, reminderTime) > now);
   }
@@ -29,13 +21,11 @@ class LunchReminders {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hours, minutes);
   }
 
-  // Things' "when" value with a reminder, e.g. "2026-11-16@11:00".
   static thingsWhen(date, reminderTime) {
     const pad = (n) => String(n).padStart(2, "0");
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}@${reminderTime}`;
   }
 
-  // What the day picker shows: the weekday and its first menu item.
   static dayLabel(day) {
     return `${day.weekday}: ${day.items[0]}`;
   }
@@ -73,7 +63,6 @@ class LunchReminders {
     return true;
   }
 
-  // Shows the days with checkboxes and returns the ones picked, in week order.
   #promptForDays(days) {
     const labels = days.map(LunchReminders.dayLabel);
     const menuItems = [
@@ -93,7 +82,6 @@ class LunchReminders {
     todo.title = this.settings.taskTitle;
     todo.when = LunchReminders.thingsWhen(day.date, this.settings.reminderTime);
     todo.notes = day.notes;
-    // A to-do goes in an area through its list.
     if (this.settings.area) todo.list = this.settings.area;
     return todo;
   }

@@ -1,14 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Builds the shareable versions of actions for the Drafts community.
- *
- * Each `community/<name>/script.js` is written out as `community/<name>/<name>.js`
- * with its require() lines inlined (see scripts/lib/community.ts), ready to
- * paste into the action's Script step. Edit script.js and the module it
- * requires, never the built file.
- *
- * Usage: bun scripts/community.ts
- */
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bundle } from "./lib/community";

@@ -1,10 +1,3 @@
-/**
- * ActionMenu Unit Tests
- *
- * Covers building a menu from a list of action names when some of the names
- * have no matching action in Drafts.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/ActionMenu.js");
 
@@ -18,7 +11,6 @@ const installed = ["Record Attendance", "Bus Home"];
 let warnings = [];
 /** @type {any} */ (globalThis).app = { displayWarningMessage: (message) => warnings.push(message) };
 
-// --- missing actions ---
 test.section("missing actions");
 
 const menu = ActionMenu.createFromList(["Record Attendance", "Bus Ride Home", "Bus Home", "Edit Game"]);

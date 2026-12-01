@@ -12,13 +12,9 @@ class Team {
   #season;
   #config;
 
-  // allTeams: pick from every team, not just the active ones (Start New
-  // Season, whose team is usually between seasons). alwaysAsk: show the
-  // picker even when only one team is active.
   constructor(teamID = "", { allTeams = false, alwaysAsk = false } = {}) {
     this.#services = ServiceContainer.getInstance();
 
-    // Register BVR service if not already registered
     if (!this.#services.has('bvr')) {
       this.#services.register('bvr', () => {
         if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
@@ -29,7 +25,6 @@ class Team {
     this.#teamData = this.#getTeamData(teamID, { allTeams, alwaysAsk });
   }
 
-  // Lazy getters for dependencies
   get bvr() {
     if (!this.#bvr) {
       this.#bvr = this.#services.get('bvr');
@@ -52,8 +47,6 @@ class Team {
     return this.#tmplSettings;
   }
 
-  // This team's settings, merged from its level, its teams.yaml entry, the
-  // school-wide forms, and the staff directory.
   get config() {
     if (!this.#config) {
       if (this.#teamData.level == undefined) {
@@ -112,7 +105,6 @@ class Team {
     return this.settings.teamsData;
   }
 
-  // Team Settings
   get id() {
     return this.#teamData.id;
   }
@@ -133,7 +125,6 @@ class Team {
     return this.#teamData.msgConfig;
   }
 
-  // The current season's roster draft if it has one, else teams.yaml's.
   get attendanceDraftID() {
     const seasonDraft = this.season.currentSeasonData?.attendanceDraftID;
     return seasonDraft ? seasonDraft : this.#teamData.attendanceDraftID;
@@ -147,7 +138,6 @@ class Team {
     return this.#teamData.startDate;
   }
 
-  // "fall" or "spring" from teams.yaml; names new seasons (2026-fall).
   get seasonName() {
     return this.#teamData.season;
   }
@@ -160,29 +150,22 @@ class Team {
     return this.#teamData.gameReport;
   }
 
-  // The team's tags, with the current season's coaches.
   get teamTemplateTags() {
     return this.#seasonConfig.teamTemplateTags;
   }
 
-  // hc_name, hc_year, ac_names, ... for the current season's coaches.
   get coachTags() {
     return this.#seasonConfig.coachTags;
   }
 
-  // The current season's { head, assistants }, as initials.
   get coaches() {
     return this.#seasonConfig.coaches;
   }
 
-  // The coaches without a season override.
   get defaultCoaches() {
     return this.config.defaultCoaches;
   }
 
-  // Message settings use the current season's recipient lists when it has
-  // them. Read only when sending, so building the config never needs the
-  // season (which itself needs the template settings).
   get gameReportSettings() {
     return this.#seasonConfig.gameReportSettings;
   }
@@ -195,17 +178,14 @@ class Team {
     return this.config.withSeason(this.season.currentSeasonData);
   }
 
-  // Who gets attendance and score messages without a season override.
   get defaultRecipients() {
     return this.config.defaultRecipients;
   }
 
-  // The score forms this team submits, by name (see forms.yaml).
   get formNames() {
     return this.config.formNames;
   }
 
-  // A form's title and fields, for prompts.
   form(name) {
     return this.config.form(name);
   }
@@ -218,8 +198,6 @@ class Team {
     return this.tmplSettings.welcomeLetter;
   }
 
-  // The season's head coach, then its assistants, as players know them
-  // ("Coach Nelson"), for sign-offs.
   get coachNames() {
     const { head, assistants } = this.coaches;
     const initials = [head, ...assistants];
@@ -238,9 +216,6 @@ class Team {
     return this.#bvr.globalTags;
   }
 
-  // Every template built from these settings reads the season ID and label,
-  // so this is where a run first picks its season storage (and shows the
-  // "not migrated" message for a team without a team file).
   get gblTmplSettings() {
     return {
       teamName: this.name,
@@ -270,14 +245,12 @@ class Team {
     welcomeLetter.archive().save().activate();
   }
 
-  // date: any day in the week, to skip the week prompt.
   createWeeklySchedule(date) {
     if (typeof WeeklySchedule == "undefined") require("modules/bvr/core/WeeklySchedule.js");
     const weeklySchedule = new WeeklySchedule(this.dependencies);
     weeklySchedule.create(date);
   }
 
-  // options: { dryRun } (see PracticePlan.create).
   createPracticePlan(options) {
     const practicePlan = new PracticePlan(this.dependencies);
     practicePlan.create(options);
@@ -324,8 +297,6 @@ class Team {
     game.submitReport();
   }
 
-  // Edit Game, run on a game report draft: change its opponent, location,
-  // or score.
   editGame() {
     if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
     const game = new Game(this.dependencies);
@@ -346,17 +317,12 @@ class Team {
     this.#queueThingsProject(game.generateTmplSettings("thingsProject"));
   }
 
-  // The end-of-season checklist as a Things project, for the last week or
-  // two of the season. The template leaves out upper-school-only items for
-  // middle school teams ({{#level_us}}).
   createEndOfSeasonTasks() {
     if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
     this.#queueThingsProject(new TmplSettings(this.gblTmplSettings, this.tmplSettings.endOfSeasonProject));
   }
 
   archiveNotes() {
-    // Archived drafts with the team tag. Draft.query returns an empty list,
-    // not undefined, when nothing matches
     const teamNotes = Draft.query("", "archive", this.defaultDraftTags);
     if (teamNotes == undefined || teamNotes.length == 0) {
       return this.ui.displayAppMessage("info", "No team drafts were found!");
@@ -397,9 +363,6 @@ class Team {
     this.#insertTextPosAtEnd(`${playerName} `);
   }
 
-  // Carry the roster kept from last season into the current one: retitle it
-  // for the season and move everyone up a grade, after showing the result.
-  // Run after Start New Season, in any month.
   updateRoster() {
     if (!this.season.ensureCurrentSeason()) return;
 
@@ -435,15 +398,10 @@ class Team {
     }
   }
 
-  // A roster draft's first line for a season. bvr/attendance.md renders the
-  // same line from its [[team_abbr]] and [[season_label]] tags.
   static rosterTitle(abbr, seasonLabel) {
     return `# Attendance: ${abbr} ${seasonLabel}`;
   }
 
-  // The roster with its first line replaced by title and every "(grade)"
-  // moved up one, or undefined when the first line is already title (the
-  // roster was updated for this season).
   static promoteRoster(content, title) {
     const [firstLine, ...rest] = `${content}`.split("\n");
     if (firstLine.trim() == title) return undefined;
@@ -456,8 +414,6 @@ class Team {
   // Private Functions
   // **********************
 
-  // Render a Things project template and hand its draft to the Things
-  // Parser action, which runs after this script ends.
   #queueThingsProject(tmplSettings) {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const projectTemplate = new Template(tmplSettings);
@@ -474,13 +430,10 @@ class Team {
     if (notePrompt.show() == false) return false;
     if (notePrompt.buttonPressed == "leave") return true;
 
-    // Renders bear-note.md, opens it in Bear, and trashes the draft, the same
-    // as the Bear: New & File action. False keeps the draft and stops the loop.
     if (typeof BearSender == "undefined") require("modules/nr/BearSender.js");
     return new BearSender().sendAndStay("bear-note.md", workingDraft);
   }
 
-  // The draft's team tag wins, then a team ID passed in, then a choice.
   #getTeamData(teamID, pickerOptions) {
     const teamData = this.#getTeamDataFromTag();
     if (teamData != undefined) return teamData;
@@ -493,9 +446,6 @@ class Team {
     return this.teamsData.filter((team) => draft.hasTag(team.defaultTag))[0];
   }
 
-  // Choose from the active teams, using the only one without asking. With no
-  // active team (or allTeams), every team is offered. A team between seasons
-  // is still reachable by running the action from one of its tagged drafts.
   #chooseTeamID({ allTeams, alwaysAsk }) {
     if (allTeams) return this.#getTeamIDFromPrompt(this.teamsData);
 
@@ -508,7 +458,6 @@ class Team {
     return onlyTeam.id;
   }
 
-  // Teams whose current season has not reached its last day.
   #activeTeams() {
     if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
     const today = this.bvr.formatDateYMD(new Date());

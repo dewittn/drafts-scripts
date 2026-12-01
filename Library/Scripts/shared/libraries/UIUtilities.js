@@ -3,7 +3,6 @@ class UIUtilities {
 
   createPickerFromRecords(records) {
     if (records == undefined) return [[]];
-    // [{ id: "xxxx", title: "xxx", Updated": "date" }]
     return [records.filter((record) => record != null).map((record) => record.fields.Title)];
   }
 

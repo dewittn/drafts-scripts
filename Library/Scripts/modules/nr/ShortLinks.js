@@ -1,16 +1,10 @@
 if (typeof LinkShortener == "undefined") require("shared/libraries/kutt.js");
 
-// The Shorten Link, Find Short Link, Edit Short Link and Sync Kutt Links
-// actions. Links are looked up in the local cache (links.json) first and only
-// sent to Kutt when missing. All but Sync also run a full sync once the last
-// one is `syncAfterDays` old.
-// Prompt wording and settings live under `kutt` in nr-settings.yaml.
 class ShortLinks {
   #settings;
   #ui;
   #shortener;
 
-  // shortener is created on first use, so tests can pass a stub instead.
   constructor(settings, ui, shortener) {
     this.#settings = settings;
     this.#ui = ui;
@@ -22,8 +16,6 @@ class ShortLinks {
     return this.#shortener;
   }
 
-  // Asks for a link, shortens it, then inserts the short link at the cursor
-  // and copies it. Returns the short link, or false when nothing was made.
   shortenPrompted() {
     const answer = this.#askForLink();
     if (answer == undefined) return false;
@@ -39,17 +31,11 @@ class ShortLinks {
     return this.#deliver(result.link);
   }
 
-  // Lets you pick a saved link from the search page, then inserts its short
-  // link at the cursor and copies it. Returns the short link, or false when
-  // nothing was chosen.
   findPrompted() {
     const link = this.#pickLink();
     return link ? this.#deliver(link.link) : false;
   }
 
-  // Lets you pick a saved link from the search page, then change its page
-  // URL, short address or description, or delete it. Returns the updated
-  // short link, or false when nothing was changed.
   editPrompted() {
     const link = this.#pickLink();
     if (!link) return false;
@@ -75,7 +61,6 @@ class ShortLinks {
     return result.link;
   }
 
-  // Replaces the local cache with every link on Kutt.
   sync() {
     const result = this.shortener.sync();
     if (!result.success) return this.#fail(result.error);
@@ -84,8 +69,6 @@ class ShortLinks {
     return result.count;
   }
 
-  // Shows the saved links in the search page and returns the one picked.
-  // Cancels the action and returns undefined when nothing is picked.
   #pickLink() {
     this.#syncIfStale();
     const links = this.shortener.links;
@@ -101,8 +84,6 @@ class ShortLinks {
     return link;
   }
 
-  // Asks first, then deletes the link on Kutt and from the cache. Returns
-  // false, since there is no short link left to return.
   #deleteLink(link) {
     const confirm = JSON.parse(JSON.stringify(this.#settings.deleteConfirm));
     confirm.menuMessage = confirm.menuMessage.replaceAll("[[link]]", () => link.link);
@@ -118,9 +99,6 @@ class ShortLinks {
     return false;
   }
 
-  // Shows the edit prompt filled in from the link. Returns the button pressed
-  // and the fields that were changed, trimmed (blank ones are left out, since
-  // Kutt ignores them): { button, changes }. Undefined when cancelled.
   #askForChanges(link) {
     const menuSettings = JSON.parse(JSON.stringify(this.#settings.editPrompt));
     menuSettings.menuMessage = menuSettings.menuMessage.replaceAll("[[link]]", () => link.link);
@@ -141,7 +119,6 @@ class ShortLinks {
     return { button: menu.buttonPressed, changes };
   }
 
-  // Inserts a short link at the cursor, copies it, and says so.
   #deliver(link) {
     this.#ui.insertAtCursor(link);
     app.setClipboard(link);
@@ -149,8 +126,6 @@ class ShortLinks {
     return link;
   }
 
-  // The Find Short Link page with the links filled in, newest first. "<" is
-  // escaped so a link cannot close the page's <script> tag.
   #findLinkHTML(links) {
     const newestFirst = [...links].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const data = newestFirst.map(({ link, target, description }) => ({ link, target, description }));
@@ -158,9 +133,6 @@ class ShortLinks {
     return fetchTemplate(this.#settings.findLink.template).replace("[[links]]", () => json);
   }
 
-  // Runs a full sync when the last one is older than syncAfterDays. A failed
-  // sync is only logged: the cache still works, and shorten() reports Kutt
-  // errors itself.
   #syncIfStale() {
     if (!this.shortener.needsSync(this.#settings.syncAfterDays)) return;
 
@@ -168,10 +140,6 @@ class ShortLinks {
     if (!result.success) console.log(`Automatic Kutt sync failed: ${result.error}`);
   }
 
-  // Shows the Shorten Link prompt, starting with the clipboard when it is a
-  // link to shorten (not one of our own short links, which the action just
-  // copied). Returns { target, domain, description }, or undefined when
-  // cancelled.
   #askForLink() {
     const menuSettings = JSON.parse(JSON.stringify(this.#settings.shortenPrompt));
     const field = menuSettings.menuItems.find((item) => item.type == "textField");
@@ -193,8 +161,6 @@ class ShortLinks {
     return { target, domain: domains[pickedRow ?? 0], description };
   }
 
-  // Lists the domains in the picker, with Kutt's default chosen. Drops the
-  // picker when there is only one domain. Returns the picker, if kept.
   #fillDomainMenu(menuSettings, domains) {
     const index = menuSettings.menuItems.findIndex((item) => item.data.name == "domain");
     if (index == -1) return undefined;
@@ -210,8 +176,6 @@ class ShortLinks {
     return item;
   }
 
-  // Fills [[name]] placeholders in a message from settings.messages. The
-  // function replacement keeps "$" in the values from being read as a pattern.
   #message(name, values) {
     return Object.entries(values).reduce(
       (text, [key, value]) => text.replaceAll(`[[${key}]]`, () => String(value)),
@@ -219,7 +183,6 @@ class ShortLinks {
     );
   }
 
-  // context.fail shows the message itself and stops the action's later steps.
   #fail(message) {
     context.fail(message);
     return false;

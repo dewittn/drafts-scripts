@@ -1,25 +1,14 @@
-/**
- * MarkdownEmphasis Unit Tests
- *
- * Covers bolding and italicizing a selection, inserting and removing an empty
- * pair, removing the style the cursor is in (with asterisks or underscores),
- * taking one style off text that has both, finding italics inside bold,
- * leaving snake_case alone, and that pressing twice puts the text back.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/MarkdownEmphasis.js");
 
 const test = new TestAssertions("MarkdownEmphasis");
 
-// Applies a toggle to text and returns the new text and selection.
 function press(text, selection, style = "bold") {
   const edit = MarkdownEmphasis.toggle(text, selection, style);
   const changed = text.slice(0, edit.location) + edit.replacement + text.slice(edit.location + edit.length);
   return { text: changed, selection: edit.selection };
 }
 
-// --- adding emphasis ---
 test.section("adding emphasis");
 
 test.assertDeepEqual(
@@ -63,7 +52,6 @@ test.assertDeepEqual(
   "ignores a list bullet and an unclosed asterisk",
 );
 
-// --- removing emphasis ---
 test.section("removing emphasis");
 
 test.assertDeepEqual(
@@ -142,7 +130,6 @@ test.assertDeepEqual(
   "doesn't take underscores inside a word for italics",
 );
 
-// --- toggling ---
 test.section("toggling");
 
 for (const style of ["bold", "italic"]) {

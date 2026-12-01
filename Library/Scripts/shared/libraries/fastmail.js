@@ -1,14 +1,8 @@
-// Fastmail JMAP Client by Nelson/Roberto (@dewittn)
-// Creates email drafts in Fastmail through the JMAP API.
-// Based on https://github.com/fastmail/JMAP-Samples/blob/main/javascript/hello-world.js
-
 // ***************
 // * Fastmail Class
 // ***************
 class Fastmail {
   static hostname = "api.fastmail.com";
-  // Mail only: creating a draft doesn't need the submission (send) scope,
-  // so the API token can be limited to mail access.
   static capabilities = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 
   #username;
@@ -23,7 +17,6 @@ class Fastmail {
     return Boolean(this.#username && this.#token);
   }
 
-  // Setup & Store Credentials
   #authorize() {
     let credential = Credential.create("Fastmail", "Fastmail JMAP API token (Settings → Privacy & Security → API tokens)");
     credential.addTextField("username", "Fastmail email address");
@@ -33,8 +26,6 @@ class Fastmail {
     this.#token = credential.getValue("token");
   }
 
-  // Creates a draft in the Drafts mailbox. Nothing is sent.
-  // `to` is a list of { name, email } objects and may be empty.
   createDraft({ to = [], subject = "", text = "", html }) {
     if (!this.isAuthorized) return this.#error("Missing Fastmail credentials");
 
@@ -54,7 +45,6 @@ class Fastmail {
     return { success: true, email: result.email.created.draft };
   }
 
-  // The Drafts mailbox as { id }, or an error result when it can't be found.
   #draftsMailboxId(session) {
     const lookup = this.#call([
       ["Mailbox/query", { accountId: session.accountId, filter: { role: "drafts" } }, "mailbox"],
@@ -66,9 +56,7 @@ class Fastmail {
     return { id };
   }
 
-  // A JMAP Email object filed in the Drafts mailbox, with an HTML part when given.
   #buildEmail(mailboxId, { to, subject, text, html }) {
-    // Fastmail matches the From address to your identity when the draft is opened.
     const from = [{ email: this.#username }];
 
     const bodyValues = { text: { value: text } };
@@ -88,7 +76,6 @@ class Fastmail {
     return email;
   }
 
-  // Fetches the JMAP session once per instance for the API URL and mail account.
   #getSession() {
     if (this.#session) return this.#session;
 
@@ -107,7 +94,6 @@ class Fastmail {
     return this.#session;
   }
 
-  // Sends method calls in one request and returns the responses keyed by call id.
   #call(methodCalls) {
     const response = HTTP.create().request({
       url: this.#session.apiUrl,
@@ -129,7 +115,6 @@ class Fastmail {
     return results;
   }
 
-  // Error handling
   #requestError(response, message) {
     console.log(`${message}\n${response.responseText}`);
     return this.#error(`${response.statusCode} - ${message}`);

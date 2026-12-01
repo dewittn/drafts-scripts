@@ -1,23 +1,7 @@
-/**
- * Pure parts of `bun run gform`: finding a Google Form's data in its page,
- * turning that data into questions grouped by page, and checking the questions
- * against an entry in forms.yaml. No file or network I/O, and no printing
- * (gform-report.ts renders the results).
- *
- * A form's viewform page carries `var FB_PUBLIC_LOAD_DATA_ = [...];` in a
- * script. In that array, d[3] is the form title and d[1][1] the list of items:
- *   [itemId, title, description, typeCode, answers, ...]
- * `answers` is a list of [entryId, options, required, ...] and each option is
- * [value, ?, goToSectionId, ...]. A type 8 item is a section break that starts
- * a new page. Items without answers (text blocks, images, videos) are display only.
- */
-
-// Thrown for problems the user can act on; the CLI prints the message alone.
 export class GFormError extends Error {}
 
 export interface FormOption {
   value: string;
-  // Where choosing this option sends the respondent, when the form branches.
   goTo?: string;
 }
 
@@ -33,12 +17,10 @@ export interface FormQuestion {
 export interface ParsedForm {
   title: string;
   pageCount: number;
-  // Page titles by page number, for pages whose section break has one.
   pageTitles: Record<number, string>;
   questions: FormQuestion[];
 }
 
-// What a forms.yaml entry's fields look like, as far as the check reads them.
 export interface SettingsField {
   key?: string;
   title?: string;
@@ -71,7 +53,6 @@ const TYPE_NAMES: Record<number, string> = {
   10: "time",
 };
 
-// Go-to values that name no section.
 const SUBMIT_FORM = -3;
 
 export const loginHelp = `This form probably needs a sign-in, so the page came back without its questions.
@@ -82,19 +63,12 @@ Then run again with the file path: bun run gform path/to/form.html`;
 
 // --- Input ---
 
-// The form's base link from whatever was pasted: drops a query string, a
-// trailing /viewform, /formResponse or /edit, and a trailing slash. Returns
-// undefined for anything that is not a web link. (GoogleForm.baseURL in the
-// Drafts scripts does the same.)
 export function baseFormURL(pasted: string): string | undefined {
   const url = pasted.trim().split(/[?#]/)[0];
   if (!/^https?:\/\/\S+$/.test(url)) return undefined;
   return url.replace(/\/(viewform|formResponse|edit)\/?$/, "").replace(/\/+$/, "");
 }
 
-// The link to fetch: the form's viewform page. A link that is not a
-// docs.google.com form (a forms.gle short link, say) is fetched as it is and
-// redirects to the form.
 export function viewFormURL(pasted: string): string | undefined {
   const base = baseFormURL(pasted);
   if (base == undefined) return undefined;
@@ -103,7 +77,6 @@ export function viewFormURL(pasted: string): string | undefined {
 
 export const isLoginURL = (url: string) => new URL(url).hostname == "accounts.google.com";
 
-// The parsed FB_PUBLIC_LOAD_DATA_ array in a viewform page.
 export function extractFormData(html: string): unknown[] {
   const start = html.indexOf(DATA_MARKER);
   if (start == -1) throw new GFormError(`The page has no form data (FB_PUBLIC_LOAD_DATA_).\n${loginHelp}`);
@@ -113,7 +86,6 @@ export function extractFormData(html: string): unknown[] {
     const data = JSON.parse(html.slice(from, end == -1 ? undefined : end));
     if (Array.isArray(data)) return data;
   } catch {
-    // falls through to the error below
   }
   throw new GFormError("The form data in the page could not be read. Google may have changed its format.");
 }
@@ -122,8 +94,6 @@ export function extractFormData(html: string): unknown[] {
 
 type Raw = any[];
 
-// The form's questions grouped by page. Display-only items are skipped; a
-// section break starts the next page.
 export function parseForm(data: unknown[]): ParsedForm {
   const root = data as Raw;
   const items: Raw[] = root[1]?.[1];
@@ -142,14 +112,12 @@ export function parseForm(data: unknown[]): ParsedForm {
   return form;
 }
 
-// Section item ids to the page each one starts. Go-to values name sections.
 function pagesBySectionID(items: Raw[]): Map<number, number> {
   const pages = new Map<number, number>();
   items.filter((item) => item[3] == SECTION_BREAK).forEach((item, i) => pages.set(item[0], i + 2));
   return pages;
 }
 
-// One question per answer entry: most items have one, a grid has one per row.
 function questionsOf(item: Raw, page: number, sectionPages: Map<number, number>): FormQuestion[] {
   const answers: Raw[] = item[4] ?? [];
   const isGrid = item[3] == 7;
@@ -176,15 +144,12 @@ function describeGoTo(goTo: number, sectionPages: Map<number, number>): string {
 
 export const hasBranching = (form: ParsedForm) => form.questions.some((q) => q.options.some((o) => o.goTo != undefined));
 
-// The pageHistory value for a direct submit of a form without branching: every
-// page, in order, counting from 0.
 export function pageHistory(form: ParsedForm): string {
   return Array.from({ length: form.pageCount }, (_, i) => i).join(",");
 }
 
 // --- Checking against forms.yaml ---
 
-// The entry named `name` in the parsed forms.yaml.
 export function settingsFormNamed(forms: unknown, name: string): SettingsForm {
   const all = (forms ?? {}) as Record<string, SettingsForm>;
   const found = all[name];
@@ -192,9 +157,6 @@ export function settingsFormNamed(forms: unknown, name: string): SettingsForm {
   return found;
 }
 
-// Compares a forms.yaml entry with the scraped form. A missing entry ID or an
-// option the form does not offer is a problem (a submit would fail or land in
-// the wrong place); a changed title is only a warning.
 export function checkForm(form: ParsedForm, settings: SettingsForm): CheckResult {
   const result: CheckResult = { problems: [], warnings: [] };
   for (const field of settings.fields ?? []) {

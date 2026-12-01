@@ -1,7 +1,3 @@
-/**
- * BaseManager - Base class for all ContentPipeline managers
- * Provides common functionality and shared dependencies
- */
 class BaseManager {
   #context;
   #dependencyProvider;
@@ -11,7 +7,6 @@ class BaseManager {
     this.#dependencyProvider = context.dependencyProvider;
   }
 
-  // Shared getters for common dependencies
   get ui() {
     return this.#dependencyProvider.ui;
   }
@@ -48,7 +43,6 @@ class BaseManager {
     return this.#context.documentFactory;
   }
 
-  // Shared active document access
   get activeDoc() {
     return this.#context.activeDoc;
   }
@@ -57,7 +51,6 @@ class BaseManager {
     this.#context.setActiveDoc(doc);
   }
 
-  // Shared utility methods
   displayAppMessage(type, message, data = {}) {
     return this.ui.displayAppMessage(type, message, data);
   }

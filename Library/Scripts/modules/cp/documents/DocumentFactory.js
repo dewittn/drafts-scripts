@@ -17,7 +17,6 @@ class DocumentFactory {
   load(record) {
     const errorMessage = "Record is missing docIDType!!";
     const errorMessage2 = "Document could not be loaded!";
-    // const docIDType = record;
     if (record.docIDType == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
@@ -92,8 +91,6 @@ class DocumentFactory {
       }
     });
 
-    // Build and display the menu prompt
-    // Exit if cancel has been pressed
     const menu = this.#ui.buildMenu(menuSettings);
     if (menu.show() == false) return context.cancel();
 

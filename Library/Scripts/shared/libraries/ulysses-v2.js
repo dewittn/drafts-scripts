@@ -1,7 +1,3 @@
-// Ulysses.js by Nelson/Roberto (@dewittn)
-// A simple interface for Drafts to interact with the Ulysses writing app
-// Written against Ulysses API v2.8 and later
-// https://ulysses.app/kb/x-callback-url
 class Ulysses {
   static callbackURL = "ulysses://x-callback-url/";
   #debug = false;
@@ -47,9 +43,7 @@ class Ulysses {
   // * Ulysses API Functions
   // ***********
 
-  // Create a new sheet in Ulysses
   newSheet(text, group, textFormat = "markdown", index) {
-    // callback Params
     let params = {
       text: text,
       group: group,
@@ -57,13 +51,11 @@ class Ulysses {
     if (this.#textFormatCheck(textFormat)) params["format"] = textFormat;
     if (this.#indexCheck(index)) params["index"] = index;
 
-    // Ulysses should return a sheet that has the new target ID
     const response = this.#openCallback("new-sheet", params);
 
     return new UlyssesSheet(response.sheet);
   }
 
-  // Creates a new group.
   newGroup(name, parent, index) {
     let params = { name: name };
     if (parent) params["parent"] = parent;
@@ -72,7 +64,6 @@ class Ulysses {
     return this.#openCallback("new-group", params);
   }
 
-  // Inserts or appends text to a sheet.
   insert(id, text, textFormat, position, newline) {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
 
@@ -87,7 +78,6 @@ class Ulysses {
     return this.#openCallback("insert", params);
   }
 
-  // Creates a new note attachment on a sheet.
   attachNote(id, text, textFormat = "markdown") {
     if (!this.#typeCheckString(id, "attachNote")) return;
 
@@ -100,8 +90,6 @@ class Ulysses {
     return this.#openCallback("attach-note", params, false);
   }
 
-  // Changes an existing note attachment on a sheet.
-  // Requires authorization.
   updateNote(id, text, index, textFormat) {
     if (!this.#typeCheckString(id, "updateNote")) return;
 
@@ -117,8 +105,6 @@ class Ulysses {
     return this.#openCallback("update-note", params, false);
   }
 
-  // Removes a note attachment from a sheet.
-  // Requires authorization.
   removeNote(id, index) {
     if (!this.#typeCheckString(id, "removeNote")) return;
 
@@ -132,8 +118,6 @@ class Ulysses {
     return this.#openCallback("remove-note", params, false);
   }
 
-  // Creates a new image attachment on a sheet.
-  // Image data must use base64 encoding.
   attachImage(id, image, imageFormat, filename) {
     if (!this.#typeCheckString(id, "attachImage")) return;
 
@@ -147,9 +131,6 @@ class Ulysses {
     return this.#openCallback("attach-image", params, false);
   }
 
-  // Attach keyword(s) to a sheet in Ulysses
-  // Requires an identifier to specify which sheet to attach keywords
-  // Default identifier is set when new sheet is created.
   attachKeywords(id, keywords) {
     if (!this.#typeCheckString(id, "attachKeywords")) return;
 
@@ -161,8 +142,6 @@ class Ulysses {
     return this.#openCallback("attach-keywords", params);
   }
 
-  // Removes one or more keywords from a sheet.
-  // Requires authorization.
   removeKeywords(id, keywords) {
     if (!this.#typeCheckString(id, "removeKeywords")) return;
 
@@ -176,8 +155,6 @@ class Ulysses {
     return this.#openCallback("remove-keywords", params);
   }
 
-  // Changes the title of a group.
-  // Requires authorization.
   setGroupTitle(group, title) {
     if (!this.#typeCheckString(group, "setGroupTitle")) return;
 
@@ -191,8 +168,6 @@ class Ulysses {
     return this.#openCallback("set-group-title", params);
   }
 
-  // Changes the first paragraph of a sheet.
-  // Requires authorization.
   setSheetTitle(id, title, type) {
     if (!this.#typeCheckString(id, "setSheetTitle")) return;
 
@@ -207,8 +182,6 @@ class Ulysses {
     return this.#openCallback("set-sheet-title", params);
   }
 
-  // Moves an item (sheet or group) to a target group and/or to a new position.
-  // Requires authorization.
   move(id, targetGroup, index) {
     if (!this.#typeCheckString(id, "move")) return;
 
@@ -223,7 +196,6 @@ class Ulysses {
     return this.#openCallback("move", params);
   }
 
-  // Copies an item (sheet or group) to a target group and/or to a new position.
   copy(id, targetGroup, index) {
     if (!this.#typeCheckString(id, "copy")) return;
 
@@ -236,8 +208,6 @@ class Ulysses {
     return this.#openCallback("copy", params);
   }
 
-  // Moves an item (sheet or group) to the trash.
-  // Requires authorization.
   trash(id) {
     if (!this.#typeCheckString(id, "trash")) return;
 
@@ -247,12 +217,9 @@ class Ulysses {
       "access-token": this.accessToken,
     };
 
-    // Ulysses never calls back after trash, so waiting would hang Drafts
     return this.#openCallback("trash", params, false);
   }
 
-  // Retrieves information about an item (sheet or group).
-  // Requires authorization.
   getItem(id, recursive = "Yes") {
     if (!this.#typeCheckString(id, "getItem")) return;
 
@@ -267,8 +234,6 @@ class Ulysses {
     return response?.item ? JSON.parse(response.item) : response;
   }
 
-  // Retrieves information about the root sections. Can be used to get a full listing of the entire Ulysses library.
-  // Requires authorization.
   getRootItems(recursive = "No") {
     this.#authorize();
     const params = {
@@ -280,8 +245,6 @@ class Ulysses {
     return response?.items ? JSON.parse(response.items) : response;
   }
 
-  // Retrieves the contents (text, notes, keywords) of a sheet.
-  // Requires authorization.
   readSheet(id, text = "No") {
     if (!this.#typeCheckString(id, "readSheet")) return;
 
@@ -297,8 +260,6 @@ class Ulysses {
     return response?.sheet ? new UlyssesSheet(response.sheet) : response;
   }
 
-  // Gets the QuickLook URL for a sheet. This is the sheet’s location on the file system.
-  // Only available in Ulysses for Mac.
   getQuickLookUrl(id) {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
 
@@ -313,28 +274,23 @@ class Ulysses {
     return response?.url ? JSON.parse(response.url) : response;
   }
 
-  // Opens an item (sheet or group) with a particular identifier in Ulysses.
   open(id) {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
     return this.#openURL("open", { id: id }, false);
   }
 
-  // Opens the special groups “All”
   openAll() {
     this.#openCallback("open-all", {}, false);
   }
 
-  // Opens the special groups “Last 7 Days”
   openRecent() {
     this.#openCallback("open-recent", {}, false);
   }
 
-  // Opens the special groups “Favorites”
   openFavorites() {
     this.#openCallback("open-favorites", {}, false);
   }
 
-  // Retrieves the build number of Ulysses, and the version of Ulysses’ X-Callback API.
   getVersion() {
     return this.#openCallback("get-version");
   }
@@ -343,30 +299,25 @@ class Ulysses {
   // Private Functions
   // ***********
 
-  // Expects string, Returns true or false
   #textFormatCheck(textFormat) {
     if (!this.#typeCheckString(textFormat, "#textFormatCheck")) return false;
     return textFormat.match(/^(markdown|text|html)$/);
   }
 
-  // Expects int, Returns true or false
   #indexCheck(index) {
     return Number.isInteger(index);
   }
 
-  // Expects string, Returns true or false
   #potisionCheck(potision) {
     if (!this.#typeCheckString(potision, "#potisionCheck")) return false;
     if (potision) return potision.match(/^(begin|end)$/);
   }
 
-  // Expects string, Returns true or false
   #newlineCheck(newLine) {
     if (!this.#typeCheckString(newLine, "#newlineCheck")) return false;
     if (newLine) return newLine.match(/^(prepend|append|enclose)$/);
   }
 
-  // Expects string, Returns true or false
   #typeCheck(type) {
     if (!this.#typeCheckString(type, "#typeCheck")) return false;
     if (type) return type.match(/^(heading[1-6]|comment|filename)$/);
@@ -377,7 +328,6 @@ class Ulysses {
     if (imageFormat) return imageFormat.match(/^(png|pdf|jpg|raw|gif)$/);
   }
 
-  //Authorize Drafts with Ulysses and save credentials
   #authorize() {
     const model = device.model;
     const credential = Credential.create(`Ulysses (${model})`, "Ulysses API");
@@ -414,11 +364,9 @@ class Ulysses {
     return success;
   }
 
-  // Open this.callbackURL
   #openCallback(callbackAction, params = {}, waitForResponse = true) {
     this.#errorCode == undefined;
 
-    // open and wait for result
     let cb = CallbackURL.create();
     cb.waitForResponse = waitForResponse;
     cb.baseURL = `${this.callbackURL}${callbackAction}`;
@@ -452,7 +400,6 @@ class Ulysses {
     const errorMessage = `${callbackAction}, failed.\nError ${response["errorCode"]}: ${response["errorMessage"]}`;
     message = success ? message + successMessage : message + errorMessage;
 
-    // Hide the access token so debug output can be shared
     const shownParams = { ...params };
     if (shownParams["access-token"] != undefined) shownParams["access-token"] = "(hidden)";
 
@@ -491,7 +438,6 @@ class Ulysses {
     if (this.#debug) console.log(`******* Warning *******\n${details}`);
   }
 
-  // Helper method that throws an alert displaying the variable passed to it
   #debugVariable(value) {
     alert(JSON.stringify(value));
   }

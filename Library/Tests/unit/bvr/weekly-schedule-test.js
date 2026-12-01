@@ -1,11 +1,3 @@
-/**
- * WeeklySchedule Unit Tests
- *
- * Covers picking the week, wording each calendar event, filling in days with
- * no events, the sign-off, and the game title parser shared with Game.
- * Events are plain objects shaped like Drafts CalendarEvents.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/bvr/core/WeeklySchedule.js");
 
@@ -25,7 +17,6 @@ const wording = {
 
 const ymd = (date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
-// An event on the given day (month is 1-12), at the given 24-hour times.
 const event = (title, [year, month, day], { start = "14:20", end = "15:35", notes = "", isAllDay = false } = {}) => {
   const at = (time) => {
     const [hours, minutes] = time.split(":").map(Number);
@@ -34,7 +25,6 @@ const event = (title, [year, month, day], { start = "14:20", end = "15:35", note
   return { title, notes, isAllDay, startDate: at(start), endDate: at(end) };
 };
 
-// --- scheduleMonday ---
 test.section("scheduleMonday");
 
 test.assertEqual(ymd(WeeklySchedule.scheduleMonday(new Date(2026, 10, 15, 9))), "2026-11-16", "Sunday gives the next day");
@@ -47,7 +37,6 @@ test.assertEqual(WeeklySchedule.shortDate(new Date(2026, 10, 30)), "Nov 30", "sh
 test.assertEqual(WeeklySchedule.dayName(new Date(2026, 10, 6, 9)), "Friday", "dayName for a weekday");
 test.assertEqual(WeeklySchedule.dayName(new Date(2026, 10, 8, 23)), "Sunday", "dayName for a Sunday");
 
-// --- describeEvent ---
 test.section("describeEvent");
 
 const describe = (calendarEvent, words = wording) => WeeklySchedule.describeEvent(calendarEvent, words);
@@ -81,7 +70,6 @@ test.assertEqual(
 );
 test.assertEqual(describe(event("Tournament", [2026, 11, 21], { isAllDay: true })), "Tournament", "all-day events print just the title");
 
-// --- buildDays ---
 test.section("buildDays");
 
 const monday = new Date(2026, 10, 30);
@@ -119,10 +107,8 @@ test.assertEqual(
   "two events on a day are joined in time order",
 );
 
-// --- lastWeek ---
 test.section("lastWeek");
 
-// A recorded game as the team file stores it, read back through Game.
 const played = ([year, month, day], opponent, score, extra = {}) =>
   Game.fromJSON(undefined, {
     date: new Date(year, month - 1, day, 17).toISOString(),
@@ -169,10 +155,8 @@ test.assertEqual(
   "lastWeekText lists the games and the record, as the email does",
 );
 
-// --- seasonProgress ---
 test.section("seasonProgress");
 
-// A season of Mondays Sep 7 to Nov 2, ending Friday Nov 6: 9 weeks.
 const progress = (monday) => WeeklySchedule.seasonProgress("2026-09-07", "2026-11-06", monday);
 test.assertEqual(progress(new Date(2026, 8, 7)), "This is week 1 of 9, with 8 more weeks after this one.", "the first week");
 test.assertEqual(progress(new Date(2026, 9, 26)), "This is week 8 of 9, with 1 more week after this one.", "one week left, singular");
@@ -181,7 +165,6 @@ test.assertEqual(progress(new Date(2026, 10, 9)), undefined, "a week after the s
 test.assertEqual(progress(new Date(2026, 7, 31)), undefined, "a week before the season");
 test.assertEqual(WeeklySchedule.seasonProgress("2026-09-07", undefined, nov30), undefined, "no end date, no progress");
 
-// --- record ---
 test.section("record");
 
 test.assertEqual(WeeklySchedule.record(season), "3-1", "draws are left off while there are none");
@@ -197,7 +180,6 @@ test.assertEqual(
 );
 test.assertEqual(WeeklySchedule.recordWords(season), "3 wins, 1 loss", "recordWords leaves out draws while there are none");
 
-// --- signOff ---
 test.section("signOff");
 
 test.assertEqual(WeeklySchedule.signOff(["Coach Nelson"]), "Coach Nelson", "one coach");
@@ -205,7 +187,6 @@ test.assertEqual(WeeklySchedule.signOff(["Coach Koch", "Coach Nelson"]), "Coach 
 test.assertEqual(WeeklySchedule.signOff(["A", "B", "C"]), "A, B and C", "three coaches");
 test.assertEqual(WeeklySchedule.signOff([]), "", "no coaches");
 
-// --- Game.parseCalendarTitle ---
 test.section("Game.parseCalendarTitle");
 
 test.assertDeepEqual(

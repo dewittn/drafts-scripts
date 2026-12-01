@@ -1,12 +1,3 @@
-/**
- * Kutt / LinkShortener / ShortLinks Unit Tests
- *
- * Covers Kutt's requests and errors with stub HTTP and Credential objects,
- * then the link cache, URL matching, domains, syncing, and the Shorten Link
- * prompt with a stub Kutt, a stub file manager, a stub UI, and the real kutt
- * settings.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/kutt.js");
 require("modules/nr/ShortLinks.js");
@@ -25,7 +16,6 @@ let credentialValues = { domain: "https://lnk.test", api_key: "key123" };
   }),
 };
 
-// Each request is recorded; replies are taken from the queue in order.
 let http = { requests: [], replies: [] };
 /** @type {any} */ (globalThis).HTTP = {
   create: () => ({
@@ -54,8 +44,6 @@ let calls = { fail: [], cancel: 0, clipboard: "", set: [] };
 
 // --- stubs ---
 
-// Kutt on lnk.test with a fixed list of links (newest first) and custom
-// domains, served in pages.
 function makeKutt(serverLinks = [], { domains = [], failCreate = false, failList = false, failUser = false, failUpdate = false } = {}) {
   /** @type {any} */
   const kutt = { host: "lnk.test", created: [], pages: [], userCalls: 0, updates: [] };
@@ -90,7 +78,6 @@ function makeKutt(serverLinks = [], { domains = [], failCreate = false, failList
   return kutt;
 }
 
-// FileManager holding files in memory. writeJSON fails when told to.
 /** @returns {any} */
 function makeFiles(files = {}, { failWrite = false } = {}) {
   return {
@@ -107,8 +94,6 @@ function makeFiles(files = {}, { failWrite = false } = {}) {
 
 const settings = loadRepoYAML("nr-settings.yaml").kutt;
 
-// UI answering the prompt with { shown, url, description, domainRow }, or
-// with fields given as-is, the button pressed, and the yes/no answer.
 /** @param {{ shown: boolean, url?: string, description?: string, domainRow?: number, fields?: object, button?: string, yesNo?: string }} [reply] */
 function makeUI(reply = { shown: true, url: "" }) {
   const ui = { menus: [], inserted: [], messages: [], yesNoMenus: [] };
@@ -141,7 +126,6 @@ const link = (n, host = "lnk.test", created_at = `2026-01-01T00:00:${String(n % 
 const savedFile = (links, domains = [], syncedAt = recently) => ({ [cacheFile]: { syncedAt, domains, links } });
 const menuTypes = (menu) => menu.menuItems.map((item) => item.type);
 
-// --- Kutt requests ---
 test.section("Kutt requests");
 
 http = { requests: [], replies: [reply(200, { id: "a", link: "https://lnk.test/a" })] };
@@ -184,7 +168,6 @@ credentialValues = { domain: "", api_key: "key123" };
 test.assertThrows(() => new Kutt(), "throws when no Kutt address is saved");
 credentialValues = { domain: "https://lnk.test", api_key: "key123" };
 
-// --- Kutt errors ---
 test.section("Kutt errors");
 
 http = { requests: [], replies: [reply(400, { error: "URL is not valid." })] };
@@ -200,7 +183,6 @@ http = { requests: [], replies: [reply(200, "<html>Login</html>")] };
 result = new Kutt().getLinks();
 test.assertEqual(result.error, "Kutt Error: 200 - Get Links Failed: reply is not JSON", "fails on a reply that is not JSON");
 
-// --- URL helpers ---
 test.section("URL helpers");
 
 test.assertTruthy(LinkShortener.isURL("https://example.com/post"), "isURL accepts an https link");
@@ -221,7 +203,6 @@ test.assertTruthy(shortener.isShortLink("https://lnk.test/abc"), "isShortLink kn
 test.assertTruthy(shortener.isShortLink("https://GO.test/abc"), "and custom domains");
 test.assertFalsy(shortener.isShortLink("https://example.com/abc"), "but not other sites");
 
-// --- shorten ---
 test.section("shorten");
 
 let kutt = makeKutt();
@@ -256,7 +237,6 @@ test.assertFalsy(cacheFile in files.files, "caches nothing on failure");
 shortener = new LinkShortener(makeKutt(), makeFiles({ [cacheFile]: { "https://example.com/1": link(1) } }));
 test.assertEqual(shortener.links.length, 0, "ignores a links.json in an unknown shape");
 
-// --- update ---
 test.section("update");
 
 kutt = makeKutt();
@@ -291,7 +271,6 @@ result = shortener.update(shortener.lookup("https://example.com/1"), { address: 
 test.assertEqual(result.error, "Kutt Error: 400 - Update Link Failed: Custom URL is already in use.", "passes a Kutt failure back");
 test.assertEqual(shortener.lookup("https://example.com/1").link, "https://lnk.test/s1", "leaving the cache alone");
 
-// --- domains ---
 test.section("domains");
 
 kutt = makeKutt();
@@ -306,7 +285,6 @@ result = shortener.shorten("https://example.com/new", { domain: "go.test" });
 test.assertEqual(result.link, "https://go.test/1", "makes a new link on the chosen domain");
 test.assertDeepEqual(kutt.created, [{ target: "https://example.com/new", domain: "go.test" }], "asks Kutt for that domain");
 
-// --- sync ---
 test.section("sync");
 
 const server = Array.from({ length: 120 }, (_, i) => link(i));
@@ -345,7 +323,6 @@ test.assertEqual(result.error, "Kutt Error: 401 - Get User Info Failed", "fails 
 result = new LinkShortener(makeKutt(server), makeFiles({}, { failWrite: true })).sync();
 test.assertDeepEqual(result, { success: false, error: `Could not save ${cacheFile}.` }, "fails when links.json cannot be saved");
 
-// --- needsSync ---
 test.section("needsSync");
 
 const now = new Date("2026-11-15T12:00:00Z");
@@ -354,7 +331,6 @@ test.assertTruthy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], null
 test.assertFalsy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "2026-11-09T12:00:00Z"))).needsSync(7, now), "not after six days");
 test.assertTruthy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "2026-11-08T11:00:00Z"))).needsSync(7, now), "after more than seven days");
 
-// --- Shorten Link prompt ---
 test.section("Shorten Link prompt");
 
 reset("https://example.com/1\n");
@@ -428,7 +404,6 @@ ui = makeUI({ shown: true, url: "https://example.com/1", description: "Ignored" 
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();
 test.assertEqual(kutt.created.length, 0, "returns an existing link without changing its description");
 
-// --- automatic sync ---
 test.section("automatic sync");
 
 reset();
@@ -453,11 +428,8 @@ ui = makeUI({ shown: true, url: "https://example.com/1" });
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).shortenPrompted(), "https://lnk.test/s1", "still uses the cache when the sync fails");
 test.assertDeepEqual(calls.fail, [], "without failing the action");
 
-// --- Find Short Link ---
 test.section("Find Short Link");
 
-// The preview shows the page and answers with { continued, link }; the page's
-// Drafts.send("link", ...) arrives in context.previewValues.
 let preview = { pages: [], continued: true, link: undefined };
 /** @type {any} */ (globalThis).HTMLPreview = {
   create: () => ({
@@ -468,7 +440,6 @@ let preview = { pages: [], continued: true, link: undefined };
     },
   }),
 };
-// The real template, read from Library/Templates/ by the test runner's FileManager.
 let templates = [];
 /** @type {any} */ (globalThis).fetchTemplate = (name) => {
   templates.push(name);
@@ -526,7 +497,6 @@ links = new ShortLinks(settings, makeUI(), new LinkShortener(kutt, files));
 test.assertEqual(links.findPrompted(), "https://lnk.test/s1", "syncs first when the last sync is old");
 test.assertEqual(kutt.userCalls, 1, "with one full sync");
 
-// --- Edit Short Link ---
 test.section("Edit Short Link");
 
 const describedLink = { ...link(2), address: "s2", description: "Old title" };
@@ -615,7 +585,6 @@ ui = makeUI({ shown: true, fields: {}, button: "delete", yesNo: "yes" });
 new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failUpdate: true }), editFiles())).editPrompted();
 test.assertDeepEqual(calls.fail, ["Kutt Error: 400 - Delete Link Failed: Could not delete the link."], "fails with Kutt's error when the delete fails");
 
-// --- Sync Kutt Links ---
 test.section("Sync Kutt Links");
 
 reset();

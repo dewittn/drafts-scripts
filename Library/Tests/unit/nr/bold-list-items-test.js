@@ -1,10 +1,3 @@
-/**
- * BoldListItems Unit Tests
- *
- * Covers which list items get their leading label bolded. Cases come from the
- * "Test Doc" draft the Bold List Items action was first written against.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/nr/BoldListItems.js");
 
@@ -13,7 +6,6 @@ const bolder = new BoldListItems();
 const bolds = (line, expected, message, b = bolder) => test.assertEqual(b.line(line), expected, message);
 const leaves = (line, message, b = bolder) => test.assertEqual(b.line(line), line, message);
 
-// --- labels that change ---
 test.section("labels that change");
 
 bolds("- Evernote. They do a good job", "- **Evernote.** They do a good job", "bolds a one-word label on a bullet");
@@ -40,14 +32,12 @@ bolds("- Lord of the Rings. A long book", "- **Lord of the Rings.** A long book"
 bolds("- Waking From Innocent Dreams. My novel", "- **Waking From Innocent Dreams.** My novel", "has no word limit for a name");
 bolds("- What I learned from coaching this week: patience", "- **What I learned from coaching this week:** patience", "has no word limit before a colon");
 
-// --- periods after ordinary words ---
 test.section("periods after ordinary words");
 
 leaves("- I liked it. A lot.", "skips a sentence followed by another");
 leaves("- This is a bullet that should not be matched. More text", "skips a long first sentence");
 leaves("- the app. Lowercase start", "skips a lowercase first word");
 
-// --- lines that stay the same ---
 test.section("lines that stay the same");
 
 leaves("This is a regular line of text and should not be matched.", "skips a line that is not a list item");
@@ -62,7 +52,6 @@ leaves("- Test to do @tags(Chore, Online)", "skips a Things to-do");
 leaves("1. Inciting Incident ^ The Y wants", "skips a caret, which is not a separator");
 leaves("-Evernote. No space after the bullet", "needs a space after the bullet");
 
-// --- options ---
 test.section("options");
 
 const anyPeriod = new BoldListItems({ periodNamesOnly: false });
@@ -77,7 +66,6 @@ const twoWords = new BoldListItems({ maxWords: 2 });
 bolds("- Turning Point. - there", "- **Turning Point.** - there", "allows a label up to the word limit", twoWords);
 leaves("- Waking From Innocent Dreams. My novel", "skips a label over the word limit", twoWords);
 
-// --- whole drafts ---
 test.section("whole drafts");
 
 test.assertEqual(

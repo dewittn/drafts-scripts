@@ -1,28 +1,13 @@
-/**
- * Workspace Guard Unit Tests
- *
- * Characterization tests for every call to app.currentWindow.applyWorkspace:
- * when each site skips it because the workspace is already showing, when it
- * makes the call and with what, and what it does when no workspace is named.
- * applyWorkspace(undefined) resets the window to Drafts' "Default" workspace
- * (docs/reference/drafts-runtime.md), so a call with undefined is recorded as
- * such. The app, Workspace, editor, and Draft are stubs.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 
 const test = new TestAssertions("Workspace guard");
 
-// Saved workspaces Workspace.find knows; any other name finds nothing, as
-// "default" does in Drafts.
 const savedWorkspaces = ["BVR", "Content", "Writing"];
 /** @type {any} */ (globalThis).Workspace = {
   find: (name) => (savedWorkspaces.includes(name) ? { name } : undefined),
 };
 
-// Every applyWorkspace call, by the name of the workspace passed (undefined
-// for none). showing() sets the workspace on screen and clears the list.
 const applied = [];
 function showing(name) {
   applied.length = 0;
@@ -43,7 +28,6 @@ const calls = () => [...applied];
   setSelectedRange() {},
 };
 
-// A Draft class nr.js can extend, with the methods Template and newDraft use.
 class StubDraft {
   constructor() {
     this.uuid = "STUB-DRAFT";
@@ -88,7 +72,6 @@ require("modules/bvr/core/BVR.js");
 
 const container = ServiceContainer.getInstance();
 
-// --- ContentPipeline ---
 test.section("ContentPipeline");
 
 function startPipeline(defaultWorkspace) {
@@ -111,7 +94,6 @@ showing(undefined);
 startPipeline(undefined);
 test.assertDeepEqual(calls(), [], "and skipped when the current workspace has no name either");
 
-// --- DraftsDocument ---
 test.section("DraftsDocument");
 
 const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: "DOC-1" }).open();
@@ -123,7 +105,6 @@ showing("Writing");
 openDocument();
 test.assertDeepEqual(calls(), [undefined], "otherwise applies Workspace.find(\"default\"), which is undefined (resets to Default)");
 
-// --- Template ---
 test.section("Template");
 
 const activateTemplate = (workspaceName) => new Template({ workspaceName }).activate();
@@ -140,7 +121,6 @@ test.assertDeepEqual(calls(), [], "never applied when the template names no work
 activateTemplate("");
 test.assertDeepEqual(calls(), [], "or an empty one");
 
-// --- BVR ---
 test.section("BVR");
 
 function startBVR(workspace) {
@@ -168,7 +148,6 @@ showing("Default");
 startBVR(undefined);
 test.assertDeepEqual(calls(), [undefined], "with no workspace setting, applied with undefined (resets to Default)");
 
-// --- Draft.prototype.activate (vendor/nr.js) ---
 test.section("Draft.prototype.activate");
 
 /** @type {any} */ (globalThis).app.loadActionBarGroup = () => {};
@@ -183,13 +162,8 @@ showing("Default");
 stubDraft.activate();
 test.assertDeepEqual(calls(), [undefined], "with no name, applies Workspace.find(\"default\"), which is undefined");
 
-// --- Actions/nr/morning-pages.js ---
 test.section("morning pages action");
 
-// Starting morning pages (the open draft is not one) applies "default"
-// directly and again through Draft.prototype.activate. Both go through
-// DraftsRuntime.loadWorkspace, but "default" never matches the "Default"
-// shown, so both still reset the window.
 /** @type {any} */ (globalThis).Prompt = {
   create: () => ({ addButton() {}, show: () => true }),
 };

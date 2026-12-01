@@ -1,6 +1,3 @@
-// NocoTables by Nelson/Roberto (@dewittn)
-// A NocoDB API wrapper for Drafts
-
 // ***************
 // * NocoDB Class
 // ***************
@@ -31,7 +28,6 @@ class NocoDB {
     return new NocoBase(this, baseID);
   }
 
-  // Setup & Store Credentials
   #authorize() {
     let credential = Credential.create("NocoDB", "NocoDB API");
     credential.addPasswordField("api_token", "API Token");
@@ -41,23 +37,12 @@ class NocoDB {
     this.#apiToken = credential.getValue("api_token");
     this.#defaultBaseID = credential.getValue("baseID");
 
-    // Use custom endpoint URL if provided, otherwise use default
     const customEndpoint = credential.getValue("endpoint_domain");
     if (customEndpoint && customEndpoint.trim() !== "") {
       this.constructor.endPointDomain = customEndpoint.trim();
     }
   }
 
-  // Allows BaseIDs to be stored in an iCloud json file.
-  // Default base id is used if no name is specified
-  //   #baseLookup(baseName) {
-  //     if (baseName == "default") return this.defaultBaseID;
-  //
-  //     // read from file in iCloud
-  //     let fmCloud = FileManager.createCloud(); // Connect to iCloud storage
-  //     const bases = fmCloud.readJSON(`${this.filesPath}/bases.json`);
-  //     return bases[baseName];
-  //   }
 }
 
 // ***************
@@ -174,8 +159,6 @@ class NocoTable {
   // Filter Functions
   // *********
 
-  // A string containing all the fields to include in the return separated by ,
-  // "Title,Status,Priority"
   fields(value) {
     if (typeof value === "string") value = value.split(",");
     if (Array.isArray(value)) {
@@ -184,34 +167,28 @@ class NocoTable {
     return this;
   }
 
-  // A string containing a where condition
   where(value) {
     if (typeof value === "string") this.#params["where"] = value;
     return this;
   }
 
-  //  containing the maximum number of records to return
   limit(value) {
     if (typeof value === "number") value = value.toString();
     if (typeof value === "string") this.#params["limit"] = value;
     return this;
   }
 
-  // The number of records to skip
   offset(value) {
     if (typeof value === "number") value = value.toString();
     if (typeof value === "string") this.#params["offset"] = value;
     return this;
   }
 
-  // View ID to use
   viewId(value) {
     if (typeof value === "string") this.#params["viewId"] = value;
     return this;
   }
 
-  // Sort by field and direction
-  // Direction can either be "asc" or "desc"
   sort(sortObj) {
     if (sortObj == undefined) return;
 
@@ -246,7 +223,6 @@ class NocoTable {
     return this.#records[0];
   }
 
-  // Returns an array of records by a field value
   findByField(field, value) {
     this.#records = [];
     this.#params["where"] = `('${field}',eq,'${value}')`;
@@ -265,7 +241,6 @@ class NocoTable {
     return this.#records;
   }
 
-  // Returns a the first record by a field value
   findFirstByField(field, value) {
     this.#records = [];
     this.#params["where"] = `(${field},eq,${value})`;
@@ -282,7 +257,6 @@ class NocoTable {
     return this.#records[0];
   }
 
-  // List all records from a Table
   findAllRecords() {
     this.#records = [];
     const payload = {
@@ -303,7 +277,6 @@ class NocoTable {
   // POST Functions
   // *********
 
-  // Create new records in table
   createRecords(records = this.records) {
     if (Array.isArray(records) == false) records = [records];
 
@@ -344,10 +317,6 @@ class NocoTable {
   // DELETE Functions
   // *********
 
-  // Delete one record or many, one request each. The v3 API also takes a list
-  // of { id } objects, but Drafts' HTTP sends an array body that NocoDB
-  // rejects with a 400, so each request sends a single { id } object.
-  // False as soon as a request fails.
   delete(records) {
     if (!Array.isArray(records)) records = [records];
 
@@ -361,7 +330,6 @@ class NocoTable {
   // Other Functions
   // *********
 
-  // Calls update() and create()
   saveRecords(records) {
     let success = false;
     if (this.#checkForArrayOrRecord(records)) records = [records];
@@ -384,12 +352,10 @@ class NocoTable {
     return success;
   }
 
-  // Debugging function to make sure Parameters are begin set correctly
   getParam(key) {
     return this.#params[key];
   }
 
-  // Returns a new record
   newRecord() {
     return new NocoRecord();
   }
@@ -432,7 +398,6 @@ class NocoTable {
     }\n\nResponse: ${response.responseText}`;
     if (this.debug) console.log(debugMessage);
 
-    // Clear params once request is complete
     this.#params = {};
 
     return response;
@@ -463,7 +428,6 @@ class NocoTable {
     return Array.isArray(obj) == false && obj instanceof NocoRecord;
   }
 
-  // Helper method that throws an alert displaying the variable passed to it
   #debugVariable(value) {
     alert(JSON.stringify(value));
   }
@@ -476,7 +440,6 @@ class NocoRecord {
   constructor(id, data = {}) {
     this.recordID = id;
     this.data = data;
-    // Creates a property for each field
     Object.keys(this.data).forEach((method) => {
       const propName = method.replace(/ /g, "");
       Object.defineProperty(this, propName, {
@@ -507,12 +470,10 @@ class NocoRecord {
   }
 
   addField(name, value) {
-    // Field names are used as-is for NocoDB compatibility
     const propName = name.replace(/ /g, "");
     const propExists = propName in this;
 
     if (propExists == false) {
-      // Creates getter and setter methods for each field added
       Object.defineProperty(this, propName, {
         get: function getMyProperty() {
           return this.data[name];

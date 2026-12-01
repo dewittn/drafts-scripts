@@ -1,11 +1,3 @@
-/**
- * Things Parser Unit Tests
- *
- * Covers MustachePrompt with a stub UI and a stub MustacheTemplate that records
- * what it was asked to render, and ThingsParser with the real Birch Outline and
- * plain-object stand-ins for the TJS classes.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/MustachePrompt.js");
 require("modules/nr/ThingsParser.js");
@@ -29,7 +21,6 @@ let rendered;
   }),
 };
 
-// Each TJS stand-in is a plain object, with add* methods filling arrays.
 const thing = (kind, lists = {}) => ({
   create: () => {
     const item = { kind };
@@ -45,7 +36,6 @@ const thing = (kind, lists = {}) => ({
 /** @type {any} */ (globalThis).TJSHeading = thing("heading");
 /** @type {any} */ (globalThis).TJSChecklistItem = thing("checklistItem");
 
-// The prompt answers with fieldValues, or is cancelled when shown is false.
 function makeUI({ shown = true, fieldValues = {} } = {}) {
   const ui = { menus: [] };
   ui.buildMenu = (menu) => {
@@ -57,7 +47,6 @@ function makeUI({ shown = true, fieldValues = {} } = {}) {
 
 const fieldsOf = (ui) => ui.menus[0].menuItems.filter((item) => item.type != "button");
 
-// --- finding variables ---
 test.section("finding variables");
 
 let variables = MustachePrompt.findVariables("{{name}} {{date:due}} {{due+1d}} {{bool:#urgent}}{{/urgent}} {{^none}}x{{/none}}");
@@ -67,7 +56,6 @@ test.assertEqual(variables.get("due").tags.length, 2, "keeps every tag of a vari
 test.assertEqual(variables.get("urgent").isSection, true, "marks {{#name}} as a section");
 test.assertEqual(variables.get("none").isSection, false, "finds inverted sections without marking them as sections");
 
-// --- rewriting tags ---
 test.section("rewriting tags");
 
 const tagged = "{{date:due}} / {{date:due-1d}} / {{due+2w}} / {{date:due}}";
@@ -77,7 +65,6 @@ test.assertEqual(
   "drops type prefixes and names offset tags after their offset"
 );
 
-// --- date offsets ---
 test.section("date offsets");
 
 const ymd = (date) => strftime(date, "%Y-%m-%d");
@@ -87,7 +74,6 @@ test.assertEqual(ymd(MustachePrompt.offsetDate(start, "-2w")), "2026-01-17", "su
 test.assertEqual(ymd(MustachePrompt.offsetDate(start, "+1m")), "2026-02-28", "uses the last day of a shorter month");
 test.assertEqual(ymd(start), "2026-01-31", "leaves the original date alone");
 
-// --- rendering ---
 test.section("rendering");
 
 let ui = makeUI();
@@ -113,7 +99,6 @@ test.assertDeepEqual(
 );
 test.assertEqual(rendered.contentType, "text", "renders as text so values are not HTML-escaped");
 
-// --- parsing outlines ---
 test.section("parsing outlines");
 
 const outline = [
@@ -172,14 +157,12 @@ test.assertEqual(chores.when, "tomorrow", "reads @defer as when");
 test.assertEqual(chores.deadline, "friday", "reads @deadline as the deadline");
 test.assertDeepEqual(chores.tags, ["home", "errands"], "splits a comma list in @tag");
 
-// --- sections after an inverted section ---
 test.section("sections after an inverted section");
 
 ui = makeUI({ fieldValues: { items: "socks, shirts" } });
 new MustachePrompt(ui).render("{{^items}}none{{/items}}{{#items}}- {{.}}{{/items}}");
 test.assertDeepEqual(rendered.data.items, ["socks", "shirts"], "splits the list when any tag opens a {{#section}}");
 
-// --- Morning Pages to-dos ---
 test.section("Morning Pages to-dos");
 
 require("shared/libraries/MarkdownSections.js");
@@ -241,7 +224,6 @@ test.assertDeepEqual(new ThingsParser().parse(messy).map((item) => item.title), 
 const [remember] = new ThingsParser().parse("- Pack\n\tRemember:\n\t\tthe charger\n\tAnd snacks");
 test.assertEqual(remember.notes, "Remember:\nthe charger\nAnd snacks", "keeps a note line ending in \":\" under a to-do as a note");
 
-// --- sending ---
 test.section("sending");
 
 let callbacks = [];

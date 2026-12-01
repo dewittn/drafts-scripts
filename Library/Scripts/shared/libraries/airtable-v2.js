@@ -1,6 +1,3 @@
-// draftsTables by Nelson/Roberto (@dewittn)
-// An Airtable API wrapper for Drafts
-
 // ***************
 // * Airtable Class
 // ***************
@@ -32,7 +29,6 @@ class Airtable {
     return new ATBase(this, baseID);
   }
 
-  // Setup & Store Credentials
   #authorize() {
     let credential = Credential.create("AirTable", "AirTable API");
     credential.addPasswordField("api_key", "API Key");
@@ -42,13 +38,10 @@ class Airtable {
     this.#defaultBaseID = credential.getValue("baseID");
   }
 
-  // Allows BaseIDs to be stored in an iCloud json file.
-  // Default base id is used if no name is specified
   #baseLookup(baseName) {
     if (baseName == "default") return this.defaultBaseID;
 
-    // read from file in iCloud
-    let fmCloud = FileManager.createCloud(); // Connect to iCloud storage
+    let fmCloud = FileManager.createCloud();
     const bases = fmCloud.readJSON(`${this.filesPath}/bases.json`);
     return bases[baseName];
   }
@@ -170,8 +163,6 @@ class ATTable {
   // Filter Functions
   // *********
 
-  // A string containing all the fields to include in the return separated by ,
-  // "Title,Status,Priority"
   fields(value) {
     if (typeof value === "string") value = value.split(",");
     if (Array.isArray(value)) {
@@ -182,21 +173,17 @@ class ATTable {
     return this;
   }
 
-  // A string containing a filter by formula
   filterBy(value) {
     if (typeof value === "string") this.#params["filterByFormula"] = value;
     return this;
   }
 
-  //  containing the maximum number of records to return
   maxRecords(value) {
     if (typeof value === "number") value = value.toString();
     if (typeof value === "string") this.#params["maxRecords"] = value;
     return this;
   }
 
-  // The number of records returned in each request.
-  // Must be less than or equal to 100. Default is 100.
   pageSize(value) {
     if (typeof value === "number") value = value.toString();
     if (typeof value === "string") this.#params["pageSize"] = value;
@@ -208,9 +195,6 @@ class ATTable {
     return this;
   }
 
-  // Expects an object with keys field and direction
-  // { field: value, direction: value }
-  // Direction can either be "asc" or "desc"
   sort(sortObj) {
     if (sortObj == undefined) return;
     this.#sort.push(sortObj);
@@ -238,7 +222,6 @@ class ATTable {
     return this.#records[0];
   }
 
-  // Returns an array of records by a field value
   findByField(field, value) {
     this.#records = [];
     this.#params["filterByFormula"] = `{${field}} = '${value}'`;
@@ -253,7 +236,6 @@ class ATTable {
     return this.#records;
   }
 
-  // Returns a the first record by a field value
   findFirstByField(field, value) {
     this.#records = [];
     this.#params["filterByFormula"] = `{${field}} = '${value}'`;
@@ -267,14 +249,12 @@ class ATTable {
     return this.#records[0];
   }
 
-  // List all records from a Table
   findAllRecords() {}
 
   // *********
   // POST Functions
   // *********
 
-  // Create new records in table
   createRecords(records = this.records, typecast = false) {
     if (Array.isArray(records) == false) records = [records];
 
@@ -292,7 +272,6 @@ class ATTable {
   // *********
 
   update(records = this.records) {
-    // var requestBody = new Array();
     if (Array.isArray(records) == false) records = [records];
     const requestBody = records.map((record) => ({ id: record.id, fields: record.fields }));
     const payload = { method: "PATCH", data: { records: requestBody } };
@@ -307,9 +286,6 @@ class ATTable {
   // DELETE Functions
   // *********
 
-  // New method, deletes all records with a single request
-  // Record IDs must be stored as HTML arrays and sent as parameters
-  // record[0]="",record[1]=""
   delete(records) {
     let requestBody = {};
     if (!Array.isArray(records)) records = [records];
@@ -326,7 +302,6 @@ class ATTable {
   // Other Functions
   // *********
 
-  // Calls update() and create()
   saveRecords(records) {
     let success = false;
     if (this.#checkForArrayOrRecord(records)) records = [records];
@@ -344,16 +319,13 @@ class ATTable {
     if (recordsToUpdate?.length > 0) success = this.update(recordsToUpdate);
     if (recordsToCreate?.length > 0) success = this.createRecords(recordsToCreate);
 
-    // needs to return array of updated records
     return success;
   }
 
-  // Debugging function to make sure Parameters are begin set correctly
   getParam(key) {
     return this.#params[key];
   }
 
-  // Returns a new record
   newRecord() {
     return new ATRecord();
   }
@@ -394,7 +366,6 @@ class ATTable {
     debugMessage = `${debugMessage}\n\nResponse: ${response.responseText}`;
     if (this.#debug) console.log(debugMessage);
 
-    // save offset and clear params once request is complete
     this.offset = results.offset;
     this.#params = {};
 
@@ -425,7 +396,6 @@ class ATTable {
     return Array.isArray(obj) == false && obj instanceof ATRecord;
   }
 
-  // Helper method that throws an alert displaying the variable passed to it
   #debugVariable(value) {
     alert(JSON.stringify(value));
   }
@@ -439,7 +409,6 @@ class ATRecord {
     this.recordID = id;
     this.data = data;
 
-    // Creates a property for each field
     Object.keys(this.data).forEach((method) => {
       const propName = method.replace(/ /g, "");
       Object.defineProperty(this, propName, {
@@ -470,13 +439,11 @@ class ATRecord {
   }
 
   addField(name, value) {
-    //Field names are created using Capital Case for Airtable compatibility
     name = name.replace(/\w\S*/g, (w) => w.replace(/^\w/, (c) => c.toUpperCase()));
     const propName = name.replace(/ /g, "");
     const propExists = propName in this;
 
     if (propExists == false) {
-      // Creates getter and setter methods for each field added
       Object.defineProperty(this, propName, {
         get: function getMyProperty() {
           return this.data[name];

@@ -1,11 +1,3 @@
-/**
- * Gmail Unit Tests
- *
- * Stubs Credential and HTTP to check the request createDraft() sends to the
- * Apps Script web app and how it handles replies. The real web app is only
- * exercised inside Drafts.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/gmail.js");
 
@@ -32,7 +24,6 @@ let reply = {};
   }),
 };
 
-// Quiets the error logging the client does on purpose.
 const originalLog = console.log;
 console.log = () => {};
 
@@ -49,7 +40,6 @@ const fields = {
   html: "<p>Hi Jane</p>",
 };
 
-// --- formatRecipient ---
 test.section("formatRecipient");
 
 test.assertEqual(Gmail.formatRecipient({ name: null, email: "a@b.com" }), "a@b.com", "no name is the bare address");
@@ -69,7 +59,6 @@ test.assertEqual(
   "escapes quotes in the name",
 );
 
-// --- createDraft ---
 test.section("createDraft");
 
 reset();
@@ -105,7 +94,6 @@ reset();
 new Gmail().createDraft({ ...fields, to: [] });
 test.assertEqual(requests[0].data.to, "", "no recipients sends an empty To");
 
-// --- errors ---
 test.section("errors");
 
 reset();

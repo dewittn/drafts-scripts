@@ -1,10 +1,3 @@
-/**
- * Fastmail Unit Tests
- *
- * Stubs Credential and HTTP to check the JMAP requests createDraft() sends and
- * how it handles errors. The real API is only exercised inside Drafts.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/fastmail.js");
 
@@ -20,7 +13,6 @@ Credential = {
   }),
 };
 
-// Each queued reply answers the next request in order.
 let requests = [];
 let replies = [];
 HTTP = {
@@ -53,7 +45,6 @@ function reset(...queued) {
   replies = queued;
 }
 
-// --- createDraft ---
 test.section("createDraft");
 
 reset(sessionReply, lookupReply, createdReply);
@@ -90,7 +81,6 @@ reset(sessionReply, lookupReply, createdReply);
 new Fastmail().createDraft({ subject: "Plain", text: "Body" });
 test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.htmlBody, "omits htmlBody when no HTML is given");
 
-// --- errors ---
 test.section("errors");
 
 reset({ status: 401, body: "Unauthorized" });

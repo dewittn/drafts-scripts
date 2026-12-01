@@ -12,8 +12,6 @@ displayMsgs:
   attendanceCleared: Every player has been unchecked.
   formNotSubmitted: Attendance is not marked submitted. Run Record Attendance again to reopen the form.
 getTeamIDFromPrompt:
-  # Lists only the teams in season unless none are (then every team) or the
-  # action is Start New Season. One team in season is used without asking.
   noneActiveMessage: No team is in season. Which team would you like to use?
   menuSettings:
     menuTitle: Select Team
@@ -46,9 +44,6 @@ recordScore:
           name: Go
           value: go
 editGame:
-  # Edit Game: change a recorded game's opponent, location, or score. The
-  # report sections listed are rewritten from game-report.md; the rest of the
-  # report (Highlights, Other/Comments) is left as typed.
   notFoundMessage: Run Edit Game on a game report from the current season.
   reportSections:
     - "## Opponent"
@@ -171,7 +166,6 @@ editSeason:
         keyboard: url
         autocorrect: false
         autocapitalization: none
-  # The recipient fields, shared with recipientsPrompt below.
   attendanceField: &attendanceField
     type: textField
     data:
@@ -188,7 +182,6 @@ editSeason:
       options:
         autocorrect: false
         autocapitalization: allCharacters
-  # The season's coaches, as initials. Blank keeps the team's (teams.yaml).
   headCoachField:
     type: textField
     data:
@@ -244,7 +237,6 @@ recipientsPrompt:
 attendanceDraftPrompt:
   menuSettings:
     menuTitle: Roster Draft
-    # [[roster]] is the current roster draft's title, [[season]] the new season.
     menuMessage: 'Keep "[[roster]]" for [[season]], or start a new one?'
     menuItems:
       - type: button
@@ -346,8 +338,6 @@ copyPlayerNames:
           name: Copy
           value: copy
           isDefault: true
-# Record Attendance for a level with an attendance form (levels/us.yaml):
-# check the unexcused absences, then confirm the opened form was submitted.
 attendanceForm:
   playerSelect:
     type: select
@@ -394,8 +384,6 @@ updateRoster:
         data:
           name: "No"
           value: "no"
-# Delete Practice Plan: the plan picker (one button per plan is added) and
-# the confirmation, which gets the plan's title added below the message.
 deletePracticePlan:
   pickPlan:
     menuTitle: Delete Practice Plan
@@ -403,8 +391,6 @@ deletePracticePlan:
   confirmPrompt:
     menuTitle: Delete Practice Plan
     menuMessage: Move this plan to the trash and remove it from the team file and the coaching draft?
-# Create Practice Plan's week picker. The first weekMenu button is the
-# coming week; any other opens datePrompt (see WeeklySchedule.pickWeek).
 practicePlanWeek:
   weekMenu:
     menuTitle: Practice Plan
@@ -432,9 +418,6 @@ practicePlanWeek:
         data:
           name: Ok
           value: ok
-# Create Practice Plan: how a new plan draft is marked. A real plan gets
-# plan; Create Practice Plan (Test) gets test, so it stands apart from the
-# week's real plan, and shows its message.
 practicePlanMarks:
   plan:
     flag: blue
@@ -442,10 +425,6 @@ practicePlanMarks:
     flag: red
     tags: [test]
     message: Test plan created. It is not in the season record; trash it when done.
-# Create Weekly Schedule. In wording, {name} is filled in per event: {time}
-# is the practice time (levels or teams.yaml weeklySchedule.practiceTime, else
-# the calendar's), and a game's {details} and a No Practice {reason} are the
-# event's notes. lastWeekGame words each of last week's recorded games.
 weeklySchedule:
   weekMenu:
     menuTitle: Weekly Email
@@ -473,7 +452,6 @@ weeklySchedule:
         data:
           name: Ok
           value: ok
-  # The pop-up of last week's games, shown after a summary is written.
   lastWeekPage:
     menuTitle: Last Week
   wording:

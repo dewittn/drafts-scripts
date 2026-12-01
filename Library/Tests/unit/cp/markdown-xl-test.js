@@ -1,10 +1,3 @@
-/**
- * Markdown XL Conversion Unit Tests
- *
- * Covers TextUtilities.convertMarkdown, which turns CriticMarkup into the
- * Markdown XL that Ulysses reads.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/cp/utils/TextUtilities.js");
 

@@ -1,10 +1,3 @@
-/**
- * LunchMenu and LunchReminders Unit Tests
- *
- * Covers reading a lunch menu draft into days, which days are offered, and
- * the Things to-dos the create() flow sends, with a mock UI and stubbed TJS.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/nr/LunchReminders.js");
 
@@ -32,7 +25,6 @@ const menu = `# Lunch Menu: Nov 16 to Nov 20, 2026
 - Pork Carnitas
 - Topping Bar`;
 
-// --- LunchMenu.parse ---
 test.section("LunchMenu.parse");
 
 const days = LunchMenu.parse(menu);
@@ -50,7 +42,6 @@ const wrap = LunchMenu.parse("# Lunch Menu: Dec 28 to Jan 1, 2027\n## Monday, De
 test.assertEqual(wrap[0].date.getFullYear(), 2026, "starts a week that crosses New Year in the earlier year");
 test.assertEqual(wrap[1].date.getFullYear(), 2027, "moves January days into the next year");
 
-// --- upcomingDays ---
 test.section("upcomingDays");
 
 const offered = (now) => LunchReminders.upcomingDays(days, now, "11:00").map((day) => day.weekday);
@@ -60,7 +51,6 @@ test.assertDeepEqual(offered(new Date(2026, 10, 17, 11, 0)), ["Friday"], "drops 
 test.assertDeepEqual(offered(new Date(2026, 10, 21)), [], "offers nothing after the week");
 test.assertEqual(LunchReminders.thingsWhen(new Date(2026, 10, 3), "11:00"), "2026-11-03@11:00", "builds Things' when with the reminder");
 
-// --- create() ---
 test.section("create()");
 
 const settings = loadRepoYAML("nr-settings.yaml").lunchReminders;

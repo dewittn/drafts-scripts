@@ -1,12 +1,9 @@
-// See online documentation for examples
-// https://docs.getdrafts.com/docs/actions/scripting
 const baseDomain = "cabin23productions.com";
 const showLinks = [];
 const showDict = {};
 
 function extractLinkInfo(text) {
   const regex = /\[([^\]]+)\]\(([^)]+)\)/g;
-  //const matches = [];
   let match;
 
   while ((match = regex.exec(text)) !== null) {
@@ -28,10 +25,10 @@ function isDomainInUrl(url, domain) {
 function generateSlug(title) {
   const slug = title
     .toLowerCase()
-    .replace(/[^\w\s-]/g, "") // Remove non-word characters except spaces and hyphens
-    .replace(/\s+/g, "-") // Replace spaces with hyphens
-    .replace(/-+/g, "-") // Replace consecutive hyphens with a single hyphen
-    .trim(); // Trim leading and trailing spaces
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .trim();
 
   return slug;
 }

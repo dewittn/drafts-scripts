@@ -1,13 +1,3 @@
-/**
- * PipelineManager.addDocument() Unit Tests: documents already in the database
- *
- * A document can have a database record while its tags say it is not in the
- * pipeline (old test data, tags edited by hand). Update Status used to loop
- * on such a document. addDocument() now restores the tags from the record
- * and returns true; a document whose tags already agree gets the "already
- * exists" message.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("modules/cp/managers/PipelineManager.js");
@@ -15,8 +5,6 @@ require("modules/cp/managers/PipelineManager.js");
 const test = new TestAssertions("PipelineManager.addDocument() existing record");
 const settings = { addDocToPipeline: loadRepoYAML("cp/ui.yaml").addDocToPipeline };
 
-// Runs addDocument() for a doc that has a database record with status
-// "Developing". tagsInPipeline sets whether its tags already show that.
 function runAdd({ tagsInPipeline, status = "" }) {
   const steps = [];
   const doc = {

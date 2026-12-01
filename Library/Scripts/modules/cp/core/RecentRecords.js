@@ -57,13 +57,11 @@ class RecentRecords {
       },
     };
 
-    // Replace any earlier entry for the same document
     this.records = this.records.filter((record) =>
       record != null && this.#docIDOf(record) != activeDoc.docID
     );
     this.records.unshift(currentRecord);
     this.records = this.records.slice(0, 15);
-    // Return the status of the file that was written
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
   }
 
@@ -78,8 +76,6 @@ class RecentRecords {
       return false;
     }
 
-    // Match on the document ID: a document opened from a menu has no database
-    // record ID, and older entries keep it in DraftsID or UlyssesID
     const before = this.records.length;
     this.records = this.records.filter((record) =>
       this.#docIDOf(record) != activeDoc.docID
@@ -91,7 +87,6 @@ class RecentRecords {
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
   }
 
-  // The document ID of a stored entry, in any of its formats.
   #docIDOf(record) {
     return new RecentRecord(record).docID;
   }
@@ -102,7 +97,6 @@ class RecentRecords {
       return documents;
     }
 
-    // If no file exists, initialize with empty structure for this table
     const emptyStructure = {};
     emptyStructure[this.#table] = [];
     return emptyStructure;
@@ -115,7 +109,6 @@ class RecentRecords {
       .sort("Updated", "desc")
       .select();
 
-    // Wrap in table structure
     const result = {};
     result[this.#table] = records;
     return result;

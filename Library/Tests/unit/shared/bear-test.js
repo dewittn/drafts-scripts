@@ -1,11 +1,3 @@
-/**
- * Bear Unit Tests
- *
- * Stubs Credential, device, and app.openURL to check that the API token is
- * stored per device and sent with open-tag. The real API is only exercised
- * inside Drafts.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/bear.js");
 

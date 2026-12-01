@@ -1,23 +1,4 @@
-// Toggles CriticMarkup marks in the editor: highlights ({== text ==}),
-// comments ({>> text <<}), additions ({++ text ++}), deletions ({-- text --})
-// and substitutions ({~~ old ~> new ~~}).
-//
-// Pressing outside a mark wraps the selection in it, or with only a cursor,
-// inserts an empty mark to type into. Pressing inside one
-// resolves it: highlights and comments lose their delimiters, additions are
-// accepted (the text stays), deletions are accepted (the text goes), and
-// substitutions are accepted (the new text replaces the old, selected).
-//
-// Marks are written with a space inside each delimiter for readability. Marks
-// written without the spaces, as the CriticMarkup spec shows them, are
-// recognized too.
-//
-// Replaces a highlight script found online that could only add highlights.
 class CriticMarkup {
-  // label: the button name in the CriticMarkup menu.
-  // middle: the delimiter between old and new text, for substitutions.
-  // leaves: what pressing inside the mark leaves behind: its "text" without
-  // the delimiters, "nothing", or its "newText" (after the middle delimiter).
   static marks = {
     highlight: { label: "Highlight", open: "{==", close: "==}", leaves: "text" },
     comment: { label: "Comment", open: "{>>", close: "<<}", leaves: "text" },
@@ -26,7 +7,6 @@ class CriticMarkup {
     substitution: { label: "Substitution", open: "{~~", middle: "~>", close: "~~}", leaves: "newText" },
   };
 
-  // Toggles a mark at the editor's cursor or selection.
   static toggleInEditor(editor, markName) {
     const edit = CriticMarkup.toggle(editor.getText(), editor.getSelectedRange(), markName);
     editor.setTextInRange(edit.location, edit.length, edit.replacement);
@@ -34,9 +14,6 @@ class CriticMarkup {
     editor.activate();
   }
 
-  // Works out the edit for toggling a mark. Returns the range to replace, its
-  // replacement, and the new selection.
-  // selection is [start, length], as editor.getSelectedRange() returns it.
   static toggle(text, selection, markName) {
     const mark = CriticMarkup.marks[markName];
     const found = CriticMarkup.markAround(text, selection, mark);
@@ -44,13 +21,10 @@ class CriticMarkup {
     return CriticMarkup.wrap(text, selection, mark);
   }
 
-  // The buttons for the CriticMarkup menu, one per mark, as buildMenu takes them.
   static menuItems() {
     return Object.entries(CriticMarkup.marks).map(([value, { label }]) => ({ type: "button", data: { name: label, value } }));
   }
 
-  // The name of the smallest mark of any kind holding the cursor or
-  // selection, or null when it is outside every mark.
   static innermostMarkName(text, selection) {
     const around = Object.entries(CriticMarkup.marks)
       .map(([name, mark]) => ({ name, found: CriticMarkup.markAround(text, selection, mark) }))
@@ -59,8 +33,6 @@ class CriticMarkup {
     return around.length ? around[0].name : null;
   }
 
-  // The mark that holds the whole cursor or selection, delimiters included, as
-  // { location, length, textStart, inner }, or null when there isn't one.
   static markAround(text, [start, length], mark) {
     for (const match of text.matchAll(CriticMarkup.pattern(mark))) {
       const end = match.index + match[0].length;
@@ -72,15 +44,11 @@ class CriticMarkup {
     return null;
   }
 
-  // A mark runs from its opening to its closing delimiter, each with an
-  // optional padding space, and holds no other opening delimiter, so an
-  // unclosed one earlier in the draft can't swallow a later mark.
   static pattern({ open, close }) {
     const escape = (delimiter) => delimiter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`(${escape(open)} ?)((?:(?!${escape(open)})[\\s\\S])*?) ?${escape(close)}`, "g");
   }
 
-  // Replaces a mark with what pressing inside it leaves behind.
   static resolve(text, found, selection, mark) {
     if (mark.leaves == "nothing") return CriticMarkup.remove(text, found);
     if (mark.leaves == "newText") return CriticMarkup.acceptNewText(text, found, mark);
@@ -88,8 +56,6 @@ class CriticMarkup {
     return CriticMarkup.unwrap(found, selection);
   }
 
-  // Removes a mark's delimiters and padding. A selection edge sitting on a
-  // delimiter moves to the nearest edge of the text inside it.
   static unwrap({ location, length, textStart, inner }, [start, selectedLength]) {
     const keepInside = (position) => location + Math.min(Math.max(position - textStart, 0), inner.length);
     const newStart = keepInside(start);
@@ -97,8 +63,6 @@ class CriticMarkup {
     return { location, length, replacement: inner, selection: [newStart, newEnd - newStart] };
   }
 
-  // Replaces a substitution with its new text and selects it. With no new
-  // text written, the old text is just deleted.
   static acceptNewText(text, found, { middle }) {
     const at = found.inner.indexOf(middle);
     const newText = at < 0 ? found.inner : found.inner.slice(at + middle.length).replace(/^ /, "");
@@ -108,19 +72,12 @@ class CriticMarkup {
     return { location, length, replacement: newText, selection: [location, newText.length] };
   }
 
-  // Removes a whole mark, text and all, and leaves the cursor where it was.
-  // Also removes one space after the mark, so the words around it don't end
-  // up with two spaces between them. The space before it always stays.
   static remove(text, { location, length }) {
     const end = location + length;
     const removed = text[end] == " " ? length + 1 : length;
     return { location, length: removed, replacement: "", selection: [location, 0] };
   }
 
-  // Wraps the selection in a mark's delimiters. Keeps the same text selected,
-  // except in a substitution, where the cursor goes where the new text is
-  // typed: {~~ old ~> | ~~}. An empty substitution puts the cursor where the
-  // old text goes: {~~ | ~>  ~~}.
   static wrap(text, [start, length], { open, middle, close }) {
     const selected = text.substr(start, length);
     if (middle) {

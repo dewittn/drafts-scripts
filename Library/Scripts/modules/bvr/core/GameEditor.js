@@ -2,8 +2,6 @@ if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
 
-// Edit Game, run on a game report draft from the current season: change the
-// opponent, location, or score. Game.editGame() runs it.
 class GameEditor {
   #game;
 
@@ -23,8 +21,6 @@ class GameEditor {
   // Public Functions
   // **********************
 
-  // Rewrites the report and the season record table, then saves the game. A
-  // submitted game can re-send its texts and open its forms for review.
   edit() {
     const game = this.#game;
     if (!this.#season.ensureCurrentSeason()) return;
@@ -57,8 +53,6 @@ class GameEditor {
   // Prompt
   // **********************
 
-  // Prefilled from the team file, never from the report. A blank opponent or
-  // an unpicked location keeps the current one; undefined when cancelled.
   #askGameEdits(settings) {
     const game = this.#game;
     const { menuSettings, opponentField, locationField, scorePicker } = settings;
@@ -82,8 +76,6 @@ class GameEditor {
     };
   }
 
-  // Picker row n is the score n, held to 0..maxScore. No score yet starts at
-  // the sport's usual value.
   #recordedScoreRows(maxScore) {
     const game = this.#game;
     if (game.score == undefined) return game.selectedRows;
@@ -94,7 +86,6 @@ class GameEditor {
   // Changes
   // **********************
 
-  // One sentence per changed field, e.g. "Score 4 - 2 → 5 - 2, now a Win."
   #describeGameEdits({ opponent, location, score }) {
     const game = this.#game;
     const changes = [];
@@ -118,8 +109,6 @@ class GameEditor {
     game.result = Game.winLoseOrDraw(score);
   }
 
-  // Copy the freshly rendered report's title and the given sections into the
-  // draft; other lines stay as typed. Returns a note naming missing headings.
   #rewriteReportDraft(reportDraft, headings) {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const rendered = new Template(this.#game.tmplSettingsGameReport).content.split("\n");
@@ -136,7 +125,6 @@ class GameEditor {
   // Results
   // **********************
 
-  // What to add to the final message about the season record draft.
   #recordNotes(outcome) {
     const notes = {
       declined: "The season record draft was not updated.",
@@ -146,16 +134,12 @@ class GameEditor {
     return notes[outcome] == undefined ? [] : [notes[outcome]];
   }
 
-  // Error when the record draft could not be rebuilt, warning for anything
-  // else left undone, otherwise success.
   #editMessageType(recordOutcome, notes) {
     if (recordOutcome == "missing" || recordOutcome == "noTable") return "error";
     if (notes.length > 0) return "warning";
     return "success";
   }
 
-  // Offer to re-send the texts, then to open each form prefilled for review.
-  // Forms are never posted, and the game day tasks are not run again.
   #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }) {
     const game = this.#game;
     if (game.msgSettings != undefined && this.#ui.yesNoPrompt({ ...resendTextsPrompt }) == "yes") {

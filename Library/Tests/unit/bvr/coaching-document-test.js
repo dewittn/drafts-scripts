@@ -1,18 +1,8 @@
-/**
- * CoachingDocument Unit Tests
- *
- * Covers where practice plan links go in the BVR Coaching draft: Create
- * Practice Plan's addLink (including a team with no heading yet), Delete
- * Practice Plan's removeLink, and Clean Up Coaching Document's placeLinks.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/bvr/core/CoachingDocument.js");
 
 const test = new TestAssertions("CoachingDocument");
 
-// Shaped like the real draft: a title block, a General section, then one
-// section per team, ending in a newline.
 const doc = [
   "# BVR Coaching",
   "[[w:BVR]]",
@@ -26,7 +16,6 @@ const doc = [
   "",
 ].join("\n");
 
-// --- addLink ---
 test.section("addLink");
 
 test.assertEqual(
@@ -60,7 +49,6 @@ test.assertEqual(
   "a draft without a trailing newline gets one",
 );
 
-// --- removeLink ---
 test.section("removeLink");
 
 test.assertEqual(
@@ -70,11 +58,8 @@ test.assertEqual(
 );
 test.assertEqual(CoachingDocument.removeLink(doc, "[[Not There]]"), doc, "no match, no change");
 
-// --- placeLinks ---
 test.section("placeLinks");
 
-// The bug this fixes: with no MS Girls Basketball heading, Create Practice
-// Plan put the link on line 2.
 const misplaced = doc.replace("# BVR Coaching\n", "# BVR Coaching\n[[MS GB Practice Plan: W1]]\n");
 const basketballW1 = { teamName: "MS Girls Basketball", link: "[[MS GB Practice Plan: W1]]" };
 

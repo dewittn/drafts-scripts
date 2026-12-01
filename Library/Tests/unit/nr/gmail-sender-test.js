@@ -1,14 +1,5 @@
-/**
- * GmailSender Unit Tests
- *
- * The shared flow is covered through FastmailSender in fastmail-sender-test.js.
- * This checks what Gmail adds: its client, its titles, and its settings, which
- * reuse Fastmail's through YAML anchors.
- */
-
 require("../Tests/fixtures/assertions.js");
 
-// Stubbed before the require so GmailSender's guard skips the real client.
 let created = [];
 /** @type {any} */ (globalThis).Gmail = class {
   createDraft(fields) {
@@ -61,7 +52,6 @@ function makeUI(fieldValues = {}) {
 const allSettings = loadRepoYAML("nr-settings.yaml");
 const settings = allSettings.gmail;
 
-// --- sending ---
 test.section("sending");
 
 let ui = makeUI();
@@ -82,7 +72,6 @@ new GmailSender(settings, ui).send("Hi Jane");
 test.assertEqual(ui.menus[0]?.menuTitle, "Send to Gmail", "asks for missing fields under Gmail's title");
 test.assertEqual(ui.menus[0]?.menuItems.length, 4, "keeps Fastmail's fields and button");
 
-// --- opening Gmail ---
 test.section("opening Gmail");
 
 const complete = "To: Jane\nEmail: jane@example.com\nSubject: Lunch\n\nHi Jane";
@@ -124,7 +113,6 @@ test.assert(!openPromptShown(cancellingUI), "a cancelled draft does not ask");
 test.assertDeepEqual(openedURLs, [], "a cancelled draft opens nothing");
 openAnswer = "no";
 
-// --- settings ---
 test.section("settings");
 
 test.assertEqual(settings.signature, allSettings.fastmail.signature, "shares Fastmail's signature");

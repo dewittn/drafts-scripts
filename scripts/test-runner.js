@@ -1,27 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Local test runner for Drafts scripts.
- *
- * Drafts runs every script in one shared global scope with a `require()` that
- * resolves paths relative to Library/Scripts/. This runner recreates that so
- * tests can run under Bun without the app. Each test file gets its own fresh
- * context so globals from one test cannot leak into another.
- *
- * It covers loading and plain logic. It cannot stand in for Drafts objects
- * (Draft, editor, app, Prompt, ...). The one stub provided is a read-only
- * FileManager backed by the local Library/ folder, since fixtures load data
- * through it. A test that touches any other Drafts global without stubbing
- * it is reported as "needs Drafts", not as a failure.
- *
- * Tests also get loadRepoYAML(path), which parses a committed YAML file under
- * Library/Data/ (e.g. "bvr/ui.yaml") the way the build does, so a test can use
- * the real settings without a generated .json being present.
- *
- * Usage:
- *   bun run test                 # all unit tests
- *   bun run test query-letter    # only files whose path contains the filter
- *   bun run test --all           # unit + integration + top-level tests
- */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import vm from "node:vm";
@@ -54,24 +31,17 @@ function matchesFilter(file) {
   return filters.some((filter) => file.includes(filter));
 }
 
-// Resolve a Drafts-style require path. Primary rule is relative to
-// Library/Scripts/; fall back to the requiring file's directory so older
-// tests written with true relative paths still load.
 function resolveRequire(request, fromFile) {
   const candidates = [join(scriptsDir, request), join(dirname(fromFile), request)];
   for (const candidate of candidates) {
     try {
       if (statSync(candidate).isFile()) return candidate;
     } catch {
-      // try next candidate
     }
   }
   throw new Error(`require("${request}") not found from ${fromFile}`);
 }
 
-// Read-only stand-in for Drafts' FileManager, backed by the local Library/
-// folder (the same files that sync to iCloud). Writes are refused so a test
-// that depends on them is reported as needing Drafts rather than passing.
 function createFileManagerStub() {
   const readString = (path) => {
     try {
@@ -97,9 +67,6 @@ function createFileManagerStub() {
   return { createCloud: () => instance, createLocal: () => instance, create: () => instance };
 }
 
-// Parse a committed YAML file under Library/Data/ as yaml2json would, and
-// return it as plain data made in the test's context. A .yaml rendered from a
-// .yaml.tpl holds secrets and contact details, so it is refused.
 function createYAMLLoader(context) {
   const contextJSON = vm.runInContext("JSON", context);
   return (path) => {

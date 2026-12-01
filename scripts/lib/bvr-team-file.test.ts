@@ -1,7 +1,3 @@
-/**
- * Tests for the BVR team file migration, run with `bun run test:scripts`.
- * All data here is synthetic; no real records are read.
- */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,7 +25,6 @@ import {
   type TeamFiles,
 } from "./bvr-team-file";
 
-// A game in the shape Game.toJSON() writes.
 function game(draftID: string, overrides: Partial<Game> = {}): Game {
   return {
     calOpponent: "Rivals",
@@ -294,8 +289,6 @@ describe("forwardMigrate re-runs", () => {
   });
 });
 
-// The old files as the old code would see them after its own migration:
-// bare arrays become the object form with no season record draft.
 function normalizedLegacy(teamIDs: string[]) {
   const records = legacyRecords();
   const out: LegacyRecords = {};
@@ -379,7 +372,6 @@ describe("reverseMigrate", () => {
 
   test("two seasons in one year: the later start wins plans and draft, games merge, warning names both", () => {
     const teamFiles = migrate().teamFiles;
-    // Alphabetically 2026-fall sorts before 2026-early, but 2026-early starts first.
     teamFiles["msg-soccer"].seasons["2026-early"] = {
       ...emptySeason("2026-early", "2026-02-02"),
       seasonRecordDraftID: "EARLY-REC",
@@ -465,12 +457,9 @@ describe("teamFileProblem and isSafeTeamID", () => {
   });
 });
 
-// The schema helpers exist twice: here and in TeamFileStore.js for Drafts.
-// Both are checked against one fixture, and against each other.
 describe("schema helpers stay in step with TeamFileStore.js", () => {
   const cases = JSON.parse(readFileSync(join(repoRoot, "Library/Tests/fixtures/bvr/schema-cases.json"), "utf8"));
   const storeSource = readFileSync(join(repoRoot, "Library/Scripts/modules/bvr/storage/TeamFileStore.js"), "utf8");
-  // TeamFileStore's validate uses DataFile.isObject, so CloudFS.js loads first.
   const cloudFSSource = readFileSync(join(repoRoot, "Library/Scripts/modules/cp/filesystems/CloudFS.js"), "utf8");
   const TeamFileStore = vm.runInNewContext(`${cloudFSSource}\n${storeSource}\nTeamFileStore`);
 

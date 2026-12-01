@@ -1,13 +1,3 @@
-/**
- * DocumentManager.delete() Unit Tests
- *
- * The Delete menu has three levels, each including the ones below it:
- * Recent, Pipeline (database record and tags), and Document (trash).
- * Covers the steps each level takes, their order, the confirmation, and
- * stopping when the database delete fails. Menu text comes from cp/ui.yaml,
- * which matches the delContent section of cp/settings.yaml.tpl.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("modules/cp/managers/DocumentManager.js");
@@ -15,8 +5,6 @@ require("modules/cp/managers/DocumentManager.js");
 const test = new TestAssertions("DocumentManager.delete()");
 const settings = { delContent: loadRepoYAML("cp/ui.yaml").delContent };
 
-// Runs delete() on a stub doc with the given menu choice and confirmation.
-// Returns the steps taken, in order, plus the mock UI to inspect.
 function runDelete(level, { confirm = "yes", dbFails = false } = {}) {
   const steps = [];
   const doc = {

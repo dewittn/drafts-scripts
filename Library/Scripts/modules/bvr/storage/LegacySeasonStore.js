@@ -1,8 +1,3 @@
-// Season data the pre-team-file way: records.json keyed by team and calendar
-// year, practicePlans.json keyed by team and "<year>W<week>". Season uses this
-// for a team with no team file yet, so the old behavior is unchanged.
-//
-// Exposes the same getters as TeamFileStore. Both files load on first use.
 class LegacySeasonStore {
   #teamID;
   #year;
@@ -12,8 +7,6 @@ class LegacySeasonStore {
   #records;
   #ppData;
 
-  // loadRecords / loadPracticePlans return the parsed file with a save()
-  // method (a DataFile in Drafts). startDate is the team's from teams.yaml.
   constructor({ teamID, year, startDate, loadRecords, loadPracticePlans }) {
     this.#teamID = teamID;
     this.#year = year;
@@ -41,7 +34,6 @@ class LegacySeasonStore {
     return this.records[this.#teamID];
   }
 
-  // The season is the calendar year, as a number.
   get seasonID() {
     return this.#year;
   }
@@ -80,8 +72,6 @@ class LegacySeasonStore {
     return this.ppData[this.#teamID];
   }
 
-  // Form URLs live on this year's season object in records.json, a key the
-  // old code ignores, so an unmigrated team can still submit its forms.
   get formURLs() {
     return this.season.formURLs ? this.season.formURLs : {};
   }
@@ -107,15 +97,11 @@ class LegacySeasonStore {
     this.ppData.save();
   }
 
-  // Whether either old file holds anything for this team. Reads without
-  // creating the team's entry.
   get hasTeamData() {
     const hasKeys = (value) => value != undefined && Object.keys(value).length > 0;
     return hasKeys(this.records[this.#teamID]) || hasKeys(this.ppData[this.#teamID]);
   }
 
-  // Writes records.json. There is no updateSeason: records.json has nowhere
-  // to keep labels and dates, so Edit Season refuses an unmigrated team.
   save() {
     this.records.save();
   }

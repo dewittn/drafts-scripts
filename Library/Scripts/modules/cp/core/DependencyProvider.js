@@ -1,11 +1,3 @@
-/**
- * DependencyProvider
- *
- * Provides lazy access to dependencies from ContentPipeline.
- * Instead of capturing a snapshot of dependencies, this allows
- * child classes to access dependencies on-demand, eliminating
- * initialization order issues.
- */
 class DependencyProvider {
   #context;
   #tableName;
@@ -17,7 +9,6 @@ class DependencyProvider {
     this.#defaultTag = defaultTag;
   }
 
-  // Core dependencies (always available)
   get ui() {
     return this.#context.ui;
   }
@@ -42,7 +33,6 @@ class DependencyProvider {
     return this.#defaultTag;
   }
 
-  // Lazy dependencies (initialized on first access)
   get statuses() {
     return this.#context.statuses;
   }

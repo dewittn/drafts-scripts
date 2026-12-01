@@ -1,9 +1,5 @@
 if (typeof LunchMenu == "undefined") require("modules/nr/LunchMenu.js");
 
-// Shows today's lunch from the week's menu draft in a dialog.
-//
-// On a weekend, or a weekday the menu does not cover, it opens the newest
-// menu instead. A weekday on the menu with no items (no school) says so.
 class WhatsForLunch {
   #settings;
   #ui;
@@ -19,8 +15,6 @@ class WhatsForLunch {
     return [0, 6].includes(date.getDay());
   }
 
-  // The day's notes as dialog text: prompts show Markdown as typed, so the
-  // bold markers go.
   static dialogText(day) {
     return day.notes.replace(/\*\*/g, "");
   }

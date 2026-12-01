@@ -1,24 +1,14 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
 
-/**
- * PipelineManager - Handles pipeline entry management
- *
- * Responsibilities:
- * - Adding documents to pipeline
- * - Converting documents between types
- * - Attaching default notes
- * - Managing pipeline status
- */
 class PipelineManager extends BaseManager {
   constructor(context) {
     super(context);
   }
 
   /**
-   * Add document to the Content Pipeline
-   * @param {string} docIDType - Document ID type
-   * @param {string} docID - Document ID
-   * @returns {boolean} Success status
+   * @param {string} docIDType
+   * @param {string} docID
+   * @returns {boolean | void}
    */
   addDocument(docIDType, docID = undefined) {
     const {
@@ -29,7 +19,6 @@ class PipelineManager extends BaseManager {
       menuSettings,
     } = this.settings.addDocToPipeline;
 
-    // Load document if not already set
     if (this.activeDoc == undefined) {
       this.activeDoc = this.documentFactory.load({
         docID: docID,
@@ -37,20 +26,17 @@ class PipelineManager extends BaseManager {
       });
     }
 
-    // Already in the database: make sure the tags agree, then report success
     if (this.#docIsInPipeline()) return this.#restorePipelineTags(docExistsMessage);
 
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.addDocument()");
     }
 
-    // Prompt to add doc to pipeline
     if (this.ui.yesNoPrompt(menuSettings) === "no") {
       this.displayAppMessage("info", infoMessage);
       return false;
     }
 
-    // Select Status & destination
     if (this.activeDoc.statusIsNotSet) {
       this.activeDoc.status = this.statuses.select(this.activeDoc.title);
     }
@@ -61,7 +47,6 @@ class PipelineManager extends BaseManager {
       );
     }
 
-    // Update database with activeDoc
     if (!this.#updateDatabase()) {
       return this.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
@@ -75,11 +60,9 @@ class PipelineManager extends BaseManager {
       return this.throwDBError("PipelineManager.addDocument()");
     }
 
-    // Update document with record info
     this.activeDoc.record = this.db.currentRecord;
     this.activeDoc.inPipeline = true;
 
-    // Update recent records
     const warningMessage = "Recent Records could not be saved!";
     if (!this.#updateRecentRecords()) {
       this.displayAppMessage("warning", warningMessage, {
@@ -95,8 +78,7 @@ class PipelineManager extends BaseManager {
   }
 
   /**
-   * Add default notes to a sheet
-   * @param {string} targetId - Ulysses sheet target ID
+   * @param {string} targetId
    */
   addDefaultNotes(targetId) {
     const {
@@ -114,18 +96,15 @@ class PipelineManager extends BaseManager {
       });
     }
 
-    // Attach default notes to the document
     this.activeDoc.attachDefaultNotes();
   }
 
   /**
-   * Convert a draft to another document type
-   * @param {string} uuid - Draft UUID (defaults to current draft)
+   * @param {string} uuid
    */
   convertDraft(uuid = draft.uuid) {
     const { recentDocsNotSaved } = this.settings.convertDraft;
 
-    // Load draft if needed
     if (this.activeDoc == undefined) {
       this.activeDoc = this.documentFactory.load({
         docID: uuid,
@@ -133,7 +112,6 @@ class PipelineManager extends BaseManager {
       });
     }
 
-    // Get or create pipeline record
     const record = this.db.retrieveRecordByDocID(this.activeDoc);
     if (record == undefined) {
       this.addDocument("DraftsID", uuid);
@@ -141,15 +119,12 @@ class PipelineManager extends BaseManager {
 
     this.activeDoc.record = record;
 
-    // Determine target document type
     const { newDocType } = this.destinations.lookupDocConvertionData(
       this.activeDoc.destination
     );
 
-    // Perform conversion
     this.#convertActiveDoc(newDocType);
 
-    // Update recent records
     if (!this.#updateRecentRecords()) {
       this.displayAppMessage("info", recentDocsNotSaved, {
         activeDoc: this.activeDoc,
@@ -162,11 +137,6 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  // Private methods
-  // The document has a database record. When its tags or keywords do not show
-  // that, they are restored from the record, so callers such as Update Status
-  // see it in the pipeline. Only a document that already looked right gets
-  // the "already exists" message.
   #restorePipelineTags(docExistsMessage) {
     if (this.activeDoc.inPipeline) {
       this.displayAppMessage("info", docExistsMessage);
@@ -199,13 +169,11 @@ class PipelineManager extends BaseManager {
 
     const errorMessage = "Document could not be created!";
 
-    // Create new document
     const newDoc = this.documentFactory.create(newDocType);
     if (newDoc == undefined || newDoc == false) {
       return false;
     }
 
-    // Copy properties from old doc to new doc
     newDoc.status = this.activeDoc.status;
     newDoc.destination = this.activeDoc.destination;
     newDoc.content = this.activeDoc.content;
@@ -220,7 +188,6 @@ class PipelineManager extends BaseManager {
       });
     }
 
-    // Update database with new document
     newDoc.record = this.activeDoc.record;
     const success = this.db.updateUsingDoc(newDoc);
 
@@ -228,7 +195,6 @@ class PipelineManager extends BaseManager {
       return this.throwDBError("PipelineManager.#convertActiveDoc()");
     }
 
-    // Delete old document and update active reference
     this.activeDoc.delete();
     this.activeDoc = newDoc;
 

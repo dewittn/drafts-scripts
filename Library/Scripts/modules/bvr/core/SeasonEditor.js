@@ -4,15 +4,10 @@ if (typeof TeamConfig == "undefined") require("modules/bvr/utils/TeamConfig.js")
 if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
 
-// Edit Season: change the current season's name, dates, form links,
-// recipients, or roster draft in one prompt, and save once. Team files only;
-// the old files have nowhere to keep them. Season.editCurrentSeason() runs it.
 class SeasonEditor {
   #season;
   #setup;
 
-  // season: the team's Season. setup: the SeasonSetup whose roster draft,
-  // unknown-initials check, and retries Edit Season reuses.
   constructor(season, setup) {
     this.#season = season;
     this.#setup = setup;
@@ -62,7 +57,6 @@ class SeasonEditor {
       changes.clearedForms = [];
     }
 
-    // Applied before the roster draft is made, so a new name is its title.
     const { changed, seasonChanged, sharedChanged } = this.#applySeasonEdits(entry, changes);
     const roster = answers.newRoster ? this.#setup.createAttendanceDraft(season.currentSeasonLabel) : undefined;
     if (roster != undefined) {
@@ -81,8 +75,6 @@ class SeasonEditor {
   // Prompt
   // **********************
 
-  // Asked again, with what was typed, while the recipient or coach lists
-  // name unknown initials.
   #askSeasonEdits(entry) {
     const defaults = this.#team.defaultRecipients;
     const coachDefaults = this.#team.defaultCoaches;
@@ -95,8 +87,6 @@ class SeasonEditor {
     );
   }
 
-  // Prefilled from the season, or from previous when asked again. A Drafts date
-  // picker cannot be left empty, so a switch decides the last day (off: null).
   #showEditSeasonPrompt(entry, previous) {
     const section = this.#ui.settingsCopy("editSeason");
     const {
@@ -127,7 +117,6 @@ class SeasonEditor {
       field.data.initialText = previous ? previous[key] : (overrides[key] || defaults[key]).join(", ");
       return field;
     };
-    // The season's coaches, labeled "(team default)" without an override.
     const coachOverrides = entry.coaches || {};
     const coachDefaults = this.#team.defaultCoaches;
     const coachField = (field, key, name) => {
@@ -171,8 +160,6 @@ class SeasonEditor {
   // Changes
   // **********************
 
-  // What the answers would change: new label, dates, recipients, and coaches, links
-  // to set, and forms whose link was blanked (cleared only on a yes).
   #seasonEdits(entry, answers) {
     const edits = { links: {}, clearedForms: [] };
 
@@ -213,8 +200,6 @@ class SeasonEditor {
     return edits;
   }
 
-  // Apply the edits through the store and the shared links; a confirmed clear
-  // removes a link from both. Returns what changed and which files to save.
   #applySeasonEdits(entry, edits) {
     const changed = [];
     const fields = {};

@@ -1,9 +1,4 @@
 ---
-# School-wide score report and attendance forms. The athletic department copies each form
-# every year, so the entry IDs stay put and only the URL changes. The URL is
-# per season, in the team file (teams/<id>.json, formURLs), asked for the
-# first time a report is submitted. postData true submits directly; false
-# opens the prefilled form to review and send.
 ms-score-report:
   title: MS score report
   postData: true
@@ -78,18 +73,10 @@ varsity-score-report:
       title: Other/Comments
       message: (Any notes about refs, buses, etc)
       entryID: 544469491
-# Upper school attendance, filled in by Record Attendance and opened to
-# review and submit by hand (postData false; Attendance never posts it). The
-# link is per term, like the score forms, and asked for the first time
-# attendance is recorded in a term. Three pages, no branching. Entry IDs were
-# scraped from the winter form on 2026-11-07; check them again on the spring
-# form. Page 2 ("Which Fall Team(s)" entry 1059059554 and "Spring Teams"
-# entry 818161226, checkboxes, not required) is left blank.
 us-attendance:
   title: US attendance
   postData: false
   fields:
-    # Page 1
     - key: hcName
       title: "Name:"
       entryID: 59639440
@@ -97,7 +84,6 @@ us-attendance:
       title: "Select your team:"
       message: A dropdown of the term's teams; the value is attendance.formTeam in teams.yaml
       entryID: 151743401
-    # Page 3
     - key: allPresent
       title: "All athletes are present :)"
       entryID: 307654852

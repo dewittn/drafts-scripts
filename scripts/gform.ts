@@ -1,20 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Print a Google Form's questions, so entry IDs can be mapped into
- * Library/Data/bvr/forms.yaml without access to the form editor.
- *
- * Usage:
- *   bun run gform <url-or-file> [--check <form-name>]
- *
- * <url-or-file> is a form link (viewform, formResponse or edit, with or
- * without a query string) or a saved .html copy of the form's page. A form
- * that needs a school sign-in cannot be fetched: open it in a signed-in
- * browser, save the page source, and pass that file.
- *
- * --check <form-name> compares that entry in forms.yaml with the form and
- * exits non-zero when an entry ID is missing or an option is not offered.
- * Run it each season to see whether a school form's IDs or options moved.
- */
 import yaml from "js-yaml";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +18,6 @@ import { renderCheck, renderPageHistory, renderQuestions, renderYamlSnippet } fr
 const formsFile = join(repoRoot, "Library", "Data", "bvr", "forms.yaml");
 const args = process.argv.slice(2);
 
-// The value after --check, or undefined when the flag is absent.
 function checkName(): string | undefined {
   const at = args.indexOf("--check");
   if (at == -1) return undefined;
@@ -43,10 +26,8 @@ function checkName(): string | undefined {
   return value;
 }
 
-// The first argument that is neither a flag nor the --check value.
 const input = () => args.find((arg, i) => !arg.startsWith("--") && args[i - 1] != "--check");
 
-// The form's page: fetched when the input is a link, else read from the file.
 async function loadHTML(source: string): Promise<string> {
   if (!/^https?:\/\//i.test(source)) {
     if (!existsSync(source)) throw new GFormError(`${source} is not a web link or an existing file`);

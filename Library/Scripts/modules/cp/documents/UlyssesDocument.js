@@ -21,14 +21,12 @@ class UlyssesDoc {
     this.#ui = dependencyProvider.ui;
     this.#text = dependencyProvider.textUtilities;
     this.#settings = settings;
-    // Use shared Ulysses instance from DependencyProvider
     this.#ulysses = dependencyProvider.ulysses;
 
     this.#data.record = record;
     this.#data.docID = this.#getIdOfSheet();
   }
 
-  // Lazy getters for dependencies
   get #statuses() {
     return this.#dependencyProvider.statuses;
   }
@@ -161,7 +159,6 @@ class UlyssesDoc {
   }
 
   set destination(newDest) {
-    // Check if newDest exists in Destinations
     if (this.#destinations.isValidKey(newDest) == false) return;
     if (this.#currentDest == undefined) this.#currentDest = this.#getDestinationOfSheet();
     if (this.#currentDest == newDest) return;
@@ -173,7 +170,6 @@ class UlyssesDoc {
   }
 
   get destinationIsNotSet() {
-    // Use getter to ensure lazy initialization
     return this.destination == "";
   }
 
@@ -205,7 +201,6 @@ class UlyssesDoc {
     if (this.docID != undefined) return false;
     const groupID = this.#destinations.lookupGroupID(this.#currentDest);
 
-    // Ulysses should return a sheet that has the new target ID
     this.sheet = this.#ulysses.newSheet(this.content, groupID);
     if (this.sheet?.errorCode == 1) {
       this.#stackTrace = {
@@ -245,12 +240,10 @@ class UlyssesDoc {
       this.#sleep(1);
     });
 
-    // Attach excerpt text
     if (excerptText != undefined) {
       this.#ulysses.attachNote(this.docID, excerptText);
     }
 
-    // Attach Pipeline links formatted in markdown
     if (piplineLinks != undefined) {
       const markdownNote = piplineLinks
         .map(
@@ -340,7 +333,6 @@ class UlyssesDoc {
     }
   }
 
-  // Removes the pipeline and status keywords in one callback.
   #leavePipeline() {
     const keywords = [this.#defaultTag, this.status].filter((keyword) => keyword);
     this.#ulysses.removeKeywords(this.docID, keywords.join(","));

@@ -1,20 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Scaffold a new BVR team.
- *
- * Usage:
- *   bun run new-team <id> --name "MS Girls Basketball" --abbr MSGB --sport basketball \
- *     --level ms --season winter --start 2026-10-30 [--calendar MSGB] [--from <team-id>] \
- *     [--max-score 50 --selected-score 10] [--dry-run] [--root <dir>]
- *
- * Appends the team to Library/Data/bvr/teams.yaml (and the sport to
- * sports.yaml if it is new) as text, so the files' comments survive, and
- * copies the --from team's practice plan and game-day project templates with
- * its names swapped for the new team's. Then prints what is left to do by
- * hand. --calendar defaults to the abbr; --from defaults to the newest team at
- * the same level, else in the same sport. --root points at a copy of the repo
- * (it needs Library/Data/bvr/ and Library/Templates/bvr/), for trying it out.
- */
 import yaml from "js-yaml";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -36,8 +20,6 @@ const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
 const valueFlags = ["--name", "--abbr", "--sport", "--level", "--season", "--start", "--calendar", "--from", "--max-score", "--selected-score", "--root"];
 
-// The value after a flag. A missing value, or another flag in its place, is
-// an error rather than a value.
 function option(name: string): string | undefined {
   const at = args.indexOf(name);
   if (at == -1) return undefined;
@@ -46,7 +28,6 @@ function option(name: string): string | undefined {
   return value;
 }
 
-// The first argument that is neither a flag nor a flag's value.
 function teamID(): string | undefined {
   return args.find((arg, i) => !arg.startsWith("--") && !valueFlags.includes(args[i - 1]));
 }
@@ -87,12 +68,10 @@ function run() {
   if (from == undefined) throw new Error(fromID ? `--from ${fromID} is not in teams.yaml` : "No team to copy from; pass --from <team-id>");
   console.log(`Copying from ${from.id}${fromID ? "" : " (newest team at the same level or sport)"}`);
 
-  // teams.yaml
   const entry = renderTeamEntry(team);
   console.log(`\n${dryRun ? "Would append" : "Appending"} to ${teamsFile}:\n${entry}`);
   if (!dryRun) writeFileSync(teamsFile, appendEntry(teamsText, entry));
 
-  // sports.yaml, only for a new sport
   if (sports[team.sport] == undefined) {
     const settings = sportSettings(sports[from.sport]);
     const sportEntry = renderSportEntry(team.sport, settings);
@@ -102,7 +81,6 @@ function run() {
     console.log(`${team.sport} is already in sports.yaml`);
   }
 
-  // Templates copied from the --from team
   const pairs = substitutionsFor(from, team);
   for (const suffix of ["practice-plan.md", "game-day-project.mustache"]) {
     const source = join(templatesDir, `${from.id}-${suffix}`);
@@ -125,7 +103,6 @@ function run() {
   printChecklist(team);
 }
 
-// Score picker settings for a new sport: the flags, else the --from team's sport.
 function sportSettings(fromSport: SportSettings | undefined): SportSettings {
   const maxScore = option("--max-score");
   const selected = option("--selected-score");

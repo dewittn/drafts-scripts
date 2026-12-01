@@ -73,7 +73,6 @@ class EmailMessage {
 
   #processTemplateText() {
     const tempDraft = Draft.create();
-    // setTemplateTag takes strings only, so lists such as assistants are skipped.
     this.templateTags
       .filter(([_key, value]) => typeof value == "string")
       .forEach(([key, value]) => tempDraft.setTemplateTag(key, value));

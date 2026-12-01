@@ -3,12 +3,6 @@ require("shared/libraries/DraftsUI.js");
 require("shared/libraries/MarkdownSections.js");
 require("modules/nr/ThingsParser.js");
 
-// Sends the draft's To-Dos section to Things as Things Parser text, then
-// removes the section, heading and all. Lines Things has no place for keep
-// the section on the page, with a warning, so nothing typed is lost. Morning
-// Pages queues this by name between New from selection and DayOne, so it
-// must stay "Send To-do’s to things". The heading is `things.todoHeading` in
-// nr-settings.yaml.
 function sendTodosToThings() {
   const { todoHeading } = loadSettings("nr-settings.json").things;
   const lines = draft.content.split("\n");
@@ -28,7 +22,6 @@ function sendTodosToThings() {
     return;
   }
 
-  // The global draft, since Drafts writes it back when this step ends.
   draft.content = MarkdownSections.removeSection(lines, todoHeading).join("\n");
   draft.update();
 }

@@ -1,15 +1,3 @@
-/**
- * BearNote and Bear.readNote() Unit Tests
- *
- * BearNote wraps Bear's x-success replies, which come in different shapes:
- * - open-note: note (the text), identifier, title, tags as a JSON array in
- *   a string, is_trashed "yes"/"no"
- * - create: identifier and title only
- * - search: one { note: "<JSON>" } per result (see Bear.search())
- * readNote() is checked with a stub CallbackURL; it has not been run
- * against Bear itself.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/bear.js");
 

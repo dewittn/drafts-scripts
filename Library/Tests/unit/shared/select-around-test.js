@@ -1,16 +1,8 @@
-/**
- * SelectAround Unit Tests
- *
- * Covers which sentence a cursor selects in a paragraph, whole-line selection
- * on list items and headings, and the edges of lines and the draft.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/SelectAround.js");
 
 const test = new TestAssertions("SelectAround");
 
-// The text the action would select with the cursor at a position.
 function selectAt(text, position) {
   const selection = SelectAround.around(text, [position, 0]);
   return selection && text.substr(...selection);
@@ -18,7 +10,6 @@ function selectAt(text, position) {
 
 const paragraph = "First one here. Second one? Third one!";
 
-// --- sentences ---
 test.section("sentences");
 
 test.assertEqual(selectAt(paragraph, 3), "First one here.", "selects the first sentence");
@@ -39,7 +30,6 @@ test.assertEqual(selectAt("It costs 3.50 today. Ok.", 5), "It costs 3.50 today."
 test.assertEqual(selectAt("  Indented text. More.", 4), "Indented text.", "leaves out indentation");
 test.assertEqual(selectAt("> Quoted line. More.", 4), "Quoted line.", "leaves out a blockquote marker");
 
-// --- whole lines ---
 test.section("whole lines");
 
 test.assertEqual(selectAt("- **Where:** Here. There.", 15), "- **Where:** Here. There.", "selects a whole list item");
@@ -48,7 +38,6 @@ test.assertEqual(selectAt("1. First step. Then more.", 5), "1. First step. Then 
 test.assertEqual(selectAt("- [ ] a task", 8), "- [ ] a task", "selects a whole task");
 test.assertEqual(selectAt("## A heading. Really.", 5), "## A heading. Really.", "selects a whole heading");
 
-// --- lines in a draft ---
 test.section("lines in a draft");
 
 const sample = "# Title\n\nOne. Two.\n- item\n";
@@ -58,7 +47,6 @@ test.assertEqual(SelectAround.around(sample, [8, 0]), null, "does nothing on a b
 test.assertEqual(SelectAround.around(sample, [sample.length, 0]), null, "does nothing on the empty line after a final line break");
 test.assertDeepEqual(SelectAround.around(sample, [10, 6]), [9, 4], "uses the start of a selection");
 
-// --- editor ---
 test.section("editor");
 
 const fakeEditor = {

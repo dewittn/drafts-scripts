@@ -13,9 +13,6 @@ const srcDir = "./Library";
 const destDir =
   process.env.DRAFTS_DEST ?? `${process.env.HOME}/Library/Mobile Documents/iCloud~com~agiletortoise~Drafts5/Documents`;
 
-// Build artifacts: .yaml generated from .yaml.tpl by injectSecrets, .json generated from
-// .yaml by convertYamlToJson. Excluded from the watcher so a rebuild's own writes
-// don't retrigger it.
 const generatedSettings = [
   "gameReportSettings.yaml",
   "settings.yaml",
@@ -38,8 +35,6 @@ function logVaribles(cb) {
 function copyJSONData() {
   return new Promise((resolve, reject) => {
     exec(
-      // Pull back only .json data. Without the final --exclude='*', every file type
-      // not in exclude-file.txt (e.g. .mustache) overwrote local edits.
       `rsync -r --progress --include='*/' --include='*.json' --exclude-from='./exclude-file.txt' --exclude='*' '${destDir}/Library/' '${srcDir}'`,
       (err) => (err ? reject(err) : resolve()),
     );
@@ -61,13 +56,10 @@ function rsyncLibrary() {
 }
 
 function watchFiles() {
-  // series() wraps each task so its returned stream/promise resolves the callback.
-  // Calling rsyncLibrary bare would never signal completion and would stall the queue.
   const rebuildFromTpl = series(injectSecrets, convertYamlToJson, rsyncLibrary);
   const rebuildFromYaml = series(convertYamlToJson, rsyncLibrary);
   const pushOnly = series(rsyncLibrary);
 
-  // Serialize rebuilds so a burst of saves can't interleave op inject with yaml2json.
   let queue = Promise.resolve();
   const enqueue = (label, task) => {
     queue = queue.then(
@@ -100,7 +92,6 @@ function watchFiles() {
   const watcher = watch(watchGlobs, { ignoreInitial: true });
   watcher.on("change", onChange);
   watcher.on("add", onChange);
-  // rsyncLibrary runs with --delete, so a full push is what propagates a removal.
   watcher.on("unlink", (file) => enqueue(`${file} (removed)`, pushOnly));
 
   return watcher;
@@ -108,13 +99,13 @@ function watchFiles() {
 
 function injectSecrets() {
   const options = {
-    continueOnError: false, // default = false, true means don't emit error event
-    pipeStdout: true, // default = false, true means stdout is written to file.contents
+    continueOnError: false,
+    pipeStdout: true,
   };
   const reportOptions = {
-    err: false, // default = true, false means don't write err
-    stderr: true, // default = true, false means don't write stderr
-    stdout: false, // default = true, false means don't write stdout
+    err: false,
+    stderr: true,
+    stdout: false,
   };
   return src(`${srcDir}/**/*.yaml.tpl`)
     .pipe(gulpExec((file) => `op inject -i ${file.path}`, options))

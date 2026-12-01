@@ -1,12 +1,3 @@
-/**
- * PracticePlan Schedule Unit Tests
- *
- * Covers which week a plan is for, the per-day calendar tags the plan
- * template reads ([[monday_schedule]] ...), and the order of the Delete
- * Practice Plan picker. Events are plain objects shaped like Drafts
- * CalendarEvents.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/bvr/core/PracticePlan.js");
 
@@ -14,7 +5,6 @@ const test = new TestAssertions("PracticePlan Schedule");
 
 const ymd = (date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
-// An event on the given day (month is 1-12).
 const event = (title, [year, month, day], { hour = 14, notes = "" } = {}) => ({
   title,
   notes,
@@ -23,7 +13,6 @@ const event = (title, [year, month, day], { hour = 14, notes = "" } = {}) => ({
   endDate: new Date(year, month - 1, day, hour + 1),
 });
 
-// --- planMonday ---
 test.section("planMonday");
 
 test.assertEqual(ymd(PracticePlan.planMonday(new Date(2026, 10, 15, 9))), "2026-11-16", "Sunday plans the coming week");
@@ -35,7 +24,6 @@ test.assertEqual(
   "a plan made the Sunday before the season starts is week 1, not week 0",
 );
 
-// --- describeEvent ---
 test.section("describeEvent");
 
 test.assertEqual(
@@ -50,7 +38,6 @@ test.assertEqual(
   "note lines join with commas and are trimmed",
 );
 
-// --- scheduleTags ---
 test.section("scheduleTags");
 
 const monday = new Date(2026, 10, 16);
@@ -61,7 +48,7 @@ const events = [
   event("Team Photos", [2026, 11, 18], { hour: 15 }),
   event("No Practice", [2026, 11, 18], { hour: 8, notes: "Early release" }),
   event("No Practice", [2026, 11, 20], { notes: "Thanksgiving" }),
-  event("Game: Home vs Newton", [2026, 11, 23]), // next week
+  event("Game: Home vs Newton", [2026, 11, 23]),
 ];
 const tags = PracticePlan.scheduleTags(events, monday);
 
@@ -78,8 +65,6 @@ test.assertEqual(tags.friday_schedule, "- **No Practice** (Thanksgiving)", "No P
 test.assertEqual(tags.sunday_schedule, "- ", "events from the next week are left out");
 test.assertEqual(PracticePlan.scheduleTags([], monday).monday_schedule, "- ", "no calendar events, every day is a practice day");
 
-// A multi-day all-day event, Thursday to the next Monday. The calendar's end
-// is either the last day's 23:59:59 or the next midnight; both are tried.
 const allDay = (title, start, end) => ({ title, notes: "", isAllDay: true, startDate: start, endDate: end });
 const longWeekend = [allDay("Winter Break", new Date(2026, 10, 19), new Date(2026, 10, 23, 23, 59, 59))];
 const spanTags = PracticePlan.scheduleTags(longWeekend, monday);
@@ -97,7 +82,6 @@ const midnightTags = PracticePlan.scheduleTags(toMidnight, monday);
 test.assertEqual(midnightTags.friday_schedule, "- Retreat", "an event ending at midnight covers the day before it");
 test.assertEqual(midnightTags.saturday_schedule, "- ", "and not the day it ends at midnight");
 
-// --- newestFirst ---
 test.section("newestFirst");
 
 test.assertDeepEqual(PracticePlan.newestFirst(["W0", "W10", "W2"]), ["W10", "W2", "W0"], "team file weeks, latest first");

@@ -1,20 +1,9 @@
-/**
- * RecentRecords Unit Tests: matching entries by document ID
- *
- * Entries come in three formats: fields.docID (current), fields.DraftsID,
- * and fields.UlyssesID (older). delete() and save() must match all three by
- * document ID. Matching on the record ID missed documents opened from a
- * menu, which have none, and let save() drop every other entry without one.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("modules/cp/core/RecentRecords.js");
 
 const test = new TestAssertions("RecentRecords document ID matching");
 
-// A RecentRecords for table "Test Table" holding the given entries. The
-// stub file system keeps the last write.
 function recentWith(entries) {
   const fs = { read: () => ({ "Test Table": entries }), write: (name, data) => (fs.written = data) };
   return new RecentRecords({

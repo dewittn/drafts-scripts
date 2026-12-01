@@ -77,7 +77,6 @@ class AuthorUpdate {
   }
 
   #getMonths() {
-    // Get names of current and next month
     const date = new Date();
     const currentMonth = date.format(this.dateFormat);
 

@@ -1,11 +1,3 @@
-/**
- * TeamConfig and Staff Unit Tests
- *
- * Covers merging level defaults with a team's teams.yaml overrides, turning
- * initials into contacts, form lookup, and the derived tags and template
- * files. All people and contacts are synthetic.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/bvr/utils/Staff.js");
 require("modules/bvr/utils/TeamConfig.js");
@@ -47,7 +39,6 @@ const baseTeam = {
 const config = (team, templateExists = () => false) =>
   new TeamConfig({ team: { ...baseTeam, ...team }, level, forms, staff, attendanceOffice: "ATT", templateExists });
 
-// --- merge ---
 test.section("merge");
 
 test.assertDeepEqual(
@@ -57,7 +48,6 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(TeamConfig.merge({ a: 1 }, undefined), { a: 1 }, "no override keeps the base");
 
-// --- level defaults only ---
 test.section("level defaults");
 
 let team = config({}, (file) => file == "bvr/test-hoops-game-day-project.mustache");
@@ -87,7 +77,6 @@ test.assertDeepEqual(tmpl.teamTemplateTags, { attendance_email: "attendance@exam
 tmpl.practicePlan.draftTags.unshift("bvr/hoops/ms");
 test.assertDeepEqual(team.templateSettings.practicePlan.draftTags, ["bvr/hoops/practice/plan"], "callers get fresh copies");
 
-// --- team overrides ---
 test.section("team overrides");
 
 team = config({
@@ -137,7 +126,6 @@ test.assertDeepEqual(
   "plain tags plus the assistant coach and attendance office",
 );
 
-// --- coaches ---
 test.section("coaches");
 
 const coachStaff = new Staff({
@@ -229,7 +217,6 @@ test.assertDeepEqual(
   "only what differs is saved",
 );
 
-// --- email ---
 test.section("email messages");
 
 team = new TeamConfig({
@@ -246,7 +233,6 @@ test.assertDeepEqual(
 test.assertEqual(team.attendanceSettings.noAbsencesMsgConfig, undefined, "a level without noAbsences sends none");
 test.assertDeepEqual(team.formNames, [], "no forms when neither level nor team lists any");
 
-// --- attendance form ---
 test.section("attendance form");
 
 test.assertEqual(config({}).attendanceSettings.formSettings, undefined, "no attendance form unless the level or team names one");
@@ -272,7 +258,6 @@ test.assertThrows(
   "no form named nope",
 );
 
-// --- errors ---
 test.section("errors");
 
 test.assertThrows(
@@ -288,7 +273,6 @@ test.assertThrows(
 test.assertThrows(() => config({ forms: ["nope"] }).gameReportSettings, "an unknown form names itself and the team", "no form named nope (listed for test-hoops)");
 test.assertEqual(config({ assistantCoaches: ["BB"] }).teamTemplateTags.ac_name, "", "an assistant coach without a name gives a blank ac_name");
 
-// --- season recipients ---
 test.section("season recipients");
 
 team = config({ attendance: { absences: { recipients: ["CC"] } } });
@@ -333,17 +317,14 @@ test.assertEqual(
   "end-of-season project override",
 );
 
-// --- TmplSettings level tags ---
 test.section("TmplSettings level tags");
 
-// TmplSettings returns a plain settings object from its constructor.
 const levelTags = (teamLevel) => /** @type {any} */ (new TmplSettings({ teamLevel, defaultDraftTags: [] }, {})).templateTags;
 test.assertEqual(levelTags("us").level_us, true, "an upper school team gets level_us");
 test.assertFalsy(levelTags("us").level_ms, "and not level_ms");
 test.assertEqual(levelTags("ms").level_ms, true, "a middle school team gets level_ms");
 test.assertFalsy(levelTags("ms").level_us, "and not level_us");
 
-// --- weekly schedule ---
 test.section("weekly schedule");
 
 const weeklyLevel = { ...level, weeklySchedule: { practiceTime: "2:35 - 3:35" } };
@@ -373,7 +354,6 @@ test.assertEqual(
 test.assertDeepEqual(config({ assistantCoaches: ["BB", "AA"] }).assistantCoaches, ["BB", "AA"], "assistantCoaches lists initials in order");
 test.assertDeepEqual(config({}).assistantCoaches, [], "no assistants is an empty list");
 
-// --- Staff ---
 test.section("Staff");
 
 test.assertDeepEqual(staff.contacts(["BB", "AA"], "cell"), ["555-0102", "555-0101"], "contacts keep the given order");

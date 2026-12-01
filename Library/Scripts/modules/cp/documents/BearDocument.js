@@ -1,21 +1,5 @@
 require("shared/libraries/bear.js");
 
-// Bear notes in the Content Pipeline: built, but not switched on yet.
-//
-// Nothing reaches this class today. DocumentFactory loads it for a BearID
-// record or creates it for convertTo: note, and the only destination with
-// convertTo: note ("book review" in destinations.yaml) has no
-// statusWhenToConvert, so it never converts.
-//
-// Before switching it on:
-// - Give book review a statusWhenToConvert, and add a bearDoc section under
-//   documentFactory in settings.yaml.tpl (this class does not read one yet)
-// - #updateTags only appends the new tag. Bear's API cannot remove a tag, so
-//   an old status stays on the note until the text is rewritten
-// - set inPipeline(false) does not remove the pipeline tag, for the same reason
-// - Run it on the Test Table: readNote() (open-note) has unit tests with
-//   Bear's documented reply but has not been run against Bear
-
 class BearDoc {
   static docIDType = "BearID";
   #dependencyProvider;
@@ -43,7 +27,6 @@ class BearDoc {
     this.#data.docID = this.#getIdOfNote();
   }
 
-  // Lazy getters for dependencies
   get #statuses() {
     return this.#dependencyProvider.statuses;
   }
@@ -176,7 +159,6 @@ class BearDoc {
   }
 
   set destination(newDest) {
-    // Check if newDest exists in Destinations
     if (this.#destinations.isValidKey(newDest) == false) return;
     if (this.#currentDest == undefined) this.#currentDest = this.#getDestinationOfNote();
     if (this.#currentDest == newDest) return;
@@ -207,7 +189,6 @@ class BearDoc {
     if (typeof value !== "boolean") return;
 
     if (value && this.docID != undefined) {
-      // Add pipeline tag to note
       const currentText = this.note?.text || "";
       const pipelineTag = `#${this.#defaultTag}`;
       if (!currentText.includes(pipelineTag)) {
@@ -224,7 +205,6 @@ class BearDoc {
   save() {
     if (this.docID != undefined) return false;
 
-    // Create new note in Bear
     const tags = this.#buildTags();
     this.note = this.#bear.create(this.title, this.content, tags);
 
@@ -308,22 +288,16 @@ class BearDoc {
   }
 
   #updateTags(tagToRemove, tagToAdd) {
-    // Bear doesn't have direct tag removal API, so we need to:
-    // 1. Get the current note content
-    // 2. Remove the old tag from content
-    // 3. Add the new tag
     if (this.docID == undefined) return;
 
     this.#loadNote();
     if (this.note == undefined) return;
 
-    // Add new tag using Bear's API
     const newTag = tagToAdd.startsWith('#') ? tagToAdd : `#${tagToAdd}`;
     this.#bear.addText(this.docID, null, `\n${newTag}`, "append", "no");
   }
 
   #buildTags() {
-    // Build comma-separated tags string for Bear
     const tags = [];
 
     if (this.#defaultTag) tags.push(this.#defaultTag);

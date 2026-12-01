@@ -1,25 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Vendor the official Drafts type definitions into types/drafts.d.ts and
- * re-apply the project's patches.
- *
- * Two patches are applied, both idempotent:
- *
- * 1. Remove the official `declare class Airtable`. Drafts ships a
- *    built-in Airtable class, but this project defines its own global
- *    `class Airtable` in Library/Scripts/shared/libraries/airtable-v2.js, which
- *    shadows the built-in at runtime. Two global class declarations with the
- *    same name are a type error, so the official one is cut out and replaced
- *    with a marker comment.
- *
- * 2. Rewrite one-element tuple types such as `[string]` to arrays (`string[]`).
- *    Upstream uses the tuple form for arrays like `Draft.lines`, so indexing
- *    past element 0 is reported as an error.
- *
- * Usage:
- *   bun scripts/update-drafts-types.ts              # download upstream main
- *   bun scripts/update-drafts-types.ts path/to.d.ts # patch a local copy
- */
 import { join, resolve } from "node:path";
 
 const REPO = "agiletortoise/drafts-script-reference";
@@ -51,7 +30,6 @@ async function loadSource(localPath?: string): Promise<{ text: string; origin: s
   return { text: await response.text(), origin: `${REPO} ${FILE} @ ${sha} (committed ${date})` };
 }
 
-// Cut the Airtable class declaration and the JSDoc block directly above it.
 export function patchAirtable(source: string): string {
   if (source.includes(MARKER)) return source;
 
@@ -78,9 +56,6 @@ export function patchAirtable(source: string): string {
   return lines.join("\n");
 }
 
-// Upstream writes several array types as one-element tuples (`lines: [string]`),
-// which makes `draft.lines[3]` a type error. Rewrite `[T]` to `T[]` in type
-// positions only; comment lines are left alone.
 export function patchTupleArrays(source: string): string {
   return source
     .split("\n")

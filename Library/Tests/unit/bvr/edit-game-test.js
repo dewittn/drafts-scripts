@@ -1,17 +1,3 @@
-/**
- * Edit Game Unit Tests
- *
- * Covers the pure text helpers behind Edit Game (MarkdownSections for the
- * game report, SeasonRecordTable for the season record draft) and the Edit
- * Game flow on a mocked team: prompt, report rewrite, table rebuild, save,
- * and the extra steps for a game already submitted. All data is synthetic.
- * The real game-report.md, game-record-row.md, and game-season-record.md
- * templates are rendered by a stand-in for Template, and prompt settings are
- * the real Library/Data/bvr/ui.yaml (see fixtures/bvr-stubs.js).
- *
- * Not covered here (needs Drafts): the prompt itself and writing real drafts.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("../Tests/fixtures/bvr-stubs.js");
@@ -27,7 +13,6 @@ require("modules/bvr/storage/FormLinkStore.js");
 
 const test = new TestAssertions("Edit Game");
 
-// --- MarkdownSections ---
 test.section("MarkdownSections");
 
 const report = [
@@ -112,7 +97,6 @@ test.assertDeepEqual(MarkdownSections.body(transplanted.lines, "## Result"), [""
 transplanted = MarkdownSections.transplant(report.slice(1), freshReport, sections);
 test.assertDeepEqual(transplanted.missing, ["title"], "a draft with no title line reports it");
 
-// --- SeasonRecordTable ---
 test.section("SeasonRecordTable");
 
 const recordHead = [
@@ -170,10 +154,8 @@ test.assertEqual(titled("# Season Record: TT 2026 (Fall)")[0], "# Season Record:
 test.assertEqual(titled("# Season Record: TT")[1], "[[BVR Coaching]]", "only the title changes");
 test.assertDeepEqual(SeasonRecordTable.withTally(["No title", rowA], "1-0-0"), ["No title", rowA], "a draft with no title is unchanged");
 
-// --- Edit Game flow ---
 test.section("Edit Game flow");
 
-// Stand-in for Template: renders the real template file's [[tags]].
 class RenderingTemplate {
   constructor(settings) {
     const text = new CloudFS("/Library/Templates").read(settings.templateFile);
@@ -195,8 +177,6 @@ const gameEntry = (draftID, opponent, location, score, result, formattedDate, ex
   date: "2026-10-01T16:00:00.000Z", recorded: true, appended: true, submitted: false, ...extra,
 });
 
-// A team, season, and open report draft wired the way Team wires them.
-// edits: the Edit Game prompt's answers; yesNo: answers by prompt title.
 function setUp({ games, edits, yesNo = {}, openDraftID = "GAME-1", recordDraftID = "REC" }) {
   const ui = mockBVRUI(edits == undefined ? {} : { "Edit Game": { button: "save", fieldValues: edits } }, yesNo);
 
@@ -246,7 +226,6 @@ function setUp({ games, edits, yesNo = {}, openDraftID = "GAME-1", recordDraftID
   team.season.store = new TeamFileStore(file);
   team.season.formLinks = new FormLinkStore(savable({ schemaVersion: 1, terms: {} }));
 
-  // The report and record drafts as Record Game Score left them.
   const renderGame = (entry) => Game.fromJSON(team.dependencies, entry);
   const openEntry = games.find((entry) => entry.draftID == openDraftID);
   const reportText = openEntry == undefined
@@ -279,7 +258,6 @@ const twoGames = () => [
   gameEntry("GAME-2", "Synthetic B", "Away", ["0", "3"], "Loss", "10/8/2026"),
 ];
 
-// Score change only.
 let run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] } });
 run.game.editGame();
 let prompt = run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings;
@@ -308,7 +286,6 @@ test.assertEqual(lastMessage(run.ui)?.messageType, "success", "ends with a succe
 test.assertEqual(lastMessage(run.ui)?.message, "Score 4 - 2 → 1 - 2, now a Loss.", "naming what changed");
 test.assertEqual(run.ui.getInteractionsByType("yesNo").length, 0, "an unsubmitted game asks nothing more");
 
-// Opponent and location: the title changes too.
 run = setUp({ games: twoGames(), edits: { opponent: "  New Rivals ", location: ["Away"], score: [4, 2] } });
 run.game.editGame();
 test.assertEqual(run.reportDraft.lines[0], "# Game Report: TT vs New Rivals (10/1/2026)", "the title names the new opponent");
@@ -316,7 +293,6 @@ test.assertEqual(seasonGames(run.file)[0].location, "Away", "the location is sav
 test.assertEqual(run.recordDraft.lines[5], "| 10/1/2026 | New Rivals | Away | Win | 4 | 2 |", "the row shows both");
 test.assertEqual(lastMessage(run.ui)?.message, "Opponent Old Rivals → New Rivals. Location Home → Away.", "both changes are named");
 
-// Nothing changed.
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [4, 2] } });
 const untouchedReport = run.reportDraft.content;
 run.game.editGame();
@@ -324,30 +300,25 @@ test.assertEqual(lastMessage(run.ui)?.message, "Nothing changed.", "no change sa
 test.assertEqual(run.file.saves, 0, "and saves nothing");
 test.assertEqual(run.reportDraft.content, untouchedReport, "or the report");
 
-// Cancelled.
 run = setUp({ games: twoGames(), edits: undefined });
 run.game.editGame();
 test.assertEqual(run.file.saves + run.reportDraft.updates + run.recordDraft.updates, 0, "cancelling changes nothing");
 
-// Not a game report.
 run = setUp({ games: twoGames(), edits: { score: [1, 2] }, openDraftID: "NOT-A-GAME" });
 run.game.editGame();
 test.assertEqual(lastMessage(run.ui)?.message, "Run Edit Game on a game report from the current season.", "another draft gets the error");
 test.assertEqual(run.ui.getInteractionsByType("buildMenu").length, 0, "before any prompt");
 
-// A score past maxScore is held to it.
 run = setUp({ games: [gameEntry("GAME-1", "Old Rivals", "Home", ["14", "2"], "Win", "10/1/2026")], edits: { opponent: "Old Rivals", location: ["Home"], score: [3, 2] } });
 run.game.editGame();
 test.assertDeepEqual(run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuItems[3].data.selectedRows, [10, 2], "the picker is clamped to maxScore");
 
-// A game recorded but never appended gets its row, and the flag.
 let games = [...twoGames(), gameEntry("GAME-3", "Synthetic C", "Home", ["2", "2"], "Draw", "10/15/2026", { appended: false })];
 run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] } });
 run.game.editGame();
 test.assertEqual(run.recordDraft.lines[7], "| 10/15/2026 | Synthetic C | Home | Draw | 2 | 2 |", "an unappended game is added to the table");
 test.assertEqual(seasonGames(run.file)[2].appended, true, "and marked appended");
 
-// A row no game accounts for: ask, and on no leave the draft alone.
 const strayRow = "| 9/30/2026 | Scrimmage | Home | Win | 9 | 0 |";
 const recordWithStray = (head) => [head, "| 10/1/2026 | Old Rivals | Home | Win | 4 | 2 |", strayRow, "| 10/8/2026 | Synthetic B | Away | Loss | 0 | 3 |"];
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] } });
@@ -367,13 +338,11 @@ run.recordDraft.content = recordWithStray(run.head).join("\n");
 run.game.editGame();
 test.assert(!run.recordDraft.content.includes(strayRow), "on yes the table is rebuilt without the stray row");
 
-// No record draft.
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] }, recordDraftID: "GONE" });
 run.game.editGame();
 test.assertEqual(lastMessage(run.ui)?.messageType, "error", "a missing record draft is an error");
 test.assertEqual(seasonGames(run.file)[0].result, "Loss", "and the game is still saved");
 
-// Already submitted: refresh highlights, offer texts and review-only forms.
 games = [gameEntry("GAME-1", "Old Rivals", "Home", ["4", "2"], "Win", "10/1/2026", { submitted: true }), twoGames()[1]];
 run = setUp({
   games,
@@ -394,10 +363,8 @@ run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score:
 run.game.editGame();
 test.assertEqual(run.sent.length + run.opened.length, 0, "on no, nothing is sent or opened");
 
-// --- Record Game Score ---
 test.section("Record Game Score");
 
-// A new game appended to the record draft recounts the title.
 run = setUp({ games: twoGames(), edits: undefined });
 const newGame = run.renderGame(gameEntry("GAME-3", "Synthetic C", "Home", ["2", "2"], "Draw", "10/15/2026", { appended: false }));
 run.team.season.updateWith(newGame);
@@ -406,12 +373,8 @@ test.assertEqual(run.recordDraft.lines.slice(-1)[0], "| 10/15/2026 | Synthetic C
 test.assertEqual(run.recordDraft.updates, 1, "in one save");
 test.assertEqual(seasonGames(run.file).length, 3, "the game is saved");
 
-// --- report highlights and comments ---
 test.section("report highlights and comments");
 
-// Submit Game Report on GAME-1 with its report draft holding reportText.
-// Returns the highlights and comments saved for the game. The report is
-// found with Draft.find.
 /** @type {any} */ (globalThis).Shortcut = { create: () => ({ run() {} }) };
 function submitWith(editReport = (text) => text) {
   const games = [gameEntry("GAME-1", "Old Rivals", "Home", ["4", "2"], "Win", "10/1/2026"), twoGames()[1]];
@@ -437,8 +400,6 @@ submittedReport = submitWith((text) => text.replace("Great defense.  \n", "").re
 test.assertEqual(submittedReport.highlights, "", "an untouched report has no highlights");
 test.assertEqual(submittedReport.comments, "", "and no comments");
 
-// Edge cases. Item 1 of docs/explanation/conventions-refactor-plan.md moved
-// the reader to MarkdownSections.body; a missing heading still reads as empty.
 submittedReport = submitWith((text) => text.replace("## Highlights?\n", ""));
 test.assertEqual(submittedReport.highlights, "", "no Highlights heading: highlights are empty");
 test.assertEqual(submittedReport.comments, "Bus was late.", "and comments are still read");
@@ -454,7 +415,6 @@ test.assertEqual(
 submittedReport = submitWith((text) => text.replace("_Check for grammar and spelling. Please include some statistical info if possible._\n", ""));
 test.assertEqual(submittedReport.highlights, "Great defense.", "[item 1 fix] with the instruction line deleted, the first typed line is kept");
 
-// Edit Game on a submitted game reads them the same way, from the open draft.
 games = [gameEntry("GAME-1", "Old Rivals", "Home", ["4", "2"], "Win", "10/1/2026", { submitted: true }), twoGames()[1]];
 run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score: [5, 2] } });
 run.reportDraft.content = run.reportText.replace("Great defense.  \n", "Great defense.\n\nTwo goals.\n");
@@ -462,12 +422,8 @@ run.game.editGame();
 test.assertEqual(seasonGames(run.file)[0].highlights, "Great defense.\n\nTwo goals.", "Edit Game saves the same highlights");
 test.assertEqual(seasonGames(run.file)[0].comments, "Bus was late.", "and comments");
 
-// --- open draft lookup ---
 test.section("open draft lookup");
 
-// Drafts writes the global draft back when the script ends (see
-// docs/reference/drafts-runtime.md), so the open draft is used when it is the
-// target, and Draft.find otherwise.
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] } });
 let openDraft = fakeDraft("SOMETHING-ELSE", "# Unrelated");
 let foundReport = fakeDraft("GAME-1", run.reportDraft.content);
@@ -488,8 +444,6 @@ test.assertEqual(run.recordDraft.lines[5], "| 10/1/2026 | Old Rivals | Home | Lo
 test.assertEqual(foundRecord.updates, 0, "not to a Draft.find copy");
 test.assertEqual(run.reportDraft.updates, 1, "the report, not open, is found with Draft.find");
 
-// Item 10 of the plan changed this: appending a new game's row used
-// Draft.find even when the record draft was the open one.
 run = setUp({ games: twoGames(), edits: undefined });
 foundRecord = fakeDraft("REC", run.recordDraft.content);
 /** @type {any} */ (globalThis).draft = run.recordDraft;

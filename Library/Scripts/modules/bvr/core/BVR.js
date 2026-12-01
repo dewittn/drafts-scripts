@@ -2,7 +2,6 @@ if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
 if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
 if (typeof Sport == "undefined") require("modules/bvr/core/Sport.js");
 if (typeof Season == "undefined") require("modules/bvr/core/Season.js");
-// if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
 if (typeof Attendance == "undefined") require("modules/bvr/core/Attendance.js");
 if (typeof PracticePlan == "undefined") require("modules/bvr/core/PracticePlan.js");
@@ -28,7 +27,6 @@ class BVR {
   constructor() {
     this.#services = ServiceContainer.getInstance();
 
-    // Register services if not already registered
     if (!this.#services.has('bvrSettings')) {
       this.#services.register('bvrSettings', () => {
         if (typeof Settings == "undefined") require("modules/cp/filesystems/CloudFS.js");
@@ -126,7 +124,6 @@ class BVR {
     return `${this.dirPrefix}${this.settings.recordsFile}`;
   }
 
-  // Folder of per-team season files (see docs/reference/bvr-team-file.md).
   get teamFilesDir() {
     const dir = this.settings.teamFilesDir == undefined
       ? "teams/"
@@ -134,7 +131,6 @@ class BVR {
     return `${this.dirPrefix}${dir}`;
   }
 
-  // Score-form links shared per term (see FormLinkStore).
   get formLinksFile() {
     const file = this.settings.formLinksFile == undefined ? "formLinks.json" : this.settings.formLinksFile;
     return `${this.dirPrefix}${file}`;
@@ -144,13 +140,11 @@ class BVR {
     return `${this.teamFilesDir}${teamID}.json`;
   }
 
-  // The staff directory (bvr/staff.json), loaded once per run.
   get staff() {
     if (!this.#staff) this.#staff = Staff.load(`${this.dirPrefix}${this.settings.staffFile}`);
     return this.#staff;
   }
 
-  // School-wide score forms by name (bvr/forms.json).
   get forms() {
     if (!this.#forms) this.#forms = DataFile.load(`${this.dirPrefix}${this.settings.formsFile}`);
     return this.#forms;
@@ -160,17 +154,12 @@ class BVR {
     return this.settings.attendanceOffice;
   }
 
-  // A level's defaults (bvr/levels/<level>.json). Throws for an unknown
-  // level so a typo in teams.yaml names itself.
   levelSettings(level) {
     const data = DataFile.load(`${this.dirPrefix}${this.settings.levelsDir}${level}.json`);
     if (data == undefined) throw new Error(`No settings for level "${level}" (levels/${level}.yaml)`);
     return data;
   }
 
-  // Template tags every BVR template gets. hc_name and hc_email come from
-  // the head coach's staff entry, so the staff file is the only one with
-  // contact details. A team's own coaches replace these (TeamConfig.coachTags).
   get globalTags() {
     if (!this.#globalTags) {
       const headCoach = this.settings.headCoach;

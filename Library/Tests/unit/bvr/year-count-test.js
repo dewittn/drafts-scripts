@@ -1,18 +1,8 @@
-/**
- * Year Count Unit Test
- *
- * Tests the "Nth year" counts behind hc_year and hc_years_coaching
- * (coachingSince and headCoachSince in bvr/staff.yaml.tpl): counting years
- * from a start date's anniversaries, and the ordinal suffixes.
- */
-
-// Load test infrastructure (path is relative to Library/Scripts/)
 require("../Tests/fixtures/assertions.js");
 require("modules/bvr/utils/BVRUtilities.js");
 
 const test = new TestAssertions("Year Count Tags");
 
-// --- ordinal ---
 test.section("ordinal");
 
 const ordinals = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 9: "9th", 11: "11th", 12: "12th", 13: "13th", 21: "21st", 22: "22nd", 101: "101st", 111: "111th" };
@@ -20,7 +10,6 @@ for (const [number, expected] of Object.entries(ordinals)) {
   test.assertEqual(BVRUtilities.ordinal(Number(number)), expected, `${number} → ${expected}`);
 }
 
-// --- yearCount ---
 test.section("yearCount");
 
 const start = "2016-02-29";

@@ -28,7 +28,6 @@ class DraftsDoc {
     this.workingDraft = this.#findOrCreateWorkingDraft();
   }
 
-  // Lazy getters for dependencies
   get #statuses() {
     return this.#dependencyProvider.statuses;
   }
@@ -134,7 +133,6 @@ class DraftsDoc {
   set status(newStatus) {
     this.#currentStatus = newStatus;
 
-    // Check if workingDraft exists before trying to modify it
     if (this.workingDraft == undefined) {
       this.#logMissingDraft("set status");
       return;
@@ -158,16 +156,13 @@ class DraftsDoc {
   }
 
   set destination(newDest) {
-    // Check if newDest exists in Destinations
     if (this.#destinations.isValidKey(newDest) == false) return;
 
-    // Check if workingDraft exists before trying to modify it
     if (this.workingDraft == undefined) {
       this.#logMissingDraft("set destination");
       return;
     }
 
-    // If it does add it as a tag
     this.workingDraft.addTag(newDest);
     this.workingDraft.update();
     this.#currentDest = newDest;
@@ -192,7 +187,6 @@ class DraftsDoc {
   set inPipeline(value) {
     if (typeof value !== "boolean") return;
 
-    // Check if workingDraft exists before trying to modify it
     if (this.workingDraft == undefined) {
       this.#logMissingDraft("set inPipeline");
       return;
@@ -214,8 +208,6 @@ class DraftsDoc {
     if (this.workingDraft == undefined) {
       return this.#logMissingDraft("open");
     }
-    // Drafts' built-in workspace, shown as "Default". No workspace is named
-    // "default", so find() returns undefined and applyWorkspace resets to it
     DraftsRuntime.loadWorkspace("default", "Default");
     editor.load(this.workingDraft);
     editor.activate();
@@ -236,8 +228,6 @@ class DraftsDoc {
     this.workingDraft.update();
   }
 
-  // Removes the pipeline and status tags and moves the draft back to the
-  // inbox. A draft outside the pipeline has no status.
   #leavePipeline() {
     const defaultTag = this.#defaultTag;
     const statusList = this.#statuses.statusList;
@@ -250,7 +240,6 @@ class DraftsDoc {
     this.#currentStatus = "";
   }
 
-  // Records a change that was dropped because there is no draft to apply it to.
   #logMissingDraft(action) {
     this.#ui.logError(`[DraftsDoc] Cannot ${action}: workingDraft is undefined`, {
       class: "DraftsDoc",
@@ -260,8 +249,6 @@ class DraftsDoc {
   }
 
   #findOrCreateWorkingDraft() {
-    // findDraft returns the global draft when it is the target, so changes
-    // are not reverted when the script step ends
     if (this?.record?.docID != undefined) return DraftsRuntime.findDraft(this.record.docID);
 
     this.#currentDest = this.#destinations.select();
@@ -273,7 +260,6 @@ class DraftsDoc {
       uiSettings: this.#settings.createNewDraft,
     });
 
-    // Check if template creation was successful
     if (templateDraft == undefined) {
       this.#ui.debugLog("[DraftsDoc] Template creation cancelled or failed");
       return undefined;

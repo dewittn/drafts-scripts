@@ -1,17 +1,9 @@
-/**
- * LanguageModel Unit Tests
- *
- * Stubs ModelSession and AnthropicAI to check provider selection, the
- * settings each provider passes on, and how failures come back. The real
- * models only run inside Drafts.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("shared/libraries/LanguageModel.js");
 
 const test = new TestAssertions("LanguageModel");
 
-// --- ModelSession stub: records the last session, answers with `reply` ---
+// --- ModelSession stub ---
 let sessions = [];
 let sessionReply = "Two wins last week.";
 let sessionAvailable = true;
@@ -38,7 +30,7 @@ let sessionAvailable = true;
   },
 };
 
-// --- AnthropicAI stub: request() answers with `anthropicResponse` ---
+// --- AnthropicAI stub ---
 let anthropicCalls = [];
 const reply = (content, stop_reason = "end_turn") => ({ success: true, statusCode: 200, responseData: { content, stop_reason } });
 /** @type {any} */
@@ -50,7 +42,6 @@ let anthropicResponse = reply([{ type: "text", text: "  A great week.  " }]);
   }
 };
 
-// --- create ---
 test.section("create");
 
 test.assertThrows(() => LanguageModel.create({ provider: "nope" }), "an unknown provider throws");
@@ -58,7 +49,6 @@ test.assertThrows(() => LanguageModel.create(), "no provider throws");
 test.assert(LanguageModel.create({ provider: "apple" }) instanceof AppleLanguageModel, "apple gives the Apple model");
 test.assert(LanguageModel.create({ provider: "anthropic" }) instanceof AnthropicLanguageModel, "anthropic gives the Anthropic model");
 
-// --- apple ---
 test.section("apple");
 
 const apple = LanguageModel.create({ provider: "apple", mode: "pcc", instructions: ["Be brief."], temperature: 0.4 });
@@ -82,7 +72,6 @@ test.assertEqual(unavailable.respond("Hi"), undefined, "an unavailable mode is u
 test.assertEqual(unavailable.lastError, "The pcc model is not available on this device.", "and says which mode");
 sessionAvailable = true;
 
-// --- anthropic ---
 test.section("anthropic");
 
 const anthropic = LanguageModel.create({ provider: "anthropic", model: "claude-haiku-5-5", instructions: ["Be brief.", "No emoji."] });

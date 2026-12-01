@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bundle } from "./community";
 
-// A Library/Scripts stand-in with two modules, one requiring the other.
 function scriptsDir() {
   const dir = mkdtempSync(join(tmpdir(), "community-"));
   mkdirSync(join(dir, "modules"));

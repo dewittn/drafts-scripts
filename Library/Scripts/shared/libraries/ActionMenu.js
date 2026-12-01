@@ -29,8 +29,6 @@ class ActionMenu {
     return new ActionMenu(actionGroup);
   }
 
-  // A name with no matching action in Drafts is left out of the menu, with a
-  // warning, so one renamed action does not break the whole menu.
   static createFromList(actionList) {
     const actionGroup = new DynamicActionGroup(actionList);
     if (actionGroup.missing.length > 0) {

@@ -1,29 +1,19 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
 
-/**
- * StatusManager - Handles status updates and synchronization
- *
- * Responsibilities:
- * - Updating document status
- * - Syncing status with external apps (Ulysses)
- * - Managing status transitions
- */
 class StatusManager extends BaseManager {
   constructor(context) {
     super(context);
   }
 
   /**
-   * Update the status of a document
-   * @param {string} docID - Document ID
-   * @param {string} docIDType - Document ID type
-   * @returns {boolean} Success status
+   * @param {string} docID
+   * @param {string} docIDType
+   * @returns {true | {action: "addToPipeline", docID: string, docIDType: string} | {action: "convertDoc", newDocType: string} | {action: "back"} | void}
    */
   updateStatus(docID, docIDType) {
     const { errorMessage, errorMessage2, successMessage, menuSettings } =
       this.settings.updateStatusOfDoc;
 
-    // Load document if needed
     if (this.activeDoc == undefined) {
       this.activeDoc = this.documentFactory.load({
         docID: docID,
@@ -31,7 +21,6 @@ class StatusManager extends BaseManager {
       });
     }
 
-    // Validate document loaded
     if (this.activeDoc == undefined) {
       return this.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
@@ -42,7 +31,6 @@ class StatusManager extends BaseManager {
       });
     }
 
-    // Validate document has title
     if (this.activeDoc.title == undefined) {
       return this.displayAppMessage("error", errorMessage2, {
         errorMessage: errorMessage2,
@@ -52,19 +40,15 @@ class StatusManager extends BaseManager {
       });
     }
 
-    // Add to pipeline if not already there
     if (this.activeDoc.inPipeline == false) {
-      // Need to call PipelineManager - will handle via context callback
       return { action: "addToPipeline", docID, docIDType };
     }
 
-    // Get current record
     this.activeDoc.record = this.db.retrieveRecordByDocID(this.activeDoc);
     if (this.db.databaseError) {
       return this.throwDBError("StatusManager.updateStatus()");
     }
 
-    // Build status menu
     menuSettings["menuItems"] = this.statuses.generateStatusMenuItems(
       this.activeDoc.status
     );
@@ -73,7 +57,6 @@ class StatusManager extends BaseManager {
     const menu = this.ui.buildMenu(menuSettings);
     if (menu.show() == false) return context.cancel();
 
-    // Get new status selection
     const newStatus = menu.buttonPressed;
     if (newStatus == "back") {
       return { action: "back" };
@@ -81,18 +64,15 @@ class StatusManager extends BaseManager {
 
     this.activeDoc.status = newStatus;
 
-    // Check if conversion needed
     const { covertDoc, newDocType } = this.destinations.lookupDocConvertionData(
       this.activeDoc.destination,
       newStatus
     );
 
     if (covertDoc) {
-      // Need to call PipelineManager - will handle via context callback
       return { action: "convertDoc", newDocType };
     }
 
-    // Update records and database
     this.#updateRecentRecords();
     this.#updateDatabase();
 
@@ -105,8 +85,7 @@ class StatusManager extends BaseManager {
   }
 
   /**
-   * Sync sheet status from database record
-   * @param {string} targetId - Ulysses target ID
+   * @param {string} targetId
    */
   syncStatusFromDatabase(targetId) {
     const docData = { docID: targetId, docIDType: "UlyssesID" };
@@ -130,7 +109,6 @@ class StatusManager extends BaseManager {
     return true;
   }
 
-  // Private methods
   #updateDatabase() {
     return this.db.updateUsingDoc(this.activeDoc);
   }

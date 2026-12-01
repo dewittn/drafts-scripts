@@ -1,12 +1,4 @@
 ---
-# The only BVR file with personal contact details. Every other BVR file names
-# people by these initials. Each entry has only the fields some message or
-# template uses. `bun run inject` renders this to staff.yaml (deleted after
-# sync) and staff.json; neither is ever committed.
-# Coaches can also have coachingSince (hc_years_coaching) and headCoachSince,
-# one date per sport (hc_year): quoted "YYYY-MM-DD", each anniversary starting
-# the next year. Pick a date a little before the season, so a welcome letter
-# written ahead of it already counts the new year.
 people:
   AG:
     cell: op://BVR/AG/cell

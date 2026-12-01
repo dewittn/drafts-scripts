@@ -1,10 +1,3 @@
-/**
- * Settings Unit Tests
- *
- * Reads the real cp settings files through the test runner's FileManager stub
- * and checks property access alongside the load(key) lookup.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/cp/filesystems/CloudFS.js");
 

@@ -3,9 +3,6 @@ require("shared/libraries/DraftsUI.js");
 require("modules/nr/ThingsProjects.js");
 require("modules/nr/ThingsTags.js");
 
-// Lists the open Things projects and types the chosen one's tag at the cursor,
-// e.g. "@project(LLC Taxes)", so a to-do lands in that project. The projects
-// come from the shortcut named `things.projectsShortcut` in nr-settings.yaml.
 function insertThingsProject() {
   const { projectsShortcut, projectMenu } = loadSettings("nr-settings.json").things;
   const ui = new DraftsUI();

@@ -1,17 +1,6 @@
 if (typeof birchoutline == "undefined") require("vendor/birchoutline.js");
 
-// Turns a TaskPaper outline into Things projects and to-dos.
-//
-// Top-level "Project:" lines become projects and "- " lines become to-dos.
-// Inside a project, a "Heading:" line becomes a heading for the to-dos under
-// it. Inside a to-do, "- " lines become checklist items. Plain lines become
-// notes. @tags set Things fields, e.g. @when(today) @due(2026-11-01)
-// @tags(home, errands) @done.
-//
-// Adapted from Things Parser 3 by pdavisonreiber.
 class ThingsParser {
-  // Each Things field and the TaskPaper tags that set it, first match wins.
-  // A to-do has no area in Things; it goes in an area through its list.
   static fieldTags = {
     when: ["when", "defer"],
     deadline: ["due", "deadline"],
@@ -29,15 +18,11 @@ class ThingsParser {
   static todoFields = ["when", "deadline", "heading", "list", "listID"];
   static projectFields = ["when", "deadline", "area", "areaID"];
 
-  // Returns the outline's top-level projects and to-dos, in order.
   parse(text) {
     const outline = birchoutline.Outline.createTaskPaperOutline(text);
     return outline.root.children.map((item) => this.#topLevel(item)).filter(Boolean);
   }
 
-  // The lines parse() has no place for, as typed: top-level lines that are
-  // neither a project nor a to-do (like "Buy milk" or "- @tags(home)"), and
-  // anything under a blank "- ". Blank lines are left out.
   unsent(text) {
     const outline = birchoutline.Outline.createTaskPaperOutline(text);
     return outline.root.children
@@ -47,7 +32,6 @@ class ThingsParser {
       .filter((line) => !["", "-"].includes(line));
   }
 
-  // Opens Things and adds the items, showing the first one.
   open(items) {
     const callback = CallbackURL.create();
     callback.baseURL = TJSContainer.create(items).url;
@@ -55,8 +39,6 @@ class ThingsParser {
     return app.openURL(callback.url);
   }
 
-  // Adds the items in Things and waits for it to return to Drafts, so actions
-  // queued after this one run in Drafts. Returns whether it worked.
   send(items) {
     const callback = CallbackURL.create();
     callback.baseURL = TJSContainer.create(items).url;
@@ -69,8 +51,6 @@ class ThingsParser {
     return null;
   }
 
-  // Things headings hold no notes, so notes under a heading go on the
-  // project, in the order they appear.
   #project(item) {
     const project = TJSProject.create();
     this.#setFields(project, item, ThingsParser.projectFields);
@@ -112,8 +92,6 @@ class ThingsParser {
       if (this.#isTask(child)) todo.addChecklistItem(this.#checklistItem(child));
     }
 
-    // Birch reads a note line ending in ":" as a project. A to-do holds no
-    // projects, so it stays a note, with any lines under it.
     const notes = item.children.flatMap((child) => {
       if (this.#isType(child, "note")) return [child.bodyContentString];
       if (this.#isType(child, "project")) return [child, ...child.descendants].map((line) => line.bodyString.trim());
@@ -130,7 +108,6 @@ class ThingsParser {
     return checklistItem;
   }
 
-  // Sets the title, each field the item has a tag for, and its Things tags.
   #setFields(thing, item, fields) {
     thing.title = this.#title(item);
     for (const field of fields) {
@@ -157,8 +134,6 @@ class ThingsParser {
     return items.filter((item) => this.#isType(item, "note")).map((item) => item.bodyContentString);
   }
 
-  // Joins the note lines. Birch reads blank lines as empty notes, so blank
-  // lines before and after the text are dropped.
   #setNotes(thing, notes) {
     const text = notes.join("\n").trim();
     if (text) thing.notes = text;
@@ -172,8 +147,6 @@ class ThingsParser {
     return item.getAttribute("data-type") == type;
   }
 
-  // A blank "- " line, like the one a template leaves for typing, is no task.
-  // Birch keeps the dash as its text, so its title reads "-".
   #isTask(item) {
     return this.#isType(item, "task") && !this.#isBlank(item);
   }

@@ -1,22 +1,10 @@
-/**
- * Pure transforms between the old BVR runtime files (records.json and
- * practicePlans.json) and the per-team files (teams/<teamID>.json).
- *
- * No file I/O lives here, so every direction can be unit tested with
- * synthetic data. scripts/bvr-migrate.ts does the reading and writing.
- * The team file schema is documented in docs/reference/bvr-team-file.md.
- */
-
 // --- shapes ------------------------------------------------------------------
 
-// A game exactly as Game.toJSON() writes it. Only draftID matters here; every
-// other field is carried through untouched.
 export interface Game {
   draftID?: string;
   [field: string]: unknown;
 }
 
-// One year of records.json. Some 2024 seasons are a bare Game[] instead.
 export interface LegacySeason {
   seasonRecordDraftID?: string | null;
   seasonRecordData?: Game[];
@@ -25,11 +13,8 @@ export interface LegacySeason {
 
 export type LegacyRecords = Record<string, Record<string, LegacySeason | Game[]>>;
 
-// practicePlans.json: { teamID: { "2026W7": draftID } }. Top-level keys that
-// are not teams (practicePlanFile) are left alone.
 export type LegacyPracticePlans = Record<string, Record<string, string> | unknown>;
 
-// The fields of a teams.yaml entry this module reads.
 export interface TeamConfig {
   id: string;
   season?: string;
@@ -40,14 +25,8 @@ export interface SeasonEntry {
   label: string;
   startDate: string | null;
   endDate: string | null;
-  // Form name to this season's URL. Files written before this key existed
-  // carry `formURL: null` instead, which reads as no URLs.
   formURLs: Record<string, string>;
-  // Initials that replace the team's attendance or score-message lists for
-  // this season only; null keeps the team and level defaults.
   recipients: { attendance?: string[]; gameReport?: string[] } | null;
-  // Initials of this season's coaches, replacing the team's (teams.yaml) key
-  // by key; null or missing keeps the team's. Set by Edit Season in Drafts.
   coaches?: { head?: string; assistants?: string[] } | null;
   attendanceDraftID: string | null;
   seasonRecordDraftID: string | null;
@@ -64,7 +43,6 @@ export interface TeamFile {
 
 export type TeamFiles = Record<string, TeamFile>;
 
-// Counts only, so a summary can be printed without game contents.
 export interface SeasonSummary {
   teamID: string;
   seasonID: string;
@@ -78,12 +56,10 @@ export const SCHEMA_VERSION = 1;
 
 // --- season IDs ----------------------------------------------------------------
 
-// "2026" + "fall" → "2026-fall". A team with no season name keeps the bare year.
 export function seasonIDFor(year: string | number, seasonName?: string): string {
   return seasonName ? `${year}-${seasonName}` : `${year}`;
 }
 
-// "2026-fall" → "2026 Fall". IDs in any other shape ("2026-27") are their own label.
 export function seasonLabel(seasonID: string): string {
   const match = /^(\d{4})-([a-z]+)$/i.exec(seasonID);
   if (!match) return seasonID;
@@ -91,7 +67,6 @@ export function seasonLabel(seasonID: string): string {
   return `${year} ${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
-// The calendar year a season ID starts in, which is the key the old code uses.
 export function seasonYear(seasonID: string): string | undefined {
   return /^(\d{4})/.exec(seasonID)?.[1];
 }
@@ -118,9 +93,6 @@ export function emptyTeamFile(teamID: string): TeamFile {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value == "object" && value != null && !Array.isArray(value);
 
-// Why data is not a usable team file, or undefined when it is. A half-synced
-// iCloud file reads as null or empty, and must never be merged into or
-// overwritten. TeamFileStore.validate in the Drafts scripts makes the same checks.
 export function teamFileProblem(data: unknown): string | undefined {
   if (!isObject(data)) return "the file is empty or not a JSON object";
   if (data.schemaVersion !== SCHEMA_VERSION) return `unknown schemaVersion ${JSON.stringify(data.schemaVersion)}`;
@@ -130,18 +102,14 @@ export function teamFileProblem(data: unknown): string | undefined {
   return undefined;
 }
 
-// A team ID that is safe to use as a file name: no folders, no "..".
 export function isSafeTeamID(teamID: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(teamID) && !teamID.includes("..");
 }
 
-// teams.yaml carries one startDate per team. It belongs to the season of the
-// same year; older seasons have no recorded start date.
 function startDateFor(team: TeamConfig, year: string): string | null {
   return team.startDate?.startsWith(year) ? team.startDate : null;
 }
 
-// Get a season entry, creating it when missing, and fill a missing start date.
 function ensureSeason(file: TeamFile, seasonID: string, startDate: string | null): SeasonEntry {
   const entry = (file.seasons[seasonID] ??= emptySeason(seasonID, startDate));
   if (entry.startDate == null && startDate != null) entry.startDate = startDate;
@@ -151,16 +119,11 @@ function ensureSeason(file: TeamFile, seasonID: string, startDate: string | null
   return entry;
 }
 
-// When a season starts, for ordering: its start date, else Jan 1 of its
-// year, else "" (sorts first).
 function seasonStart(seasonID: string, entry: SeasonEntry): string {
   const year = seasonYear(seasonID);
   return entry.startDate ?? (year ? `${year}-01-01` : "");
 }
 
-// The season a team is in on `today` (YYYY-MM-DD): the newest season that has
-// started. A season without a start date counts from Jan 1 of its year. When
-// every season is still ahead, the earliest upcoming one.
 export function chooseCurrentSeason(seasons: Record<string, SeasonEntry>, today: string): string | null {
   const starts = Object.entries(seasons)
     .map(([id, entry]) => ({ id, start: seasonStart(id, entry) }))
@@ -174,19 +137,12 @@ export function chooseCurrentSeason(seasons: Record<string, SeasonEntry>, today:
 
 // --- games -------------------------------------------------------------------
 
-// Games are matched by draft ID. A game without one is matched by its content,
-// which keeps re-runs from duplicating it.
 export function gameKey(game: Game): string {
   return game.draftID ? game.draftID : `json:${JSON.stringify(game)}`;
 }
 
-// A label safe to print: the draft ID, never the game's contents.
 export const gameLabel = (game: Game): string => game.draftID || "(game without draftID)";
 
-// Merge `incoming` into `target`, keeping target's order and appending games it
-// lacks. `prefer` decides which copy wins when both hold the same game. Keys
-// are matched with their counts, so a game that appears twice on one side is
-// not collapsed into one.
 export function mergeGames(
   target: Game[] | null | undefined,
   incoming: Game[] | null | undefined,
@@ -209,11 +165,9 @@ export function mergeGames(
   return { games, added };
 }
 
-// A records.json season's games, whichever of the two shapes it has.
 const legacyGames = (season: LegacySeason | Game[] | null | undefined): Game[] =>
   Array.isArray(season) ? season : season?.seasonRecordData ?? [];
 
-// The object form the old code expects, from either shape.
 function legacySeasonObject(season: LegacySeason | Game[] | undefined): LegacySeason {
   if (season == undefined) return {};
   if (Array.isArray(season)) return { seasonRecordDraftID: null, seasonRecordData: structuredClone(season) };
@@ -239,9 +193,6 @@ export interface ForwardResult {
   warnings: string[];
 }
 
-// Build one team file per team in teams.yaml. Existing team files are the
-// starting point and win wherever both sides hold the same game or plan, so a
-// re-run only adds what the team file is missing and never drops anything.
 export function forwardMigrate({ records, practicePlans, teams, existing = {}, today }: ForwardInput): ForwardResult {
   const teamFiles: TeamFiles = {};
   const summary: SeasonSummary[] = [];
@@ -287,12 +238,8 @@ export function forwardMigrate({ records, practicePlans, teams, existing = {}, t
       }
     }
 
-    // An explicit choice (from Start New Season or an earlier run) is kept.
     const hasCurrentSeason = file.currentSeason != null && file.seasons[file.currentSeason] != undefined;
 
-    // The season teams.yaml describes exists even before its first game,
-    // unless the team already has a current season of its own (one started
-    // under a different name must not gain an empty sibling).
     if (team.startDate) {
       const seasonID = seasonIDFor(team.startDate.slice(0, 4), team.season);
       if (!hasCurrentSeason || file.seasons[seasonID]) ensureSeason(file, seasonID, team.startDate);
@@ -329,8 +276,6 @@ export function forwardMigrate({ records, practicePlans, teams, existing = {}, t
 
 export interface ReverseInput {
   teamFiles: TeamFiles;
-  // The current old files. The team files are laid over them, so anything the
-  // team files do not cover (other teams, extra keys) survives the round trip.
   records?: LegacyRecords;
   practicePlans?: LegacyPracticePlans;
 }
@@ -342,15 +287,6 @@ export interface ReverseResult {
   warnings: string[];
 }
 
-// Rebuild records.json and practicePlans.json for the old code. Each season
-// lands under the calendar year it starts in. Team-file games and plans win
-// over the old files', and old-file games the team file lacks are kept.
-//
-// Seasons are applied in start-date order, so when two share a year (2026-fall
-// and a 2026-winter starting in November) the later one's practice plan weeks
-// and season record draft win, and a warning names both. A season whose ID has
-// no leading year has nowhere to go in the old files, so the run fails rather
-// than drop its games.
 export function reverseMigrate({ teamFiles, records = {}, practicePlans = {} }: ReverseInput): ReverseResult {
   const outRecords: LegacyRecords = structuredClone(records);
   const outPlans: LegacyPracticePlans = structuredClone(practicePlans);
@@ -393,8 +329,6 @@ export function reverseMigrate({ teamFiles, records = {}, practicePlans = {} }: 
         teamPlans[planID] = draftID;
       }
 
-      // Only write a plan map when there is one: the old code reads an empty
-      // map as "plans exist" and then fails to find the draft.
       if (Object.keys(teamPlans).length > 0) outPlans[teamID] = teamPlans;
 
       summary.push({
@@ -422,8 +356,6 @@ export function reverseMigrate({ teamFiles, records = {}, practicePlans = {} }: 
 
 // --- verify ------------------------------------------------------------------
 
-// JSON with object keys sorted at every level, so two copies of a game that
-// differ only in key order (Drafts re-saving through Game.toJSON()) compare equal.
 export function canonicalJSON(value: unknown): string {
   const sortKeys = (item: unknown): unknown => {
     if (Array.isArray(item)) return item.map(sortKeys);
@@ -439,7 +371,6 @@ export interface VerifyRow {
   teamID: string;
   year: string;
   legacyGames: number;
-  // Draft IDs only, so the result is safe to print.
   missingGames: string[];
   changedGames: string[];
   teamFileOnlyGames: number;
@@ -447,9 +378,6 @@ export interface VerifyRow {
   changedPlans: string[];
 }
 
-// Compare the old files against what the team files would rebuild on their
-// own. A clean row means switching back to main loses nothing for that year;
-// teamFileOnlyGames are games main cannot see until a reverse run.
 export function verifyMigration(input: {
   records: LegacyRecords;
   practicePlans: LegacyPracticePlans;
@@ -481,8 +409,6 @@ export function verifyMigration(input: {
       const row = rowFor(teamID, year);
       row.legacyGames = old.length;
 
-      // Pair games key by key, in order, so a key that appears twice in the
-      // old files must appear twice in the team file too.
       const freshByKey = new Map<string, Game[]>();
       fresh.forEach((game) => freshByKey.set(gameKey(game), [...(freshByKey.get(gameKey(game)) ?? []), game]));
       for (const game of old) {
@@ -508,6 +434,5 @@ export function verifyMigration(input: {
   return Object.values(rows).sort((a, b) => a.teamID.localeCompare(b.teamID) || a.year.localeCompare(b.year));
 }
 
-// A row with nothing missing or changed.
 export const isClean = (row: VerifyRow): boolean =>
   row.missingGames.length + row.changedGames.length + row.missingPlans.length + row.changedPlans.length == 0;

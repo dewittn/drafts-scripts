@@ -1,29 +1,4 @@
 ---
-# One entry per team. Settings come in layers: levels/<level>.yaml gives the
-# defaults (who gets absence and score texts, which forms to submit), and the
-# keys below override them (objects merge, lists replace). People are initials
-# from staff.yaml.tpl. Tags and template files follow from id and defaultTag:
-#   recap drafts      <defaultTag>/game/recap         (override: recapTag)
-#   game report       bvr/game-report.md              (override: templates.gameReport)
-#   game-day project  bvr/<id>-game-day-project.mustache, if it exists
-#                                                     (override: templates.thingsProject)
-#   end of season     bvr/end-of-season-project.mustache
-#                                                     (override: templates.endOfSeasonProject)
-#   practice plan     bvr/<id>-practice-plan.md
-#   weekly email      bvr/weekly-schedule.mustache, tagged <defaultTag>/weekly-email
-#                                                     (override: templates.weeklySchedule)
-#   weekly summary    bvr/weekly-summary-prompt.mustache, the prompt for its opening
-#                                                     (override: templates.weeklySummaryPrompt)
-#   welcome letter    from the level: templates.welcomeLetter in levels/<level>.yaml
-#                                                     (override: templates.welcomeLetter)
-# Coaches: headCoach (default: headCoach in settings.yaml.tpl) and
-# assistantCoaches, as initials. A season can replace either in Edit Season.
-# They give the hc_ and ac_ template tags (hc_year and hc_years_coaching come
-# from dates in staff.yaml.tpl), and the weekly email signs off from them by
-# each person's coachName, printing weeklySchedule.practiceTime (level
-# default) for practices.
-# Per-season values (start date, form URLs, record draft) live in the team
-# file, teams/<id>.json, and are set by Start New Season.
 teamsData:
   - id: us-ultimate
     level: us
@@ -37,8 +12,6 @@ teamsData:
     defaultTag: bvr/ultimate/us
     assistantCoaches: [DG]
     attendance:
-      # The Team dropdown value on the US attendance form. The winter form
-      # lists winter teams only, so confirm this against the spring form.
       formTeam: Varsity Ultimate
     practicePlan:
       draftTags:

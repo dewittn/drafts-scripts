@@ -1,10 +1,3 @@
-/**
- * ThingsTags Unit Tests
- *
- * Covers the tags the Insert Things actions type, that ThingsParser reads them
- * back, and the Insert Things Date prompt in nr-settings.yaml.
- */
-
 require("../Tests/fixtures/assertions.js");
 require("modules/nr/ThingsTags.js");
 require("modules/nr/ThingsParser.js");
@@ -24,7 +17,6 @@ const pad = (n) => String(n).padStart(2, "0");
 
 const picked = new Date(2026, 10, 3, 9, 5);
 
-// --- tags ---
 test.section("tags");
 
 test.assertEqual(ThingsTags.area("BVR Coaching"), "@area(BVR Coaching)", "builds an area tag");
@@ -36,7 +28,6 @@ test.assertEqual(ThingsTags.when(picked, false), "@when(2026-11-03)", "ignores t
 test.assertEqual(ThingsTags.when(picked, true), "@when(2026-11-03@09:05)", "adds the 24-hour time for a reminder");
 test.assertEqual(ThingsTags.due(picked), "@due(2026-11-03)", "builds a deadline from the day only");
 
-// --- note lines ---
 test.section("note lines");
 
 test.assertEqual(ThingsTags.noteBreak("- Buy milk @when(today)"), "\n\t", "indents a note one tab under a to-do");
@@ -45,7 +36,6 @@ test.assertEqual(ThingsTags.noteBreak("Move house: @area(Personal)"), "\n\t", "i
 test.assertEqual(ThingsTags.noteBreak("\tGet the oat milk"), "\n\t", "keeps a second note level with the first");
 test.assertEqual(ThingsTags.noteBreak("* Starred to-do"), "\n\t", "indents under a \"* \" to-do");
 
-// --- read back by ThingsParser ---
 test.section("read back by ThingsParser");
 
 const line = `- Call the vet ${ThingsTags.when(picked, true)} ${ThingsTags.area("Sanity")}`;
@@ -59,7 +49,6 @@ const [tagged] = new ThingsParser().parse(`- Take out the trash ${ThingsTags.tag
 test.assertEqual(tagged.title, "Take out the trash", "keeps the title clean after @tags");
 test.assertDeepEqual(tagged.tags, ["Chore", "Easy"], "sends each picked tag to Things");
 
-// --- prompt settings ---
 test.section("prompt settings");
 
 const { dateMenu } = loadRepoYAML("nr-settings.yaml").things;
@@ -71,10 +60,8 @@ test.assertEqual(fields.reminder.data.initialValue, false, "starts with the remi
 test.assertEqual(dateMenu.menuItems.find((item) => item.data.isDefault)?.data.value, "when", "makes Create when the default button");
 test.assertEqual(fields.due?.type, "button", "offers a Create due button");
 
-// --- projects ---
 test.section("projects");
 
-// Stubbed before the require so ThingsProjects skips loading vendor/nr.js.
 let opened = [];
 /** @type {any} */ (globalThis).openCallback = () => undefined;
 require("modules/nr/ThingsProjects.js");
@@ -111,7 +98,6 @@ test.assertEqual(filed.list, "LLC Taxes", "ThingsParser files the to-do in that 
 const [twin] = new ThingsParser().parse(`- Pay ${ThingsTags.project(twins[1], twins)}`);
 test.assertEqual(twin.listID, "B2", "ThingsParser files a shared-title to-do by ID");
 
-// --- running the shortcut ---
 test.section("running the shortcut");
 
 /** @type {any} */ (globalThis).openCallback = (baseURL, params, wait) => {

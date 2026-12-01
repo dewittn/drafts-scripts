@@ -1,8 +1,3 @@
-// TEMPORARY test action: runs the real attendance flow but skips sending the
-// message and the completion shortcut. An attendance form (upper school) is
-// still opened prefilled, which sends nothing until submitted by hand.
-// Reports which Attendance.js is loaded so the version running on this
-// device is unambiguous.
 const oneSecond = 10000;
 const recentlyCreated = new Date() - draft.createdAt < oneSecond;
 const teamID = recentlyCreated ? draft.content : "";
@@ -13,7 +8,6 @@ const team = new Team(teamID);
 
 const submitAttendance = team.takeAttendance();
 
-// Attendance class is loaded lazily by takeAttendance(), so check it here.
 const fmCloud = FileManager.createCloud();
 const modified = fmCloud.getModificationDate("/Library/Scripts/modules/bvr/core/Attendance.js");
 const hasEditorFix = Attendance.prototype.submitted.toString().includes("editor.setText");

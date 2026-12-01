@@ -1,7 +1,3 @@
-/**
- * Tests for the pure parts of `bun run new-team`. All teams are synthetic
- * except where the committed teams.yaml is used to check the rendering.
- */
 import { describe, expect, test } from "bun:test";
 import yaml from "js-yaml";
 import { readFileSync } from "node:fs";

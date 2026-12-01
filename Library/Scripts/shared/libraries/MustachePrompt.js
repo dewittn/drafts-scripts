@@ -1,14 +1,3 @@
-// Prompts for each {{variable}} in a Mustache template, then renders it.
-//
-// Tag forms, all optional and combinable:
-//   {{name}}           text field
-//   {{date:name}}      date picker, rendered with dateFormat
-//   {{bool:name}}      switch, for {{#name}}...{{/name}} sections
-//   {{#name}}          section; a comma list typed in becomes an array
-//   {{^name}}          inverted section
-//   {{date:name+1w}}   the date offset by days (d), weeks (w), or months (m)
-//
-// Adapted from Things Parser 3 by pdavisonreiber.
 class MustachePrompt {
   static variablePattern = /{{(?:(date|bool):)?([#^])?(\w+)\??([+-]\d+[dwm])?}}/g;
   static offsetPattern = /([+-])(\d+)([dwm])/;
@@ -25,8 +14,6 @@ class MustachePrompt {
     this.#title = title;
   }
 
-  // Returns the rendered text, the text unchanged when it has no variables,
-  // or null when the prompt is cancelled.
   render(text) {
     const variables = MustachePrompt.findVariables(text);
     if (variables.size == 0) return text;
@@ -39,8 +26,6 @@ class MustachePrompt {
     return template.render(this.#values(variables, prompt.fieldValues));
   }
 
-  // Maps each variable name to its type, whether any tag opens it as a {{#section}},
-  // and every tag that uses it. The first tag that gives a type sets it.
   static findVariables(text) {
     const variables = new Map();
     for (const [tag, type, modifier, name, offset] of text.matchAll(MustachePrompt.variablePattern)) {
@@ -53,9 +38,6 @@ class MustachePrompt {
     return variables;
   }
 
-  // Rewrites tags into plain Mustache: drops the "date:" or "bool:" prefix and
-  // points offset tags at their own value, e.g. {{date:due-1d}} becomes
-  // {{due_offset_backwards_1d}}.
   static plainTags(text, variables) {
     for (const variable of variables.values()) {
       for (const { tag, type, offset } of variable.tags) {
@@ -71,8 +53,6 @@ class MustachePrompt {
     return offset.replace("+", "_offset_forward_").replace("-", "_offset_backwards_");
   }
 
-  // Moves a date by an offset like "+3d", "-2w", or "+1m". Adding months keeps
-  // the day of the month, or uses the month's last day when it is too short.
   static offsetDate(date, offset) {
     const [, sign, amount, unit] = offset.match(MustachePrompt.offsetPattern);
     const count = (sign == "+" ? 1 : -1) * parseInt(amount);
@@ -97,7 +77,6 @@ class MustachePrompt {
     return { menuTitle: this.#title, menuItems: [...fields, ok] };
   }
 
-  // Turns the prompt's answers into Mustache data, plus one value per offset tag.
   #values(variables, fieldValues) {
     const data = {};
     for (const variable of variables.values()) {

@@ -1,24 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Move BVR runtime data between the old files and the per-team files.
- *
- * Usage:
- *   bun run bvr:migrate [--dry-run]                       records.json + practicePlans.json → teams/<id>.json
- *   bun run bvr:migrate --verify                          compare the two without writing anything
- *   bun run bvr:migrate --reverse --out <dir> [--dry-run] team files → records.json + practicePlans.json in <dir>
- *
- * Forward reads the old files and the committed teams.yaml, and writes one
- * team file per team into the teams folder beside them, after a backup. It
- * never changes records.json or practicePlans.json, and a re-run only adds
- * what the team files are missing.
- *
- * Reverse lays the team files over the current old files so main can see
- * games recorded on the branch. It only writes to --out, never over the live
- * files: copy the two files into place yourself after a backup.
- *
- * Output is counts and draft IDs only, never game contents. DRAFTS_DEST
- * points every direction at a scratch Drafts folder instead of iCloud.
- */
 import yaml from "js-yaml";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -42,8 +22,6 @@ import {
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
-// The value after an option. A missing value, or another option in its
-// place (`--out --dry-run`), is an error rather than a folder name.
 const option = (name: string) => {
   const at = args.indexOf(name);
   if (at == -1) return undefined;
@@ -68,8 +46,6 @@ async function readYaml<T>(path: string): Promise<T> {
   return yaml.load(await Bun.file(path).text()) as T;
 }
 
-// The teams folder name comes from settings.yaml.tpl (teamFilesDir), the same key
-// the Drafts scripts read, so the two cannot drift apart. It is not a secret.
 async function teamsDir(): Promise<string> {
   const settings = await readYaml<{ teamFilesDir?: string }>(join(repoRoot, "Library", "Data", "bvr", "settings.yaml.tpl"));
   return join(dataDir, (settings.teamFilesDir ?? "teams/").replace(/\/$/, ""));
@@ -90,9 +66,6 @@ async function readLegacy(): Promise<{ records: LegacyRecords; practicePlans: Le
   };
 }
 
-// Every team file in dir. Any file that is not a usable team file (half
-// synced, hand edited, unknown schema) stops the run, so it is never merged
-// into or overwritten.
 async function readTeamFiles(dir: string): Promise<TeamFiles> {
   const teamFiles: TeamFiles = {};
   if (!existsSync(dir)) return teamFiles;
@@ -117,7 +90,6 @@ async function readTeamFiles(dir: string): Promise<TeamFiles> {
 
 const toJSON = (data: unknown) => JSON.stringify(data, null, 2) + "\n";
 
-// Write a file unless it already holds the same data. Returns whether it wrote.
 async function writeIfChanged(path: string, data: unknown): Promise<boolean> {
   const content = toJSON(data);
   if (existsSync(path) && (await Bun.file(path).text()) == content) return false;
@@ -174,8 +146,6 @@ async function forward() {
   }
 }
 
-// Where reverse writes. The live folder is refused, so the migration never
-// rewrites the files it reads.
 function reverseTarget(): string | undefined {
   const out = option("--out");
   if (out == undefined) return undefined;
@@ -187,9 +157,6 @@ function reverseTarget(): string | undefined {
   return target;
 }
 
-// A path with symlinks resolved and case folded, for comparing folders on a
-// case-insensitive disk. The folder need not exist: the deepest existing
-// parent is resolved and the rest appended.
 function comparablePath(path: string): string {
   let existing = resolve(path);
   const rest: string[] = [];

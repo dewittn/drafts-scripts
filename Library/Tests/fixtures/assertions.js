@@ -1,19 +1,6 @@
-/**
- * Test Assertions Helper
- *
- * Provides a simple assertion framework for console-based testing in Drafts.
- * Tests fail by throwing errors and logging detailed failure messages.
- *
- * Usage:
- *   const test = new TestAssertions('My Test Suite');
- *   test.assert(condition, 'Description');
- *   test.assertEqual(actual, expected, 'Description');
- *   test.summary(); // Throws if any test failed
- */
-
 class TestAssertions {
   /**
-   * @param {string} testName - Name of the test suite
+   * @param {string} testName
    */
   constructor(testName) {
     this.testName = testName;
@@ -28,9 +15,8 @@ class TestAssertions {
   }
 
   /**
-   * Assert that a condition is true
-   * @param {boolean} condition - Condition to test
-   * @param {string} message - Test description
+   * @param {boolean} condition
+   * @param {string} message
    */
   assert(condition, message) {
     if (condition) {
@@ -45,10 +31,9 @@ class TestAssertions {
   }
 
   /**
-   * Assert that two values are strictly equal
-   * @param {*} actual - Actual value
-   * @param {*} expected - Expected value
-   * @param {string} message - Test description
+   * @param {*} actual
+   * @param {*} expected
+   * @param {string} message
    */
   assertEqual(actual, expected, message) {
     const condition = actual === expected;
@@ -59,10 +44,9 @@ class TestAssertions {
   }
 
   /**
-   * Assert that two values are deeply equal (for objects/arrays)
-   * @param {*} actual - Actual value
-   * @param {*} expected - Expected value
-   * @param {string} message - Test description
+   * @param {*} actual
+   * @param {*} expected
+   * @param {string} message
    */
   assertDeepEqual(actual, expected, message) {
     const actualJson = JSON.stringify(actual);
@@ -75,28 +59,25 @@ class TestAssertions {
   }
 
   /**
-   * Assert that a value is truthy
-   * @param {*} value - Value to test
-   * @param {string} message - Test description
+   * @param {*} value
+   * @param {string} message
    */
   assertTruthy(value, message) {
     this.assert(!!value, message);
   }
 
   /**
-   * Assert that a value is falsy
-   * @param {*} value - Value to test
-   * @param {string} message - Test description
+   * @param {*} value
+   * @param {string} message
    */
   assertFalsy(value, message) {
     this.assert(!value, message);
   }
 
   /**
-   * Assert that a function throws an error
-   * @param {Function} fn - Function to test
-   * @param {string} message - Test description
-   * @param {string} [expectedError] - Optional expected error message substring
+   * @param {Function} fn
+   * @param {string} message
+   * @param {string} [expectedError]
    */
   assertThrows(fn, message, expectedError = null) {
     try {
@@ -112,9 +93,8 @@ class TestAssertions {
   }
 
   /**
-   * Assert that a function does not throw an error
-   * @param {Function} fn - Function to test
-   * @param {string} message - Test description
+   * @param {Function} fn
+   * @param {string} message
    */
   assertDoesNotThrow(fn, message) {
     try {
@@ -126,28 +106,25 @@ class TestAssertions {
   }
 
   /**
-   * Assert that a value is null or undefined
-   * @param {*} value - Value to test
-   * @param {string} message - Test description
+   * @param {*} value
+   * @param {string} message
    */
   assertNullish(value, message) {
     this.assert(value === null || value === undefined, message);
   }
 
   /**
-   * Assert that a value is not null or undefined
-   * @param {*} value - Value to test
-   * @param {string} message - Test description
+   * @param {*} value
+   * @param {string} message
    */
   assertNotNullish(value, message) {
     this.assert(value !== null && value !== undefined, message);
   }
 
   /**
-   * Assert that an array includes a value
-   * @param {Array} array - Array to test
-   * @param {*} value - Value to find
-   * @param {string} message - Test description
+   * @param {Array} array
+   * @param {*} value
+   * @param {string} message
    */
   assertIncludes(array, value, message) {
     const condition = Array.isArray(array) && array.includes(value);
@@ -158,20 +135,18 @@ class TestAssertions {
   }
 
   /**
-   * Alias for assertIncludes - Assert that an array contains a value
-   * @param {Array} array - Array to test
-   * @param {*} value - Value to find
-   * @param {string} message - Test description
+   * @param {Array} array
+   * @param {*} value
+   * @param {string} message
    */
   assertContains(array, value, message) {
     this.assertIncludes(array, value, message);
   }
 
   /**
-   * Assert that an array has a specific length
-   * @param {Array} array - Array to test
-   * @param {number} expectedLength - Expected length
-   * @param {string} message - Test description
+   * @param {Array} array
+   * @param {number} expectedLength
+   * @param {string} message
    */
   assertArrayLength(array, expectedLength, message) {
     const condition = Array.isArray(array) && array.length === expectedLength;
@@ -183,10 +158,9 @@ class TestAssertions {
   }
 
   /**
-   * Assert that an object has a property
-   * @param {Object} obj - Object to test
-   * @param {string} property - Property name
-   * @param {string} message - Test description
+   * @param {Object} obj
+   * @param {string} property
+   * @param {string} message
    */
   assertHasProperty(obj, property, message) {
     const condition = obj && Object.prototype.hasOwnProperty.call(obj, property);
@@ -197,10 +171,9 @@ class TestAssertions {
   }
 
   /**
-   * Assert that a value is of a specific type
-   * @param {*} value - Value to test
-   * @param {string} type - Expected type (typeof result or class name)
-   * @param {string} message - Test description
+   * @param {*} value
+   * @param {string} type
+   * @param {string} message
    */
   assertType(value, type, message) {
     const actualType = typeof value === 'object' && value !== null
@@ -214,24 +187,19 @@ class TestAssertions {
   }
 
   /**
-   * Print a section header
-   * @param {string} sectionName - Section name
+   * @param {string} sectionName
    */
   section(sectionName) {
     console.log(`\n--- ${sectionName} ---`);
   }
 
   /**
-   * Log an info message (doesn't count as a test)
-   * @param {string} message - Message to log
+   * @param {string} message
    */
   info(message) {
     console.log(`ℹ️  ${message}`);
   }
 
-  /**
-   * Print test summary and throw if any tests failed
-   */
   summary() {
     const duration = Date.now() - this.startTime;
 
@@ -256,7 +224,6 @@ class TestAssertions {
   }
 }
 
-// Export for use in test files
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = TestAssertions;
 }
