@@ -25,6 +25,7 @@ background and research.
    ownership question first (see "Blocker" under Source Directory Layout), then follow
    Phases 3 to 5. Phases 4 and 5 need the user for allowed values, optional fields, and
    external data shapes; infer everything else from the code.
+4. Add the LSP plugin once its gate passes (see "Add the LSP plugin" after Phase 4). Not before.
 
 **Context that is easy to miss:**
 - NocoDB is the production data source. `airtable-v2.js` is legacy and never loaded by
@@ -476,10 +477,44 @@ Add types to the dependency backbone. Transpiled output shouldn't change.
 - [ ] Define interfaces for all injectable services (UI, DB, FS, Ulysses)
 - [ ] Convert `modules/cp/core/` (ContentPipeline, Statuses, Destinations, RecentRecords)
 - [ ] Convert `modules/cp/managers/` (BaseManager + 5 subclasses)
+- [ ] Type BVR's dependencies: `BVR`, `Team`, and the `{ bvr, team }` objects that classes such as
+  `Attendance`, `PracticePlan` and `TeamEmail` receive. Moved up from Phase 5 (2026-12-02):
+  BVR is where most daily work happens, and while these are `any` the checker cannot see who
+  calls what (see "Add the LSP plugin")
 - [ ] Re-diff after each module to confirm output is unchanged
 
 **Gate**: Diff still clean. Type checker catches real issues (e.g., nullable access).
 This is where agent-assisted development starts to improve noticeably.
+
+### Add the LSP plugin (after Phase 4)
+
+Gives agents find-references, go-to-definition and call hierarchy through Claude Code's
+`LSP` tool. Install: `npm install -g typescript-language-server typescript`, then
+`/plugin install typescript-lsp@claude-plugins-official` (the plugin and the binary are per
+machine; `--scope project` only records that the repo wants it).
+
+Why it waits (checked 2026-12-02 with the TypeScript language service):
+
+- **Before Phase 3 it misreads the files.** A stock language server treats every `.js` file
+  that calls `require()` as a separate module, so no class is visible across files. Only
+  `scripts/typecheck.ts` rewrites `require` around this; the plugin cannot.
+- **Before Phase 4 it misses the calls that matter.** Even with the rewrite, dependencies
+  such as `this.bvr` and `this.team` are `any`, so their calls link to nothing. Finding
+  references to `BVR.pinDraft` returns only `BVR.js`; text search also finds `Attendance.js`
+  and `PracticePlan.js`. An empty answer from a code tool reads as "no callers", which is
+  worse than text search. A missed caller of this kind put the todos pop-up ahead of the
+  Attendance Taken shortcut (ae2dea7, fixed in 5181b1c).
+- **Per-edit diagnostics would be noise** while hundreds of baselined errors remain.
+
+- [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`
+- [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
+  it and type the missing dependencies first
+- [ ] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
+  language server puts them in one, so their shared top-level names (`const team`) clash.
+  Exclude them or give them their own `tsconfig`
+- [ ] Update `drafts-change-workflow` section 2 to use the `LSP` tool alongside `grep`
+
+**Gate**: references to a method reached through BVR dependencies come back complete.
 
 ### Phase 5: Remaining Modules + Libraries (~2-3 sessions, low risk)
 
@@ -488,7 +523,7 @@ Incremental. Can stop at any point — each module is independent.
 - [ ] Convert `shared/libraries/` (airtable-v2, ulysses-v2, bear, DraftsUI, etc.)
 - [ ] Convert `modules/cp/documents/` (DocumentFactory + document types)
 - [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`
-- [ ] Convert `modules/bvr/` module
+- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 4)
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
@@ -513,6 +548,7 @@ Purely additive — doesn't touch production scripts.
 | 2. Bun build | **Medium** | Changes how files reach iCloud | Gulp on `main` |
 | 3. `src/` restructure | Low | Diff validates output | `git revert` |
 | 4. Core types | Low | Types are stripped at compile | `git revert` |
+| LSP plugin | None | Agent tooling only, no code changes | `/plugin disable` |
 | 5. Remaining types | Low | Incremental, per-module | `git revert` |
 | 6. Test infra | None | Additive, no production impact | Delete test config |
 
@@ -525,6 +561,7 @@ High (convert first — most dependency surface):
 - `modules/cp/core/DependencyProvider.js`
 - `modules/cp/core/ContentPipeline.js`
 - `modules/cp/managers/BaseManager.js`
+- `modules/bvr/core/BVR.js`, `modules/bvr/core/Team.js` (the dependencies every BVR class receives)
 
 Medium (significant logic, benefit from types):
 - `shared/libraries/airtable-v2.js` (4 classes, API wrapper)
