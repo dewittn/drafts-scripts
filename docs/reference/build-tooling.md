@@ -38,7 +38,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 4. **push** sends `Library/` to iCloud.
 5. **clean** deletes the rendered `.yaml` files.
 
-The order matters. `data` pulls `.json` from iCloud, so it runs before yaml2json, and generated files win over pulled copies. `clean` runs last, so the rendered `.yaml` exists for yaml2json but not afterwards.
+The order matters. `data` pulls `.json` from iCloud, so it runs before yaml2json, and generated files win over pulled copies. `clean` runs last, so the rendered `.yaml` exists for yaml2json but not afterwards. It runs even when an earlier step fails, so rendered secrets never stay on disk after a failed sync.
 
 Commands run without a shell, so glob characters in rsync arguments (`--exclude=*`) stay literal and need no quoting.
 
@@ -52,7 +52,9 @@ The rendered `.yaml` exists only between inject and clean, so inject cannot comp
 
 ### yaml2json
 
-It writes two-space JSON with no trailing newline, the same as the old Gulp build. A file that fails to convert is logged and skipped; it does not stop the build.
+It writes two-space JSON with no trailing newline, the same as the old Gulp build. The conversion itself is in `scripts/lib/yaml-data.ts`.
+
+A file that fails to convert stops the sync before push, so Drafts never gets new code with stale settings. Every other file still converts, and the error lists each failed file with the reason and line. It leaves out js-yaml's code snippet, because a rendered `.yaml` holds secrets. The failed file keeps its previous `.json`. In `watch`, the same failure skips that rebuild's push and the watcher keeps running.
 
 ### push
 

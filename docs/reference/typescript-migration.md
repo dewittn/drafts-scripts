@@ -17,7 +17,7 @@ background and research.
   converting files to `.ts`. Do not start Phase 3 without that decision.
 
 **Next steps, in order:**
-1. After several days of daily Bun use, work the "Removing Gulp" checklist under Phase 2.
+1. ~~Work the "Removing Gulp" checklist under Phase 2.~~ Done 2026-12-02.
 2. Fix the live production bugs listed under "Production paths" in `typecheck-findings.md`
    (small, independent fixes on `dev`). After each fix run `bun run typecheck --update-baseline`
    and delete the row from the findings doc.
@@ -403,9 +403,9 @@ Deliberate differences from Gulp:
 - **The watcher handles folders and temp files.** A folder added as a whole triggers a
   full push. A path that disappears without ever having been seen, such as an editor's
   temp file, is not treated as a deletion.
-- **Still the same: YAML errors.** A YAML file that fails to convert is logged and
-  skipped, and the push still runs. That matches Gulp exactly. Failing the build there
-  may be a safer default and is worth deciding before Gulp is removed.
+- **YAML errors stop the sync (decided 2026-12-02).** Gulp logged a failed conversion and
+  pushed anyway, which sent new code with stale settings. Now the sync stops before push,
+  and `clean` runs in a `finally` so rendered secrets never stay on disk.
 
 #### Removing Gulp
 
@@ -418,7 +418,7 @@ After several days of daily use without falling back to `gulp:*`:
 - [x] Regenerate `package-lock.json` (2026-12-01)
 - [x] Drop the Gulp mentions from `CLAUDE.md` (2026-12-01)
 - [x] Drop the Gulp mentions from `build-tooling.md` (2026-12-01). This document keeps them as migration history
-- [ ] Decide whether a YAML conversion error should fail the build (see above)
+- [x] Decide whether a YAML conversion error should fail the build: it does (2026-12-02, see above)
 
 #### Task mapping detail
 

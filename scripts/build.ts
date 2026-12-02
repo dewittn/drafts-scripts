@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
-import yaml from "js-yaml";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, watch, writeFileSync } from "node:fs";
 import { copyFile, mkdir, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { draftsDest } from "./lib/drafts-paths";
+import { convertYamlTree, jsonPathFor } from "./lib/yaml-data";
 
 const root = resolve(import.meta.dir, "..");
 const srcDir = join(root, "Library");
@@ -141,42 +141,21 @@ async function inject() {
 
 function yaml2json() {
   const manifest = loadManifest();
+  const { converted, failures } = convertYamlTree(dataDir);
+
   let renderedOutputs = 0;
-
-  const convertFile = (filePath: string) => {
-    try {
-      const jsonData = yaml.load(readFileSync(filePath, "utf8"));
-      const jsonFilePath = filePath.replace(/\.yaml$/, ".json");
-      writeFileSync(jsonFilePath, JSON.stringify(jsonData, null, 2));
-      log(`Converted: ${relative(root, filePath)} → ${relative(root, jsonFilePath)}`);
-      const entry = manifest[relative(root, `${filePath}.tpl`)];
-      if (isRenderedYaml(filePath) && entry != undefined) {
-        entry.output = hashFile(jsonFilePath);
-        renderedOutputs++;
-      }
-    } catch (error) {
-      logError(`Error converting ${relative(root, filePath)}: ${(error as Error).message}`);
-    }
-  };
-
-  const walk = (dir: string) => {
-    let entries: string[];
-    try {
-      entries = readdirSync(dir);
-    } catch (error) {
-      (error as NodeJS.ErrnoException).code != "ENOENT" &&
-        logError(`Error reading directory ${dir}: ${(error as Error).message}`);
-      return;
-    }
-    for (const entry of entries) {
-      const filePath = join(dir, entry);
-      if (statSync(filePath).isDirectory()) walk(filePath);
-      else if (entry.endsWith(".yaml")) convertFile(filePath);
-    }
-  };
-
-  walk(dataDir);
+  for (const yamlPath of converted) {
+    log(`Converted: ${relative(root, yamlPath)} → ${relative(root, jsonPathFor(yamlPath))}`);
+    const entry = manifest[relative(root, `${yamlPath}.tpl`)];
+    if (!isRenderedYaml(yamlPath) || entry == undefined) continue;
+    entry.output = hashFile(jsonPathFor(yamlPath));
+    renderedOutputs++;
+  }
   if (renderedOutputs > 0) saveManifest(manifest);
+
+  if (failures.length == 0) return;
+  const lines = failures.map(({ path, reason }) => `  ${relative(root, path)}: ${reason}`);
+  throw new Error(`YAML conversion failed, so nothing was pushed:\n${lines.join("\n")}`);
 }
 
 async function push() {
@@ -205,11 +184,14 @@ async function clean() {
 }
 
 async function sync() {
-  await data();
-  await inject();
-  yaml2json();
-  await push();
-  await clean();
+  try {
+    await data();
+    await inject();
+    yaml2json();
+    await push();
+  } finally {
+    await clean();
+  }
 }
 
 // --- watch -----------------------------------------------------------------
@@ -246,13 +228,7 @@ async function watchFiles() {
     });
   };
 
-  const rebuildFromTpl = async () => {
-    await data();
-    await inject();
-    yaml2json();
-    await push();
-    await clean();
-  };
+  const rebuildFromTpl = sync;
   const pullThenPush = async () => {
     await data();
     await push();
