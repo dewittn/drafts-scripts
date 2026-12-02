@@ -75,6 +75,7 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 | `Send To-do’s to things` (curly apostrophe) | Drafts action | Morning Pages |
 | `New from selection`, `DayOne` | Drafts actions | Morning Pages |
 | `Shortcut: Attendance Taken` | Drafts action | Record Attendance, after the attendance is sent |
+| `Load Practice Plan` | Drafts action | Record Attendance queues it after `Shortcut: Attendance Taken`, on a scratch draft tagged with the team's tag, so the todos pop-up comes last |
 | `Clear Clipboard` | Drafts action | Link Tools |
 | `Markdown Link` | Drafts action | Get URL (CP), Link Tools |
 | `Insert Website Title` | Drafts action | Link Tools |

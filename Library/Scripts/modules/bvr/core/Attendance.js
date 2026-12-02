@@ -390,20 +390,30 @@ class Attendance {
     this.attendanceDraft.update();
     this.bvr.unpinDraft(this.attendanceDraft);
     this.bvr.ui.displayAppMessage("success", this.submitSuccess);
-    this.team.loadPracticePlan();
+    this.#queueLoadPracticePlan();
   }
 
   static completionActionName = "Shortcut: Attendance Taken";
+  static loadPracticePlanActionName = "Load Practice Plan";
 
   #runAttendanceShortcut() {
-    const shortcutAction = Action.find(Attendance.completionActionName);
-    if (shortcutAction == undefined) {
-      return this.bvr.ui.displayAppMessage("error", `No Drafts action named "${Attendance.completionActionName}", so the Attendance Taken shortcut did not run.`);
-    }
     const shortcutDraft = new Draft();
-
     shortcutDraft.content = this.team.abbr;
-    app.queueAction(shortcutAction, shortcutDraft);
+    this.#queueAction(Attendance.completionActionName, shortcutDraft, "the Attendance Taken shortcut did not run");
+  }
+
+  #queueLoadPracticePlan() {
+    const teamDraft = new Draft();
+    teamDraft.addTag(this.team.defaultTag);
+    this.#queueAction(Attendance.loadPracticePlanActionName, teamDraft, "the practice plan did not load");
+  }
+
+  #queueAction(actionName, actionDraft, consequence) {
+    const action = Action.find(actionName);
+    if (action == undefined) {
+      return this.bvr.ui.displayAppMessage("error", `No Drafts action named "${actionName}", so ${consequence}.`);
+    }
+    app.queueAction(action, actionDraft);
   }
 
   #resetAttendanceDraft() {

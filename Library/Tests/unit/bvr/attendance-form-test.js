@@ -91,11 +91,16 @@ const sent = [];
 const editorText = [];
 /** @type {any} */ (globalThis).app = {
   openURL: (url) => opened.push(url),
-  queueAction: (action, target) => queued.push({ action: action.name, content: target.content }),
+  queueAction: (action, target) => queued.push({ action: action.name, content: target.content, tags: target.tags }),
 };
 /** @type {any} */ (globalThis).Template = { basePath: "/Library/Templates" };
 /** @type {any} */ (globalThis).Action = { find: (name) => ({ name }) };
-/** @type {any} */ (globalThis).Draft = class {};
+/** @type {any} */ (globalThis).Draft = class {
+  tags = [];
+  addTag(tag) {
+    this.tags.push(tag);
+  }
+};
 /** @type {any} */ (globalThis).editor = { setText: (text) => editorText.push(text) };
 /** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
 /** @type {any} */ (globalThis).meesageFactory = (msgConfig) => ({
@@ -149,7 +154,6 @@ function recordAttendance(teamID, { names, promptResponses = {}, yesNo = {}, sea
     },
     ...season,
   });
-  team.loadPracticePlan = () => {};
 
   const attendance = team.attendance;
   const rosterDraft = fakeDraft("ROSTER", roster);
@@ -190,7 +194,14 @@ test.assertDeepEqual(
 const unexcusedPrompt = run.ui.getInteractionsByType("buildMenu").find((i) => i.menuSettings.menuTitle == "Unexcused Absences");
 test.assertDeepEqual(unexcusedPrompt?.menuSettings.menuItems.slice(-1)[0]?.data?.values, ["Alex Smith", "Jordan Lee"], "the prompt lists only the absent players");
 test.assert(isSubmitted(run.rosterDraft), "a yes marks the draft submitted");
-test.assertDeepEqual(queued, [{ action: "Shortcut: Attendance Taken", content: "FU" }], "and queues the completion shortcut");
+test.assertDeepEqual(
+  queued,
+  [
+    { action: "Shortcut: Attendance Taken", content: "FU", tags: [] },
+    { action: "Load Practice Plan", content: undefined, tags: ["bvr/fixture/us"] },
+  ],
+  "and queues the completion shortcut, then loads the team's practice plan",
+);
 test.assertDeepEqual(sent, [], "and no email is sent for US");
 
 run = recordAttendance("fixture-us", { names: [], yesNo: saidYes });
@@ -236,14 +247,15 @@ test.assertEqual(run.rosterDraft.content, roster, "and leaves the draft unsubmit
 run = recordAttendance("fixture-us", { names: ["Alex Smith"], promptResponses: fillWith([]), yesNo: saidYes, dryRun: true });
 test.assert(opened[0]?.includes("/viewform?"), "a dry run still opens the prefilled form");
 test.assert(isSubmitted(run.rosterDraft), "and marks the draft on yes");
-test.assertDeepEqual(queued, [], "but queues no shortcut");
+test.assertDeepEqual(queued.map(({ action }) => action), ["Load Practice Plan"], "but queues no shortcut, only the practice plan");
 
 run = recordAttendance("fixture-ms", { names: ["Alex Smith"], yesNo: saidYes });
 test.assertDeepEqual(opened, [], "MS opens no form");
 test.assertDeepEqual(run.linksAsked, [], "or asks for a link");
 test.assertDeepEqual(sent, [{ type: "text", names: ["Alex Smith"] }], "MS texts the absences");
 test.assert(isSubmitted(run.rosterDraft), "and marks the draft submitted");
-test.assertDeepEqual(queued, [{ action: "Shortcut: Attendance Taken", content: "FM" }], "and queues the shortcut");
+test.assertDeepEqual(queued.map(({ action }) => action), ["Shortcut: Attendance Taken", "Load Practice Plan"], "and queues the shortcut before the practice plan");
+test.assertEqual(queued[0].content, "FM", "with the team abbreviation for the shortcut");
 
 run = recordAttendance("fixture-ms", { names: [] });
 test.assertDeepEqual(sent, [{ type: "text", names: [] }], "MS texts that no one is absent");
