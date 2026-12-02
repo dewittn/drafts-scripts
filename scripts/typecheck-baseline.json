@@ -42,27 +42,6 @@
     "count": 1
   },
   {
-    "file": "Library/Actions/cp/get-url.js",
-    "code": 2304,
-    "message": "Cannot find name 'nextAction'.",
-    "line": "nextAction = Action.find(\"Markdown Link\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Actions/cp/get-url.js",
-    "code": 2304,
-    "message": "Cannot find name 'nextAction'.",
-    "line": "app.queueAction(nextAction, draft);",
-    "count": 1
-  },
-  {
-    "file": "Library/Actions/cp/update-status-with-ulysses-id-v3.js",
-    "code": 2551,
-    "message": "Property 'updateStatusOfRecord' does not exist on type 'ContentPipeline'. Did you mean 'updateStatusOfDoc'?",
-    "line": "cp.updateStatusOfRecord(draft.content, \"UlyssesID\");",
-    "count": 1
-  },
-  {
     "file": "Library/Actions/nr/author-update.js",
     "code": 2339,
     "message": "Property 'save' does not exist on type 'Draft'.",
@@ -91,20 +70,6 @@
     "count": 1
   },
   {
-    "file": "Library/Actions/nr/morning-pages.js",
-    "code": 2588,
-    "message": "Cannot assign to 'action' because it is a constant.",
-    "line": "action = Action.find(actions[i]);",
-    "count": 1
-  },
-  {
-    "file": "Library/Actions/nr/morning-pages.js",
-    "code": 2588,
-    "message": "Cannot assign to 'action' because it is a constant.",
-    "line": "action = Action.find(\"DayOne\");",
-    "count": 1
-  },
-  {
     "file": "Library/Scripts/modules/bvr/core/BVR.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
@@ -114,22 +79,8 @@
   {
     "file": "Library/Scripts/modules/bvr/core/Game.js",
     "code": 2339,
-    "message": "Property 'seasonRecord' does not exist on type 'Game'.",
-    "line": "if (this.seasonRecord.find((game) => game.draftID == draft.uuid)) {",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/modules/bvr/core/Game.js",
-    "code": 2339,
     "message": "Property 'templateTags' does not exist on type 'TmplSettings'.",
     "line": "msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/modules/bvr/core/Game.js",
-    "code": 2551,
-    "message": "Property 'descrition' does not exist on type 'Game'. Did you mean 'description'?",
-    "line": "descrition: this.descrition,",
     "count": 1
   },
   {
@@ -151,13 +102,6 @@
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const teamNotes = Draft.query(\"\", \"archive\", this.defaultDraftTags);",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/modules/bvr/messages/system_message.js",
-    "code": 2339,
-    "message": "Property 'attendanceDraft' does not exist on type 'SystemMessage'.",
-    "line": "return this.attendanceDraft.processTemplate(this.messageDetails.subjectLine);",
     "count": 1
   },
   {
@@ -186,13 +130,6 @@
     "code": 2339,
     "message": "Property 'basePath' does not exist on type 'Function'.",
     "line": "return this.constructor.basePath;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/modules/cp/core/Destinations.js",
-    "code": 2378,
-    "message": "A 'get' accessor must return a value.",
-    "line": "get entries() {",
     "count": 1
   },
   {
@@ -277,13 +214,6 @@
     "code": 2339,
     "message": "Property 'docIDType' does not exist on type 'Function'.",
     "line": "return this.constructor.docIDType;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/modules/cp/documents/UlyssesDocument.js",
-    "code": 2339,
-    "message": "Property 'ui' does not exist on type 'UlyssesDoc'.",
-    "line": "this.ui.displayAppMessage(",
     "count": 1
   },
   {
@@ -533,27 +463,6 @@
   },
   {
     "file": "Library/Scripts/shared/libraries/nocodb.js",
-    "code": 2300,
-    "message": "Duplicate identifier 'offset'.",
-    "line": "get offset() {",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
-    "code": 2300,
-    "message": "Duplicate identifier 'offset'.",
-    "line": "set offset(value) {",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
-    "code": 2300,
-    "message": "Duplicate identifier 'offset'.",
-    "line": "offset(value) {",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
     "code": 2339,
     "message": "Property 'endPointDomain' does not exist on type 'Function'.",
     "line": "return this.constructor.endPointDomain;",
@@ -599,13 +508,6 @@
     "code": 2339,
     "message": "Property 'callbackURL' does not exist on type 'Function'.",
     "line": "return this.constructor.callbackURL;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses-v2.js",
-    "code": 2554,
-    "message": "Expected 0-2 arguments, but got 3.",
-    "line": "return this.#openURL(\"open\", { id: id }, false);",
     "count": 1
   },
   {

@@ -18,9 +18,7 @@ background and research.
 
 **Next steps, in order:**
 1. ~~Work the "Removing Gulp" checklist under Phase 2.~~ Done 2026-12-02.
-2. Fix the live production bugs listed under "Production paths" in `typecheck-findings.md`
-   (small, independent fixes on `dev`). After each fix run `bun run typecheck --update-baseline`
-   and delete the row from the findings doc.
+2. ~~Fix the production-path and action bugs in `typecheck-findings.md`.~~ Done 2026-12-02.
 3. Decide with the user whether to proceed to Phase 3. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
    Phases 3 to 5. Phases 4 and 5 need the user for allowed values, optional fields, and

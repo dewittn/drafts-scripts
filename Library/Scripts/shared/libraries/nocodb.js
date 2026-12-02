@@ -77,7 +77,6 @@ class NocoTable {
   #params = {};
   #records = [];
   #sort = [];
-  #offset = false;
   #debug = false;
   #error = false;
   #errorMessage = "";
@@ -118,14 +117,6 @@ class NocoTable {
 
   get params() {
     return this.#params;
-  }
-
-  get offset() {
-    return this.#offset;
-  }
-
-  set offset(value) {
-    this.#offset = value;
   }
 
   get debug() {

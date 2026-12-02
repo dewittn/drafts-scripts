@@ -23,10 +23,6 @@ class Destinations {
     return Object.keys(this.data);
   }
 
-  get entries() {
-    Object.entries(this.data);
-  }
-
   isValidKey(key) {
     return this.data[key] != undefined;
   }

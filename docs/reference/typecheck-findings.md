@@ -45,9 +45,25 @@ Updated 2026-12-01: 262 errors in 229 entries. `createDraft` in `fastmail.js` an
 `gmail.js` now has a JSDoc tag that marks every field optional, as the code treats them,
 which cleared the five `fastmail-test.js` errors.
 
+Updated 2026-12-02: 248 errors in 215 entries. Every production-path and action finding
+was fixed (14 errors). `UlyssesDocument` reports a failed sheet load through `#ui`.
+`ulysses-v2` `open()` no longer passes an argument `#openURL` ignores, so it still opens
+without waiting. The `descrition` key is gone from `Game.toJSON()`: it was always
+undefined, so new records never had it, and nothing reads it from old ones. The game's
+description is computed from location, opponent and date. Dead code went:
+`SystemMessage.subjectLine`, `Game.#lookupDraftID()`, `Destinations.entries`, and
+`NocoTable`'s `offset` accessor (the `offset(value)` query method stays).
+`update-status-with-ulysses-id-v3.js` was deleted: it was an older copy of v2 (originally
+`updateStatusWithUyssesID.js`) still calling the renamed `updateStatusOfRecord`, broken
+since before May 2024. Morning Pages no longer
+overwrites the global `action`, and Get URL declares `nextAction`. Two `ulysses-v2` bugs the
+checker cannot see were fixed with them: the `errorMessage` getter returned itself (stack
+overflow on any read, including `UlyssesDocument`'s error message), and `#openCallback`
+compared `#errorCode` instead of clearing it, so one error stuck for the rest of the run.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 33 | Likely wrong at runtime when the line runs. 8 entries are on production paths, 3 of them dead code. 4 errors are legacy/Airtable |
+| Real-bug candidates | 19 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02. What remains is legacy/Airtable and the unused `ulysses.js` |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 75 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 15 | Comments are wrong, runtime is fine |
@@ -79,24 +95,11 @@ action.
 
 ### Production paths: Content Pipeline, bvr, NocoDB
 
-| Location | Error | Interpretation |
-|----------|-------|----------------|
-| `Library/Scripts/modules/cp/documents/UlyssesDocument.js:278` | `ui` does not exist | Uses `this.ui`, but the class stores `#ui`. When Ulysses fails to load a sheet, this throws a TypeError instead of showing the error message. Reachable from `#loadSheet()`. |
-| `Library/Scripts/shared/libraries/ulysses-v2.js:318` | Expected 0-2 arguments, got 3 | `open()` passes `false` as a third argument that `#openURL` ignores. It may have been meant for `#openCallback`, which can wait for a callback. Behavior today is "open without waiting". Check that this is intended. |
-| `Library/Scripts/modules/bvr/core/Season.js:86` | Comparison with `"array"` has no overlap | `typeof` never returns `"array"`, so `currentSeasonData` never triggers `migrateCurrentSeason()`. This only matters if some team history is still in the old array format. `Array.isArray` was probably meant. **Resolved 2026-10-18:** the check is gone; `bvr:migrate` converts array-format seasons. |
-| `Library/Scripts/modules/bvr/core/Game.js:367` | `descrition` does not exist | **Data shape, do not "fix" as a typo.** `toJSON()` writes `descrition: this.descrition`, which is undefined and so dropped from new records. Existing `Data/bvr/records.json` entries do carry a `descrition` key with values. Decide which key records should use before changing it. |
-| `Library/Scripts/modules/bvr/messages/system_message.js:16` | `attendanceDraft` does not exist | Latent. `SystemMessage.subjectLine` would throw, but nothing reads it today. `compose()` and `send()` do not use it. |
-| `Library/Scripts/modules/bvr/core/Game.js:412` | `seasonRecord` does not exist | Dead code. `#lookupDraftID()` is never called. |
-| `Library/Scripts/modules/cp/core/Destinations.js:26` | Getter must return a value | Dead code. `get entries()` lacks `return`, but nothing reads `.entries`. |
-| `Library/Scripts/shared/libraries/nocodb.js:138,142,201` | Duplicate identifier `offset` | Harmless today. `NocoTable` declares an `offset` getter and setter, then an `offset(value)` query-builder method. The method replaces the accessor, which is the behavior callers want. Nothing reads `table.offset` as a property, and the private `#offset` is otherwise unused. The accessor is dead code. |
+All fixed 2026-12-02. See the update note under Error counts.
 
 ### Actions
 
-| Location | Error | Interpretation |
-|----------|-------|----------------|
-| `Library/Actions/cp/update-status-with-ulysses-id-v3.js:3` | `updateStatusOfRecord` does not exist | `ContentPipeline` has `updateStatusOfDoc`. This action throws as written. |
-| `Library/Actions/nr/morning-pages.js:35,41` | Cannot assign to `action` | Assigns to the Drafts global `action` without declaring a local. Works, but overwrites the current action object for the rest of the run. |
-| `Library/Actions/cp/get-url.js:9,10` | Cannot find `nextAction` | Implicit global. Works in sloppy mode. Listed for completeness. |
+All fixed 2026-12-02.
 
 ### Legacy/Airtable
 

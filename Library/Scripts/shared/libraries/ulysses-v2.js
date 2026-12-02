@@ -36,7 +36,7 @@ class Ulysses {
   }
 
   get errorMessage() {
-    return this.errorMessage;
+    return this.#errorMessage;
   }
 
   // ***********
@@ -276,7 +276,7 @@ class Ulysses {
 
   open(id) {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
-    return this.#openURL("open", { id: id }, false);
+    return this.#openURL("open", { id: id });
   }
 
   openAll() {
@@ -365,7 +365,8 @@ class Ulysses {
   }
 
   #openCallback(callbackAction, params = {}, waitForResponse = true) {
-    this.#errorCode == undefined;
+    this.#errorCode = undefined;
+    this.#errorMessage = undefined;
 
     let cb = CallbackURL.create();
     cb.waitForResponse = waitForResponse;

@@ -412,7 +412,6 @@ class Game {
       score: this.score,
       result: this.result,
       formattedDate: this.formattedDate,
-      descrition: this.descrition,
       draftID: this.draftID,
       highlights: this.highlights,
       comments: this.comments,
@@ -454,13 +453,6 @@ class Game {
     const gameData = this.currentSeasonRecord[index];
     gameData.date = new Date(gameData.date);
     return gameData;
-  }
-
-  #lookupDraftID() {
-    if (this.seasonRecord.find((game) => game.draftID == draft.uuid)) {
-      return draft.uuid;
-    }
-    return "";
   }
 
   #unreportedGames() {

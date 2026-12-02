@@ -269,7 +269,7 @@ class UlyssesDoc {
     }
 
     if (this.#ulysses.error) {
-      this.ui.displayAppMessage(
+      this.#ui.displayAppMessage(
         "error",
         `Ulysses Error ${this.#ulysses.errorCode} - ${this.#ulysses.errorMessage} : Sheet not loaded!`,
       );

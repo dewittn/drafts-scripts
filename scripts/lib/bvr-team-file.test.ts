@@ -35,7 +35,6 @@ function game(draftID: string, overrides: Partial<Game> = {}): Game {
     score: ["7", "5"],
     result: "Win",
     formattedDate: "03-10-2026",
-    descrition: undefined,
     draftID,
     highlights: "",
     comments: "",

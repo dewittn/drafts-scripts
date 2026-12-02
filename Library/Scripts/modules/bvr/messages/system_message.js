@@ -12,10 +12,6 @@ class SystemMessage {
     return this.messageDetails.failureMsg;
   }
 
-  get subjectLine() {
-    return this.attendanceDraft.processTemplate(this.messageDetails.subjectLine);
-  }
-
   compose(names) {
     switch (names.length) {
       case 1:
