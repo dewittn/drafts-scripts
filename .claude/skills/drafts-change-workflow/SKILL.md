@@ -61,6 +61,14 @@ Whether you use the agent or search yourself, search by what the new code does. 
 
 If a helper almost fits, extend it and say so, rather than working around it. If you write something new that other scripts could use, put it where the next search would find it (`shared/libraries/` or the module's `utils/`).
 
+### Check who calls what you change
+
+Before changing a method in `modules/` or `shared/`, list its callers (`grep -rn "methodName(" Library/`) and walk through each caller's flow, not just the action the request names. Requests describe one path ("show todos when a practice plan loads"), but these methods are shared, and a change built for one caller lands in all of them. This matters most when the change adds a prompt, a message or anything else that interrupts. Look for what the caller does before and after the call, especially `app.queueAction()`, editor changes and pinning.
+
+A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Record Attendance also calls that method, right after it queues the Attendance Taken shortcut. A queued action runs only after the script ends, so the pop-up came up before the shortcut. The attendance test missed it because it stubbed out `loadPracticePlan`. When a test stubs a method you are changing, that caller's test can't see your change, so reason through that caller by hand.
+
+<!-- dev-insights: 2026-12-02, drafts-scripts, todos pop-up before the Attendance Taken shortcut (ae2dea7, fixed in 5181b1c) -->
+
 ## 3. Write it
 
 - **Thin actions.** A file in `Library/Actions/` requires its modules, reads settings, calls a module class, and reports the result. Logic lives in a class under `Library/Scripts/modules/<area>/` or `shared/`, where it can be tested and reused. `Library/Actions/nr/send-to-fastmail.js` with `modules/nr/FastmailSender.js` is a good model.

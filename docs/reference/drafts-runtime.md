@@ -29,7 +29,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 ## Drafts API return values
 
 - `Action.find(name)` returns `undefined` for a name that matches no action, and `app.queueAction(undefined)` does nothing without an error. Check the result and report a missing action.
-- `app.queueAction()` runs the queued action only after the current script ends, never inline.
+- `app.queueAction()` runs the queued action only after the current script ends, never inline. So any prompt or message the same script shows after queuing appears before the queued action runs. To run something after a queued action, queue it too: queued actions run in order, and an action with a callback step (such as `Shortcut: Attendance Taken`) should finish before the next one starts (not yet verified in the app, 2026-12-02). Record Attendance queues Load Practice Plan behind the shortcut for this reason.
 - `Draft.query()` returns an empty array, not `undefined`, when nothing matches.
 - `context.fail(message)` shows the message itself and stops the action's later steps. No separate error dialog is needed. Send to Fastmail and Send to Gmail fail on error so a later step, such as trashing the draft, does not run.
 - `draft.setTemplateTag()` takes strings only. Anything else logs "Invalid tag name and value strings". `Template` skips unset tags, turns numbers and booleans into text, and leaves lists and objects to Mustache. BVR messages skip list tags such as `assistants` for the same reason.
