@@ -84,7 +84,7 @@ class TeamEmail {
     const headings = TeamEmailList.headings;
     const tags = { player_heading: headings.players, parent_heading: headings.parents };
     const listDraft = new Template(this.#templateSettings("teamEmailList", tags));
-    listDraft.save();
+    listDraft.archive().save();
     season.store.updateSeason(season.currentSeasonID, { teamEmailsDraftID: listDraft.draftID });
     season.store.save();
     listDraft.activate();

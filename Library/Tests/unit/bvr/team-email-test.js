@@ -124,7 +124,7 @@ test.assertEqual(listDraft.settings.templateFile, "bvr/team-emails.mustache", "f
 test.assertEqual(listDraft.settings.templateTags.parent_heading, "## Parent Emails", "with the headings the list reads");
 test.assertDeepEqual(run.updates, [{ id: "2026-fall", fields: { teamEmailsDraftID: "NEW-1" } }], "saves its ID on the season");
 test.assertEqual(run.store.saves, 1, "in one save");
-test.assertDeepEqual(listDraft.steps, ["save", "activate"], "and opens it");
+test.assertDeepEqual(listDraft.steps, ["archive", "save", "activate"], "archives it and opens it");
 test.assert(messages(run.ui, "info")[0]?.includes("MSG Team Emails: 2026 Fall"), "telling the coach what to do next");
 
 drafts = {};
