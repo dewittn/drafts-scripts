@@ -1,14 +1,14 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/cp-sim.js");
 
-const test = new TestAssertions("Update Status of Draft in the simulator");
+const test = new TestAssertions("Update Status of Current Draft in the simulator");
 
 const sim = cpSimulation({
   drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Drafting"], isArchived: true }],
   replies: JSON.parse(cpSimFixture("replies/update-status.json")),
   answers: { "Choose New Status": "Editing" },
 });
-sim.run("Update Status of Draft", "SIM-ESSAY");
+sim.run("Update Status of Current Draft", "SIM-ESSAY");
 
 assertRecordedFlow(test, "cp/update-status", sim);
 

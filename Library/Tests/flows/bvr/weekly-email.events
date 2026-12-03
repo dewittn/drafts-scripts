@@ -1,4 +1,4 @@
-run: Create Weekly Schedule
+run: Weekly Email
 workspace: BVR
 prompt: Select Team
     message: Which team would you like to use?
@@ -48,4 +48,4 @@ prompt: Last Week
              - Thursday, Win vs Example Academy, 13 - 9
              - Season Record: 1-0
     buttons: Done
-script end: Create Weekly Schedule
+script end: Weekly Email

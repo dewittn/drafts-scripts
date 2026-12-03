@@ -1,7 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/bvr-sim.js");
 
-const test = new TestAssertions("Record Score in the simulator");
+const test = new TestAssertions("Record Game Score in the simulator");
 
 const sim = bvrSimulation(
   {
@@ -12,7 +12,7 @@ const sim = bvrSimulation(
   },
   { now: new Date(2026, 9, 14, 19, 0) },
 );
-sim.run("Record Score", "SIM-SEASON-RECORD");
+sim.run("Record Game Score", "SIM-SEASON-RECORD");
 
 assertRecordedFlow(test, "bvr/record-score", sim);
 

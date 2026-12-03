@@ -1,13 +1,13 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/bvr-sim.js");
 
-const test = new TestAssertions("Create Weekly Schedule (the weekly email) in the simulator");
+const test = new TestAssertions("Weekly Email in the simulator");
 
 const sim = bvrSimulation(
   { "Select Team": "fixture-us", "Weekly Email": "coming", "Last Week": "done" },
   { replies: JSON.parse(bvrSimFixture("replies/weekly-summary.json")) },
 );
-sim.run("Create Weekly Schedule");
+sim.run("Weekly Email");
 
 assertRecordedFlow(test, "bvr/weekly-email", sim);
 

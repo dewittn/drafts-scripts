@@ -1,10 +1,10 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/bvr-sim.js");
 
-const test = new TestAssertions("Cancel Game in the simulator");
+const test = new TestAssertions("Game Canceled in the simulator");
 
 const sim = bvrSimulation({ "Select Team": "fixture-us", "Cancel Game": "game-0" });
-sim.run("Cancel Game");
+sim.run("Game Canceled");
 
 assertRecordedFlow(test, "bvr/cancel-game", sim);
 

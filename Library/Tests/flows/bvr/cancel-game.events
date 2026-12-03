@@ -1,4 +1,4 @@
-run: Cancel Game
+run: Game Canceled
 workspace: BVR
 prompt: Select Team
     message: Which team would you like to use?
@@ -10,4 +10,4 @@ prompt: Cancel Game
 draft: update FU Team Email: Game Canceled (Wednesday 10/14)
 editor: load FU Team Email: Game Canceled (Wednesday 10/14)
 editor: activate
-script end: Cancel Game
+script end: Game Canceled
