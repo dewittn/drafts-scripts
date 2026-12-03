@@ -1,8 +1,7 @@
 import type { DraftSeed } from "../simulator/draft-store";
-import type { SimEvent } from "../simulator/event-log";
 import { eventsSoFarHeading, type Simulation } from "../simulator/simulation";
-import { transcript } from "../simulator/transcript";
-import { renderList, renderSummary, usage } from "./report";
+import { chooseRenderer, type Renderer, type Screen } from "./render";
+import { renderList, usage } from "./report";
 import { type TerminalIO, terminalAnswerer } from "./terminal";
 import { chooseWorld, DraftsCLIError, loadWorld, resolveAction, type WorldOverrides } from "./worlds";
 
@@ -13,13 +12,15 @@ export type CLIIO = {
   exists: (path: string) => boolean;
   readFile: (path: string) => string;
   terminal?: TerminalIO;
+  screen?: Screen;
+  env?: Record<string, string | undefined>;
 };
 
 type ValueOption = "draft" | "answers" | "replies" | "world";
-type CLIOptions = Partial<Record<ValueOption, string>> & { action?: string; list: boolean; help: boolean };
+type CLIOptions = Partial<Record<ValueOption, string>> & { action?: string; list: boolean; help: boolean; plain: boolean };
 
 const valueOptions: ValueOption[] = ["draft", "answers", "replies", "world"];
-const switches = ["--list", "--help"];
+const switches = ["--list", "--help", "--plain"];
 
 function valueOption(arg: string): ValueOption | undefined {
   const option = valueOptions.find((name) => arg == `--${name}`);
@@ -28,7 +29,7 @@ function valueOption(arg: string): ValueOption | undefined {
 }
 
 export function parseArgs(args: string[]): CLIOptions {
-  const options: CLIOptions = { list: args.includes("--list"), help: args.includes("--help") };
+  const options: CLIOptions = { list: args.includes("--list"), help: args.includes("--help"), plain: args.includes("--plain") };
   const positional: string[] = [];
   for (let index = 0; index < args.length; index++) {
     const option = valueOption(args[index]);
@@ -69,19 +70,19 @@ function targetUUID(io: CLIIO, sim: Simulation, draft?: string): string | undefi
   throw new DraftsCLIError(`--draft ${draft} is neither a file nor a draft this world seeds (${seeded}). See bun run drafts --list.`);
 }
 
-const printEvent = (io: CLIIO) => (event: SimEvent) => io.write(`${transcript([event]).join("\n")}\n`);
-
 const failureMessage = (error: Error) => error.message.split(eventsSoFarHeading)[0];
 
 function runAction(io: CLIIO, options: CLIOptions & { action: string }): number {
   const action = resolveAction(options.action, io.cwd, io.exists);
+  const renderer: Renderer = chooseRenderer({ plain: options.plain, screen: io.screen, env: io.env ?? {} });
   const overrides: WorldOverrides = {
     answers: readJSON(io, options.answers, "--answers"),
     replies: readJSON(io, options.replies, "--replies"),
     drafts: draftSeeds(io, options.draft),
     actions: action.actions,
-    terminal: io.terminal == undefined ? undefined : terminalAnswerer(io.terminal),
-    onEvent: printEvent(io),
+    terminal: io.terminal == undefined ? undefined : terminalAnswerer(io.terminal, renderer.look),
+    onEvent: (event) => io.write(renderer.event(event)),
+    onAnswer: (prompt, answer, typed) => io.write(renderer.answer(prompt, answer, typed)),
   };
   const sim = loadWorld(chooseWorld(action, options.world), overrides);
   const target = targetUUID(io, sim, options.draft);
@@ -90,11 +91,12 @@ function runAction(io: CLIIO, options: CLIOptions & { action: string }): number 
   try {
     sim.run(action.name, target);
   } catch (error) {
-    io.writeError(`\nThe run failed: ${failureMessage(error as Error)}\n`);
-    io.write(`${renderSummary(before, sim)}\n`);
+    io.writeError(renderer.failure(failureMessage(error as Error)));
+    io.write(renderer.summary(before, sim));
     return 1;
   }
-  return print(io, renderSummary(before, sim));
+  io.write(renderer.summary(before, sim));
+  return 0;
 }
 
 function print(io: CLIIO, text: string): number {

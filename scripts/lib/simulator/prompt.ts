@@ -10,6 +10,7 @@ export type Button = { title: string; value: string; isDefault: boolean };
 export type Field = { type: string; name: string; label?: string; value?: unknown; options?: unknown; allowMultiple?: boolean };
 export type ShownPrompt = { title: string; message: string; buttons: Button[]; fields: Field[]; isCancellable: boolean; showing: number };
 export type Terminal = { ask: (prompt: ShownPrompt, problem?: string) => AnswerDetail };
+export type AnswerListener = (prompt: ShownPrompt, answer: AnswerDetail, typed: boolean) => void;
 type PromptDeps = { log: EventLog; answers: AnswerScript; failures: Failures };
 
 const asDetail = (answer: Answer | undefined): AnswerDetail | undefined => (typeof answer == "string" ? { button: answer } : answer);
@@ -17,11 +18,13 @@ const asDetail = (answer: Answer | undefined): AnswerDetail | undefined => (type
 export class AnswerScript {
   #answers: Answers;
   #terminal?: Terminal;
+  #listener: AnswerListener;
   #shown = new Map<string, number>();
 
-  constructor(answers: Answers = {}, terminal?: Terminal) {
+  constructor(answers: Answers = {}, terminal?: Terminal, listener: AnswerListener = () => {}) {
     this.#answers = answers;
     this.#terminal = terminal;
+    this.#listener = listener;
   }
 
   showing(title: string): number {
@@ -32,7 +35,13 @@ export class AnswerScript {
 
   answerFor(prompt: ShownPrompt, failures: Failures): AnswerDetail {
     const scripted = this.#scripted(prompt);
-    if (scripted != undefined) return AnswerScript.#checked(prompt, withDates(prompt.fields, scripted), failures);
+    const typed = scripted == undefined;
+    const answer = typed ? this.#typed(prompt, failures) : AnswerScript.#checked(prompt, withDates(prompt.fields, scripted), failures);
+    this.#listener(prompt, answer, typed);
+    return answer;
+  }
+
+  #typed(prompt: ShownPrompt, failures: Failures): AnswerDetail {
     if (this.#terminal == undefined) throw failures.record(missingAnswerMessage(prompt, this.#answers[prompt.title]));
     return AnswerScript.#askUntilValid(prompt, this.#terminal);
   }

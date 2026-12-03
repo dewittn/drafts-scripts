@@ -4,7 +4,7 @@ import { repoRoot } from "../drafts-paths";
 import { actionRegistry, isCallbackAction, type ActionRegistry } from "../simulator/action-registry";
 import type { DraftSeed } from "../simulator/draft-store";
 import { createFixtureContext } from "../simulator/fixture-context";
-import type { Answers, Terminal } from "../simulator/prompt";
+import type { AnswerListener, Answers, Terminal } from "../simulator/prompt";
 import { evaluateIn, actionsDir } from "../simulator/script-loader";
 import type { Replies } from "../simulator/services";
 import { Simulation, type SimulationOptions } from "../simulator/simulation";
@@ -22,6 +22,7 @@ export type WorldOverrides = {
   actions?: ActionRegistry;
   terminal?: Terminal;
   onEvent?: EventListener;
+  onAnswer?: AnswerListener;
 };
 
 export const worldNames = (): string[] =>
@@ -43,6 +44,7 @@ function worldSimulation(overrides: WorldOverrides) {
         actions: { ...options.actions, ...overrides.actions },
         terminal: overrides.terminal,
         onEvent: overrides.onEvent,
+        onAnswer: overrides.onAnswer,
       });
     }
   };

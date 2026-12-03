@@ -5,6 +5,14 @@ import type { AnswerDetail, Button, Field, ShownPrompt, Terminal } from "../simu
 import { DraftsCLIError } from "./worlds";
 
 export type TerminalIO = { readLine: () => string | undefined; write: (text: string) => void };
+export type QuestionLook = { option: (text: string) => string; question: (text: string) => string; problem: (text: string) => string };
+type Screen = TerminalIO & { look: QuestionLook };
+
+export const plainLook: QuestionLook = {
+  option: (text) => `  ${text}`,
+  question: (text) => `  ${text}`,
+  problem: (text) => `  ! ${text}`,
+};
 
 type Parsed = { value: unknown } | { problem: string };
 
@@ -59,16 +67,16 @@ function optionLines(field: Field): string[] {
   return [];
 }
 
-function askField(io: TerminalIO, title: string, field: Field): unknown {
-  io.write(optionLines(field).map((line) => `  ${line}\n`).join(""));
+function askField(io: Screen, title: string, field: Field): unknown {
+  io.write(optionLines(field).map((line) => `${io.look.option(line)}\n`).join(""));
   for (;;) {
-    io.write(`  ${field.label || field.name} (${field.type}, Enter keeps ${JSON.stringify(field.value)}): `);
+    io.write(io.look.question(`${field.label || field.name} (${field.type}, Enter keeps ${JSON.stringify(field.value)}): `));
     const input = readLine(io, title);
     if (input == "") return field.value;
     const parsed = parseField(input, field);
     const problem = "problem" in parsed ? parsed.problem : fieldProblem(field, parsed.value);
     if (problem == undefined && "value" in parsed) return parsed.value;
-    io.write(`  ! ${problem}\n`);
+    io.write(`${io.look.problem(`${problem}`)}\n`);
   }
 }
 
@@ -81,27 +89,30 @@ function pickButton(buttons: Button[], input: string, fallback?: Button): Button
   return findButton(buttons, input);
 }
 
-function chooseButton(io: TerminalIO, { title, buttons, isCancellable }: ShownPrompt): AnswerDetail {
+function chooseButton(io: Screen, { title, buttons, isCancellable }: ShownPrompt): AnswerDetail {
   const fallback = defaultButton(buttons);
   for (;;) {
-    io.write(`  ${buttonChoices(buttons, isCancellable)}${fallback ? ` (Enter: ${fallback.title})` : ""}: `);
+    io.write(io.look.question(`${buttonChoices(buttons, isCancellable)}${fallback ? ` (Enter: ${fallback.title})` : ""}: `));
     const input = readLine(io, title);
     if (isCancellable && ["c", "cancel"].includes(input.toLowerCase())) return { cancel: true };
     const button = pickButton(buttons, input, fallback);
     if (button != undefined) return { button: button.value };
-    io.write(`  ! type a button's number${isCancellable ? ", or c to cancel" : ""}.\n`);
+    io.write(`${io.look.problem(`type a button's number${isCancellable ? ", or c to cancel" : ""}.`)}\n`);
   }
 }
 
-function ask(io: TerminalIO, prompt: ShownPrompt, problem?: string): AnswerDetail {
-  if (problem != undefined) io.write(`  ! ${problem}\n`);
+function ask(io: Screen, prompt: ShownPrompt, problem?: string): AnswerDetail {
+  if (problem != undefined) io.write(`${io.look.problem(problem)}\n`);
   const fields = Object.fromEntries(fillableFields(prompt.fields).map((field) => [field.name, askField(io, prompt.title, field)]));
   const choice = chooseButton(io, prompt);
   if (choice.cancel) return choice;
   return { ...choice, fields };
 }
 
-export const terminalAnswerer = (io: TerminalIO): Terminal => ({ ask: (prompt, problem) => ask(io, prompt, problem) });
+export const terminalAnswerer = (io: TerminalIO, look = plainLook): Terminal => {
+  const screen = { ...io, look };
+  return { ask: (prompt, problem) => ask(screen, prompt, problem) };
+};
 
 const newline = 10;
 const decode = (bytes: number[]) => new TextDecoder().decode(new Uint8Array(bytes));

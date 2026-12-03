@@ -6,7 +6,7 @@ import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platf
 import { type EventListener, EventLog, Failures } from "./event-log";
 import { FileStore } from "./file-store";
 import type { Calendars } from "./calendar";
-import { type Answers, AnswerScript, type Terminal } from "./prompt";
+import { type AnswerListener, type Answers, AnswerScript, type Terminal } from "./prompt";
 import { type Credentials, type Replies, ReplyBook } from "./services";
 import { actionsDir, createScriptContext, evaluateIn } from "./script-loader";
 import { transcript } from "./transcript";
@@ -27,6 +27,7 @@ export type SimulationOptions = {
   calendars?: Calendars;
   terminal?: Terminal;
   onEvent?: EventListener;
+  onAnswer?: AnswerListener;
 };
 
 export const eventsSoFarHeading = "\n  Events so far:";
@@ -55,7 +56,7 @@ export class Simulation {
       store: new DraftStore(clock),
       files: new FileStore(options.files),
       editor: { uuid: undefined, pinningEnabled: false },
-      answers: new AnswerScript(options.answers, options.terminal),
+      answers: new AnswerScript(options.answers, options.terminal, options.onAnswer),
       registry: { ...actionRegistry, ...options.actions },
       actionGroups: options.actionGroups ?? {},
       platform,
