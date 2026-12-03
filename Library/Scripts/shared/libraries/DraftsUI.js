@@ -1,4 +1,5 @@
 require("shared/libraries/UIUtilities.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DraftsUI {
   #settings;
@@ -167,8 +168,7 @@ class DraftsUI {
     this.#updateDraftLog(errorMessage, stackTrace);
 
     DraftsUI.displayError(errorMessage, stackTrace);
-    context.cancel(errorMessage);
-    return false;
+    return DraftsRuntime.cancel(errorMessage);
   }
 
   /**

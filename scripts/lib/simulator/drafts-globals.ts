@@ -42,7 +42,7 @@ export const defaultWorkspace = "Default";
 
 type RunTools = { parseJSON: (text: string) => unknown; makeDate: (value: unknown) => Date };
 
-function makeApp(state: DraftsState) {
+function makeApp(state: DraftsState, queuedThisRun: string[]) {
   const { log, failures } = state;
   const message = (type: string) => (text: string) => log.add(`message(${type})`, text);
 
@@ -93,6 +93,7 @@ function makeApp(state: DraftsState) {
         }
         const queued = copyState(target[stateKey]);
         state.queue.push({ name: action.name, target: queued });
+        queuedThisRun.push(action.name);
         log.add("queue", action.name, { target: queued });
         return true;
       },
@@ -116,6 +117,18 @@ function makeFinders(state: DraftsState) {
   return { Action, Workspace };
 }
 
+function makeContext({ log, failures }: DraftsState, queuedThisRun: string[]) {
+  const stop = (outcome: string) => (message?: string) => {
+    log.add("context", `${outcome}${message ? `: ${message}` : ""}`);
+    if (queuedThisRun.length == 0) return;
+    log.add(
+      "warning",
+      `${outcome} after queueing ${queuedThisRun.join(", ")}. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail`,
+    );
+  };
+  return strict("context", { cancel: stop("cancel"), fail: stop("fail") }, failures);
+}
+
 function makeConsole(actionLog: string[]) {
   const write = (...parts: unknown[]) => actionLog.push(parts.map((part) => `${part}`).join(" "));
   return { log: write, info: write, warn: write, error: write, debug: write };
@@ -125,19 +138,13 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
   const { log, failures } = state;
   const Draft = makeDraftClass(state);
   const findDraft = (uuid: string) => Draft.find(uuid);
+  const queuedThisRun: string[] = [];
 
   return {
     Draft: strict("Draft", Draft, failures),
     editor: makeEditor({ ...state, state: state.editor, findDraft }),
-    app: makeApp(state),
-    context: strict(
-      "context",
-      {
-        cancel: (message?: string) => log.add("context", `cancel${message ? `: ${message}` : ""}`),
-        fail: (message?: string) => log.add("context", `fail${message ? `: ${message}` : ""}`),
-      },
-      failures,
-    ),
+    app: makeApp(state, queuedThisRun),
+    context: makeContext(state, queuedThisRun),
     device: strict("device", { ...platforms[state.platform] }, failures),
     alert: (text: unknown) => log.add("alert", `${oneLine(text)} (blocks until someone taps OK)`),
     Prompt: strict("Prompt", makePromptClass(state), failures),

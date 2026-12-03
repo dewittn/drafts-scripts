@@ -93,6 +93,35 @@ describe("queue", () => {
     });
   });
 
+  test("cancelling or failing after queueing logs a warning, since the queued actions still run", () => {
+    ["cancel", "fail"].forEach((stop) => {
+      const sim = simulate({
+        ...action(`Queue then ${stop}`, `
+          app.queueAction(Action.find("Next"), draft);
+          app.queueAction(Action.find("Last"), draft);
+          context.${stop}("no");
+        `),
+        ...action("Next", `context.${stop}("again");`),
+        ...action("Last", `app.displayInfoMessage("Last ran");`),
+      });
+      sim.run(`Queue then ${stop}`);
+      expect(sim.events).toEqual([
+        `run: Queue then ${stop}`,
+        "queue: Next",
+        "queue: Last",
+        `context: ${stop}: no`,
+        `warning: ${stop} after queueing Next, Last. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail`,
+        `script end: Queue then ${stop}`,
+        "run: Next",
+        `context: ${stop}: again`,
+        "script end: Next",
+        "run: Last",
+        "message(info): Last ran",
+        "script end: Last",
+      ]);
+    });
+  });
+
   test("Action.find returns undefined for an unknown name, and queueing it does nothing", () => {
     const sim = simulate(action("Missing", `app.queueAction(Action.find("No Such Action"), draft);`));
     sim.run("Missing");
