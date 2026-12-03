@@ -1,0 +1,6 @@
+{
+  "people": {
+    "HC": { "name": "Fixture Coach", "email": "coach@example.com", "cell": "555-0100" },
+    "ATT": { "email": "attendance@example.com" }
+  }
+}

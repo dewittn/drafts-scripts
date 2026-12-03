@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import vm from "node:vm";
 import yaml from "js-yaml";
+import { createScriptContext } from "./lib/simulator/script-loader";
+import { Simulation } from "./lib/simulator/simulation";
 
 const root = resolve(import.meta.dir, "..");
-const scriptsDir = join(root, "Library", "Scripts");
 const testsDir = join(root, "Library", "Tests");
 const dataDir = join(root, "Library", "Data");
 
@@ -29,17 +30,6 @@ function findTests(dir) {
 function matchesFilter(file) {
   if (filters.length == 0) return true;
   return filters.some((filter) => file.includes(filter));
-}
-
-function resolveRequire(request, fromFile) {
-  const candidates = [join(scriptsDir, request), join(dirname(fromFile), request)];
-  for (const candidate of candidates) {
-    try {
-      if (statSync(candidate).isFile()) return candidate;
-    } catch {
-    }
-  }
-  throw new Error(`require("${request}") not found from ${fromFile}`);
 }
 
 function createFileManagerStub() {
@@ -87,26 +77,15 @@ function runTest(file) {
     warn: (...parts) => logs.push(parts.join(" ")),
   };
 
-  const context = vm.createContext({ console: sandboxConsole, FileManager: createFileManagerStub() });
+  const { context, runFile } = createScriptContext({
+    console: sandboxConsole,
+    FileManager: createFileManagerStub(),
+    DraftsSimulator: Simulation,
+  });
   context.loadRepoYAML = createYAMLLoader(context);
-  const loaded = new Set();
-  const stack = [file];
-
-  context.require = (request) => {
-    const target = resolveRequire(request, stack[stack.length - 1]);
-    if (loaded.has(target)) return true;
-    loaded.add(target);
-    stack.push(target);
-    try {
-      vm.runInContext(readFileSync(target, "utf8"), context, { filename: target });
-    } finally {
-      stack.pop();
-    }
-    return true;
-  };
 
   try {
-    vm.runInContext(readFileSync(file, "utf8"), context, { filename: file });
+    runFile(file);
     return { status: "pass", logs };
   } catch (error) {
     const missingGlobal = /^(\w+) is not defined$/.exec(error.message);

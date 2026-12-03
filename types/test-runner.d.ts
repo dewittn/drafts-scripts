@@ -5,3 +5,38 @@
  * the way the build's yaml2json does. Refuses a .yaml rendered from a .yaml.tpl.
  */
 declare function loadRepoYAML(path: string): any;
+
+type SimDraftSeed = {
+  uuid?: string;
+  content?: string;
+  tags?: string[];
+  createdAt?: Date | number | string;
+  isFlagged?: boolean;
+  flagType?: number;
+  isArchived?: boolean;
+  isTrashed?: boolean;
+};
+
+type SimAnswer = string | { button?: string; fields?: Record<string, unknown>; cancel?: boolean };
+
+declare class DraftsSimulator {
+  constructor(options?: {
+    now?: Date | number | string;
+    platform?: "iOS";
+    files?: Record<string, unknown>;
+    drafts?: SimDraftSeed[];
+    answers?: Record<string, SimAnswer | SimAnswer[]>;
+    actions?: Record<string, { file: string } | { callbackApp: string }>;
+    maxRuns?: number;
+  });
+  readonly events: string[];
+  readonly entries: { type: string; text: string; detail?: any }[];
+  readonly actionLog: string[];
+  readonly clipboard: string;
+  readonly editor: { uuid?: string; title?: string; pinningEnabled: boolean };
+  readonly now: Date;
+  addDraft(seed: SimDraftSeed): string;
+  findDraft(uuid: string): (Required<SimDraftSeed> & { createdAt: number; modifiedAt: number }) | undefined;
+  readFile(path: string): string | undefined;
+  run(actionName: string, draftUUID?: string): string[];
+}

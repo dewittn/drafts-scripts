@@ -9,7 +9,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run sync` - Full pipeline: pull runtime JSON from iCloud, inject secrets, convert YAML to JSON, push `Library/` to iCloud, then delete the rendered `.yaml` files so secrets and contact details do not stay on disk. Always runs every step
 - `bun run watch` - Run `sync` once, then rebuild on every change under `Library/`
 - `bun run debug` - Display sync paths for debugging
-- `bun run test [filter] [--all]` - Run unit tests locally under Bun with a Drafts-style `require()` shim. Covers loading and pure logic only; tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
+- `bun run test [filter] [--all]` - Run unit tests locally under Bun with a Drafts-style `require()` shim. Covers loading and pure logic, plus whole actions run through the Drafts simulator (see Test runner); other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
 - `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
 - `bun run lint` - Lint `Library/Scripts`, `Library/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
@@ -110,8 +110,71 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - The only Drafts stub is a read-only `FileManager` over the local `Library/`. Writes are refused, so a test that needs them reports "needs Drafts" instead of passing. Any other Drafts global used without a stub also gives "needs Drafts", not a failure.
 - `loadRepoYAML(path)` parses a committed `Library/Data` YAML file as yaml2json would. It refuses a `.yaml` that has a `.yaml.tpl` beside it, because that file holds secrets.
 - Require paths resolve relative to `Library/Scripts/`, falling back to the requiring file's folder for older tests. `typecheck.ts` resolves the same way.
+- Contexts and `require` come from `scripts/lib/simulator/script-loader.ts`, which the Drafts simulator uses too, so both load scripts the same way.
+- Every test also gets `DraftsSimulator` (below). Its type is in `types/test-runner.d.ts`.
 
 In `bun run test:scripts`, loading `TeamFileStore.js` needs `CloudFS.js` loaded first, because `validate` uses `DataFile.isObject`.
+
+### Drafts simulator
+
+Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Stage one (Core) covers what the Record Attendance flow needs.
+
+It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and the later interactive mode can import it directly. Its own behavior is tested by `simulation.test.ts` in `bun run test:scripts`.
+
+| File | What it holds |
+|---|---|
+| `simulation.ts` | `Simulation`: the Drafts state that lasts across runs, runs, the queue, error reports |
+| `drafts-globals.ts` | The globals each run gets: `app`, `context`, `device`, `alert`, `Action`, `Workspace`, `Prompt`, `console`, and the platform table |
+| `draft-store.ts`, `editor.ts` | Drafts in memory, the per-run `Draft` class, `editor` |
+| `prompt.ts` | `Prompt` and the scripted answers |
+| `file-store.ts` | An in-memory `FileManager` |
+| `clock.ts` | The simulated clock and the `Date` each run sees |
+| `event-log.ts` | The event log, and `strict()`, which turns a missing member into an error |
+| `action-registry.ts` | Drafts action names and what runs for each |
+| `script-loader.ts` | Fresh contexts and `require`, shared with the test runner |
+
+**A test using it.** `Library/Tests/unit/bvr/attendance-flow-sim-test.js` is the example. `Library/Tests/fixtures/bvr-sim.js` builds a BVR simulation from the fixtures in `Library/Tests/fixtures/bvr/sim/`.
+
+```javascript
+const sim = new DraftsSimulator({
+  now: new Date(2026, 9, 14, 15, 0),
+  files: { "/Library/Data/bvr/settings.json": { workspace: "BVR" }, "/Library/Data/bvr/ui.json": loadRepoYAML("bvr/ui.yaml") },
+  drafts: [{ uuid: "ROSTER", content: "# Attendance", tags: ["bvr/fixture/us"] }],
+  answers: { "Attendance Form Submitted?": "yes", "Unexcused Absences": { button: "fill", fields: { unexcused: ["Jordan Lee"] } } },
+});
+sim.run("Record Attendance", "ROSTER");
+test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in order");
+```
+
+- **Seeding.** `files` maps a Drafts path to a value: strings are stored as they are, anything else as JSON. Actions can only read these files, never the real `Library/Data`. `drafts` (or `addDraft()`) seeds drafts, created a day before the clock starts unless `createdAt` says otherwise. Load settings with `loadRepoYAML()` and keep anything with secrets or contact details in fixtures.
+- **Answers.** Keyed by prompt title. A string presses the button with that value or title. An object can give `button`, `fields` and `cancel: true`. A list answers each showing in turn. A prompt with no answer, an answer naming a button or field the prompt lacks, and cancelling a prompt that cannot be cancelled all fail the run with the prompt's name. They fail even when the action catches the error.
+- **Runs.** `run(name, uuid)` loads the draft into the editor, as when the user runs an action from it, then runs the action and everything it queues. It returns the event lines.
+- **Results.** `events` is the readable log (`run: Record Attendance`, `prompt: Outstanding Todos`, `queue: Load Practice Plan`, `script end: Record Attendance`, `leave Drafts: Shortcuts (Shortcut: Attendance Taken)`, `return to Drafts`, `message(success): ...`, `editor: load <title>`, `url: ...`, `clipboard: ...`, `file: write <path>`). `entries` holds the same events with details: a prompt's message, buttons and fields, and a queued action's draft. `findDraft()`, `editor`, `clipboard`, `readFile()`, `now` and `actionLog` (console output) show the state afterwards. `TestAssertions.assertLines()` compares two lists of lines and prints a diff when they differ.
+- **Errors.** A run fails with a plain `Error` that ends with the events so far, so the test fails and is never reported as "needs Drafts". A global the simulator lacks gets its name in the message, and so does a missing member of a simulated global (`app.displayHUD is not simulated`). Add what is missing to `drafts-globals.ts`.
+
+**Action registry.** `action-registry.ts` maps each Drafts action name to a file under `Library/Actions/` (`Record Attendance` to `bvr/record-attendance.js`, `Load Practice Plan` to `bvr/practice-plan-load.js`) or to a callback app (`Shortcut: Attendance Taken` to Shortcuts). `Action.find()` returns `undefined` for a name the registry lacks. A test can add or replace entries with the `actions` option. A callback action only records leaving Drafts and coming back. The simulator never calls Shortcuts or any other app.
+
+**Platform.** `platform` defaults to `"iOS"`, the only one simulated. It sets `device`. The callback behavior below is verified on iOS only, so the Mac is left out until it is checked.
+
+**What it simulates, and where each fact comes from.** Code has no comments, so this table is where the citations live. Entries are in [Drafts Runtime Behavior](drafts-runtime.md).
+
+| Simulated behavior | `drafts-runtime.md` entry | Verified in the app |
+|---|---|---|
+| Each run gets a fresh context: globals and class statics reset, drafts and files persist | Every action run starts from scratch | Yes, 2026-10-12 |
+| `app.queueAction()` runs queued actions in order, after the current script ends | Drafts API return values: `app.queueAction()` | Yes |
+| A callback action leaves Drafts, comes back, and only then does the next queued action start. The clock moves on `callbackSeconds` (2) | Drafts API return values: x-callback step | Yes on iOS, 2026-12-03. Mac not simulated |
+| `Action.find()` returns `undefined` for an unknown name, and `app.queueAction(undefined)` does nothing | Drafts API return values: check `Action.find()` | Yes |
+| `alert()` is recorded and marked as blocking | Prompts and previews: `alert()` blocks | Yes |
+| `setTemplateTag()` takes strings only, and logs "Invalid tag name and value strings" otherwise | Drafts API return values: `draft.setTemplateTag()` | Yes |
+| Setting `flagType` flags the draft | Drafts API return values: flag colors | Yes |
+| `Draft.find()` returns a separate copy, saved only by `update()` | Drafts writes the global `draft` back (separate copies) | Yes. The write-back itself is not simulated yet |
+| Prompt `show()` returns false when cancelled | None (Drafts script reference) | Not in the runtime doc |
+| Prompt `fieldValues` start from each field's initial value | None | No, assumed |
+| `editor.setText()` saves to the draft loaded in the editor | None | No, assumed |
+| `new Date()` and `Date.now()` read the simulated clock, which moves only on callbacks. Date-only strings still parse as UTC | Dates and calendars: date-only strings | Parsing yes; the clock is the simulator's own |
+| `app.currentWindow.applyWorkspace()` records the workspace, and any name exists | Workspaces | Minimal stand-in until the Runtime rules stage |
+
+Left for later stages: writing the global `draft` back when a script ends, picker row indexes and workspaces in full (Runtime rules), registry entries for every production workflow (Flow suite), and running it from the terminal (Interactive mode).
 
 ## BVR migration edge cases
 

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "teamID": "fixture-us",
+  "currentSeason": "2026-fall",
+  "seasons": {
+    "2026-fall": {
+      "label": "2026 Fall",
+      "startDate": "2026-09-07",
+      "endDate": null,
+      "formURLs": {},
+      "recipients": null,
+      "coaches": null,
+      "attendanceDraftID": "SIM-ATTENDANCE-FU",
+      "seasonRecordDraftID": null,
+      "games": [],
+      "practicePlans": { "W6": "SIM-PLAN-FU-W6" }
+    }
+  }
+}

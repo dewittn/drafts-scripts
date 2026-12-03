@@ -59,6 +59,51 @@ class TestAssertions {
   }
 
   /**
+   * @param {string[]} actual
+   * @param {string[]} expected
+   * @param {string} message
+   */
+  assertLines(actual, expected, message) {
+    const condition = JSON.stringify(actual) === JSON.stringify(expected);
+    if (!condition) {
+      message += `\n  Lines differ (- expected, + got):\n${TestAssertions.lineDiff(expected, actual).join('\n')}`;
+    }
+    this.assert(condition, message);
+  }
+
+  /**
+   * @param {string[]} expected
+   * @param {string[]} actual
+   * @returns {string[]}
+   */
+  static lineDiff(expected, actual) {
+    const common = Array.from({ length: expected.length + 1 }, () => new Array(actual.length + 1).fill(0));
+    for (let i = expected.length - 1; i >= 0; i--) {
+      for (let j = actual.length - 1; j >= 0; j--) {
+        common[i][j] = expected[i] === actual[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
+      }
+    }
+
+    const lines = [];
+    let i = 0;
+    let j = 0;
+    while (i < expected.length || j < actual.length) {
+      if (i < expected.length && j < actual.length && expected[i] === actual[j]) {
+        lines.push(`      ${expected[i]}`);
+        i++;
+        j++;
+      } else if (j < actual.length && (i == expected.length || common[i][j + 1] >= common[i + 1][j])) {
+        lines.push(`    + ${actual[j]}`);
+        j++;
+      } else {
+        lines.push(`    - ${expected[i]}`);
+        i++;
+      }
+    }
+    return lines;
+  }
+
+  /**
    * @param {*} value
    * @param {string} message
    */

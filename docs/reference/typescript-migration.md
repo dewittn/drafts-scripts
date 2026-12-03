@@ -556,7 +556,7 @@ Rules:
 
 Stages:
 
-- [ ] **Core:** event log, `Prompt` with scripted answers, `app.queueAction()` after the script
+- [x] **Core:** event log, `Prompt` with scripted answers, `app.queueAction()` after the script
   ends, draft store and editor. First test: the attendance submit flow, asserting message,
   then shortcut, then the todos pop-up
 - [ ] **Runtime rules:** draft write-back, picker indexes, `alert()`, workspaces, each citing

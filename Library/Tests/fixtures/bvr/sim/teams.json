@@ -1,0 +1,13 @@
+{
+  "teamsData": [
+    {
+      "id": "fixture-us",
+      "level": "us",
+      "name": "Fixture US",
+      "abbr": "FU",
+      "sport": "ultimate",
+      "defaultTag": "bvr/fixture/us",
+      "attendance": { "formTeam": "Fixture Varsity" }
+    }
+  ]
+}

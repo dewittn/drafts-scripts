@@ -1,0 +1,19 @@
+{
+  "dirPrefix": "bvr/",
+  "uiSettingsFile": "ui.json",
+  "teamSettingsFile": "teams.json",
+  "ppSettingsFile": "practicePlans.json",
+  "recordsFile": "records.json",
+  "ppDataFile": "practicePlans.json",
+  "teamFilesDir": "teams/",
+  "formLinksFile": "formLinks.json",
+  "staffFile": "staff.json",
+  "formsFile": "forms.json",
+  "levelsDir": "levels/",
+  "defaultTemplateFile": "practice-plan.md",
+  "weekIDTemplateTag": "week_id",
+  "workspace": "BVR",
+  "msgTeamNameTag": "team_name",
+  "headCoach": "HC",
+  "attendanceOffice": "ATT"
+}
