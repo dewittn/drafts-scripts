@@ -27,6 +27,7 @@ export type DraftsState = {
   editor: EditorState;
   answers: AnswerScript;
   registry: ActionRegistry;
+  actionGroups: Record<string, string[]>;
   platform: Platform;
   queue: QueuedAction[];
   clipboard: string;
@@ -103,10 +104,15 @@ function makeApp(state: DraftsState, queuedThisRun: string[]) {
 }
 
 function makeFinders(state: DraftsState) {
-  const { failures, registry, workspaces } = state;
-  const Action = strict(
-    "Action",
-    { find: (name: string) => (name in registry ? strict("action", { name }, failures) : undefined) },
+  const { failures, registry, actionGroups, workspaces } = state;
+  const action = (name: string) => strict("action", { name }, failures);
+  const Action = strict("Action", { find: (name: string) => (name in registry ? action(name) : undefined) }, failures);
+  const ActionGroup = strict(
+    "ActionGroup",
+    {
+      find: (name: string) =>
+        name in actionGroups ? strict("actionGroup", { name, actions: actionGroups[name].map(action) }, failures) : undefined,
+    },
     failures,
   );
   const Workspace = strict(
@@ -114,7 +120,7 @@ function makeFinders(state: DraftsState) {
     { find: (name?: string) => (name != undefined && workspaces.includes(name) ? strict("workspace", { name }, failures) : undefined) },
     failures,
   );
-  return { Action, Workspace };
+  return { Action, ActionGroup, Workspace };
 }
 
 function makeContext({ log, failures }: DraftsState, queuedThisRun: string[]) {

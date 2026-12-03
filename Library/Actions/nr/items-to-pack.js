@@ -1,5 +1,6 @@
 require("shared/libraries/DraftsUI.js");
 require("modules/cp/templates/Template.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 const ui = new DraftsUI();
 ui.debug = true;
@@ -44,8 +45,7 @@ function createTemplate() {
 
   if (tripPrompt.buttonPressed == "modify") return packingList.save();
 
-  const thingsParserAction = Action.find("Things Parser");
-  app.queueAction(thingsParserAction, packingList.draft);
+  DraftsRuntime.queueAction("Things Parser", packingList.draft);
 }
 
 function formatDate(date) {

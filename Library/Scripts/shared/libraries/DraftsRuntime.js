@@ -38,16 +38,21 @@ class DraftsRuntime {
   static queueAction(actionName, target) {
     const action = Action.find(actionName);
     if (action == undefined) return DraftsRuntime.#reportMissingAction(actionName);
-    return DraftsRuntime.#queue(action, target);
+    return DraftsRuntime.queueFoundAction(action, target);
+  }
+
+  /**
+   * @param {Action} action
+   * @param {Draft} target
+   * @returns {boolean}
+   */
+  static queueFoundAction(action, target) {
+    if (DraftsRuntime.#stoppedBy != undefined) return DraftsRuntime.#skipQueue(action.name);
+    return app.queueAction(action, target);
   }
 
   static #stop(outcome, message) {
     DraftsRuntime.#stoppedBy = message ? `${outcome} (${message})` : outcome;
-  }
-
-  static #queue(action, target) {
-    if (DraftsRuntime.#stoppedBy != undefined) return DraftsRuntime.#skipQueue(action.name);
-    return app.queueAction(action, target);
   }
 
   static #skipQueue(actionName) {

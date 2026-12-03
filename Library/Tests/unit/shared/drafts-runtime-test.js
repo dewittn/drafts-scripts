@@ -39,6 +39,12 @@ test.assertDeepEqual(errors, ['No Drafts action named "Missing".'], "and names t
 test.assertEqual(clipboard[0]?.split("\n")[0], 'No Drafts action named "Missing".', "and copies the error");
 test.assertDeepEqual(stops, [], "and does not stop the run");
 
+test.section("queueFoundAction");
+const grouped = /** @type {any} */ ({ name: "Grouped" });
+test.assertEqual(DraftsRuntime.queueFoundAction(grouped, target), true, "queues an action already found");
+test.assertDeepEqual(queued[1], { action: "Grouped", target }, "as given, without looking it up by name");
+queued.length = 1;
+
 test.section("cancel");
 test.assertEqual(DraftsRuntime.cancel("No days picked"), undefined, "returns what context.cancel returns");
 test.assertDeepEqual(stops, [["cancel", "No days picked"]], "calls context.cancel with the message");
@@ -66,6 +72,11 @@ DraftsRuntime.cancel();
 test.assertDeepEqual(stops[2], ["cancel", undefined], "calls context.cancel with no message");
 DraftsRuntime.queueAction("DayOne", target);
 test.assertEqual(skippedLines()[2], 'Skipped queueing "DayOne": the run was cancelled.', "and the note has no message");
+
+test.section("queueFoundAction after a stop");
+test.assertEqual(DraftsRuntime.queueFoundAction(grouped, target), false, "returns false");
+test.assertEqual(queued.length, 1, "and queues nothing");
+test.assertEqual(skippedLines()[3], 'Skipped queueing "Grouped": the run was cancelled.', "and notes the skipped action");
 
 console.log = print;
 test.summary();

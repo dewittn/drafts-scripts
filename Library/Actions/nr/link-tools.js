@@ -1,4 +1,6 @@
 require("shared/libraries/ActionMenu.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
+
 function isUrl(s) {
   var regexp =
     /(ftp|http|https):\/\/(\w+:{0,1}\w*@)?(\S+)(:[0-9]+)?(\/|\/([\w#!:.?+=&%@!\-\/]))?/;
@@ -14,8 +16,7 @@ function main() {
 
   if (isUrl(clipboard)) {
     actionMenu.selectAction("Markdown Link");
-    const clearClipboard = Action.find("Clear Clipboard");
-    app.queueAction(clearClipboard, draft);
+    DraftsRuntime.queueAction("Clear Clipboard", draft);
     return;
   }
 

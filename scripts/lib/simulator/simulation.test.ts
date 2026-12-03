@@ -333,6 +333,29 @@ describe("globals", () => {
     expect(sim.run("Select", uuid)).toEqual(["run: Select", "message(info): 0", "editor: select 4 to 6", "script end: Select"]);
   });
 
+  test("getSelectedText is empty, since no selection is simulated, and the clipboard can be seeded", () => {
+    const sim = simulate(action("Read", `app.displayInfoMessage(JSON.stringify(editor.getSelectedText()) + " " + app.getClipboard());`), {
+      clipboard: "https://example.com",
+    });
+    const uuid = sim.addDraft({ content: "Some text" });
+    expect(sim.run("Read", uuid)).toContain('message(info): "" https://example.com');
+  });
+
+  test("ActionGroup.find finds only the groups in actionGroups, with their actions in order", () => {
+    const sim = simulate(
+      action("Groups", `
+        const group = ActionGroup.find("Link Actions");
+        app.displayInfoMessage(group.name + ": " + group.actions.map((each) => each.name).join(", "));
+        app.displayInfoMessage(String(ActionGroup.find("Missing Group")));
+      `),
+      { actionGroups: { "Link Actions": ["Markdown Link", "Insert Website Title"] } },
+    );
+    expect(sim.run("Groups").filter((event) => event.startsWith("message"))).toEqual([
+      "message(info): Link Actions: Markdown Link, Insert Website Title",
+      "message(info): undefined",
+    ]);
+  });
+
   test("a missing member of a simulated global is named", () => {
     const sim = simulate(action("HUD", `app.displayHUD("hi");`));
     expect(() => sim.run("HUD")).toThrow("app.displayHUD is not simulated");

@@ -414,7 +414,7 @@ class Attendance {
     if (action == undefined) {
       return this.bvr.ui.displayAppMessage("error", `No Drafts action named "${actionName}", so ${consequence}.`);
     }
-    app.queueAction(action, actionDraft);
+    DraftsRuntime.queueFoundAction(action, actionDraft);
   }
 
   #resetAttendanceDraft() {

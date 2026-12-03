@@ -82,3 +82,67 @@ describe("DraftsRuntime in a run", () => {
     ]);
   });
 });
+
+describe("production code queueing through DraftsRuntime", () => {
+  const linkTools = (options = {}) => {
+    const sim = simulate(
+      {
+        "Link Tools": { file: "nr/link-tools.js" },
+        ...action("Markdown Link", `app.displayInfoMessage("Markdown Link ran");`),
+        ...action("Clear Clipboard", `app.setClipboard("");`),
+      },
+      { clipboard: "https://example.com/post", ...options },
+    );
+    sim.addDraft({ uuid: "NOTE", content: "# Note" });
+    return sim;
+  };
+
+  test("Link Tools with a URL on the clipboard queues the group's Markdown Link, then Clear Clipboard", () => {
+    const sim = linkTools({ actionGroups: { "Link Actions": ["Markdown Link"] } });
+    expect(sim.run("Link Tools", "NOTE")).toEqual([
+      "run: Link Tools",
+      "queue: Markdown Link",
+      "queue: Clear Clipboard",
+      "script end: Link Tools",
+      "run: Markdown Link",
+      "message(info): Markdown Link ran",
+      "script end: Markdown Link",
+      "run: Clear Clipboard",
+      "clipboard",
+      "script end: Clear Clipboard",
+    ]);
+    expect(sim.clipboard).toBe("");
+  });
+
+  test("Link Tools with the Link Actions group missing cancels, so Clear Clipboard is not queued", () => {
+    const sim = linkTools();
+    const missingGroup = `Action Group 'Link Actions' was not found!"`;
+    expect(sim.run("Link Tools", "NOTE")).toEqual([
+      "run: Link Tools",
+      `clipboard: ${missingGroup}`,
+      `message(error): ${missingGroup}`,
+      `context: cancel: ${missingGroup}`,
+      "script end: Link Tools",
+    ]);
+    expect(sim.actionLog).toContain('Skipped queueing "Clear Clipboard": the run was cancelled (' + missingGroup + ").");
+  });
+
+  const template = (settings: string) => `
+    require("modules/cp/templates/Template.js");
+    new Template(${settings}).queueNextAction();
+  `;
+
+  test("a template queues its nextAction, reports one that does not exist, and queues nothing without one", () => {
+    const sim = simulate({
+      ...action("With next", template(`{ nextAction: "Next" }`)),
+      ...action("Missing next", template(`{ nextAction: "No Such Action" }`)),
+      ...action("No next", template("{}")),
+      ...action("Next", `app.displayInfoMessage("Next ran");`),
+    });
+    expect(sim.run("With next")).toContain("message(info): Next ran");
+    expect(sim.run("Missing next")).toContain('message(error): No Drafts action named "No Such Action".');
+    const before = sim.events.length;
+    sim.run("No next");
+    expect(sim.events.slice(before)).toEqual(["run: No next", "script end: No next"]);
+  });
+});
