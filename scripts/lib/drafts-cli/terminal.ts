@@ -1,6 +1,6 @@
 import { readSync } from "node:fs";
 import { defaultButton, fieldProblem, findButton, localDateFormat, parseLocalDate } from "../simulator/answer-check";
-import { describePrompt, fillableFields, numbered } from "../simulator/answer-help";
+import { fillableFields, numbered } from "../simulator/answer-help";
 import type { AnswerDetail, Button, Field, ShownPrompt, Terminal } from "../simulator/prompt";
 import { DraftsCLIError } from "./worlds";
 
@@ -53,7 +53,14 @@ function readLine({ readLine }: TerminalIO, title: string): string {
   return line.trim();
 }
 
+function optionLines(field: Field): string[] {
+  if (field.type == "select") return [`values: ${numbered(field.options as string[])} (${field.allowMultiple ? "pick any" : "pick one at most"})`];
+  if (field.type == "picker") return (field.options as unknown[][]).map((column, index) => `column ${index + 1} rows: ${numbered(column)}`);
+  return [];
+}
+
 function askField(io: TerminalIO, title: string, field: Field): unknown {
+  io.write(optionLines(field).map((line) => `  ${line}\n`).join(""));
   for (;;) {
     io.write(`  ${field.label || field.name} (${field.type}, Enter keeps ${JSON.stringify(field.value)}): `);
     const input = readLine(io, title);
@@ -87,7 +94,6 @@ function chooseButton(io: TerminalIO, { title, buttons, isCancellable }: ShownPr
 }
 
 function ask(io: TerminalIO, prompt: ShownPrompt, problem?: string): AnswerDetail {
-  io.write(`\n? ${prompt.title}\n${describePrompt(prompt).map((line) => `  ${line}\n`).join("")}`);
   if (problem != undefined) io.write(`  ! ${problem}\n`);
   const fields = Object.fromEntries(fillableFields(prompt.fields).map((field) => [field.name, askField(io, prompt.title, field)]));
   const choice = chooseButton(io, prompt);

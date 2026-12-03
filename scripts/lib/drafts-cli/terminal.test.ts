@@ -64,7 +64,10 @@ describe("answering in the terminal", () => {
     expect(output()).toContain("! a picker's value is a list of row indexes, one per column (rows 0-2, 0-1)");
     expect(output()).toContain(`! type a date as "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM", local time.`);
     expect(output()).toContain("! type a button's number, or c to cancel.");
-    expect(output()).toContain("column 1 rows: 0 0, 1 1, 2 2");
+    expect(output()).toContain("  column 1 rows: 0 0, 1 1, 2 2\n  column 2 rows: 0 0, 1 1\n  Score (picker, Enter keeps [0,0]): ");
+    expect(output()).toContain("  values: 0 carry-on, 1 checked, 2 backpack (pick any)\n  Bags (select");
+    expect(output()).toContain("1) Save  2) Skip  c) cancel (Enter: Save): ");
+    expect(output()).not.toContain("Where to?");
     expect(left()).toBe(0);
   });
 
@@ -107,7 +110,7 @@ describe("answering in the terminal", () => {
     const { terminal, output } = typing(["Denver", "", "", "", "", "", ""]);
     const sim = simulate(everyField, { terminal, answers: {} });
     sim.run("Every field");
-    expect(output()).toContain("? Trip");
+    expect(output()).toContain("City (textField, Enter keeps \"Boston\"): ");
 
     const scripted = typing([]);
     const answered = simulate(everyField, { terminal: scripted.terminal, answers: { Trip: "skip" } });

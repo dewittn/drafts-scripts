@@ -56,8 +56,9 @@ describe("bun run drafts", () => {
     const recording = readFileSync(join(repoRoot, "Library/Tests/flows/bvr/attendance.events"), "utf8").trimEnd();
     expect(run.code).toBe(0);
     expect(eventsBeforeSummary(run.out)).toBe(recording);
-    expect(run.asked).toContain("? Unexcused Absences");
-    expect(run.asked).toContain("? Outstanding Todos");
+    expect(run.asked).toContain("  values: 0 Alex Smith, 1 Jordan Lee (pick any)\n  Unexcused (select, Enter keeps []): ");
+    expect(run.asked).not.toContain("message:");
+    expect(run.out).toContain("prompt: Unexcused Absences\n    message: Check the players whose absence is unexcused.");
   });
 
   test("a missing answer with no terminal fails with the prompt and the entry to add", () => {
