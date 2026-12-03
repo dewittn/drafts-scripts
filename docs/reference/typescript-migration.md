@@ -1,8 +1,8 @@
 # TypeScript Migration Reference
 
 Status: Phases 1 and 2 complete. Phase 3 (Guardrails, added 2026-12-03) is in progress: 3a
-linting is done, and 3b's simulator has its Core and Runtime rules stages. Phase 4 onward waits
-for the user's go-ahead.
+linting is done, and 3b's simulator has passed its gate with Core, Runtime rules and a flow suite
+of 12 production workflows. Phase 4 onward waits for the user's go-ahead.
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -24,10 +24,10 @@ are now 4 to 7. Commit messages and other docs from before that date use the old
   checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. Phase 3b, the Drafts simulator: the Flow suite stage, then Interactive mode, then move the
-   `app.queueAction()` callers baselined in 3a. Core and Runtime rules are done (2026-12-03).
-2. When the flow suite passes the 3b gate, write the "what counts as tested" rule (decided
-   2026-12-03, see 3b) into `drafts-change-workflow`.
+1. Phase 3b, the Drafts simulator: Interactive mode, then move the `app.queueAction()` callers
+   baselined in 3a, testing each flow in the simulator. Core, Runtime rules and the Flow suite
+   are done, and the gate passed (2026-12-03). The "what counts as tested" rule is in
+   `drafts-change-workflow` section 5.
 3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
    Phases 4 to 6. Phases 5 and 6 need the user for allowed values, optional fields, and
@@ -568,10 +568,14 @@ Stages:
   Write-back cases the runtime doc has not verified (unsaved changes, the editor moved on) are
   flagged `[not verified in Drafts]` and listed by `unverified`. With the PR #5 bug put back into
   `DraftsRuntime.findDraft()`, the attendance flow test fails on the write-back
-- [ ] **Flow suite:** a recorded run of each production workflow (attendance take and submit,
+- [x] **Flow suite:** a recorded run of each production workflow (attendance take and submit,
   practice plan create and load, Email Team, Cancel Game, Record Score, Weekly Email, the
   Content Pipeline's add and status actions, Send to Fastmail and Gmail, Morning Pages), run by
-  `bun run test`. A change to shared code then shows every flow whose event log changed
+  `bun run test`. A change to shared code then shows every flow whose event log changed.
+  Done 2026-12-03: 12 flows in `Library/Tests/flows/`, recorded to `.events` files
+  (`bun run test --record` rewrites them). Outside services replay hand-written replies. The
+  weekly email is Create Weekly Schedule. Morning Pages leaves its To-Dos empty, because the
+  Things JSON classes are not simulated
 - [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
   the user or for an agent with an answers file
 - [ ] Move the `app.queueAction()` callers baselined in 3a, testing each flow in the simulator
@@ -589,13 +593,18 @@ test turns up behavior the simulator did not know, it goes into `drafts-runtime.
 simulator, and into the linter when it is a pattern. Until 3b lands, the change workflow's
 rule stands: every round that reaches Drafts is tried there.
 
-- [ ] When the flow suite passes its gate, write this rule into `drafts-change-workflow`
-  sections 5 and 6
+- [x] When the flow suite passes its gate, write this rule into `drafts-change-workflow`
+  sections 5 and 6 (2026-12-03)
 
 **Gate (3b)**: the attendance flow runs in the simulator with its order asserted, and the flow
 suite covers at least the BVR attendance and practice plan flows, Email Team, and one Content
 Pipeline action. A deliberate change to a shared class (for example `DraftsUI`) shows up as
 failing flows in more than one module.
+
+**Gate result (2026-12-03): passed.** Swapping button titles and values in `DraftsUI.buildMenu()`
+failed all five BVR flows of the time and the CP flow. Sending `DraftsUI` success messages as
+info failed flows in BVR, CP and nr, a change the `DraftsUI` unit test did not catch. Both
+changes were reverted.
 
 ### Phase 4: `src/` Restructure + Initial Rename (~1-2 sessions, low risk)
 
