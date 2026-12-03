@@ -94,7 +94,7 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 | `Get Things Projects` | Apple Shortcut | Insert Things Project (`things.projectsShortcut` in `nr-settings.yaml`) |
 | `nextAction` in a CP template's settings | Drafts action | `Template` queues it after creating the draft |
 
-Menu actions such as the BVR Action Menu and Insert MD Characters read `actionList`, the action names in menu order. It is not in the repo: it is defined in the action's Script step in Drafts, before the `require` line. `ActionMenu` leaves out a name with no matching action and warns, so one renamed action does not break the menu.
+Menu actions such as the BVR Action Menu and Insert MD Characters read `actionList`, the action names in menu order. It is not in the repo: it is defined in the action's Script step in Drafts, before the `require` line. `ActionMenu` leaves out a name with no matching action and warns, so one renamed action does not break the menu. List tools works the same way with older code: its Script step lists `Markdown List`, `Markdown Numbered`, `Markdown Task` and `Sort List`, then calls `actionMenu()` in `vendor/nr.js`, which nothing in the repo calls.
 
 ## Testing inside Drafts with the Eval Draft action
 

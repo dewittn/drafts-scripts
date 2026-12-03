@@ -47,7 +47,7 @@ Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundActi
 
 **Baselined:** nothing. The seven callers baselined when the rule landed (`Attendance.js`, `Team.js`, `Template.js`, `ActionMenu.js`, `items-to-pack.js`, `link-tools.js`, `cp/get-url.js`) moved to `DraftsRuntime` on 2026-12-03.
 
-**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it. `vendor/` is not linted, and `actionMenu()` in `vendor/nr.js` still calls `app.queueAction()` directly. It has no caller in the repo, but a Script step inside Drafts may call it.
+**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it. `vendor/` is not linted, and `actionMenu()` in `vendor/nr.js` still calls `app.queueAction()` directly. Nothing in the repo calls it, but the List tools action does, from its Script step in Drafts (found in an action backup, 2026-12-03).
 
 ### `drafts/cancel-or-fail`
 

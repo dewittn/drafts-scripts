@@ -2,9 +2,8 @@
 
 Status: Phases 1 and 2 complete. Phase 3 (Guardrails, added 2026-12-03) is in progress: 3a
 linting is done, and 3b's simulator has passed its gate with Core, Runtime rules and a flow suite
-of 12 production workflows. The cancel-aware queue is built on `feature/cancel-aware-queue`
-(2026-12-03) and waits for the user's run in Drafts before it merges. Phase 4 onward waits for
-the user's go-ahead.
+of 12 production workflows. The cancel-aware queue was built and merged into `dev` on
+2026-12-03. Phase 4 onward waits for the user's go-ahead.
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -26,10 +25,8 @@ are now 4 to 7. Commit messages and other docs from before that date use the old
   checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. Phase 3b, the Drafts simulator: merge `feature/cancel-aware-queue` once the user has synced
-   it and run it in Drafts (three commits, 4c58f5b to 43bb57a; what to try is listed under the
-   cancel-aware queue item below), then Interactive mode. Core, Runtime rules and the Flow suite
-   are done, and the gate passed (2026-12-03). The "what counts as tested" rule is in
+1. Phase 3b, the Drafts simulator: Interactive mode. Core, Runtime rules, the Flow suite and
+   the cancel-aware queue are done, and the gate passed (2026-12-03). The "what counts as tested" rule is in
    `drafts-change-workflow` section 5.
 3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
@@ -581,8 +578,8 @@ Stages:
   Things JSON classes are not simulated
 - [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
   the user or for an agent with an answers file
-- [x] **Cancel-aware queue** (user approved 2026-12-03, built the same day on
-  `feature/cancel-aware-queue`; result below the list). Eval Draft
+- [x] **Cancel-aware queue** (user approved 2026-12-03, built and merged into `dev` the same
+  day; result below the list). Eval Draft
   probes showed that `context.cancel()` and `context.fail()` let the script run on and do not
   stop queued actions (see `drafts-runtime.md`), so this repo's cancels don't stop a chain.
   Drafts has no "was cancelled" property and no way to unqueue an action. Build:
@@ -610,14 +607,13 @@ Stages:
   is no way to cancel without blocking the queue. Two runs change on purpose: Link Tools no
   longer queues Clear Clipboard when its action group is missing, and Get URL no longer queues
   Markdown Link after its menu is dismissed. No flow recording changed. Left alone:
-  `actionMenu()` in `vendor/nr.js` still queues directly (unlinted, no caller in the repo, and
-  its condition is inverted); the user decides whether to delete it.
+  `actionMenu()` in `vendor/nr.js` still queues directly. It is unlinted and nothing in the repo
+  calls it, but an action backup showed the List tools action does, so it stays.
 
-  Still to do before the merge: the user syncs the branch and runs it in Drafts. The simulator
-  covers the logic, but three things rest on Drafts itself: that the two files load in either
-  order under Drafts' own `require`, that the Things insert actions and the legacy `ulysses.js`
-  and `audibleScrapper.js` load `DraftsRuntime` (no test runs them), and Get URL's skip, which
-  the simulator can't reach because it has no text selection.
+  The user ran it in Drafts before the merge: Link Tools, Get URL with its menu dismissed,
+  the attendance dry run and the Things insert actions. That covered what the simulator could
+  not: the two files loading in either order under Drafts' own `require`, and Get URL's skip,
+  which needs a text selection. The legacy `ulysses.js` and `audibleScrapper.js` were not run.
 - [ ] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
   compare the event logs, alongside the transpiled-output diff
 
