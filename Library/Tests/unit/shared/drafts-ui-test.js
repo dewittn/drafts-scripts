@@ -133,4 +133,57 @@ test.assertDeepEqual(
   "logError records the error even with debug off"
 );
 
+test.section("displayDebugMessage");
+
+const clipboard = [];
+const errorsShown = [];
+let cancelled;
+/** @type {any} */ (globalThis).app = {
+  setClipboard: (text) => clipboard.push(text),
+  displayErrorMessage: (message) => errorsShown.push(message),
+  displayWarningMessage: () => {},
+};
+/** @type {any} */ (globalThis).context = { cancel: (message) => (cancelled = message) };
+
+shown = [];
+presses = ["ok"];
+const quietUI = new DraftsUI();
+captureConsole(() => quietUI.displayDebugMessage({ id: 7 }));
+test.assertDeepEqual([shown.length, clipboard.length], [0, 0], "shows and copies nothing while debug is off");
+
+const loudUI = new DraftsUI();
+loudUI.debug = true;
+const logged = captureConsole(() => loudUI.displayDebugMessage({ id: 7 }, "Record: "));
+const expected = 'Record: {\n  "id": 7\n}';
+test.assertEqual(shown[0]?.title, "Debug", "shows a Debug prompt once debug is on");
+test.assertEqual(shown[0]?.message, expected, "with the labelled value as its message");
+test.assertDeepEqual(buttonsOf(shown[0]), ["ok"], "and an OK button");
+test.assertDeepEqual(clipboard, [expected], "copies the message to the clipboard");
+test.assertDeepEqual(logged, [expected], "and logs it");
+
+clipboard.length = 0;
+shown = [];
+captureConsole(() => loudUI.displayDebugMessage("plain text"));
+test.assertEqual(shown[0]?.message, "plain text", "shows a string as is");
+
+test.section("error messages copy to the clipboard");
+
+clipboard.length = 0;
+captureConsole(() => new DraftsUI().displayErrorMessage("Cannot save", { class: "Season", function: "save()" }));
+test.assertDeepEqual(errorsShown, ["Cannot save"], "displayErrorMessage shows the message");
+test.assertDeepEqual(clipboard, ['Cannot save\n- class: "Season"\n- function: "save()"'], "and copies it with its details");
+test.assertEqual(cancelled, "Cannot save", "and cancels the action");
+
+clipboard.length = 0;
+captureConsole(() => new DraftsUI().displayAppMessage("error", "No link"));
+test.assertDeepEqual(clipboard, ["No link"], 'displayAppMessage("error") copies the message');
+
+clipboard.length = 0;
+captureConsole(() => new DraftsUI().displayAppMessage("warning", "Careful"));
+test.assertEqual(clipboard.length, 0, "a warning is not copied");
+
+clipboard.length = 0;
+captureConsole(() => new DraftsUI().yesNoPrompt(undefined));
+test.assertEqual(clipboard[0]?.split("\n")[0], "Menu settings passed to yesNoPrompt() are undefined!", "yesNoPrompt reports missing settings as text");
+
 test.summary();

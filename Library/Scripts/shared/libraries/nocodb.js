@@ -1,3 +1,5 @@
+if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+
 // ***************
 // * NocoDB Class
 // ***************
@@ -399,7 +401,7 @@ class NocoTable {
     this.#errorMessage = `NocoDB Error: ${response.statusCode} - ${
       this.#checkError(response.statusCode)
     }`;
-    app.displayErrorMessage(this.#errorMessage);
+    DraftsUI.displayError(this.#errorMessage, { statusCode: response.statusCode });
 
     debugMessage = `${debugMessage}\n\n${this.#errorMessage}`;
     if (this.#debug) console.log(debugMessage);
@@ -417,10 +419,6 @@ class NocoTable {
 
   #checkForArrayOrRecord(obj) {
     return Array.isArray(obj) == false && obj instanceof NocoRecord;
-  }
-
-  #debugVariable(value) {
-    alert(JSON.stringify(value));
   }
 }
 

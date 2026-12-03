@@ -1,3 +1,5 @@
+if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+
 class Ulysses {
   static callbackURL = "ulysses://x-callback-url/";
   #debug = false;
@@ -339,12 +341,13 @@ class Ulysses {
       appname: `Drafts App (${model})`,
     });
     app.setClipboard(response["access-token"]);
-    alert(
-      "Your Ulysses access token for this devive (" +
-        model +
-        ") has been copied to the clipboard.\n\n" +
-        "Please paste it into the text field on the next window."
-    );
+    new DraftsUI()
+      .buildMenu({
+        ...DraftsUI.debugDialog,
+        menuTitle: "Ulysses Access Token",
+        menuMessage: `Your Ulysses access token for this device (${model}) has been copied to the clipboard.\n\nPlease paste it into the text field on the next window.`,
+      })
+      .show();
     credential.authorize();
     app.setClipboard("");
 
@@ -423,7 +426,7 @@ class Ulysses {
   }
 
   #displayErrorMessage(message) {
-    app.displayErrorMessage(message);
+    DraftsUI.displayError(message);
     context.cancel();
     return false;
   }
@@ -437,10 +440,6 @@ class Ulysses {
   #continueWithWarning(message, details) {
     app.displayWarningMessage(message);
     if (this.#debug) console.log(`******* Warning *******\n${details}`);
-  }
-
-  #debugVariable(value) {
-    alert(JSON.stringify(value));
   }
 }
 

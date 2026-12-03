@@ -8,7 +8,7 @@ class TestFS {
   }
 
   write(fileName, fileContent) {
-    alert(JSON.stringify(fileContent));
+    console.log(JSON.stringify(fileContent));
     return true;
   }
 }

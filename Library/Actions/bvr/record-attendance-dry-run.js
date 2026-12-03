@@ -15,7 +15,8 @@ const hasDryRun = Attendance.prototype.submit.toString().includes("dryRun");
 const hasLoadDraftFix = Attendance.prototype.toString().includes("this.loadDraft()")
   || Object.getOwnPropertyNames(Attendance.prototype).includes("loadDraft");
 const attendanceDraft = team.attendance.attendanceDraft;
-alert(
+team.bvr.ui.debug = true;
+team.bvr.ui.displayDebugMessage(
   `Attendance.js modified: ${modified}\n` +
     `editor.setText fix present: ${hasEditorFix}\n` +
     `dryRun support present: ${hasDryRun}\n` +

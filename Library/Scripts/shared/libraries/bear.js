@@ -1,3 +1,5 @@
+if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+
 class Bear {
   static callbackURL = "bear://x-callback-url/";
   #debug = false;
@@ -288,7 +290,7 @@ class Bear {
   }
 
   #displayErrorMessage(message) {
-    app.displayErrorMessage(message);
+    DraftsUI.displayError(message);
     context.cancel();
     return false;
   }
@@ -302,10 +304,6 @@ class Bear {
   #continueWithWarning(message, details) {
     app.displayWarningMessage(message);
     if (this.#debug) console.log(`******* Warning *******\n${details}`);
-  }
-
-  #debugVariable(value) {
-    alert(JSON.stringify(value));
   }
 }
 

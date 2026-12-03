@@ -372,9 +372,10 @@ class Attendance {
 
   #loadAttendanceDraft() {
     if (this.attendanceDraftID == undefined) {
-      return alert(
-        "Error in #loadAttendanceDraft(): attendanceDraftID is undefined!",
-      );
+      return this.ui.displayErrorMessage("attendanceDraftID is undefined!", {
+        class: "Attendance",
+        function: "#loadAttendanceDraft()",
+      });
     }
     this.attendanceDraft = this.loadDraft();
   }

@@ -16,7 +16,11 @@ const replies = [];
   },
 };
 const errorsShown = [];
-/** @type {any} */ (globalThis).app = { displayErrorMessage: (message) => errorsShown.push(message) };
+const clipboard = [];
+/** @type {any} */ (globalThis).app = {
+  displayErrorMessage: (message) => errorsShown.push(message),
+  setClipboard: (text) => clipboard.push(text),
+};
 /** @type {any} */ (globalThis).context = { cancel: () => {} };
 
 test.section("error state");
@@ -26,6 +30,7 @@ test.assertEqual(ulysses.getVersion(), undefined, "a failed call returns undefin
 test.assert(ulysses.error, "and sets the error");
 test.assertEqual(ulysses.errorCode, "31", "with its code");
 test.assertEqual(errorsShown[0], "Ulysses Error 31 - Sheet not found", "and shows the error");
+test.assertDeepEqual(clipboard, ["Ulysses Error 31 - Sheet not found"], "and copies it");
 
 replies.push({ apiVersion: "2" });
 test.assertDeepEqual(ulysses.getVersion(), { apiVersion: "2" }, "the next call returns its reply");

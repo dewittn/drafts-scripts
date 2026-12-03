@@ -45,7 +45,8 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - A date picker field cannot be left empty. Edit Season uses a "Has a last day" switch so a season can have no last day.
 - Prompts show Markdown as typed, so strip markers such as `**` before showing text in one (What's for Lunch does this).
 - In an HTML preview, `Drafts.send("link", value)` reaches the script in `context.previewValues` only after the preview closes.
-- The message banner is gone before anyone can read it. `DraftsUI` therefore always logs errors and warnings too, to the action log or the log draft when one is set.
+- The message banner is gone before anyone can read it. `DraftsUI` therefore always logs errors and warnings too, to the action log or the log draft when one is set. Every error shown through `DraftsUI` (`displayErrorMessage`, `displayAppMessage("error")`, or the static `DraftsUI.displayError()` that libraries use) is also copied to the clipboard with its details, so it can be pasted straight into a bug report or a coding session.
+- `alert()` blocks until someone taps OK, which hangs a run driven through the MCP server. Show debug output with `ui.displayDebugMessage(value, label)` instead: it does nothing unless `ui.debug` is on, and when on it logs the value, copies it to the clipboard and shows it in an OK prompt.
 - `DraftsUI.settings(fnName)` returns the same object on every call. Code that adds fields or buttons must work on a copy (`settingsCopy()`), or a retried prompt repeats them. `yesNoPrompt` adds its buttons to the object it is given, so callers pass a copy.
 
 ## Workspaces

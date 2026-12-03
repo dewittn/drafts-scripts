@@ -4,6 +4,12 @@ class DraftsUI {
   #settings;
   #debug = false;
 
+  static debugDialog = {
+    menuTitle: "Debug",
+    isCancellable: false,
+    menuItems: [{ type: "button", data: { name: "OK", value: "ok", isDefault: true } }],
+  };
+
   constructor(settings) {
     this.utilities = new UIUtilities();
     this.#settings = settings;
@@ -87,11 +93,9 @@ class DraftsUI {
 
   yesNoPrompt(menuSettings) {
     if (menuSettings == undefined)
-      return this.displayErrorMessage({
-        errorMessage: "Menu settings passed to yesNoPrompt() are undefined!",
+      return this.displayErrorMessage("Menu settings passed to yesNoPrompt() are undefined!", {
         class: "DraftsUI",
         function: "yesNoPrompt()",
-        menuSettings: menuSettings,
       });
 
     menuSettings["menuItems"] = [
@@ -154,12 +158,37 @@ class DraftsUI {
     editor.activate();
   }
 
+  /**
+   * @param {string} errorMessage
+   * @param {Record<string, unknown>} [stackTrace]
+   * @returns {false}
+   */
   displayErrorMessage(errorMessage, stackTrace) {
     this.#updateDraftLog(errorMessage, stackTrace);
 
-    app.displayErrorMessage(errorMessage);
+    DraftsUI.displayError(errorMessage, stackTrace);
     context.cancel(errorMessage);
     return false;
+  }
+
+  /**
+   * @param {string} message
+   * @param {Record<string, unknown>} [details]
+   * @returns {void}
+   */
+  static displayError(message, details) {
+    app.setClipboard(DraftsUI.errorReport(message, details));
+    app.displayErrorMessage(message);
+  }
+
+  /**
+   * @param {string} message
+   * @param {Record<string, unknown>} [details]
+   * @returns {string}
+   */
+  static errorReport(message, details = {}) {
+    const lines = Object.entries(details).map(([key, value]) => `- ${key}: ${JSON.stringify(value)}`);
+    return [message, ...lines].join("\n");
   }
 
   displayWarningMessage(warningMessage, stackTrace) {
@@ -189,11 +218,18 @@ class DraftsUI {
     this.#updateDraftLog(message, details);
   }
 
-  debugVariable(variable, text = "", debug = true) {
-    this.debug = debug;
-    const message = `${text}${JSON.stringify(variable)}`;
+  /**
+   * @param {unknown} value
+   * @param {string} [label]
+   * @returns {void}
+   */
+  displayDebugMessage(value, label = "") {
+    if (!this.#debug) return;
+
+    const message = `${label}${typeof value == "string" ? value : JSON.stringify(value, null, 2)}`;
     console.log(message);
-    if (this.#debug) alert(message);
+    app.setClipboard(message);
+    this.buildMenu({ ...DraftsUI.debugDialog, menuMessage: message }).show();
   }
 
   displayAppMessage(type, message, stackTrace) {
@@ -208,7 +244,7 @@ class DraftsUI {
         app.displayWarningMessage(message);
         break;
       case "error":
-        app.displayErrorMessage(message);
+        DraftsUI.displayError(message, stackTrace);
         break;
       default:
         app.displaySuccessMessage(message);

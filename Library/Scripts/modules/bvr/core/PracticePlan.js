@@ -121,7 +121,10 @@ class PracticePlan {
   create({ dryRun = false } = {}) {
     if (!this.team.season.ensureCurrentSeason() || !this.#hasStartDate()) return;
     if (this.ppTmplSettings == undefined) {
-      return alert("ppTmplSettings is undefined!");
+      return this.bvr.ui.displayErrorMessage("ppTmplSettings is undefined!", {
+        class: "PracticePlan",
+        function: "create()",
+      });
     }
     if (!this.#pickWeek()) return;
     if (!dryRun && this.practicePlans?.[this.planID] != undefined) {

@@ -48,7 +48,7 @@ class MockUI {
     }
   }
 
-  debugVariable(variable, label = '') {
+  displayDebugMessage(variable, label = '') {
     this.interactions.push({ type: 'debug', variable, label });
     if (this.debug) {
       console.log('[MockUI] Debug:', label, JSON.stringify(variable, null, 2));

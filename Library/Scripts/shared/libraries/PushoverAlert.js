@@ -1,3 +1,5 @@
+if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+
 class PushoverAlert {
   static apiURL = "https://api.pushover.net/1/messages.json";
   #params = {};
@@ -42,7 +44,7 @@ class PushoverAlert {
 
     if (response.success) return true;
 
-    app.displayErrorMessage("Sending Pushover message failed!");
+    DraftsUI.displayError("Sending Pushover message failed!", { statusCode: response.statusCode });
     console.log(JSON.stringify(response));
     return false;
   }

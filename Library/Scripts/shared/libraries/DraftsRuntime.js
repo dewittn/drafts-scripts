@@ -1,3 +1,5 @@
+if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+
 class DraftsRuntime {
   static findDraft(uuid) {
     if (typeof draft != "undefined" && draft.uuid == uuid) return draft;
@@ -18,7 +20,7 @@ class DraftsRuntime {
   static queueAction(actionName, target) {
     const action = Action.find(actionName);
     if (action == undefined) {
-      app.displayErrorMessage(`No Drafts action named "${actionName}".`);
+      DraftsUI.displayError(`No Drafts action named "${actionName}".`, { function: "DraftsRuntime.queueAction()" });
       return false;
     }
     return app.queueAction(action, target);

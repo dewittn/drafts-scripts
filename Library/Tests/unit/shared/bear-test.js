@@ -19,6 +19,7 @@ let storedToken = "secret";
 let openedURLs = [];
 let errors = [];
 /** @type {any} */ (globalThis).app = {
+  setClipboard: () => {},
   openURL: (url) => {
     openedURLs.push(url);
     return true;

@@ -489,7 +489,8 @@ Rules to start with (counts as of 2026-12-02):
 | No `processMustacheTemplate()` | `drafts-runtime.md` | Ban the call; point to `MustacheTemplate` | 0 |
 | `FileManager.writeJSON()` only in `CloudFS` | `drafts-runtime.md` | Restrict the property | 1 (`itj-generate-show-links.js`) |
 | No date-only `new Date("YYYY-MM-DD")` | `drafts-runtime.md` | Flag date-only text; point to `parseDateYMD` | 0 |
-| No `alert()` | `drafts-runtime.md` (blocks MCP runs) | Warn; point to `DraftsUI` | 10, mostly debug helpers |
+| No `alert()` | `drafts-runtime.md` (blocks MCP runs) | Error; point to `displayDebugMessage()` or `DraftsUI` errors (user's choice, 2026-12-03) | 0 outside legacy `airtable-v2.js`, since 2026-12-03 |
+| `app.displayErrorMessage()` only inside `DraftsUI` | `drafts-runtime.md` (errors are copied to the clipboard) | Restrict the property; point to `DraftsUI.displayError()` | 0 outside legacy `airtable-v2.js` |
 | No comments except JSDoc and section markers | `drafts-change-workflow` | Small custom rule | 48 |
 | Require paths relative to `Library/Scripts/` | `drafts-change-workflow` | Small custom rule: the path exists from there | 0 |
 
