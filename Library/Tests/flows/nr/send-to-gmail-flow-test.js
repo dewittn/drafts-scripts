@@ -22,6 +22,6 @@ test.assertDeepEqual(
 );
 test.assert(!sent.text.includes("Fixture Writer"), "declining the signature leaves it off");
 test.assertIncludes(sim.events, "url: googlegmail://", "on iOS, Open Gmail opens the Gmail app");
-test.assert(sim.findDraft("SIM-EMAIL").isTrashed, "the action's trash step runs after the script");
+test.assertEqual(sim.findDraft("SIM-EMAIL").isTrashed, false, "the script leaves the draft where it is; After Success is the user's setting");
 
 test.summary();

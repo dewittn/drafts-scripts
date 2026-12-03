@@ -24,4 +24,3 @@ prompt: Send to Gmail
     buttons: Yes, No
 url: googlegmail://
 script end: Send to Gmail
-step: trash Practice notes (the action's step after the script) [not verified in Drafts]

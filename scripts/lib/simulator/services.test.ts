@@ -101,28 +101,3 @@ describe("Credential", () => {
     expect(sim.run("Auth")).toEqual(["run: Auth", "credential: NocoDB", "message(info): SIM-api_token SIM-BASE", "script end: Auth"]);
   });
 });
-
-describe("an action's later steps", () => {
-  const withTrash = (source: string) => {
-    const [[name, entry]] = Object.entries(action("Send", source));
-    return { [name]: { ...entry, laterSteps: ["trash" as const] } };
-  };
-
-  test("run after the script, and are flagged since the registry assumes how the action is built", () => {
-    const sim = simulate(withTrash(`app.displayInfoMessage("sent");`));
-    const uuid = sim.addDraft({ content: "# Email" });
-    sim.run("Send", uuid);
-    expect(sim.events.slice(-2)).toEqual(["script end: Send", "step: trash Email (the action's step after the script) [not verified in Drafts]"]);
-    expect(sim.findDraft(uuid)?.isTrashed).toBe(true);
-  });
-
-  test("are skipped after context.fail or context.cancel", () => {
-    ["fail", "cancel"].forEach((stop) => {
-      const sim = simulate(withTrash(`context.${stop}("no");`));
-      const uuid = sim.addDraft({ content: "# Email" });
-      sim.run("Send", uuid);
-      expect(sim.events).toContain(`steps skipped: trash (context.${stop} stops the action's later steps)`);
-      expect(sim.findDraft(uuid)?.isTrashed).toBe(false);
-    });
-  });
-});

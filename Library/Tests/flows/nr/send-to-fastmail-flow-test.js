@@ -30,7 +30,7 @@ test.assertDeepEqual(
   "the Fastmail draft has the draft's sender, recipients and subject",
 );
 test.assert(created.bodyValues.text.value.endsWith("---\nFixture Writer\n[writer.example.com](https://writer.example.com/)"), "and the signature");
-test.assert(sim.findDraft("SIM-EMAIL").isTrashed, "the action's trash step runs after the script");
+test.assertEqual(sim.findDraft("SIM-EMAIL").isTrashed, false, "the script leaves the draft where it is; After Success is the user's setting");
 
 test.section("Fastmail refuses the request");
 
@@ -42,7 +42,6 @@ test.assertIncludes(
   "context: fail: Fastmail Error: 401 - Session Request Failed",
   "the action fails with Fastmail's error",
 );
-test.assertEqual(refused.findDraft("SIM-EMAIL").isTrashed, false, "so the trash step does not run and the draft is kept");
 test.assertDeepEqual(refused.unverified, [], "nothing it relies on is unverified");
 
 test.summary();

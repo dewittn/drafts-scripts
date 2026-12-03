@@ -1,5 +1,4 @@
-export type LaterStep = "trash";
-export type ScriptAction = { file: string; laterSteps?: LaterStep[] };
+export type ScriptAction = { file: string };
 export type CallbackAction = { callbackApp: string };
 export type RegisteredAction = ScriptAction | CallbackAction;
 export type ActionRegistry = Record<string, RegisteredAction>;
@@ -14,8 +13,8 @@ export const actionRegistry: ActionRegistry = {
   "Weekly Email": { file: "bvr/create-weekly-schedule.js" },
   "Add Draft to Pipeline": { file: "cp/add-draft-to-pipeline.js" },
   "Update Status of Current Draft": { file: "cp/update-status-of-draft.js" },
-  "Send to Fastmail": { file: "nr/send-to-fastmail.js", laterSteps: ["trash"] },
-  "Send to Gmail": { file: "nr/send-to-gmail.js", laterSteps: ["trash"] },
+  "Send to Fastmail": { file: "nr/send-to-fastmail.js" },
+  "Send to Gmail": { file: "nr/send-to-gmail.js" },
   "Morning Pages": { file: "nr/morning-pages.js" },
   "Send To-do’s to things": { file: "nr/send-todos-to-things.js" },
   DayOne: { callbackApp: "Day One" },

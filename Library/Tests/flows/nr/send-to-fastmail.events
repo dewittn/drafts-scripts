@@ -68,4 +68,3 @@ http: POST https://api.fastmail.com/jmap/api/
           - email
 message(success): Fastmail draft created for Pat Example
 script end: Send to Fastmail
-step: trash Practice notes (the action's step after the script) [not verified in Drafts]

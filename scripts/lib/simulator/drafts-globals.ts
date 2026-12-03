@@ -36,7 +36,6 @@ export type DraftsState = {
   callbacks: ReplyBook<CallbackReply>;
   credentials: Credentials;
   calendars: Calendars;
-  stoppedBy?: string;
 };
 
 export const defaultWorkspace = "Default";
@@ -134,14 +133,8 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     context: strict(
       "context",
       {
-        cancel: (message?: string) => {
-          state.stoppedBy = "context.cancel";
-          log.add("context", `cancel${message ? `: ${message}` : ""}`);
-        },
-        fail: (message?: string) => {
-          state.stoppedBy = "context.fail";
-          log.add("context", `fail${message ? `: ${message}` : ""}`);
-        },
+        cancel: (message?: string) => log.add("context", `cancel${message ? `: ${message}` : ""}`),
+        fail: (message?: string) => log.add("context", `fail${message ? `: ${message}` : ""}`),
       },
       failures,
     ),

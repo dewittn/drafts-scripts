@@ -69,6 +69,30 @@ describe("queue", () => {
     ]);
   });
 
+  test("context.cancel and context.fail let the script finish, and queued actions still run", () => {
+    ["cancel", "fail"].forEach((stop) => {
+      const sim = simulate({
+        ...action(`Stop ${stop}`, `
+          app.queueAction(Action.find("Before"), draft);
+          context.${stop}("no");
+          app.queueAction(Action.find("After"), draft);
+          app.displayInfoMessage("still running");
+        `),
+        ...action("Before", `app.displayInfoMessage("queued before");`),
+        ...action("After", `app.displayInfoMessage("queued after");`),
+      });
+      const uuid = sim.addDraft({ content: "# Email" });
+      sim.run(`Stop ${stop}`, uuid);
+      expect(sim.events.filter((event) => event.startsWith("message") || event.startsWith("context"))).toEqual([
+        `context: ${stop}: no`,
+        "message(info): still running",
+        "message(info): queued before",
+        "message(info): queued after",
+      ]);
+      expect(sim.findDraft(uuid)?.isTrashed).toBe(false);
+    });
+  });
+
   test("Action.find returns undefined for an unknown name, and queueing it does nothing", () => {
     const sim = simulate(action("Missing", `app.queueAction(Action.find("No Such Action"), draft);`));
     sim.run("Missing");
