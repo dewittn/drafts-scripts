@@ -1,6 +1,7 @@
 require("vendor/nr.js");
 require("shared/libraries/DraftsUI.js");
 require("modules/nr/ThingsTags.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 function insertThingsTags() {
   const { tags, tagMenu } = loadSettings("nr-settings.json").things;
@@ -11,10 +12,10 @@ function insertThingsTags() {
   ];
 
   const menu = ui.buildMenu({ ...tagMenu, menuItems });
-  if (!menu.show()) return context.cancel();
+  if (!menu.show()) return DraftsRuntime.cancel();
 
   const picked = ThingsTags.tags(menu.fieldValues.tags);
-  if (picked == null) return context.cancel("No tags picked");
+  if (picked == null) return DraftsRuntime.cancel("No tags picked");
 
   ui.insertAtCursor(picked);
 }

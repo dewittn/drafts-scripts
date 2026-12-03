@@ -169,10 +169,12 @@ test.assertEqual(shown[0]?.message, "plain text", "shows a string as is");
 test.section("error messages copy to the clipboard");
 
 clipboard.length = 0;
-captureConsole(() => new DraftsUI().displayErrorMessage("Cannot save", { class: "Season", function: "save()" }));
+let errorResult;
+captureConsole(() => (errorResult = new DraftsUI().displayErrorMessage("Cannot save", { class: "Season", function: "save()" })));
 test.assertDeepEqual(errorsShown, ["Cannot save"], "displayErrorMessage shows the message");
 test.assertDeepEqual(clipboard, ['Cannot save\n- class: "Season"\n- function: "save()"'], "and copies it with its details");
 test.assertEqual(cancelled, "Cannot save", "and cancels the action");
+test.assertEqual(errorResult, false, "and returns false");
 
 clipboard.length = 0;
 captureConsole(() => new DraftsUI().displayAppMessage("error", "No link"));

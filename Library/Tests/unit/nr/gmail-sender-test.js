@@ -99,16 +99,18 @@ systemName = "macOS";
 
 openedURLs = [];
 ui = makeUI();
-new GmailSender(settings, ui).send("Email: bad@host.\n\nHi Jane");
+const failedResult = new GmailSender(settings, ui).send("Email: bad@host.\n\nHi Jane");
 test.assertEqual(failed.length, 1, "a bad address fails the action");
+test.assertEqual(failedResult, false, "and returns false");
 test.assert(!openPromptShown(ui), "a failed draft does not ask");
 test.assertDeepEqual(openedURLs, [], "a failed draft opens nothing");
 
 openedURLs = [];
 const cancellingUI = makeUI();
 cancellingUI.buildMenu = () => ({ show: () => false, fieldValues: {} });
-new GmailSender(settings, cancellingUI).send("Hi Jane");
+const cancelledResult = new GmailSender(settings, cancellingUI).send("Hi Jane");
 test.assertEqual(cancelled.length, 1, "cancelling the prompt cancels the action");
+test.assertEqual(cancelledResult, false, "and returns false");
 test.assert(!openPromptShown(cancellingUI), "a cancelled draft does not ask");
 test.assertDeepEqual(openedURLs, [], "a cancelled draft opens nothing");
 openAnswer = "no";

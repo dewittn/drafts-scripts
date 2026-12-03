@@ -14,22 +14,20 @@ class DraftsRuntime {
 
   /**
    * @param {string} [message]
-   * @returns {false}
+   * @returns {void}
    */
   static cancel(message) {
     DraftsRuntime.#stop("was cancelled", message);
-    context.cancel(message);
-    return false;
+    return context.cancel(message);
   }
 
   /**
    * @param {string} [message]
-   * @returns {false}
+   * @returns {void}
    */
   static fail(message) {
     DraftsRuntime.#stop("failed", message);
-    context.fail(message);
-    return false;
+    return context.fail(message);
   }
 
   /**

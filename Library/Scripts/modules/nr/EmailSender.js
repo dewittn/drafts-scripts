@@ -39,11 +39,11 @@ class EmailSender {
   send(content, title = "") {
     const email = new EmailDraft(content);
     if (email.invalidAddresses.length > 0) {
-      return DraftsRuntime.fail(`Invalid email address: ${email.invalidAddresses.join(", ")}`);
+      return this.#fail(`Invalid email address: ${email.invalidAddresses.join(", ")}`);
     }
 
     if (this.#wantsSignature()) email.addSignature(this.settings.signature);
-    if (this.#promptForMissingFields(email, title) == false) return DraftsRuntime.cancel("Missing email fields");
+    if (this.#promptForMissingFields(email, title) == false) return this.#cancel("Missing email fields");
 
     const result = this.createClient().createDraft({
       to: email.recipients,
@@ -52,7 +52,7 @@ class EmailSender {
       text: email.text,
       html: email.html,
     });
-    if (!result.success) return DraftsRuntime.fail(result.error);
+    if (!result.success) return this.#fail(result.error);
 
     this.#ui.displayAppMessage("success", this.#successMessage(email.recipients));
     return result;
@@ -114,5 +114,15 @@ class EmailSender {
   #successMessage(recipients) {
     const names = recipients.map((item) => item.name ?? item.email).join(", ");
     return `${this.serviceName} draft created${names ? ` for ${names}` : ""}`;
+  }
+
+  #fail(message) {
+    DraftsRuntime.fail(message);
+    return false;
+  }
+
+  #cancel(message) {
+    DraftsRuntime.cancel(message);
+    return false;
   }
 }

@@ -1,6 +1,7 @@
 require("modules/cp/templates/Template.js");
 require("modules/cp/templates/AuthorUpdate.js");
 require("modules/cp/templates/BeyondTheBook.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class TemplateFactory {
   #ui;
@@ -22,7 +23,7 @@ class TemplateFactory {
       default:
         const { infoMessage, menuSettings } = uiSettings;
         const menu = this.#ui.buildMenu(menuSettings);
-        if (menu.show() == false) return context.cancel();
+        if (menu.show() == false) return DraftsRuntime.cancel();
 
         const title = this.#ui.utilities.getTextFieldValueFromMenu(menu);
         const status = menu.buttonPressed;

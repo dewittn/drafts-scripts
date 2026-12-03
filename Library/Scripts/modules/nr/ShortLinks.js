@@ -1,4 +1,5 @@
 if (typeof LinkShortener == "undefined") require("shared/libraries/kutt.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class ShortLinks {
   #settings;
@@ -80,7 +81,7 @@ class ShortLinks {
     const preview = HTMLPreview.create();
     const chosen = preview.show(this.#findLinkHTML(links)) ? context.previewValues?.["link"] : undefined;
     const link = chosen ? this.shortener.byShortLink(chosen) : undefined;
-    if (!link) context.cancel();
+    if (!link) DraftsRuntime.cancel();
     return link;
   }
 
@@ -88,7 +89,7 @@ class ShortLinks {
     const confirm = JSON.parse(JSON.stringify(this.#settings.deleteConfirm));
     confirm.menuMessage = confirm.menuMessage.replaceAll("[[link]]", () => link.link);
     if (this.#ui.yesNoPrompt(confirm) != "yes") {
-      context.cancel();
+      DraftsRuntime.cancel();
       return false;
     }
 
@@ -107,7 +108,7 @@ class ShortLinks {
 
     const menu = this.#ui.buildMenu(menuSettings);
     if (!menu.show()) {
-      context.cancel();
+      DraftsRuntime.cancel();
       return undefined;
     }
 
@@ -151,7 +152,7 @@ class ShortLinks {
 
     const menu = this.#ui.buildMenu(menuSettings);
     if (!menu.show()) {
-      context.cancel();
+      DraftsRuntime.cancel();
       return undefined;
     }
 
@@ -184,7 +185,7 @@ class ShortLinks {
   }
 
   #fail(message) {
-    context.fail(message);
+    DraftsRuntime.fail(message);
     return false;
   }
 }

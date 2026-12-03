@@ -11,10 +11,10 @@ const nrSimCredentials = {
 };
 
 /**
- * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies, files?: Record<string, unknown> }} [options]
+ * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies, files?: Record<string, unknown>, actions?: Record<string, { file: string }> }} [options]
  * @returns {DraftsSimulator}
  */
-function nrSimulation({ answers = {}, drafts = [], replies, files = {} } = {}) {
+function nrSimulation({ answers = {}, drafts = [], replies, files = {}, actions } = {}) {
   return new DraftsSimulator({
     now: nrSimNow,
     files: {
@@ -26,5 +26,6 @@ function nrSimulation({ answers = {}, drafts = [], replies, files = {} } = {}) {
     credentials: nrSimCredentials,
     answers,
     replies,
+    actions,
   });
 }

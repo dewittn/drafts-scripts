@@ -445,7 +445,7 @@ class ContentPipeline {
   // * Private Functions
   // **************
   #functionToRunNext(name, args) {
-    if (name == "canceled" || name == undefined) return context.cancel();
+    if (name == "canceled" || name == undefined) return DraftsRuntime.cancel();
 
     const route = this.#navigation.routeToFunction(name, args);
     if (route && route.action) {

@@ -1,4 +1,5 @@
 if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class Ulysses {
   static callbackURL = "ulysses://x-callback-url/";
@@ -427,13 +428,13 @@ class Ulysses {
 
   #displayErrorMessage(message) {
     DraftsUI.displayError(message);
-    context.cancel();
+    DraftsRuntime.cancel();
     return false;
   }
 
   #displayInfoMessage(message) {
     app.displayInfoMessage(message);
-    context.cancel();
+    DraftsRuntime.cancel();
     return false;
   }
 

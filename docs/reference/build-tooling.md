@@ -172,6 +172,7 @@ test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in or
 | Update Status of Current Draft | `flows/cp/update-status-flow-test.js` | NocoDB lookup and PATCH, recent records, the new status tag |
 | Send to Fastmail | `flows/nr/send-to-fastmail-flow-test.js` | The JMAP session, mailbox and `Email/set` calls, the signature, the draft left in place; a refused session fails the action with Fastmail's error |
 | Send to Gmail | `flows/nr/send-to-gmail-flow-test.js` | The POST to the Apps Script web app, declining the signature, opening the Gmail app |
+| Insert Things Area and Insert Things Tags, cancelled | `flows/nr/things-insert-flow-test.js` | A dismissed menu, or Insert with no tags picked, cancels and leaves the draft alone. No recording: it asserts its few events directly, and registers both actions through the `actions` option of `nrSimulation()` under assumed names |
 | Morning Pages, started then saved | `flows/nr/morning-pages-flow-test.js` | Both "default" workspace resets, the dated page, the queued Things and Day One actions, the Streaks callback, the trash |
 
 Two deliberate changes to `DraftsUI` failed flows in more than one module on 2026-12-03, which is the suite's job: swapping a button's title and value in `buildMenu()` failed every BVR and CP flow, and showing success messages as info in `displayAppMessage()` failed attendance, both CP flows, Send to Fastmail and Send to Gmail.

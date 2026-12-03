@@ -2,6 +2,7 @@ require("vendor/nr.js");
 require("shared/libraries/DraftsUI.js");
 require("shared/libraries/MarkdownSections.js");
 require("modules/nr/ThingsParser.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 function sendTodosToThings() {
   const { todoHeading } = loadSettings("nr-settings.json").things;
@@ -12,7 +13,7 @@ function sendTodosToThings() {
   const parser = new ThingsParser();
   const items = parser.parse(todos);
   if (items.length && !parser.send(items)) {
-    context.fail("Things did not add the to-dos");
+    DraftsRuntime.fail("Things did not add the to-dos");
     return;
   }
 

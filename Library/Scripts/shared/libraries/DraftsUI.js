@@ -168,7 +168,8 @@ class DraftsUI {
     this.#updateDraftLog(errorMessage, stackTrace);
 
     DraftsUI.displayError(errorMessage, stackTrace);
-    return DraftsRuntime.cancel(errorMessage);
+    DraftsRuntime.cancel(errorMessage);
+    return false;
   }
 
   /**

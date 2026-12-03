@@ -1,4 +1,5 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class NavigationManager extends BaseManager {
   constructor(context) {
@@ -29,13 +30,13 @@ class NavigationManager extends BaseManager {
     menuSettings.menuItems.push({ type: "picker", data: menuPicker });
 
     const menu = this.ui.buildMenu(menuSettings);
-    if (menu.show() == false) return context.cancel();
+    if (menu.show() == false) return DraftsRuntime.cancel();
 
     const nextFunction = menu.buttonPressed;
 
     if (nextFunction == "getPublishedPostURL") {
       const newYear = this.#selectYear();
-      if (newYear == undefined) return context.cancel();
+      if (newYear == undefined) return DraftsRuntime.cancel();
       return { action: "changeYear", year: newYear };
     }
 

@@ -1,6 +1,7 @@
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 if (typeof Settings == "undefined") require("modules/cp/filesystems/CloudFS.js");
 if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class AuthorUpdate {
   static settingsFile = "cp/templates.json";
@@ -52,7 +53,7 @@ class AuthorUpdate {
   #createTemplate() {
     const templateTags = {};
     const updateMonth = this.#getMonthFromPrompt();
-    if (updateMonth == undefined) return context.cancel();
+    if (updateMonth == undefined) return DraftsRuntime.cancel();
 
     templateTags[this.templateTag] = updateMonth;
     const settings = {

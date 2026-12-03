@@ -15,8 +15,12 @@ const actionLog = [];
   setClipboard: (text) => clipboard.push(text),
 };
 /** @type {any} */ (globalThis).context = {
-  cancel: (message) => stops.push(["cancel", message]),
-  fail: (message) => stops.push(["fail", message]),
+  cancel: (message) => {
+    stops.push(["cancel", message]);
+  },
+  fail: (message) => {
+    stops.push(["fail", message]);
+  },
 };
 const print = console.log;
 console.log = (...parts) => {
@@ -36,7 +40,7 @@ test.assertEqual(clipboard[0]?.split("\n")[0], 'No Drafts action named "Missing"
 test.assertDeepEqual(stops, [], "and does not stop the run");
 
 test.section("cancel");
-test.assertEqual(DraftsRuntime.cancel("No days picked"), false, "returns false");
+test.assertEqual(DraftsRuntime.cancel("No days picked"), undefined, "returns what context.cancel returns");
 test.assertDeepEqual(stops, [["cancel", "No days picked"]], "calls context.cancel with the message");
 test.assertEqual(DraftsRuntime.queueAction("DayOne", target), false, "a later queueAction returns false");
 test.assertEqual(queued.length, 1, "and queues nothing");
@@ -47,7 +51,7 @@ test.assertDeepEqual(
 );
 
 test.section("fail");
-test.assertEqual(DraftsRuntime.fail("Things did not add the to-dos"), false, "returns false");
+test.assertEqual(DraftsRuntime.fail("Things did not add the to-dos"), undefined, "returns what context.fail returns");
 test.assertDeepEqual(stops[1], ["fail", "Things did not add the to-dos"], "calls context.fail with the message");
 test.assertEqual(DraftsRuntime.queueAction("DayOne", target), false, "a later queueAction returns false");
 test.assertEqual(queued.length, 1, "and queues nothing");

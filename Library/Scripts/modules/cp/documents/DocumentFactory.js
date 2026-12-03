@@ -2,6 +2,7 @@ require("modules/cp/documents/UlyssesDocument.js");
 require("modules/cp/documents/DraftsDocument.js");
 require("modules/cp/documents/BearDocument.js");
 require("modules/cp/documents/TestDocument.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentFactory {
   #ui;
@@ -92,7 +93,7 @@ class DocumentFactory {
     });
 
     const menu = this.#ui.buildMenu(menuSettings);
-    if (menu.show() == false) return context.cancel();
+    if (menu.show() == false) return DraftsRuntime.cancel();
 
     return this.#ui.utilities.getTextFieldValueFromMenu(menu);
   }

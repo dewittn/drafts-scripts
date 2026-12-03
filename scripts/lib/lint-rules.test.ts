@@ -74,6 +74,11 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
     valid: ['DraftsRuntime.queueAction("Things Parser", draft);'],
     allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
   },
+  "cancel-or-fail": {
+    invalid: ["context.cancel();", 'context.fail("Things did not add the to-dos");', "const stop = context.cancel;"],
+    valid: ["DraftsRuntime.cancel();", 'DraftsRuntime.fail("Things did not add the to-dos");'],
+    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+  },
   "no-structured-clone": {
     invalid: ["const copy = structuredClone(settings);", "globalThis.structuredClone(settings);"],
     valid: ["const copy = JSON.parse(JSON.stringify(settings));"],
