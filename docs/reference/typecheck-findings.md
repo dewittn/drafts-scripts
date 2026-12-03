@@ -148,7 +148,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 2 errors where a `@returns` or `@param` tag disagrees with what the code does. The
 code is the source of truth. Since 2026-11-20, a change that touches one of these files corrects
 its tags (see "JSDoc on shared public methods" in the `drafts-change-workflow` skill); the rest
-wait for Phase 4.
+wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 
 - **Menu managers return action objects, not booleans.** Fixed 2026-12-01 in the comment
   sweep: the `@returns` tags in `StatusManager`, `NavigationManager`, `MenuOrchestrator`,

@@ -1,6 +1,7 @@
 # TypeScript Migration Reference
 
-Status: Phases 1 and 2 complete and merged to `dev` (2026-10-16). Paused before Phase 3 by decision.
+Status: Phases 1 and 2 complete. Phase 3 (Guardrails: linting, then a Drafts simulator) is next,
+added 2026-12-03. Phase 4 onward waits for the user's go-ahead.
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -9,23 +10,27 @@ Last verified: 2026-09-08 against Bun 1.4.2
 Read this section, then the phase you are picking up. Everything else in this document is
 background and research.
 
-**Where things stand (2026-10-16):**
-- The build runs on Bun (`scripts/build.ts`). Gulp was removed on 2026-12-01. Source files are still plain `.js`. No type annotations exist.
-- `bun run typecheck` checks the existing JavaScript. 348 pre-existing errors are frozen
-  in `scripts/typecheck-baseline.json` and explained in `typecheck-findings.md`.
-- The user paused here on purpose, to see whether type checking earns its keep before
-  converting files to `.ts`. Do not start Phase 3 without that decision.
+The phases were renumbered on 2026-12-03 when Guardrails became Phase 3. The old Phases 3 to 6
+are now 4 to 7. Commit messages and other docs from before that date use the old numbers.
+
+**Where things stand (2026-12-03):**
+- The build runs on Bun (`scripts/build.ts`). Gulp was removed on 2026-12-01. Source files are
+  still plain `.js`, with JSDoc type tags added as files are touched.
+- `bun run typecheck` checks the existing JavaScript against a baseline of 248 errors
+  (`scripts/typecheck-baseline.json`, explained in `typecheck-findings.md`). The production-path
+  and action findings were fixed on 2026-12-02.
+- The user paused before the file moves (now Phase 4) on purpose, to see whether type
+  checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. ~~Work the "Removing Gulp" checklist under Phase 2.~~ Done 2026-12-02.
-2. ~~Fix the production-path and action bugs in `typecheck-findings.md`.~~ Done 2026-12-02.
-3. Add linting (see "Linting (before Phase 3)"). It needs no build or file changes, so it
-   comes first.
-4. Decide with the user whether to proceed to Phase 3. If yes, resolve the `Library/Data`
+1. Phase 3a, linting.
+2. Phase 3b, the Drafts simulator. Settle the open "what counts as tested" decision with the
+   user while building it.
+3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
-   Phases 3 to 5. Phases 4 and 5 need the user for allowed values, optional fields, and
+   Phases 4 to 6. Phases 5 and 6 need the user for allowed values, optional fields, and
    external data shapes; infer everything else from the code.
-5. Add the LSP plugin once its gate passes (see "Add the LSP plugin" after Phase 4). Not before.
+4. Add the LSP plugin once its gate passes (see "Add the LSP plugin" after Phase 5). Not before.
 
 **Context that is easy to miss:**
 - NocoDB is the production data source. `airtable-v2.js` is legacy and never loaded by
@@ -285,7 +290,7 @@ These scripts run daily in production. The migration must never leave `main` bro
 Branch strategy: all work happens on `dev` or a `feature/typescript-migration` branch.
 Only merge to `main` and re-sync to iCloud when validated.
 
-**Total estimate: ~9-14 sessions, ~16-25 hours**
+**Total estimate: ~12-18 sessions, ~21-33 hours**
 
 ### Time Estimate Breakdown
 
@@ -293,14 +298,15 @@ Only merge to `main` and re-sync to iCloud when validated.
 |-------|----------|-------------|-----------------|
 | 1. Foundation | 1 | ~1 hr | ~1 hr |
 | 2. Bun build | 2-3 | ~2 hrs | ~4-6 hrs |
-| 3. `src/` restructure | 1-2 | ~1.5 hrs | ~1.5-3 hrs |
-| 4. Core types | 2-3 | ~2 hrs | ~4-6 hrs |
-| 5. Remaining types | 2-3 | ~2 hrs | ~4-6 hrs |
-| 6. Test infra | 1-2 | ~1.5 hrs | ~1.5-3 hrs |
-| **Total** | **9-14** | | **~16-25 hrs** |
+| 3. Guardrails | 3-4 | ~2 hrs | ~5-8 hrs |
+| 4. `src/` restructure | 1-2 | ~1.5 hrs | ~1.5-3 hrs |
+| 5. Core types | 2-3 | ~2 hrs | ~4-6 hrs |
+| 6. Remaining types | 2-3 | ~2 hrs | ~4-6 hrs |
+| 7. Test infra | 1-2 | ~1.5 hrs | ~1.5-3 hrs |
+| **Total** | **12-18** | | **~21-33 hrs** |
 
 Notes on estimate:
-- Phases 4-5 could compress significantly with agent-assisted typing (rename, annotate, diff, repeat)
+- Phases 5-6 could compress significantly with agent-assisted typing (rename, annotate, diff, repeat)
 - Phase 2 is the wildcard — build tooling edge cases always take longer than expected
 - Estimate assumes paired sessions spread over a few weeks, using scripts normally between phases
 
@@ -310,11 +316,12 @@ Notes on estimate:
 |-------|-----------|--------|-------|
 | 1. Foundation | ~1 hr | ~2 hrs | Agent session. Most of it went to discovering that plain `tsc` cannot model Drafts' `require()` |
 | 2. Bun build | ~4-6 hrs | ~1.5 hrs | Agent session, same day. Parity validated against Gulp in scratch folders |
-| 3. `src/` restructure | ~1.5-3 hrs | | |
-| 4. Core types | ~4-6 hrs | | |
-| 5. Remaining types | ~4-6 hrs | | |
-| 6. Test infra | ~1.5-3 hrs | | |
-| **Total** | **~16-25 hrs** | | |
+| 3. Guardrails | ~5-8 hrs | | |
+| 4. `src/` restructure | ~1.5-3 hrs | | |
+| 5. Core types | ~4-6 hrs | | |
+| 6. Remaining types | ~4-6 hrs | | |
+| 7. Test infra | ~1.5-3 hrs | | |
+| **Total** | **~21-33 hrs** | | |
 
 ### Phase 1: Foundation (~1 session, zero risk)
 
@@ -337,7 +344,7 @@ there took two findings that change the shape of this phase:
   rewrites `require(` to `Require(` in memory, same length, so positions still match.
   It also checks each action and test with only the files it requires, because Drafts
   gives every run a fresh scope. `.ts` files are not affected by this detection, so
-  from Phase 3 on, sources that are TypeScript check with plain `tsc`.
+  from Phase 4 on, sources that are TypeScript check with plain `tsc`.
 - **The gate is met with a baseline, not with zero errors.** 348 errors predate checking.
   They are recorded in `scripts/typecheck-baseline.json` and explained in
   `typecheck-findings.md`, including 36 real-bug candidates. New errors fail the check.
@@ -354,7 +361,7 @@ is separable from the source migration and can ship on its own.
 - [x] Replicate: iCloud sync, secret injection, YAML->JSON, file watch
 - [x] **Run both Gulp and Bun in parallel** — diff their outputs
 - [x] Validate output is byte-for-byte identical to Gulp output
-- [ ] Add TypeScript transpilation step (`bun build --no-bundle`). Deferred to Phase 3, since
+- [ ] Add TypeScript transpilation step (`bun build --no-bundle`). Deferred to Phase 4, since
   there is no TypeScript source to transpile until then
 - [x] Add a separate `tsc --noEmit` typecheck step, since Bun strips types without checking them.
   Available as `bun run typecheck`. Not yet part of `sync`. Wire it in with the transpile step
@@ -455,11 +462,17 @@ previous attempt reduced `sync` to rsync alone as an optimization, which produce
 JSON files and runtime errors in Drafts. All entry points (`default`, `sync`, `watch`) run
 the full pipeline. Reliability over speed.
 
-### Linting (before Phase 3)
+### Phase 3: Guardrails (~3-4 sessions, zero risk)
 
-Added 2026-12-02. Comes before Phase 3 but does not replace it: Phase 3 is what makes types,
-and later the LSP plugin, work. Linting is independent of TypeScript and needs no build or
-file-layout changes, so it is the quicker win.
+Added 2026-12-03. Linting and a Drafts simulator, built in that order, before any file moves.
+Neither changes production code, and both make the rest of the migration safer: the linter
+catches bad patterns at the line, and the simulator catches behavior across functions, such
+as the todos pop-up that came up before the Attendance Taken shortcut (fixed in 5181b1c).
+Together they take testing load off the user, who has tested every round in Drafts so far.
+
+#### 3a. Linting (~1-2 hrs)
+
+Comes first: it needs no build or file-layout changes, and its rules feed 3b.
 
 Why: a lint error shows up at the line that breaks a rule, and its message can carry the
 reason and the fix. An agent can skip a doc but not a failing check. On 2026-12-02 a Morning
@@ -494,16 +507,65 @@ flagged).
 - [ ] `bun run lint`, run beside typecheck in `drafts-change-workflow` section 4
 - [ ] Consider a PostToolUse hook so an agent sees a broken rule right after the edit
 - [ ] Move the remaining `app.queueAction()` callers (Attendance, Team, Template, ActionMenu,
-  Items to Pack, Link Tools, Get URL) to `DraftsRuntime.queueAction()`
+  Items to Pack, Link Tools, Get URL) to `DraftsRuntime.queueAction()`. Baseline them in 3a and
+  move them once 3b can test the flows, since each one reaches Drafts
 - [ ] **Review how rules get added.** When a bug fix is committed, `drafts-change-workflow`
   (section 6) should ask whether the fix can become a lint rule. If it can, add the rule
   with the fix, and give the `drafts-runtime.md` entry a pointer to it. A fix that cannot be
   linted gets its runtime-doc entry as today
 
-**Gate**: `bun run lint` passes on `dev` with a baseline, runs in the change workflow, and
+**Gate (3a)**: `bun run lint` passes on `dev` with a baseline, runs in the change workflow, and
 the bug-fix step asks the lint question.
 
-### Phase 3: `src/` Restructure + Initial Rename (~1-2 sessions, low risk)
+#### 3b. Drafts simulator (~2-3 sessions)
+
+A stand-in for the Drafts runtime under `bun run test`, so actions run outside Drafts and
+behave the way `drafts-runtime.md` says Drafts does. It does not render UI. It records what
+Drafts would show and takes the answer from a test or the terminal.
+
+What it simulates:
+
+- `Prompt`: records title, message, fields and buttons, then waits for an answer (scripted in
+  tests, typed in interactive mode). Pickers return row indexes; date pickers cannot be empty
+- `app.queueAction()`: queued actions run in order after the script ends, never inline
+- The global `draft` is written back to the editor when a script step ends
+- An in-memory draft store and editor (`Draft.find`, `editor.load`, pinning, tags, archive)
+- `alert()` blocks, workspaces through `DraftsRuntime.loadWorkspace()`
+- An event log of everything above, which tests assert on ("prompt: Outstanding Todos",
+  "script ended", "run: Shortcut: Attendance Taken")
+
+Rules:
+
+- Each simulated behavior cites its entry in `drafts-runtime.md`. Behavior the doc has not
+  verified in the app is flagged in the event log, never faked as certain
+- Outside services (Shortcuts, Ulysses, Gmail, Fastmail, NocoDB) replay recorded replies at
+  `CallbackURL` and `HTTP`. The simulator never calls them
+- Overlaps the old "Set up Bun test runner for outside-Drafts testing" item in Phase 7, which
+  it replaces
+
+Stages:
+
+- [ ] **Core:** event log, `Prompt` with scripted answers, `app.queueAction()` after the script
+  ends, draft store and editor. First test: the attendance submit flow, asserting message,
+  then shortcut, then the todos pop-up
+- [ ] **Runtime rules:** draft write-back, picker indexes, `alert()`, workspaces, each citing
+  `drafts-runtime.md`
+- [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
+  the user or for an agent with an answers file
+- [ ] Move the `app.queueAction()` callers baselined in 3a, testing each flow in the simulator
+- [ ] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
+  compare the event logs, alongside the transpiled-output diff
+
+**Open decision (user):** what counts as tested. Proposed: a round may be committed after a
+simulator run when it changes only logic and flow covered by verified runtime rules. A round
+still needs a Drafts test when it touches how the editor feels (cursor, selection), a service
+outside Drafts, or Drafts behavior the runtime doc has not verified. Until decided, the
+change workflow's rule stands: every round that reaches Drafts is tried there.
+
+**Gate (3b)**: the attendance flow runs in the simulator with its order asserted, and at least
+one other module's flow (Content Pipeline or Email Team) runs there too.
+
+### Phase 4: `src/` Restructure + Initial Rename (~1-2 sessions, low risk)
 
 Create the `src/` tree, rename `.js` -> `.ts`, verify transpiled output matches originals.
 
@@ -517,7 +579,7 @@ Create the `src/` tree, rename `.js` -> `.ts`, verify transpiled output matches 
 **Gate**: Diff shows transpiled JS is functionally identical to hand-written JS.
 Can stop here and use scripts normally — they're still plain JS at runtime.
 
-### Phase 4: Core Module Type Annotations (~2-3 sessions, low risk)
+### Phase 5: Core Module Type Annotations (~2-3 sessions, low risk)
 
 Add types to the dependency backbone. Transpiled output shouldn't change.
 
@@ -526,7 +588,7 @@ Add types to the dependency backbone. Transpiled output shouldn't change.
 - [ ] Convert `modules/cp/core/` (ContentPipeline, Statuses, Destinations, RecentRecords)
 - [ ] Convert `modules/cp/managers/` (BaseManager + 5 subclasses)
 - [ ] Type BVR's dependencies: `BVR`, `Team`, and the `{ bvr, team }` objects that classes such as
-  `Attendance`, `PracticePlan` and `TeamEmail` receive. Moved up from Phase 5 (2026-12-02):
+  `Attendance`, `PracticePlan` and `TeamEmail` receive. Moved up from Phase 6 (2026-12-02):
   BVR is where most daily work happens, and while these are `any` the checker cannot see who
   calls what (see "Add the LSP plugin")
 - [ ] Re-diff after each module to confirm output is unchanged
@@ -534,7 +596,7 @@ Add types to the dependency backbone. Transpiled output shouldn't change.
 **Gate**: Diff still clean. Type checker catches real issues (e.g., nullable access).
 This is where agent-assisted development starts to improve noticeably.
 
-### Add the LSP plugin (after Phase 4)
+### Add the LSP plugin (after Phase 5)
 
 Gives agents find-references, go-to-definition and call hierarchy through Claude Code's
 `LSP` tool. Install: `npm install -g typescript-language-server typescript`, then
@@ -543,10 +605,10 @@ machine; `--scope project` only records that the repo wants it).
 
 Why it waits (checked 2026-12-02 with the TypeScript language service):
 
-- **Before Phase 3 it misreads the files.** A stock language server treats every `.js` file
+- **Before Phase 4 it misreads the files.** A stock language server treats every `.js` file
   that calls `require()` as a separate module, so no class is visible across files. Only
   `scripts/typecheck.ts` rewrites `require` around this; the plugin cannot.
-- **Before Phase 4 it misses the calls that matter.** Even with the rewrite, dependencies
+- **Before Phase 5 it misses the calls that matter.** Even with the rewrite, dependencies
   such as `this.bvr` and `this.team` are `any`, so their calls link to nothing. Finding
   references to `BVR.pinDraft` returns only `BVR.js`; text search also finds `Attendance.js`
   and `PracticePlan.js`. An empty answer from a code tool reads as "no callers", which is
@@ -564,24 +626,24 @@ Why it waits (checked 2026-12-02 with the TypeScript language service):
 
 **Gate**: references to a method reached through BVR dependencies come back complete.
 
-### Phase 5: Remaining Modules + Libraries (~2-3 sessions, low risk)
+### Phase 6: Remaining Modules + Libraries (~2-3 sessions, low risk)
 
 Incremental. Can stop at any point — each module is independent.
 
 - [ ] Convert `shared/libraries/` (airtable-v2, ulysses-v2, bear, DraftsUI, etc.)
 - [ ] Convert `modules/cp/documents/` (DocumentFactory + document types)
 - [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`
-- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 4)
+- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5)
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
 
-### Phase 6: Test Infrastructure (~1-2 sessions, zero risk)
+### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 
 Purely additive — doesn't touch production scripts.
 
 - [ ] Add interfaces for mock classes (MockUI, MockDatabase, MockFileSystem, MockUlysses)
-- [ ] Set up Bun test runner for outside-Drafts testing
+- [x] ~~Set up Bun test runner for outside-Drafts testing~~ Replaced by the Phase 3b simulator
 - [ ] Convert test files to TypeScript
 - [ ] Keep `TestAssertions` as Drafts-side smoke test runner
 - [ ] Integrate Drafts MCP server for runtime validation
@@ -593,15 +655,15 @@ Purely additive — doesn't touch production scripts.
 | Phase | Risk | Why | Rollback |
 |-------|------|-----|----------|
 | 1. Foundation | None | No runtime changes | Delete tsconfig |
-| Linting | None | Checks only, no code changes | Delete the config |
 | 2. Bun build | **Medium** | Changes how files reach iCloud | Gulp on `main` |
-| 3. `src/` restructure | Low | Diff validates output | `git revert` |
-| 4. Core types | Low | Types are stripped at compile | `git revert` |
+| 3. Guardrails | None | Checks and test tooling only | Delete the config and simulator |
+| 4. `src/` restructure | Low | Diff validates output | `git revert` |
+| 5. Core types | Low | Types are stripped at compile | `git revert` |
 | LSP plugin | None | Agent tooling only, no code changes | `/plugin disable` |
-| 5. Remaining types | Low | Incremental, per-module | `git revert` |
-| 6. Test infra | None | Additive, no production impact | Delete test config |
+| 6. Remaining types | Low | Incremental, per-module | `git revert` |
+| 7. Test infra | None | Additive, no production impact | Delete test config |
 
-The key insight: **Phases 3-5 are mechanically safe because `--no-bundle` just strips types.** If the diff is clean, runtime behavior is identical. Phase 2 deserves the most caution because it changes the deployment mechanism.
+The key insight: **Phases 4-6 are mechanically safe because `--no-bundle` just strips types.** If the diff is clean, runtime behavior is identical. Phase 2 deserves the most caution because it changes the deployment mechanism.
 
 ## Files by Priority
 
@@ -664,7 +726,7 @@ a class with a private `#field`, and a `static` property.
 
 One correction to the original research. Output is functionally identical but not
 byte-identical. Bun normalizes formatting, for example emitting `new Map` where the source
-has `new Map()`. See Validation Strategy for what this means for the Phase 3 gate.
+has `new Map()`. See Validation Strategy for what this means for the Phase 4 gate.
 
 ### Bun 1.4 items checked against this codebase (2026-09-08)
 
@@ -727,7 +789,7 @@ in JavaScript.
 2. **Test runner dual-mode**: Can tests share code between Bun runner (CI/dev) and Drafts runner (integration)? The Drafts MCP server may bridge this.
 3. **iCloud sync timing**: Does adding a transpile step introduce noticeable latency in the watch/dev workflow? Bun is fast, but worth measuring.
 4. **Source directory layout**: Leaning toward Option B (separate `src/` tree). See "Source Directory Layout" section below.
-5. **`Library/Data` ownership**: Option B assumes `Library/` is disposable build output, but seven JSON files there are not. See "Blocker: not everything under `Library/Data` is a build artifact". Needs a decision before Phase 3.
+5. **`Library/Data` ownership**: Option B assumes `Library/` is disposable build output, but seven JSON files there are not. See "Blocker: not everything under `Library/Data` is a build artifact". Needs a decision before Phase 4.
 
 ## Source Directory Layout
 
@@ -810,7 +872,7 @@ Written by Drafts at runtime, untracked, pulled back from iCloud by the `copyJSO
 Gitignoring `Library/` would lose the first group and break the round trip for the second.
 The build cannot simply own the whole directory.
 
-**Before Phase 3 (noted 2026-10-16):** the four tracked files above need a source
+**Before Phase 4 (noted 2026-10-16):** the four tracked files above need a source
 location outside build output. Today they are force-added past the `**/Data/**/*.json`
 ignore rule. If `Library/` becomes build output, they must move somewhere the build
 copies from, or the selective-gitignore option below must be chosen. Phase 2 does not
