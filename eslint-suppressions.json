@@ -1,0 +1,58 @@
+{
+  "Library/Actions/cabin23/itj-generate-show-links.js": {
+    "drafts/write-json": {
+      "count": 1
+    }
+  },
+  "Library/Actions/cp/get-url.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Actions/nr/items-to-pack.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Actions/nr/link-tools.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Scripts/modules/bvr/core/Attendance.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Scripts/modules/bvr/core/Team.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Scripts/modules/cp/templates/Template.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Scripts/shared/libraries/ActionMenu.js": {
+    "drafts/queue-action": {
+      "count": 1
+    }
+  },
+  "Library/Scripts/shared/libraries/airtable-v2.js": {
+    "drafts/display-error": {
+      "count": 1
+    },
+    "drafts/no-alert": {
+      "count": 1
+    },
+    "drafts/no-comments": {
+      "count": 1
+    }
+  },
+  "Library/Scripts/shared/libraries/kutt.js": {
+    "drafts/write-json": {
+      "count": 1
+    }
+  }
+}

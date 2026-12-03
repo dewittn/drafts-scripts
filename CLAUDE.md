@@ -8,6 +8,7 @@ JavaScript actions, scripts and templates for the [Drafts app](https://getdrafts
 - `bun run test [filter] [--all]` - Unit tests under Bun. Tests that need Drafts objects are reported as "needs Drafts" and run in the app
 - `bun run test:scripts` - `bun test` suites for the tooling in `scripts/`
 - `bun run typecheck` - Fails only on errors not in `scripts/typecheck-baseline.json`
+- `bun run lint` - Project lint rules; fails only on violations not in `eslint-suppressions.json`
 - `bun run checkpoint [promote]` - Which dev commits have settled enough to move to main
 
 Every other command, and how each works, is in `docs/reference/build-tooling.md`.

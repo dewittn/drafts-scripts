@@ -9,5 +9,19 @@
       "Read(Library/Data/**/*.json)",
       "Read(~/Library/Mobile Documents/iCloud~com~agiletortoise~Drafts5/Documents/Library/Data/**)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/scripts/lint-hook.ts\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

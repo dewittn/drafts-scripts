@@ -1,0 +1,211 @@
+# Lint Rules
+
+The full story of each project lint rule: what it catches, the bug or reason behind it, examples, where it is allowed, and what it misses. The lint message carries the short version. `docs/reference/drafts-runtime.md` keeps one line per linted fact, naming the rule.
+
+## How the lint runs
+
+`bun run lint` runs ESLint on `Library/Scripts` and `Library/Actions`, skipping `Library/Scripts/vendor/` (third-party code) and the gitignored `Library/Scripts/bvr/tests/`. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there.
+
+There is no recommended rule set and no `no-undef`. `bun run typecheck` already catches undefined names. Only the rules below run, so every message is about Drafts or this repo's conventions.
+
+- **Config.** `eslint.config.ts` re-exports `scripts/lib/lint-config.ts`. The restricted-syntax rules are data there (`restrictions`): an id, its selectors, its message and the files where it is allowed. Each one is ESLint's built-in `no-restricted-syntax`, registered under its own `drafts/` name (through `eslint/use-at-your-own-risk`) so it gets its own rule id and its own baseline count. The two custom rules are in `scripts/lib/lint-rules.ts`.
+- **Scripts.** Files are parsed as classic scripts (`sourceType: "script"`), as Drafts runs them.
+- **Inline directives do nothing.** `linterOptions.noInlineConfig` is on, so `// eslint-disable` comments have no effect. ESLint warns about them and `drafts/no-comments` reports them. Fix the code or, for code that broke a rule before the rule existed, use the baseline.
+- **Messages.** Each says what is wrong, why (the Drafts fact) and what to use instead, and ends with the rule id.
+- **Tests.** `scripts/lib/lint-rules.test.ts` runs the custom rules through ESLint's `RuleTester`, and lints valid and invalid samples for every restricted-syntax rule through the real config. It runs in `bun run test:scripts`.
+
+### Baseline
+
+Existing violations are suppressed with ESLint's bulk suppressions in `eslint-suppressions.json`. Only new ones fail.
+
+- Suppressions count violations per file and per rule, not per line. A file with one baselined `drafts/queue-action` fails as soon as it has two, and ESLint then lists both, including the old one. Find the new one by what you just changed.
+- A baselined violation that no longer occurs makes `bun run lint` fail with "There are suppressions left that do not occur anymore". Run `bun run lint --prune-suppressions` to drop it, then commit the updated file.
+- `bun run lint --suppress-all` baselines every current violation. Use it only when a new rule lands and existing code already breaks it. Never use it to get a new violation past the check.
+
+### Hook
+
+`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` file in a linted folder, it lints that one file in process with the project config and the baseline. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
+
+## Rules
+
+### `drafts/queue-action`
+
+**Catches:** `app.queueAction(...)` anywhere except `shared/libraries/DraftsRuntime.js`.
+
+**Why:** `Action.find(name)` returns `undefined` for a name that matches no action, and `app.queueAction(undefined)` does nothing without an error. A renamed action then fails without a word. `DraftsRuntime.queueAction(name, draft)` looks the action up and reports a missing one through `DraftsUI.displayError()`. On 2026-12-02 a Morning Pages edit dropped the `Action.find()` check while tidying, although the rule was already in `drafts-runtime.md`.
+
+```javascript
+app.queueAction(Action.find("Things Parser"), draft);
+DraftsRuntime.queueAction("Things Parser", draft);
+```
+
+The first line is flagged; the second is the fix.
+
+**Allowed in:** `shared/libraries/DraftsRuntime.js`.
+
+**Baselined:** `Attendance.js` (its private `#queueAction` helper), `Team.js`, `Template.js`, `ActionMenu.js`, and the actions `items-to-pack.js`, `link-tools.js` and `cp/get-url.js`. Each one reaches Drafts, so they move to `DraftsRuntime.queueAction()` in Phase 3b, once the simulator can test the flows. `Attendance`'s helper already checks the action itself; the rule still counts it, because the check belongs in one place.
+
+**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it.
+
+### `drafts/no-structured-clone`
+
+**Catches:** any identifier named `structuredClone`, called directly or through `globalThis`.
+
+**Why:** `structuredClone` is unreliable in Drafts. Copy plain data with `JSON.parse(JSON.stringify(value))`, or use `DraftsUI.settingsCopy()` for prompt settings.
+
+```javascript
+const copy = structuredClone(settings);
+const copy = ui.settingsCopy("yesNoPrompt");
+```
+
+**Limits:** It also flags an unrelated property or variable of that name. None exists, and none should.
+
+### `drafts/load-workspace`
+
+**Catches:** `.applyWorkspace` on anything, outside `shared/libraries/DraftsRuntime.js`.
+
+**Why:** `app.currentWindow.applyWorkspace()` keeps about 1 MB of native memory per call. `DraftsRuntime.loadWorkspace(name, shownAs)` skips the call when that workspace is already showing. Native methods cannot be monkeypatched from JS, so a wrapper cannot catch stray calls at runtime; the linter can.
+
+```javascript
+app.currentWindow.applyWorkspace(Workspace.find("BVR"));
+DraftsRuntime.loadWorkspace("BVR");
+```
+
+**Allowed in:** `shared/libraries/DraftsRuntime.js`.
+
+### `drafts/no-app-current-workspace`
+
+**Catches:** `app.currentWorkspace`.
+
+**Why:** It is deprecated and logs a warning on every read. Read `app.currentWindow.currentWorkspace` instead, and switch with `DraftsRuntime.loadWorkspace()`.
+
+**Limits:** Only the property on the global `app` is checked.
+
+### `drafts/no-process-mustache-template`
+
+**Catches:** `.processMustacheTemplate` on anything.
+
+**Why:** `draft.processMustacheTemplate()` returns `undefined` in Drafts 54. `Template` and `MustachePrompt` render with `MustacheTemplate.createWithTemplate()` instead.
+
+```javascript
+const text = draft.processMustacheTemplate("body", template);
+const text = MustacheTemplate.createWithTemplate(template).render(data);
+```
+
+### `drafts/write-json`
+
+**Catches:** any `.writeJSON(...)` call outside `modules/cp/filesystems/CloudFS.js`.
+
+**Why:** `FileManager.writeJSON()` can crash Drafts' native JSON serializer on some objects. `CloudFS.write()` round-trips the data through `JSON.parse(JSON.stringify())` before it calls `writeJSON`.
+
+```javascript
+FileManager.createCloud().writeJSON("/Library/Data/itj.json", showDict);
+new CloudFS("/Library/Data").write("itj.json", showDict);
+```
+
+**Allowed in:** `modules/cp/filesystems/CloudFS.js`.
+
+**Baselined:** `Library/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.js`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
+
+**Limits:** The rule checks the method name, not the receiver. Telling a `FileManager` apart from anything else would mean following values through constructor defaults and private fields, which is how `kutt.js` gets its `FileManager`, and a receiver-tracking rule would miss exactly that case. No class in `Library/Scripts` or `Library/Actions` defines a `writeJSON` method, so the name alone has no false positives today. A new wrapper should name its method `write`, as `CloudFS` does, rather than `writeJSON`.
+
+### `drafts/no-date-only-string`
+
+**Catches:** a date-only string (`YYYY-MM-DD`, nothing else) passed to `new Date(...)` or `Date.parse(...)`, as a string literal or a template literal with no `${}`.
+
+**Why:** `new Date("2026-09-07")` parses as UTC midnight, which is the day before in US time zones. `BVRUtilities.parseDateYMD()` splits the text into a local date.
+
+```javascript
+const start = new Date("2026-09-07");
+const start = BVRUtilities.parseDateYMD("2026-09-07");
+```
+
+**Limits:** Only literal text is seen. `new Date(row.startDate)` or `` new Date(`${year}-09-07`) `` can hold a date-only string and is not flagged.
+
+### `drafts/no-alert`
+
+**Catches:** a call to the global `alert()`.
+
+**Why:** `alert()` blocks until someone taps OK, which hangs a run driven through the Drafts MCP server. Show debug output with `ui.displayDebugMessage(value, label)`, which does nothing unless `ui.debug` is on, and errors through `DraftsUI`. This is an error, not a warning, by the user's choice (2026-12-03).
+
+```javascript
+alert(JSON.stringify(value));
+ui.displayDebugMessage(value, "value");
+```
+
+**Baselined:** `shared/libraries/airtable-v2.js`. Airtable is legacy and gets no edits.
+
+**Limits:** `globalThis.alert()` is not flagged.
+
+### `drafts/display-error`
+
+**Catches:** `app.displayErrorMessage(...)` outside `shared/libraries/DraftsUI.js`.
+
+**Why:** The message banner is gone before anyone can read it. Errors shown through `DraftsUI` are also logged and copied to the clipboard with their details. Use `DraftsUI.displayError()` in libraries, and `ui.displayErrorMessage()` or `ui.displayAppMessage("error", ...)` where a `DraftsUI` instance exists.
+
+```javascript
+app.displayErrorMessage("Agent list draft could not be found!");
+DraftsUI.displayError("Agent list draft could not be found!");
+```
+
+**Allowed in:** `shared/libraries/DraftsUI.js`.
+
+**Baselined:** `shared/libraries/airtable-v2.js`.
+
+**Limits:** Only the call on the global `app` is checked. Private helpers named `#displayErrorMessage` (`bear.js`, `ulysses-v2.js`) are fine; they call `DraftsUI.displayError()`.
+
+### `drafts/no-comments`
+
+**Catches:** every comment except JSDoc blocks and boxed section markers.
+
+**Why:** Code in this repo has no comments. Small functions with names that say what they do carry the meaning. A comment is loaded into context as fact and nothing keeps it true when the code changes. Drafts quirks go in `docs/reference/drafts-runtime.md`.
+
+Allowed:
+
+- A JSDoc block, any block comment that starts with `/**`, including inline casts such as `/** @type {any} */ (value)`.
+- A border line: `//` followed by three or more asterisks and nothing else. One on its own is allowed.
+- Title lines (`// * Title` or `// Title`) inside a box: a run of whole-line `//` comments on consecutive lines, with a border line above and below them in the same run.
+
+```javascript
+// **********************
+// Attendance form
+// **********************
+
+// ***************
+// * Kutt Class
+// ***************
+```
+
+Flagged:
+
+- Any other line comment, including one at the end of a line of code (even a border).
+- A block comment that does not start with `/**`.
+- A title with no border below it, or a box broken by a blank line.
+- `// eslint-disable` and other directive comments.
+
+**Baselined:** `shared/libraries/nocodb.js` and `shared/libraries/airtable-v2.js` each have one half-boxed marker: a `// *******` border followed by `// Property Methods` with no closing border.
+
+**Limits:** Anything between two borders passes, so commented-out code inside a box is not caught.
+
+### `drafts/require-path`
+
+**Catches:** `require("...")` whose string, read from `Library/Scripts/`, is not an existing file. Also checked in `Library/Tests`.
+
+**Why:** Drafts resolves every require path from `Library/Scripts/`, whatever file the call is in. A test in `Library/Tests/unit/cp/` writes `require("../Tests/fixtures/assertions.js")`, never `../../fixtures/assertions.js`. `bun run test` falls back to the requiring file's folder for older tests, so a wrong path can pass locally and fail under Eval Draft in Drafts.
+
+```javascript
+require("../utils/TextUtilities.js");
+require("modules/cp/utils/TextUtilities.js");
+```
+
+**Limits:** Only a string literal, or a template literal with no `${}`, is checked. `require(path)` is skipped. A path is checked for existence only, not whether its case matches the file on disk.
+
+## Adding a rule
+
+When a bug fix can be expressed as a pattern in the code (a call, a global, a property), add the rule in the same round as the fix.
+
+1. Add an entry to `restrictions` in `scripts/lib/lint-config.ts`: an id, the selectors, a message (what is wrong, why, what to use instead, with no final period; the rule id is appended), and `allowedIn` for the files that may break it. Write a custom rule in `scripts/lib/lint-rules.ts` only when a selector cannot express the check.
+2. Add valid and invalid cases to `scripts/lib/lint-rules.test.ts`. The test fails when a restriction has no cases.
+3. If existing code breaks the new rule and the fix is not part of this round, run `bun run lint --suppress-all` and list what was baselined in the rule's entry here.
+4. Write the rule's entry in this file.
+5. Shrink the fact's entry in `docs/reference/drafts-runtime.md` to one line naming the rule. A fact that cannot be linted keeps its full entry there.

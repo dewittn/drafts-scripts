@@ -12,6 +12,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run test [filter] [--all]` - Run unit tests locally under Bun with a Drafts-style `require()` shim. Covers loading and pure logic only; tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
 - `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
+- `bun run lint` - Lint `Library/Scripts`, `Library/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
 - `bun run inject [--force]` - Render `<name>.yaml.tpl` files to `<name>.yaml` with the 1Password CLI. Skips templates whose content has not changed since the last render and whose `.json` is still exactly what that render produced (both tracked by hash in `.build/inject-manifest.json`); `--force` renders all, e.g. after rotating a secret
 - `bun run data` - Copy runtime JSON from iCloud to local Library: only `.json` with no source in the repo (records, practice plans, team files, recent records). JSON built from a `.yaml` or `.yaml.tpl`, and committed JSON, is never pulled, so a stale iCloud copy cannot replace it
 - `bun run yaml2json` - Convert YAML config files to JSON (runs automatically during sync)
@@ -91,6 +92,15 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - Vendor files are excluded from checking but still loaded, so the globals they define (`CryptoJS`, ...) resolve.
 - A baseline entry matches on file, error code, message and the trimmed source line. Edits elsewhere in a file keep it valid; editing the offending line does not.
 - The Bun tooling under `scripts/` uses its own strict `scripts/tsconfig.json` and is never baselined.
+
+## Lint
+
+`bun run lint` runs ESLint under Bun (`bun --bun eslint`). `eslint.config.ts` re-exports `scripts/lib/lint-config.ts`, and Bun loads the TypeScript config natively. [Lint Rules](lint-rules.md) covers each rule and how to add one. Details it does not cover:
+
+- The baseline is ESLint's bulk suppressions file, `eslint-suppressions.json`. It counts violations per file and rule, not per line, so it holds no source text and survives edits anywhere in the file.
+- A baselined violation that no longer occurs fails the run, unlike typecheck, which only prints a note. `bun run lint --prune-suppressions` updates the file.
+- `scripts/lint-hook.ts` is the `PostToolUse` hook in `.claude/settings.json`. It lints the one edited file through ESLint's Node API with `applySuppressions`, in about 50 ms, and ignores stale suppressions.
+- The lint scripts are tooling, so `bun run typecheck` checks them with `scripts/tsconfig.json`.
 
 ## Test runner
 

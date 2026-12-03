@@ -78,7 +78,7 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 - **Config, not constants.** Settings go in `Library/Data/**/*.yaml`, and secrets go in `<name>.yaml.tpl` files. Sync builds each into `.json`, which is what scripts load at runtime, so never edit the generated `.json`. Read settings with `loadSettings("<file>.json")`.
 - **Require paths are relative to `Library/Scripts/`** from every file, because Drafts runs every script from there. A test in `Library/Tests/unit/cp/` writes `require("../Tests/fixtures/assertions.js")` and `require("modules/cp/utils/TextUtilities.js")`, never `../../fixtures/...` or `../utils/...`.
 - **Read code, not docs.** The code is the authority. `docs/reference/drafts-runtime.md` is the one doc to read before editing, because it records Drafts behaviour the code can't show. The other docs are the user's reference: don't load them to learn how the code works, and check anything taken from them against the code.
-- **Know the runtime.** Read `docs/reference/drafts-runtime.md` before touching code that updates the open draft, holds state, or switches workspaces. Every run starts from a fresh context, and Drafts writes the global `draft` back to the editor when a script step ends. Both have caused real bugs.
+- **Know the runtime.** Read `docs/reference/drafts-runtime.md` before touching code that updates the open draft, holds state, or switches workspaces. Every run starts from a fresh context, and Drafts writes the global `draft` back to the editor when a script step ends. Both have caused real bugs. Facts the linter enforces appear there as one line naming the rule. The lint message gives the reason and the fix when you break one, so you don't need their full story. That lives in `docs/reference/lint-rules.md`, for when you add or change a rule.
 - **Editor actions: design for the next keystroke.** Actions that change text in the editor (CriticMarkup, Bold and Italic, Select Around, Move Lines) get used in the middle of writing. Judge them by what the user can do right after the action runs, not only by whether the text comes out right. Before writing one, work through:
   - **Cursor only, no selection.** Do something useful, usually inserting an empty mark with the cursor inside it. Never do nothing.
   - **Where the cursor and selection land.** Leave them on the text the user will type into or restyle next. Removing bold selects the text that was inside it.
@@ -101,7 +101,8 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 
 1. `bun run test`. When pure logic changes, add or extend a unit test in `Library/Tests/unit/<area>/` (see `unit/nr/email-draft-test.js`). Tests reported as "needs Drafts" run through Eval Draft (step 5).
 2. `bun run typecheck`. It fails only on errors that aren't in the baseline. Fix new ones. Don't add them to the baseline.
-3. When both pass, run `bun run sync` without asking. It runs the full pipeline every time, which is intended. Don't strip steps to make it faster. If it fails with a 1Password socket error, see the build environment section of `docs/reference/drafts-runtime.md`.
+3. `bun run lint`. A hook also lints each file right after you edit it. Fix what it reports the way its message says. Don't disable a rule inline or add new violations to the baseline. The baseline only holds code that broke a rule before the rule existed.
+4. When all three pass, run `bun run sync` without asking. It runs the full pipeline every time, which is intended. Don't strip steps to make it faster. If it fails with a 1Password socket error, see the build environment section of `docs/reference/drafts-runtime.md`.
 
 If `bun run watch` is running, it already syncs every save. Mention it before switching branches, because a checkout would immediately sync that branch's code to the user's live library.
 
@@ -120,6 +121,17 @@ When the user says a round works in Drafts, commit right away without asking, fo
 
 - **On dev:** commit and push, with no PR. The global commit skill opens a PR for any branch other than main. Skip that here, because main only moves through checkpoints.
 - **On a feature branch:** commit and push each working round. As soon as a round works in Drafts and production workflows still work, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 onward). Later refinements and ideas are ordinary commits on `dev`.
+
+### When the round fixed a bug, ask whether it can be a lint rule
+
+A lint rule stops the same bug coming back, and it teaches the next agent at the moment it matters, without adding to what every session has to read. So before you commit a bug fix, ask whether the mistake has a shape a linter can see: a call, a global, a property, a pattern in the code. Today's examples are calling `app.queueAction()` without checking the action, `structuredClone`, and `alert()`.
+
+- **If it can,** add the rule in the same round as the fix, with a message that says what's wrong, why, and what to use instead. Write its full story in `docs/reference/lint-rules.md`: the bug, bad and good examples, exceptions and limits. Then put one line in `docs/reference/drafts-runtime.md` that states the fact and names the rule. If the fact was already there in full, shrink it to that one line.
+- **If it can't** (it depends on runtime state, ordering across functions, or what a value means), write or update the full entry in `docs/reference/drafts-runtime.md`, as before.
+
+Say which one you chose in the report.
+
+<!-- dev-insights: 2026-12-03, drafts-scripts, user: "when a bug fix is filed a skill should examine whether the changes work as a linting rule"; doc split agreed the same day -->
 
 Then run `bun run checkpoint` and promote if anything has settled, as at the start of work. If nothing has settled, give the date the script reports ("these settle on Oct 20"), but don't promise to follow up. A later session won't remember the promise. The start-of-work check in whichever session runs next does the promotion.
 

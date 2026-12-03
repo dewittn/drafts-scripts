@@ -9,6 +9,7 @@
   "main": "index.js",
   "devDependencies": {
     "@types/bun": "latest",
+    "eslint": "^10.16.0",
     "js-yaml": "^4.1.0",
     "typescript": "5.9.3"
   },
@@ -37,6 +38,7 @@
     "test": "bun scripts/test-runner.js",
     "test:scripts": "bun test scripts",
     "typecheck": "bun scripts/typecheck.ts",
+    "lint": "bun --bun eslint Library/Scripts Library/Actions Library/Tests",
     "checkpoint": "bun scripts/checkpoint.ts",
     "bvr:backup": "bun scripts/bvr-backup.ts",
     "bvr:migrate": "bun scripts/bvr-migrate.ts",

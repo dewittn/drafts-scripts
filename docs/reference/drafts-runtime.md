@@ -2,6 +2,8 @@
 
 Facts about how Drafts runs these scripts that are not obvious from the code and have caused real bugs. Each was verified in the app; dates and Drafts versions are noted where known.
 
+A fact that `bun run lint` enforces is one line here naming its rule. The rule's message gives the fix, and [Lint Rules](lint-rules.md) has the full story.
+
 ## Every action run starts from scratch
 
 Each action run gets a fresh JavaScriptCore context. Globals and class static fields reset on every run, and the JS heap is freed when the run ends. Verified 2026-10-12 on Drafts 54.1: a `globalThis` counter and a `static` counter both read 1 on four consecutive runs.
@@ -28,16 +30,17 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## Drafts API return values
 
-- `Action.find(name)` returns `undefined` for a name that matches no action, and `app.queueAction(undefined)` does nothing without an error. Check the result and report a missing action.
+- Check `Action.find()` before queueing: queue through `DraftsRuntime.queueAction()` (`drafts/queue-action`).
 - `app.queueAction()` runs the queued action only after the current script ends, never inline. So any prompt or message the same script shows after queuing appears before the queued action runs. To run something after a queued action, queue it too: queued actions run in order, and an action with a callback step (such as `Shortcut: Attendance Taken`) should finish before the next one starts (not yet verified in the app, 2026-12-02). Record Attendance queues Load Practice Plan behind the shortcut for this reason.
 - `Draft.query()` returns an empty array, not `undefined`, when nothing matches.
 - `context.fail(message)` shows the message itself and stops the action's later steps. No separate error dialog is needed. Send to Fastmail and Send to Gmail fail on error so a later step, such as trashing the draft, does not run.
 - `draft.setTemplateTag()` takes strings only. Anything else logs "Invalid tag name and value strings". `Template` skips unset tags, turns numbers and booleans into text, and leaves lists and objects to Mustache. BVR messages skip list tags such as `assistants` for the same reason.
-- `draft.processMustacheTemplate()` returns `undefined` in Drafts 54, so `Template` and `MustachePrompt` render with `MustacheTemplate.createWithTemplate()` instead. `MustacheTemplate` keeps the newline after a section tag that sits on its own line, so put section tags inline.
+- `draft.processMustacheTemplate()` returns `undefined` in Drafts 54 (`drafts/no-process-mustache-template`).
+- `MustacheTemplate` keeps the newline after a section tag that sits on its own line, so put section tags inline.
 - Mustache templates cannot use Drafts tags such as `[[date|%Y]]`. That is why BVR sets a `current_year` tag.
 - Drafts' flag colors, in the order of their `flagType` numbers 0 to 6, are orange, red, purple, blue, yellow, green, gray (`Template.flagColors`). Setting `flagType` also flags the draft. An unknown color name leaves it unflagged.
-- `FileManager.writeJSON()` can crash Drafts' native JSON serializer on some objects. `CloudFS` round-trips data through `JSON.parse(JSON.stringify())` first.
-- `structuredClone` is unreliable in Drafts. Copy plain data with JSON instead, as `DraftsUI.settingsCopy()` does.
+- `FileManager.writeJSON()` can crash Drafts; write JSON through `CloudFS` (`drafts/write-json`).
+- `structuredClone` is unreliable in Drafts (`drafts/no-structured-clone`).
 
 ## Prompts and previews
 
@@ -46,12 +49,14 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - Prompts show Markdown as typed, so strip markers such as `**` before showing text in one (What's for Lunch does this).
 - In an HTML preview, `Drafts.send("link", value)` reaches the script in `context.previewValues` only after the preview closes.
 - The message banner is gone before anyone can read it. `DraftsUI` therefore always logs errors and warnings too, to the action log or the log draft when one is set. Every error shown through `DraftsUI` (`displayErrorMessage`, `displayAppMessage("error")`, or the static `DraftsUI.displayError()` that libraries use) is also copied to the clipboard with its details, so it can be pasted straight into a bug report or a coding session.
-- `alert()` blocks until someone taps OK, which hangs a run driven through the MCP server. Show debug output with `ui.displayDebugMessage(value, label)` instead: it does nothing unless `ui.debug` is on, and when on it logs the value, copies it to the clipboard and shows it in an OK prompt.
+- Show errors through `DraftsUI`, not `app.displayErrorMessage()` (`drafts/display-error`).
+- `alert()` blocks until someone taps OK and hangs MCP-driven runs (`drafts/no-alert`).
 - `DraftsUI.settings(fnName)` returns the same object on every call. Code that adds fields or buttons must work on a copy (`settingsCopy()`), or a retried prompt repeats them. `yesNoPrompt` adds its buttons to the object it is given, so callers pass a copy.
 
 ## Workspaces
 
-- `app.currentWindow.applyWorkspace()` keeps about 1 MB of native memory per call. `DraftsRuntime.loadWorkspace()` skips the call when `app.currentWindow.currentWorkspace.name` already matches; every call site goes through it. (`app.currentWorkspace` is deprecated and logs a warning on every read.)
+- `applyWorkspace()` keeps about 1 MB of native memory per call; switch with `DraftsRuntime.loadWorkspace()` (`drafts/load-workspace`).
+- `app.currentWorkspace` is deprecated and logs a warning on every read (`drafts/no-app-current-workspace`).
 - `applyWorkspace(undefined)` resets the window to the built-in "Default" workspace. No saved workspace is named "default". It shows as "Default", so `loadWorkspace("default")` always resets; `loadWorkspace("default", "Default")` skips while it is showing (DraftsDocument does this).
 - Native methods such as `applyWorkspace` cannot be monkeypatched from JS, so a wrapper never sees the calls.
 - `Draft.prototype.activate()` in `vendor/nr.js` defaults to the workspace "default", so it always resets the window to the built-in workspace.
@@ -63,7 +68,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## Dates and calendars
 
-- `new Date("2026-09-07")` parses as UTC midnight, which is the day before in US time zones. Parse `YYYY-MM-DD` by splitting it into a local date (`BVRUtilities`).
+- `new Date("2026-09-07")` parses as UTC midnight, the day before in US time zones (`drafts/no-date-only-string`).
 - A multi-day all-day calendar event's `endDate` comes back either as the last day at 23:59:59 or as the next day at midnight. Code must handle both. Weekly Schedule shows an event on every day it covers, and an event ending exactly at midnight stops the day before.
 
 ## Names that must match something outside the repo

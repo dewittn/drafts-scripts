@@ -105,6 +105,7 @@ class NocoTable {
 
   // *******
   // Property Methods
+  // *******
   get records() {
     return this.#records;
   }

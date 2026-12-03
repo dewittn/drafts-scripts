@@ -499,14 +499,14 @@ write-back, queued actions running after the script ends, picker values being in
 `settings()` returning a shared object (only the `.settings(...).menuItems.push` form can be
 flagged).
 
-- [ ] ESLint flat config with only the project rules above, no recommended set, so the output
+- [x] ESLint flat config with only the project rules above, no recommended set, so the output
   is not noise. Most rules are `no-restricted-syntax`, `no-restricted-globals` and
   `no-restricted-properties`; only the comment and require-path rules need custom code
-- [ ] Write each message to carry the reason and the fix, e.g. "Drafts' structuredClone is
+- [x] Write each message to carry the reason and the fix, e.g. "Drafts' structuredClone is
   unreliable; copy with JSON or use DraftsUI.settingsCopy()"
-- [ ] Baseline existing violations the way `bun run typecheck` does, so only new ones fail
-- [ ] `bun run lint`, run beside typecheck in `drafts-change-workflow` section 4
-- [ ] Consider a PostToolUse hook so an agent sees a broken rule right after the edit
+- [x] Baseline existing violations the way `bun run typecheck` does, so only new ones fail
+- [x] `bun run lint`, run beside typecheck in `drafts-change-workflow` section 4
+- [x] Consider a PostToolUse hook so an agent sees a broken rule right after the edit
 - [ ] Move the remaining `app.queueAction()` callers (Attendance, Team, Template, ActionMenu,
   Items to Pack, Link Tools, Get URL) to `DraftsRuntime.queueAction()`. Baseline them in 3a and
   move them once 3b can test the flows, since each one reaches Drafts

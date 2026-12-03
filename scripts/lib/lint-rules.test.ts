@@ -1,0 +1,163 @@
+import { describe, expect, it, test } from "bun:test";
+import { ESLint, RuleTester } from "eslint";
+import { join } from "node:path";
+import { repoRoot as root } from "./drafts-paths";
+import { restrictions } from "./lint-config";
+import { noComments, requirePath } from "./lint-rules";
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+RuleTester.itOnly = it.only;
+
+const scriptsRoot = join(root, "Library", "Scripts");
+const ruleTester = new RuleTester({ languageOptions: { ecmaVersion: "latest", sourceType: "script" } });
+const comment = [{ messageId: "comment" }];
+
+ruleTester.run("drafts/no-comments", noComments, {
+  valid: [
+    "/**\n * @param {string} name\n */\nfunction greet(name) {}",
+    "const settings = /** @type {any} */ (loadSettings());",
+    "// **********************\n// Attendance form\n// **********************\nclass Attendance {}",
+    "// ***************\n// * Kutt Class\n// ***************\nclass Kutt {}",
+    "// *******\n// * Private Functions\n// Helpers\n// *******",
+    "// ****\n// * First\n// ****\n// * Second\n// ****",
+    "class Team {\n  // *******\n  // Getters/Setters\n  // *******\n  get name() {\n    return 1;\n  }\n}",
+    "// **********************",
+  ],
+  invalid: [
+    { code: "// explains the next line\nrun();", errors: comment },
+    { code: "run(); // trailing note", errors: comment },
+    { code: "run(); // ****", errors: comment },
+    { code: "/* block comment */\nrun();", errors: comment },
+    { code: "// eslint-disable-next-line\nrun();", errors: comment },
+    { code: "// * Kutt Class\nclass Kutt {}", errors: comment },
+    { code: "// **\n// Title\n// **", errors: [...comment, ...comment, ...comment] },
+    { code: "class Table {\n  // *******\n  // Property Methods\n  get records() {\n    return [];\n  }\n}", errors: comment },
+    { code: "// Title\n// *******", errors: comment },
+    { code: "// *******\n// Title\n\n// *******", errors: comment },
+    { code: "// *******\n// Title\n// *******\n// stray note", errors: comment },
+  ],
+});
+
+const missing = [{ messageId: "missing" }];
+const requireOptions = [{ root: scriptsRoot }];
+
+ruleTester.run("drafts/require-path", requirePath, {
+  valid: [
+    { code: 'require("shared/libraries/DraftsUI.js");', options: requireOptions },
+    { code: 'require("../Actions/nr/link-tools.js");', options: requireOptions },
+    { code: 'require("../Tests/fixtures/assertions.js");', options: requireOptions },
+    { code: "require(`vendor/nr.js`);", options: requireOptions },
+    { code: "require(path);", options: requireOptions },
+    { code: "require(`modules/${area}/index.js`);", options: requireOptions },
+    { code: 'loader.require("not/a/file.js");', options: requireOptions },
+  ],
+  invalid: [
+    { code: 'require("shared/libraries/Missing.js");', options: requireOptions, errors: missing },
+    { code: 'require("DraftsUI.js");', options: requireOptions, errors: missing },
+    { code: 'require("../../fixtures/assertions.js");', options: requireOptions, errors: missing },
+    { code: 'require("shared/libraries");', options: requireOptions, errors: missing },
+    { code: "require(`shared/libraries/Missing.js`);", options: requireOptions, errors: missing },
+  ],
+});
+
+const eslint = new ESLint({ cwd: root });
+
+async function ruleIdsFor(code: string, file = "Library/Actions/lint-sample.js") {
+  const [result] = await eslint.lintText(code, { filePath: join(root, file) });
+  return result.messages.map((message) => message.ruleId);
+}
+
+const restrictionCases: Record<string, { invalid: string[]; valid: string[]; allowedIn?: string }> = {
+  "queue-action": {
+    invalid: ["app.queueAction(action, draft);"],
+    valid: ['DraftsRuntime.queueAction("Things Parser", draft);'],
+    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+  },
+  "no-structured-clone": {
+    invalid: ["const copy = structuredClone(settings);", "globalThis.structuredClone(settings);"],
+    valid: ["const copy = JSON.parse(JSON.stringify(settings));"],
+  },
+  "load-workspace": {
+    invalid: ["app.currentWindow.applyWorkspace(Workspace.find(name));"],
+    valid: ['DraftsRuntime.loadWorkspace("default");'],
+    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+  },
+  "no-app-current-workspace": {
+    invalid: ["const shown = app.currentWorkspace.name;"],
+    valid: ["const shown = app.currentWindow.currentWorkspace.name;"],
+  },
+  "no-process-mustache-template": {
+    invalid: ['const text = draft.processMustacheTemplate("body", template);'],
+    valid: ["const text = MustacheTemplate.createWithTemplate(template).render(data);"],
+  },
+  "write-json": {
+    invalid: [
+      'FileManager.createCloud().writeJSON("/Library/Data/itj.json", data);',
+      "class Cache {\n  #files;\n  save(data) {\n    return this.#files.writeJSON(path, data);\n  }\n}",
+    ],
+    valid: ['new CloudFS("/Library/Data").write("links.json", data);'],
+    allowedIn: "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+  },
+  "no-date-only-string": {
+    invalid: ['new Date("2026-09-07");', "new Date(`2026-09-07`);", 'Date.parse("2026-09-07");'],
+    valid: [
+      'new Date("2026-09-07T10:00:00");',
+      "new Date(2026, 8, 7);",
+      'BVRUtilities.parseDateYMD("2026-09-07");',
+      "new Date(`${year}-09-07`);",
+    ],
+  },
+  "no-alert": {
+    invalid: ['alert("done");'],
+    valid: ['ui.displayDebugMessage(value, "value");'],
+  },
+  "display-error": {
+    invalid: ['app.displayErrorMessage("Failed");'],
+    valid: ['DraftsUI.displayError("Failed");', 'ui.displayErrorMessage("Failed");'],
+    allowedIn: "Library/Scripts/shared/libraries/DraftsUI.js",
+  },
+};
+
+describe("restricted syntax rules", () => {
+  test("every restriction has cases", () => {
+    expect(Object.keys(restrictionCases).sort()).toEqual(Object.keys(restrictions).sort());
+  });
+
+  for (const [id, cases] of Object.entries(restrictionCases)) {
+    const ruleId = `drafts/${id}`;
+
+    test(`${ruleId} flags each invalid case with its rule id in the message`, async () => {
+      for (const code of cases.invalid) {
+        const [result] = await eslint.lintText(code, { filePath: join(root, "Library/Actions/lint-sample.js") });
+        expect(result.messages.map((message) => message.ruleId)).toEqual([ruleId]);
+        expect(result.messages[0].message).toEndWith(`(${ruleId}).`);
+      }
+    });
+
+    test(`${ruleId} passes valid code`, async () => {
+      for (const code of cases.valid) expect(await ruleIdsFor(code)).toEqual([]);
+    });
+
+    cases.allowedIn &&
+      test(`${ruleId} is allowed in ${cases.allowedIn}`, async () => {
+        expect(await ruleIdsFor(cases.invalid[0], cases.allowedIn)).toEqual([]);
+      });
+  }
+});
+
+describe("lint scope", () => {
+  test("tests get only drafts/require-path", async () => {
+    const code = 'app.queueAction(action, draft); // stubbed\nrequire("../../fixtures/assertions.js");';
+    expect(await ruleIdsFor(code, "Library/Tests/unit/nr/sample-test.js")).toEqual(["drafts/require-path"]);
+  });
+
+  test("vendor files are not linted", async () => {
+    expect(await eslint.isPathIgnored(join(root, "Library/Scripts/vendor/nr.js"))).toBe(true);
+  });
+
+  test("inline eslint directives have no effect", async () => {
+    const ids = await ruleIdsFor('// eslint-disable-next-line drafts/no-alert\nalert("x");');
+    expect(ids).toContain("drafts/no-alert");
+  });
+});
