@@ -3,10 +3,10 @@ import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAct
 import { callbackSeconds, Clock, installClock } from "./clock";
 import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsavedChanges, sameDraft, sameExceptContent, stateKey, titleOf } from "./draft-store";
 import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
-import { EventLog, Failures } from "./event-log";
+import { type EventListener, EventLog, Failures } from "./event-log";
 import { FileStore } from "./file-store";
 import type { Calendars } from "./calendar";
-import { type Answers, AnswerScript } from "./prompt";
+import { type Answers, AnswerScript, type Terminal } from "./prompt";
 import { type Credentials, type Replies, ReplyBook } from "./services";
 import { actionsDir, createScriptContext, evaluateIn } from "./script-loader";
 import { transcript } from "./transcript";
@@ -25,7 +25,11 @@ export type SimulationOptions = {
   replies?: Replies;
   credentials?: Credentials;
   calendars?: Calendars;
+  terminal?: Terminal;
+  onEvent?: EventListener;
 };
+
+export const eventsSoFarHeading = "\n  Events so far:";
 
 const missingGlobal = (message: string) => /^(\w+) is not defined$|^Can't find variable: (\w+)$/.exec(message)?.slice(1).find(Boolean);
 
@@ -44,14 +48,14 @@ export class Simulation {
     const clock = new Clock(options.now);
     this.maxRuns = options.maxRuns ?? 20;
     this.state = {
-      log: new EventLog(),
+      log: new EventLog(options.onEvent),
       actionLog: [],
       failures: new Failures(),
       clock,
       store: new DraftStore(clock),
       files: new FileStore(options.files),
       editor: { uuid: undefined, pinningEnabled: false },
-      answers: new AnswerScript(options.answers),
+      answers: new AnswerScript(options.answers, options.terminal),
       registry: { ...actionRegistry, ...options.actions },
       actionGroups: options.actionGroups ?? {},
       platform,
@@ -95,6 +99,14 @@ export class Simulation {
     const { uuid, pinningEnabled } = this.state.editor;
     const loaded = uuid == undefined ? undefined : this.state.store.get(uuid);
     return { uuid, title: loaded == undefined ? undefined : titleOf(loaded.content), pinningEnabled };
+  }
+
+  get drafts(): DraftState[] {
+    return this.state.store.all();
+  }
+
+  get workspaces(): string[] {
+    return [...this.state.workspaces];
   }
 
   get workspace(): string {
@@ -212,6 +224,6 @@ export class Simulation {
   }
 
   #withEvents(message: string): Error {
-    return new Error(`${message}\n  Events so far:\n    ${this.events.join("\n    ")}`);
+    return new Error(`${message}${eventsSoFarHeading}\n    ${this.events.join("\n    ")}`);
   }
 }

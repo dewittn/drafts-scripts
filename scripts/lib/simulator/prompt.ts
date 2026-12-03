@@ -1,89 +1,61 @@
+import { answerProblem, findButton, withDates } from "./answer-check";
+import { missingAnswerMessage } from "./answer-help";
 import { type EventLog, type Failures, strict } from "./event-log";
 
 export type AnswerDetail = { button?: string; fields?: Record<string, unknown>; cancel?: boolean };
 export type Answer = string | AnswerDetail;
 export type Answers = Record<string, Answer | Answer[]>;
 
-type Button = { title: string; value: string; isDefault: boolean };
-type Field = { type: string; name: string; label?: string; value?: unknown; options?: unknown; allowMultiple?: boolean };
+export type Button = { title: string; value: string; isDefault: boolean };
+export type Field = { type: string; name: string; label?: string; value?: unknown; options?: unknown; allowMultiple?: boolean };
+export type ShownPrompt = { title: string; message: string; buttons: Button[]; fields: Field[]; isCancellable: boolean; showing: number };
+export type Terminal = { ask: (prompt: ShownPrompt, problem?: string) => AnswerDetail };
 type PromptDeps = { log: EventLog; answers: AnswerScript; failures: Failures };
+
+const asDetail = (answer: Answer | undefined): AnswerDetail | undefined => (typeof answer == "string" ? { button: answer } : answer);
 
 export class AnswerScript {
   #answers: Answers;
+  #terminal?: Terminal;
   #shown = new Map<string, number>();
 
-  constructor(answers: Answers = {}) {
+  constructor(answers: Answers = {}, terminal?: Terminal) {
     this.#answers = answers;
+    this.#terminal = terminal;
   }
 
-  next(title: string): AnswerDetail | undefined {
+  showing(title: string): number {
+    const showing = (this.#shown.get(title) ?? 0) + 1;
+    this.#shown.set(title, showing);
+    return showing;
+  }
+
+  answerFor(prompt: ShownPrompt, failures: Failures): AnswerDetail {
+    const scripted = this.#scripted(prompt);
+    if (scripted != undefined) return AnswerScript.#checked(prompt, withDates(prompt.fields, scripted), failures);
+    if (this.#terminal == undefined) throw failures.record(missingAnswerMessage(prompt, this.#answers[prompt.title]));
+    return AnswerScript.#askUntilValid(prompt, this.#terminal);
+  }
+
+  #scripted({ title, showing }: ShownPrompt): AnswerDetail | undefined {
     const scripted = this.#answers[title];
-    const answer = Array.isArray(scripted) ? scripted[this.#count(title)] : scripted;
-    return typeof answer == "string" ? { button: answer } : answer;
+    return asDetail(Array.isArray(scripted) ? scripted[showing - 1] : scripted);
   }
 
-  #count(title: string): number {
-    const shown = this.#shown.get(title) ?? 0;
-    this.#shown.set(title, shown + 1);
-    return shown;
-  }
-}
-
-const listButtons = (buttons: Button[]) => buttons.map(({ title, value }) => `${title} (${value})`).join(", ");
-
-function chooseButton(title: string, buttons: Button[], answer: AnswerDetail, failures: Failures): Button {
-  const wanted = answer.button;
-  if (wanted == undefined && buttons.length == 1) return buttons[0];
-
-  const chosen = buttons.find((button) => button.value == wanted) ?? buttons.find((button) => button.title == wanted);
-  if (chosen != undefined) return chosen;
-  throw failures.record(`The answer for the prompt "${title}" presses "${wanted}", but its buttons are: ${listButtons(buttons)}.`);
-}
-
-const runtimeDocPrompts = `See "Prompts and previews" in docs/reference/drafts-runtime.md.`;
-
-const isDate = (value: unknown): value is Date =>
-  Object.prototype.toString.call(value) == "[object Date]" && !Number.isNaN((value as Date).getTime());
-
-function pickerProblem({ options }: Field, value: unknown): string | undefined {
-  const columns = options as unknown[][];
-  const inRange = (row: unknown, column: number) => Number.isInteger(row) && (row as number) >= 0 && (row as number) < columns[column].length;
-  if (Array.isArray(value) && value.length == columns.length && value.every(inRange)) return undefined;
-  const rows = columns.map((column) => `0-${column.length - 1}`).join(", ");
-  return `a picker's value is a list of row indexes, one per column (rows ${rows}), not the values. ${runtimeDocPrompts}`;
-}
-
-function datePickerProblem(_field: Field, value: unknown): string | undefined {
-  if (isDate(value)) return undefined;
-  return `a date picker cannot be left empty and gives a Date. ${runtimeDocPrompts}`;
-}
-
-function selectProblem({ options, allowMultiple }: Field, value: unknown): string | undefined {
-  const values = options as string[];
-  const chosen = Array.isArray(value) ? value : [];
-  const fits = Array.isArray(value) && chosen.every((item) => values.includes(item)) && (allowMultiple || chosen.length <= 1);
-  if (fits) return undefined;
-  return `a select's value is a list of ${allowMultiple ? "its values" : "at most one of its values"}: ${values.join(", ")}.`;
-}
-
-const fieldProblems: Record<string, (field: Field, value: unknown) => string | undefined> = {
-  picker: pickerProblem,
-  datePicker: datePickerProblem,
-  select: selectProblem,
-};
-
-function checkFields(title: string, fields: Field[], answered: Record<string, unknown>, failures: Failures): void {
-  const names = fields.map((field) => field.name);
-  const unknown = Object.keys(answered).filter((name) => !names.includes(name));
-  if (unknown.length > 0) {
-    throw failures.record(`The answer for the prompt "${title}" fills ${unknown.join(", ")}, but its fields are: ${names.join(", ") || "none"}.`);
+  static #checked(prompt: ShownPrompt, answer: AnswerDetail, failures: Failures): AnswerDetail {
+    const problem = answerProblem(prompt, answer);
+    if (problem != undefined) throw failures.record(problem);
+    return answer;
   }
 
-  fields.filter((field) => field.name in answered).forEach((field) => {
-    const problem = fieldProblems[field.type]?.(field, answered[field.name]);
-    if (problem == undefined) return;
-    throw failures.record(`The answer for the prompt "${title}" sets ${field.name} to ${JSON.stringify(answered[field.name])}, but ${problem}`);
-  });
+  static #askUntilValid(prompt: ShownPrompt, terminal: Terminal): AnswerDetail {
+    let problem: string | undefined;
+    for (;;) {
+      const answer = withDates(prompt.fields, terminal.ask(prompt, problem));
+      problem = answerProblem(prompt, answer);
+      if (problem == undefined) return answer;
+    }
+  }
 }
 
 const initialValues = (fields: Field[]) =>
@@ -132,28 +104,20 @@ export function makePromptClass({ log, answers, failures }: PromptDeps) {
       },
 
       show(): boolean {
-        const { title, message } = prompt;
+        const { title, message, isCancellable } = prompt;
         log.add("prompt", title, { title, message, buttons: [...buttons], fields: [...fields] });
 
-        const answer = answers.next(title);
-        if (answer == undefined) {
-          throw failures.record(`No scripted answer for the prompt "${title}" (buttons: ${listButtons(buttons)}). Add one to answers["${title}"].`);
-        }
+        const shown = { title, message, buttons: [...buttons], fields: [...fields], isCancellable, showing: answers.showing(title) };
+        const answer = answers.answerFor(shown, failures);
         if (answer.cancel) return cancel();
 
-        const chosen = chooseButton(title, buttons, answer, failures);
-        const answered = answer.fields ?? {};
-        checkFields(title, fields, answered, failures);
-        prompt.fieldValues = { ...initialValues(fields), ...answered };
-        prompt.buttonPressed = chosen.value;
+        prompt.fieldValues = { ...initialValues(fields), ...answer.fields };
+        prompt.buttonPressed = findButton(buttons, answer.button)?.value;
         return true;
       },
     };
 
     const cancel = () => {
-      if (!prompt.isCancellable) {
-        throw failures.record(`The answer for the prompt "${prompt.title}" cancels it, but it is not cancellable.`);
-      }
       prompt.buttonPressed = undefined;
       return false;
     };

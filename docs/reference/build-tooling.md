@@ -11,6 +11,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run debug` - Display sync paths for debugging
 - `bun run test [filter] [--all] [--record]` - Run the tests in `Library/Tests/unit/` and `Library/Tests/flows/` locally under Bun with a Drafts-style `require()` shim (`--all` runs every folder). Covers loading and pure logic, plus whole actions run through the Drafts simulator, whose flow tests compare each run with a recording; `--record` writes those recordings instead (see Test runner). Other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
+- `bun run drafts <action> [--draft <file.md|uuid>] [--answers <file.json>] [--replies <file.json>] [--world <name>]` - Run one action in the Drafts simulator, in a flow suite fixture world, printing each event as it happens and a summary at the end. Prompts with no answer in the file are asked in the terminal; with no terminal the run stops and prints the answers-file entry to add. `--list` shows the actions and what each world seeds. See Interactive mode under Drafts simulator
 - `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
 - `bun run lint` - Lint `Library/Scripts`, `Library/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
 - `bun run inject [--force]` - Render `<name>.yaml.tpl` files to `<name>.yaml` with the 1Password CLI. Skips templates whose content has not changed since the last render and whose `.json` is still exactly what that render produced (both tracked by hash in `.build/inject-manifest.json`); `--force` renders all, e.g. after rotating a secret
@@ -119,7 +120,7 @@ In `bun run test:scripts`, loading `TeamFileStore.js` needs `CloudFS.js` loaded 
 
 Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces. The third, the Flow suite, is under way (below).
 
-It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and the later interactive mode can import it directly. Its own behavior is tested by the `*.test.ts` files beside it in `bun run test:scripts`, which share scratch actions through `test-kit.ts`.
+It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and `bun run drafts` (Interactive mode, below) imports it directly. Its own behavior is tested by the `*.test.ts` files beside it in `bun run test:scripts`, which share scratch actions through `test-kit.ts`.
 
 | File | What it holds |
 |---|---|
@@ -129,7 +130,9 @@ It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run insi
 | `calendar.ts` | `Calendar` and its events, from `calendars` |
 | `mustache.ts`, `template-tags.ts`, `strftime.ts` | `MustacheTemplate` and the `GitHubMarkdown` stand-in, the `[[tag]]` filling behind `draft.processTemplate()`, and the date formats `[[date\|...]]` takes |
 | `draft-store.ts`, `editor.ts` | Drafts in memory, the per-run `Draft` class, `editor` |
-| `prompt.ts` | `Prompt` and the scripted answers |
+| `prompt.ts` | `Prompt`, and `AnswerScript`, which takes each answer from the scripted answers, then from a `terminal` if there is one |
+| `answer-check.ts`, `answer-help.ts` | Checking an answer against its prompt (shared by scripted and terminal answers), date text in answers, and the description and suggested answers-file entry a missing answer prints |
+| `fixture-context.ts` | The context the test runner and `bun run drafts` load fixture builders and tests in: the read-only `FileManager` and `loadRepoYAML()` |
 | `file-store.ts` | An in-memory `FileManager` |
 | `clock.ts` | The simulated clock, the `Date` each run sees, and `adjustDate()` |
 | `event-log.ts` | The event log, and `strict()`, which turns a missing member into an error |
@@ -153,7 +156,7 @@ test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in or
 
 - **Seeding.** `files` maps a Drafts path to a value: strings are stored as they are, anything else as JSON. Actions can only read these files, never the real `Library/Data`. `drafts` (or `addDraft()`) seeds drafts, created a day before the clock starts unless `createdAt` says otherwise. Load settings with `loadRepoYAML()` and keep anything with secrets or contact details in fixtures. `workspaces` lists the saved workspaces by name (`["BVR"]`). `Workspace.find()` returns `undefined` for any other name, as Drafts does. `calendars` maps a calendar name to its events (`{ title, notes, startDate, endDate, isAllDay }`, dates as local `"2026-10-12T15:30:00"` strings so a run does not depend on the time zone). `credentials` sets the values a `Credential` returns, by credential name and key (`{ NocoDB: { baseID: "SIM-BASE" } }`); any other key returns `SIM-<key>`. `clipboard` sets what is on the clipboard when the simulation starts. `actionGroups` maps an action group's name to its action names (`{ "Link Actions": ["Markdown Link"] }`); each name should be in the action registry or `actions`, so a queued one can run.
 - **Replies.** Outside services answer from `replies: { http: [...], callbacks: [...] }`, never the network. An HTTP reply matches on `method` (default GET) and on `url` as a prefix of the full URL, query included, or on `pattern`, a regular expression. It gives `status` (default 200) and `body`, which becomes `responseText` and, when it is JSON, `responseData`. A callback reply matches the same way on the callback's URL and gives `status` (default `success`) and `response` (`callbackResponse`). Each reply answers once, in order, unless it has `repeat: true`. A request or callback with no reply fails the run with its method and URL, like an unanswered prompt. Each one is an event (`http: POST https://...`, `callback: ulysses://x-callback-url/...`) with the request body or callback parameters in the transcript. Headers never appear, and credentials are fake anyway. The replies in `Library/Tests/fixtures/*/sim/replies/` are hand-written from the shape the code reads (the client in `shared/libraries/`, checked against the service's documented response), not recordings of real calls.
-- **Answers.** Keyed by prompt title. A string presses the button with that value or title. An object can give `button`, `fields` and `cancel: true`. A list answers each showing in turn. Field values take the form the script reads back: a picker gets a list of row indexes, one per column (`{ score: [4, 8] }`), a date picker gets a `Date`, and a select gets a list of its values. A prompt with no answer, an answer naming a button or field the prompt lacks, a field value in the wrong form (picker values instead of indexes, an empty date picker, a select value it does not offer), and cancelling a prompt that cannot be cancelled all fail the run with the prompt's name. They fail even when the action catches the error.
+- **Answers.** Keyed by prompt title. A string presses the button with that value or title. An object can give `button`, `fields` and `cancel: true`. A list answers each showing in turn. Field values take the form the script reads back: a picker gets a list of row indexes, one per column (`{ score: [4, 8] }`), a date picker gets a `Date` or local date text (`"2026-10-21"`, `"2026-10-21T15:30"`), and a select gets a list of its values. A `terminal` option answers what the script does not (see Interactive mode). A prompt with no answer and no terminal fails with the prompt's fields and buttons and the answers entry to add. An answer naming a button or field the prompt lacks, an answer naming a button or field the prompt lacks, a field value in the wrong form (picker values instead of indexes, an empty date picker, a select value it does not offer), and cancelling a prompt that cannot be cancelled fail the run with the prompt's name. They fail even when the action catches the error.
 - **Runs.** `run(name, uuid)` loads the draft into the editor, as when the user runs an action from it, then runs the action and everything it queues. It returns the event lines.
 - **Results.** `events` is the readable log (`run: Record Attendance`, `prompt: Outstanding Todos`, `queue: Load Practice Plan`, `script end: Record Attendance`, `leave Drafts: Shortcuts (Shortcut: Attendance Taken)`, `return to Drafts`, `message(success): ...`, `editor: load <title>`, `url: ...`, `clipboard: ...`, `file: write <path>`, `workspace: BVR`, `write back: <title> (...)`). An event for Drafts behavior the runtime doc has not verified ends with `[not verified in Drafts]`, and `unverified` lists those events, so a test or report can say what still needs a run in the app. `entries` holds the same events with details: a prompt's message, buttons and fields, a queued action's draft, and a request's body. `transcript` is the event lines with those details indented under them (a prompt's message, fields and buttons, a queued action's draft title, a request's body or a callback's parameters as YAML). Values under keys that look like credentials (`secret`, `token`, `api_key`, `apiKey`, `password`, ...) show as `(hidden)`. `findDraft()`, `editor`, `workspace`, `clipboard`, `readFile()`, `now` and `actionLog` (console output) show the state afterwards. `TestAssertions.assertLines()` compares two lists of lines and prints a diff when they differ.
 - **Errors.** A run fails with a plain `Error` that ends with the events so far, so the test fails and is never reported as "needs Drafts". A global the simulator lacks gets its name in the message, and so does a missing member of a simulated global (`app.displayHUD is not simulated`). Add what is missing to `drafts-globals.ts`, or to a module of its own (as `services.ts`) when it is more than a few lines.
@@ -219,7 +222,50 @@ Two deliberate changes to `DraftsUI` failed flows in more than one module on 202
 | No text is ever selected: `draft.selectionStart` and `selectionLength` are 0, and `editor.getSelectedText()` is empty. `editor.setSelectedRange()` is recorded | None | Not Drafts behavior: the simulator has no selection |
 | `GitHubMarkdown.render()` is not simulated. It returns the Markdown under a marker comment, so a flow shows it was called, not the HTML Drafts would make | None | Not simulated |
 
-Not simulated: the memory `applyWorkspace()` keeps per call, and the editor's own copy of a draft opened in it (Create Practice Plan marks its draft before opening it for this reason). Also not simulated: the Things JSON classes (`TJSContainer`, ...), so a flow that sends to-dos to Things fails until they are added. Left for later stages: running it from the terminal (Interactive mode).
+Not simulated: the memory `applyWorkspace()` keeps per call, and the editor's own copy of a draft opened in it (Create Practice Plan marks its draft before opening it for this reason). Also not simulated: the Things JSON classes (`TJSContainer`, ...), so a flow that sends to-dos to Things fails until they are added.
+
+#### Interactive mode
+
+`bun run drafts` runs one action in the simulator from the terminal (`scripts/drafts.ts`, with its logic in `scripts/lib/drafts-cli/` and tests beside it in `bun run test:scripts`). It is for trying a change before taking it to Drafts: the user answers the prompts by hand, and an agent passes an answers file and reads the events.
+
+```
+bun run drafts <action> [--draft <file.md|uuid>] [--answers <file.json>] [--replies <file.json>] [--world <name>]
+bun run drafts --list
+```
+
+- **`<action>`** is a Drafts action name from the action registry (quote names with spaces), or the path of a file under `Library/Actions/`, which runs under its path (`nr/things-insert-area.js`). A callback action such as `DayOne` needs `--world`.
+- **Worlds.** A run never touches real settings, team files or services. It happens in the fictional world a flow test uses, built by `Library/Tests/fixtures/<world>-sim.js` (`bvrSimulation()`, `cpSimulation()`, `nrSimulation()`). Any `<world>-sim.js` there that defines `<world>Simulation()` is a world. The world is the action's folder under `Library/Actions/` (`bvr`, `cp`, `nr`), or `--world` for an action outside them. The builder runs unchanged in the same context as the tests. The command only swaps the `DraftsSimulator` class it calls for one that adds the answers, replies, the extra draft, the terminal and the event printer.
+- **`--draft`** is a Markdown file, seeded as the draft `CLI-DRAFT` with the file as its content and no tags, or the uuid of a draft the world seeds (Record Attendance runs on `SIM-ATTENDANCE-FU`). With neither, the action runs on a new blank draft, as `run()` does.
+- **`--answers`** is a JSON file in the form a flow test's `answers` takes (see Answers above): keyed by prompt title, a string presses a button, an object gives `button`, `fields` and `cancel: true`, and a list answers each showing in turn. A date picker's value is text, `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"`, in local time. Flow tests may use the same text.
+- **The terminal.** When stdin is a terminal, a prompt the file does not answer is asked there. Its message, fields (with a select's values and a picker's rows by index) and buttons are listed. Each field is asked in turn: Enter keeps its value. A switch takes y or n. A select takes indexes or values separated by commas, or `-` for none. A picker takes one row index per column. A date takes the text above, and `\n` in a text view starts a new line. Then a button, by number, title or value, Enter for the default, or `c` to cancel a cancellable prompt. Input that would fail as a scripted answer is explained and asked again. Input is read one line at a time with a blocking read, because `Prompt.show()` is synchronous.
+- **No terminal.** A missing answer stops the run with the prompt's message, fields and buttons, and the entry to add to the answers file, filled in with the prompt's current values and default button.
+- **`--replies`** is a JSON file `{ "http": [...], "callbacks": [...] }` in the form of a flow's `replies` (see Replies above). `--list` names each world's reply fixtures. A request with no reply fails with its method and URL and points here.
+- **Output.** Each event is printed as it happens, with the details a recording has, so a run with the attendance flow's answers prints `Library/Tests/flows/bvr/attendance.events` line for line. Then come the drafts the run created or changed (with their content), the action log, and any event marked `[not verified in Drafts]`. A failed run prints the failure on stderr, then the summary, and exits 1.
+- **`--list`** prints the registry's actions, and for each world its workspaces, the drafts it seeds, the Markdown fixtures to pass to `--draft`, and the reply fixtures to pass to `--replies`.
+
+A user trying Record Attendance on the fixture roster, answering by hand:
+
+```
+bun run drafts "Record Attendance" --draft SIM-ATTENDANCE-FU
+```
+
+An agent checking Add Draft to Pipeline with no terminal, from the repo root:
+
+```
+cat > /tmp/add-draft.json <<'JSON'
+{
+  "Add to Pipeline": "yes",
+  "Chose Status:": "Drafting",
+  "Chose destination:": { "button": "ok", "fields": { "destination": [0] } }
+}
+JSON
+bun run drafts "Add Draft to Pipeline" --draft Library/Tests/fixtures/cp/sim/essay.md \
+  --answers /tmp/add-draft.json --replies Library/Tests/fixtures/cp/sim/replies/add-draft.json < /dev/null
+```
+
+When the run stops at a prompt the file lacks, add the printed entry, change its values to the answer wanted, and run again.
+
+Not built: an `--answers` shortcut for the flow tests' answers (they live in the flow test files as JavaScript), choosing a fixed clock time (each world's builder sets its own `now`), and tags or flags for a `--draft` file.
 
 ## BVR migration edge cases
 

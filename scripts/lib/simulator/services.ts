@@ -66,7 +66,7 @@ function respond({ log, failures, http, parseJSON }: ServiceState, { url, method
 
   const reply = http.take(target, (candidate) => (candidate.method ?? "GET").toUpperCase() == verb);
   if (reply == undefined) {
-    throw failures.record(`No reply for ${verb} ${target}. Add one to the simulation's replies.http (matched by method and URL prefix or pattern).`);
+    throw failures.record(`No reply for ${verb} ${target}. Add one to the simulation's replies.http (matched by method and URL prefix or pattern): the replies option in a flow test, or the --replies file of bun run drafts. Library/Tests/fixtures/*/sim/replies/ has examples.`);
   }
   const statusCode = reply.status ?? 200;
   const responseText = replyText(reply.body);
@@ -122,7 +122,7 @@ function makeCallbackURL({ log, failures, clock, callbacks }: ServiceState) {
         log.add("callback", callback.baseURL, { parameters: hasParameters ? { ...callback.parameters } : undefined });
         const reply = callbacks.take(callback.url);
         if (reply == undefined) {
-          throw failures.record(`No reply for the callback ${callback.baseURL}. Add one to the simulation's replies.callbacks.`);
+          throw failures.record(`No reply for the callback ${callback.baseURL}. Add one to the simulation's replies.callbacks: the replies option in a flow test, or the --replies file of bun run drafts. Library/Tests/fixtures/*/sim/replies/ has examples.`);
         }
         if (callback.waitForResponse) clock.advance(callbackSeconds);
         callback.status = reply.status ?? "success";

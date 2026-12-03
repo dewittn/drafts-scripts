@@ -66,6 +66,10 @@ export class DraftStore {
     return state.uuid;
   }
 
+  all(): DraftState[] {
+    return [...this.#records.values()].map(copyState);
+  }
+
   has(uuid: string): boolean {
     return this.#records.has(uuid);
   }

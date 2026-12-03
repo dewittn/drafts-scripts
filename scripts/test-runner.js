@@ -1,15 +1,12 @@
 #!/usr/bin/env bun
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import vm from "node:vm";
-import yaml from "js-yaml";
+import { createFixtureContext } from "./lib/simulator/fixture-context";
 import { recordedFlowAssertion } from "./lib/simulator/recorded-flow";
-import { createScriptContext } from "./lib/simulator/script-loader";
 import { Simulation } from "./lib/simulator/simulation";
 
 const root = resolve(import.meta.dir, "..");
 const testsDir = join(root, "Library", "Tests");
-const dataDir = join(root, "Library", "Data");
 
 const args = process.argv.slice(2);
 const runAll = args.includes("--all");
@@ -34,43 +31,6 @@ function matchesFilter(file) {
   return filters.some((filter) => file.includes(filter));
 }
 
-function createFileManagerStub() {
-  const readString = (path) => {
-    try {
-      return readFileSync(join(root, path), "utf8");
-    } catch {
-      return undefined;
-    }
-  };
-  const refuse = (method) => () => {
-    throw new ReferenceError(`FileManager.${method} is not available outside Drafts`);
-  };
-  const instance = {
-    readString,
-    readJSON: (path) => {
-      const content = readString(path);
-      return content == undefined ? undefined : JSON.parse(content);
-    },
-    exists: (path) => readString(path) != undefined,
-    writeString: refuse("writeString"),
-    writeJSON: refuse("writeJSON"),
-    lastError: undefined,
-  };
-  return { createCloud: () => instance, createLocal: () => instance, create: () => instance };
-}
-
-function createYAMLLoader(context) {
-  const contextJSON = vm.runInContext("JSON", context);
-  return (path) => {
-    const full = join(dataDir, path);
-    if (!path.endsWith(".yaml") || existsSync(`${full}.tpl`)) {
-      throw new Error(`loadRepoYAML("${path}"): only plain committed .yaml files with no .yaml.tpl can be loaded`);
-    }
-    const data = yaml.load(readFileSync(full, "utf8"));
-    return contextJSON.parse(JSON.stringify(data));
-  };
-}
-
 function runTest(file) {
   const logs = [];
   const sandboxConsole = {
@@ -79,12 +39,10 @@ function runTest(file) {
     warn: (...parts) => logs.push(parts.join(" ")),
   };
 
-  const { context, runFile } = createScriptContext({
+  const { context, runFile } = createFixtureContext({
     console: sandboxConsole,
-    FileManager: createFileManagerStub(),
     DraftsSimulator: Simulation,
   });
-  context.loadRepoYAML = createYAMLLoader(context);
   context.assertRecordedFlow = recordedFlowAssertion({ record });
 
   try {

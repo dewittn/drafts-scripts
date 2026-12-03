@@ -11,15 +11,27 @@ export const readable = (event: SimEvent): string => {
 
 export const oneLine = (text: unknown): string => `${text}`.split("\n").join(" | ");
 
+export type EventListener = (event: SimEvent) => void;
+
 export class EventLog {
   readonly entries: SimEvent[] = [];
+  #listener: EventListener;
+
+  constructor(listener: EventListener = () => {}) {
+    this.#listener = listener;
+  }
 
   add(type: string, text: unknown = "", detail?: unknown): void {
-    this.entries.push({ type, text: oneLine(text), detail });
+    this.#record({ type, text: oneLine(text), detail });
   }
 
   addUnverified(type: string, text: unknown = "", detail?: unknown): void {
-    this.entries.push({ type, text: oneLine(text), detail, unverified: true });
+    this.#record({ type, text: oneLine(text), detail, unverified: true });
+  }
+
+  #record(event: SimEvent): void {
+    this.entries.push(event);
+    this.#listener(event);
   }
 
   get unverified(): string[] {

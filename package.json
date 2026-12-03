@@ -44,6 +44,7 @@
     "bvr:migrate": "bun scripts/bvr-migrate.ts",
     "new-team": "bun scripts/new-team.ts",
     "gform": "bun scripts/gform.ts",
+    "drafts": "bun scripts/drafts.ts",
     "community": "bun scripts/community.ts"
   }
 }

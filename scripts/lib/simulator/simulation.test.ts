@@ -171,7 +171,7 @@ describe("prompts", () => {
 
   test("an unanswered prompt fails loudly, even when the script catches the error", () => {
     const sim = simulate(action("Ask", `try { ${promptSource(true)} } catch (error) {}`));
-    expect(() => sim.run("Ask")).toThrow('No scripted answer for the prompt "Pick"');
+    expect(() => sim.run("Ask")).toThrow('No answer for the prompt "Pick"');
   });
 
   test("an answer for a button or field the prompt lacks fails", () => {
@@ -274,6 +274,13 @@ describe("prompt fields", () => {
     expect(sim.events).toContain("message(info): 21");
     const empty = simulate(datePicker, { answers: { Fields: { fields: { day: undefined } } } });
     expect(() => empty.run("Date Picker")).toThrow("a date picker cannot be left empty");
+  });
+
+  test("a date picker answer can be written as local date text, as an answers file does", () => {
+    const dated = (day: string) => simulate(datePicker, { answers: { Fields: { fields: { day } } } });
+    expect(dated("2026-10-21").run("Date Picker")).toContain("message(info): 21");
+    expect(dated("2026-10-21T23:30").run("Date Picker")).toContain("message(info): 21");
+    expect(() => dated("2026-02-30").run("Date Picker")).toThrow('in an answers file, "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM", local time');
   });
 
   test("a select answer is chosen from its values, one unless multiple are allowed", () => {
