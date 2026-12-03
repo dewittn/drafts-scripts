@@ -1,7 +1,8 @@
 # TypeScript Migration Reference
 
-Status: Phases 1 and 2 complete. Phase 3 (Guardrails: linting, then a Drafts simulator) is next,
-added 2026-12-03. Phase 4 onward waits for the user's go-ahead.
+Status: Phases 1 and 2 complete. Phase 3 (Guardrails, added 2026-12-03) is in progress: 3a
+linting is done, and 3b's simulator has its Core and Runtime rules stages. Phase 4 onward waits
+for the user's go-ahead.
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -23,9 +24,10 @@ are now 4 to 7. Commit messages and other docs from before that date use the old
   checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. Phase 3a, linting.
-2. Phase 3b, the Drafts simulator. Settle the open "what counts as tested" decision with the
-   user while building it.
+1. Phase 3b, the Drafts simulator: the Flow suite stage, then Interactive mode, then move the
+   `app.queueAction()` callers baselined in 3a. Core and Runtime rules are done (2026-12-03).
+2. When the flow suite passes the 3b gate, write the "what counts as tested" rule (decided
+   2026-12-03, see 3b) into `drafts-change-workflow`.
 3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
    Phases 4 to 6. Phases 5 and 6 need the user for allowed values, optional fields, and
@@ -361,12 +363,12 @@ is separable from the source migration and can ship on its own.
 - [x] Replicate: iCloud sync, secret injection, YAML->JSON, file watch
 - [x] **Run both Gulp and Bun in parallel** — diff their outputs
 - [x] Validate output is byte-for-byte identical to Gulp output
-- [ ] Add TypeScript transpilation step (`bun build --no-bundle`). Deferred to Phase 4, since
-  there is no TypeScript source to transpile until then
+- [x] ~~Add TypeScript transpilation step (`bun build --no-bundle`)~~ Moved to Phase 4
+  ("Configure Bun build to transpile"), since there is no TypeScript source to transpile until then
 - [x] Add a separate `tsc --noEmit` typecheck step, since Bun strips types without checking them.
   Available as `bun run typecheck`. Not yet part of `sync`. Wire it in with the transpile step
-- [ ] Only remove Gulp after the Bun pipeline has been validated for several days. See
-  "Removing Gulp" below
+- [x] Only remove Gulp after the Bun pipeline has been validated for several days. See
+  "Removing Gulp" below. Removed 2026-12-01 (287780d)
 
 **Gate**: `diff -rq` between Gulp output and Bun output shows no differences.
 **Rollback**: Gulp remains on `main` until Bun pipeline is proven.
@@ -421,7 +423,7 @@ After several days of daily use without falling back to `gulp:*`:
 - [x] Delete `gulpfile.js` (2026-12-01)
 - [x] Remove the `gulp`, `gulp:sync`, `gulp:watch`, and `gulp:debug` scripts from `package.json` (2026-12-01)
 - [x] Remove dev dependencies `gulp`, `gulp-exec`, `gulp-ext-replace`, `gulp-rsync`,
-  `gulp-util`, and `fancy-log`. Keep `js-yaml`
+  `gulp-util`, and `fancy-log`. Keep `js-yaml` (2026-12-01)
 - [x] Regenerate `package-lock.json` (2026-12-01)
 - [x] Drop the Gulp mentions from `CLAUDE.md` (2026-12-01)
 - [x] Drop the Gulp mentions from `build-tooling.md` (2026-12-01). This document keeps them as migration history
@@ -507,11 +509,13 @@ flagged).
 - [x] Baseline existing violations the way `bun run typecheck` does, so only new ones fail
 - [x] `bun run lint`, run beside typecheck in `drafts-change-workflow` section 4
 - [x] Consider a PostToolUse hook so an agent sees a broken rule right after the edit
-- [ ] Move the remaining `app.queueAction()` callers (Attendance, Team, Template, ActionMenu,
-  Items to Pack, Link Tools, Get URL) to `DraftsRuntime.queueAction()`. Baseline them in 3a and
-  move them once 3b can test the flows, since each one reaches Drafts
-- [ ] **Review how rules get added.** When a bug fix is committed, `drafts-change-workflow`
-  (section 6) should ask whether the fix can become a lint rule. If it can, add the rule
+- [x] Baseline the remaining `app.queueAction()` callers (Attendance, Team, Template, ActionMenu,
+  Items to Pack, Link Tools, Get URL): 6 suppressions in `eslint-suppressions.json`. Moving them
+  to `DraftsRuntime.queueAction()` waits for 3b to test the flows, since each one reaches Drafts,
+  and is tracked there
+- [x] **Review how rules get added.** When a bug fix is committed, `drafts-change-workflow`
+  (section 6) should ask whether the fix can become a lint rule. Done 2026-12-03: section 6 asks it,
+  full stories go in `lint-rules.md`, and `drafts-runtime.md` keeps a one-line pointer per rule. If it can, add the rule
   with the fix, and give the `drafts-runtime.md` entry a pointer to it. A fix that cannot be
   linted gets its runtime-doc entry as today
 
@@ -559,8 +563,11 @@ Stages:
 - [x] **Core:** event log, `Prompt` with scripted answers, `app.queueAction()` after the script
   ends, draft store and editor. First test: the attendance submit flow, asserting message,
   then shortcut, then the todos pop-up
-- [ ] **Runtime rules:** draft write-back, picker indexes, `alert()`, workspaces, each citing
-  `drafts-runtime.md`
+- [x] **Runtime rules:** draft write-back, picker indexes, `alert()`, workspaces, each citing
+  `drafts-runtime.md` (2026-12-03). Citations are in the simulator table in `build-tooling.md`.
+  Write-back cases the runtime doc has not verified (unsaved changes, the editor moved on) are
+  flagged `[not verified in Drafts]` and listed by `unverified`. With the PR #5 bug put back into
+  `DraftsRuntime.findDraft()`, the attendance flow test fails on the write-back
 - [ ] **Flow suite:** a recorded run of each production workflow (attendance take and submit,
   practice plan create and load, Email Team, Cancel Game, Record Score, Weekly Email, the
   Content Pipeline's add and status actions, Send to Fastmail and Gmail, Morning Pages), run by
