@@ -1,0 +1,70 @@
+run: Send to Fastmail
+prompt: Send to Fastmail
+    message: Attach your signature?
+    buttons: Yes, No
+credential: Fastmail
+http: GET https://api.fastmail.com/jmap/session
+http: POST https://api.fastmail.com/jmap/api/
+    body:
+      using:
+        - urn:ietf:params:jmap:core
+        - urn:ietf:params:jmap:mail
+      methodCalls:
+        - - Mailbox/query
+          - accountId: SIM-ACCOUNT
+            filter:
+              role: drafts
+          - mailbox
+http: POST https://api.fastmail.com/jmap/api/
+    body:
+      using:
+        - urn:ietf:params:jmap:core
+        - urn:ietf:params:jmap:mail
+      methodCalls:
+        - - Email/set
+          - accountId: SIM-ACCOUNT
+            create:
+              draft:
+                mailboxIds:
+                  SIM-DRAFTS-MAILBOX: true
+                keywords:
+                  $draft: true
+                  $seen: true
+                from:
+                  - email: writer@example.com
+                to:
+                  - name: Pat Example
+                    email: pat@example.com
+                subject: Notes from today
+                bodyValues:
+                  text:
+                    value: |-
+                      Hi Pat,
+
+                      Thanks for running warm-ups today.
+
+                      ---
+                      Fixture Writer
+                      [writer.example.com](https://writer.example.com/)
+                  html:
+                    value: |-
+                      <!-- GitHubMarkdown is not simulated: the Markdown below was not rendered -->
+                      Hi Pat,
+
+                      Thanks for running warm-ups today.
+
+                      \---
+                      Fixture Writer
+                      [writer.example.com](https://writer.example.com/)
+                textBody:
+                  - partId: text
+                    type: text/plain
+                cc:
+                  - name: null
+                    email: coach@example.com
+                htmlBody:
+                  - partId: html
+                    type: text/html
+          - email
+message(success): Fastmail draft created for Pat Example
+script end: Send to Fastmail

@@ -40,6 +40,8 @@ declare class DraftsSimulator {
     drafts?: SimDraftSeed[];
     answers?: Record<string, SimAnswer | SimAnswer[]>;
     actions?: Record<string, { file: string } | { callbackApp: string }>;
+    actionGroups?: Record<string, string[]>;
+    clipboard?: string;
     maxRuns?: number;
     workspaces?: string[];
     replies?: SimReplies;

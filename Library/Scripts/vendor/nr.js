@@ -118,7 +118,7 @@ function chooseAction(actions) {
   p.title = "Choose Next Action";
   actions.forEach((action) => p.addButton(action));
 
-  if (p.show() == false) context.cancel();
+  if (p.show() == false) DraftsRuntime.cancel();
 
   return actions.filter((action) => p.buttonPressed == action)[0];
 }
@@ -139,7 +139,7 @@ function openCallback(
 
   if (cb.open() == false) {
     console.log(cb.status);
-    return context.fail();
+    return DraftsRuntime.fail();
   }
 
   console.log(message);

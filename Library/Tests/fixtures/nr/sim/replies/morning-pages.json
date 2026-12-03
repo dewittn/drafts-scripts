@@ -1,0 +1,7 @@
+{
+  "callbacks": [
+    {
+      "url": "streaks://x-callback-url/completed/"
+    }
+  ]
+}

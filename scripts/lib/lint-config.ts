@@ -16,8 +16,17 @@ export const restrictions: Record<string, Restriction> = {
   "queue-action": {
     selectors: ["CallExpression > MemberExpression.callee[object.name='app'][property.name='queueAction']"],
     message:
-      "app.queueAction(undefined) does nothing, so a renamed action fails without a word. Use " +
-      "DraftsRuntime.queueAction(name, draft), which checks Action.find() and reports a missing action",
+      "app.queueAction(undefined) does nothing, so a renamed action fails without a word, and it ignores " +
+      "a cancel earlier in the run. Use DraftsRuntime.queueAction(name, draft), which checks Action.find() and " +
+      "reports a missing action, or DraftsRuntime.queueFoundAction(action, draft) for an Action you already hold",
+    allowedIn: ["Library/Scripts/shared/libraries/DraftsRuntime.js"],
+  },
+  "cancel-or-fail": {
+    selectors: ["MemberExpression[object.name='context'][property.name=/^(cancel|fail)$/]"],
+    message:
+      "context.cancel() and context.fail() let the script run on, and actions it queues afterwards still run. " +
+      "Use DraftsRuntime.cancel(message) or DraftsRuntime.fail(message), which also stop " +
+      "DraftsRuntime.queueAction() for the rest of the run",
     allowedIn: ["Library/Scripts/shared/libraries/DraftsRuntime.js"],
   },
   "no-structured-clone": {

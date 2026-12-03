@@ -7,6 +7,7 @@ const indent = "    ";
 type PromptDetail = { message?: string; buttons: { title: string }[]; fields: { name: string; type: string }[] };
 type QueueDetail = { target: DraftState };
 type RequestDetail = { body?: unknown };
+type CallbackDetail = { parameters?: unknown };
 
 const labelled = (label: string, text: string): string[] => {
   const [first, ...rest] = text.split("\n");
@@ -22,18 +23,28 @@ const promptLines = ({ message, buttons, fields }: PromptDetail): string[] => [
 
 const queueLines = ({ target }: QueueDetail): string[] => labelled("draft", titleOf(target.content) || "(empty)");
 
-const bodyLines = (body: unknown): string[] => {
-  if (typeof body == "string") return labelled("body", body);
-  return ["body:", ...yaml.dump(body, { lineWidth: -1, noRefs: true }).trimEnd().split("\n").map((line) => `  ${line}`)];
+const isSecretKey = (key: string) => /^(.*[_-])?(secret|token|password|api_?key)$/i.test(key) || /[a-z](Secret|Token|Password|Key)$/.test(key);
+
+const hideSecrets = (body: unknown): unknown => {
+  if (Array.isArray(body)) return body.map(hideSecrets);
+  if (typeof body != "object" || body == null) return body;
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, isSecretKey(key) ? "(hidden)" : hideSecrets(value)]));
 };
 
-const requestLines = ({ body }: RequestDetail): string[] => (body == undefined ? [] : bodyLines(body));
+const dataLines = (label: string, body: unknown): string[] => {
+  if (typeof body == "string") return labelled(label, body);
+  return [`${label}:`, ...yaml.dump(hideSecrets(body), { lineWidth: -1, noRefs: true }).trimEnd().split("\n").map((line) => `  ${line}`)];
+};
+
+const requestLines = ({ body }: RequestDetail): string[] => (body == undefined ? [] : dataLines("body", body));
+
+const callbackLines = ({ parameters }: CallbackDetail): string[] => (parameters == undefined ? [] : dataLines("parameters", parameters));
 
 const detailLines: Record<string, (detail: never) => string[]> = {
   prompt: promptLines,
   queue: queueLines,
   http: requestLines,
-  callback: requestLines,
+  callback: callbackLines,
 };
 
 const linesFor = (entry: SimEvent): string[] => {

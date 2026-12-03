@@ -1,4 +1,5 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class StatusManager extends BaseManager {
   constructor(context) {
@@ -55,7 +56,7 @@ class StatusManager extends BaseManager {
     menuSettings.menuMessage += `${this.activeDoc.title} is '${this.activeDoc.status}.'`;
 
     const menu = this.ui.buildMenu(menuSettings);
-    if (menu.show() == false) return context.cancel();
+    if (menu.show() == false) return DraftsRuntime.cancel();
 
     const newStatus = menu.buttonPressed;
     if (newStatus == "back") {

@@ -1,5 +1,6 @@
 if (typeof LunchMenu == "undefined") require("modules/nr/LunchMenu.js");
 if (typeof ThingsParser == "undefined") require("modules/nr/ThingsParser.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class LunchReminders {
   #settings;
@@ -54,7 +55,7 @@ class LunchReminders {
     if (days.length == 0) return this.#ui.displayAppMessage("info", messages.noDays);
 
     const picked = this.#promptForDays(days);
-    if (picked.length == 0) return context.cancel("No days picked");
+    if (picked.length == 0) return DraftsRuntime.cancel("No days picked");
 
     const todos = picked.map((day) => this.#todo(day));
     if (!new ThingsParser().send(todos)) return this.#ui.displayErrorMessage(messages.thingsFailed);

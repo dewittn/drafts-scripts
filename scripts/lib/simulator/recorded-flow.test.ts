@@ -40,6 +40,24 @@ describe("transcript", () => {
   });
 });
 
+describe("transcript bodies", () => {
+  test("show request bodies as YAML with credential-like values hidden", () => {
+    const sim = simulate(
+      action("Post", `HTTP.create().request({ url: "https://api.example.com/", method: "POST", data: { secret: "s", api_token: "t", accessToken: "a", max_tokens: 5 } });`),
+      { replies: { http: [{ method: "POST", url: "https://api.example.com/" }] } },
+    );
+    sim.run("Post");
+    expect(sim.transcript.slice(1, 7)).toEqual([
+      "http: POST https://api.example.com/",
+      "    body:",
+      "      secret: (hidden)",
+      "      api_token: (hidden)",
+      "      accessToken: (hidden)",
+      "      max_tokens: 5",
+    ]);
+  });
+});
+
 type Check = { passed: boolean; message: string };
 
 const fakeTest = () => {

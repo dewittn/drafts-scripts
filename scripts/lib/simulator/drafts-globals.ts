@@ -1,11 +1,11 @@
 import type { ActionRegistry } from "./action-registry";
 import { type Calendars, makeCalendar } from "./calendar";
-import type { Clock } from "./clock";
+import { adjustDate, type Clock } from "./clock";
 import { copyState, type DraftObject, type DraftState, type DraftStore, makeDraftClass, stateKey } from "./draft-store";
 import { makeEditor, type EditorState } from "./editor";
 import { type EventLog, type Failures, oneLine, strict } from "./event-log";
 import { type FileStore, makeFileManager } from "./file-store";
-import { makeMustacheTemplate } from "./mustache";
+import { makeGitHubMarkdown, makeMustacheTemplate } from "./mustache";
 import { type AnswerScript, makePromptClass } from "./prompt";
 import { type CallbackReply, type Credentials, type HTTPReply, type ReplyBook, serviceGlobals } from "./services";
 
@@ -27,6 +27,7 @@ export type DraftsState = {
   editor: EditorState;
   answers: AnswerScript;
   registry: ActionRegistry;
+  actionGroups: Record<string, string[]>;
   platform: Platform;
   queue: QueuedAction[];
   clipboard: string;
@@ -42,7 +43,7 @@ export const defaultWorkspace = "Default";
 
 type RunTools = { parseJSON: (text: string) => unknown; makeDate: (value: unknown) => Date };
 
-function makeApp(state: DraftsState) {
+function makeApp(state: DraftsState, queuedThisRun: string[]) {
   const { log, failures } = state;
   const message = (type: string) => (text: string) => log.add(`message(${type})`, text);
 
@@ -93,6 +94,7 @@ function makeApp(state: DraftsState) {
         }
         const queued = copyState(target[stateKey]);
         state.queue.push({ name: action.name, target: queued });
+        queuedThisRun.push(action.name);
         log.add("queue", action.name, { target: queued });
         return true;
       },
@@ -102,10 +104,15 @@ function makeApp(state: DraftsState) {
 }
 
 function makeFinders(state: DraftsState) {
-  const { failures, registry, workspaces } = state;
-  const Action = strict(
-    "Action",
-    { find: (name: string) => (name in registry ? strict("action", { name }, failures) : undefined) },
+  const { failures, registry, actionGroups, workspaces } = state;
+  const action = (name: string) => strict("action", { name }, failures);
+  const Action = strict("Action", { find: (name: string) => (name in registry ? action(name) : undefined) }, failures);
+  const ActionGroup = strict(
+    "ActionGroup",
+    {
+      find: (name: string) =>
+        name in actionGroups ? strict("actionGroup", { name, actions: actionGroups[name].map(action) }, failures) : undefined,
+    },
     failures,
   );
   const Workspace = strict(
@@ -113,7 +120,19 @@ function makeFinders(state: DraftsState) {
     { find: (name?: string) => (name != undefined && workspaces.includes(name) ? strict("workspace", { name }, failures) : undefined) },
     failures,
   );
-  return { Action, Workspace };
+  return { Action, ActionGroup, Workspace };
+}
+
+function makeContext({ log, failures }: DraftsState, queuedThisRun: string[]) {
+  const stop = (outcome: string) => (message?: string) => {
+    log.add("context", `${outcome}${message ? `: ${message}` : ""}`);
+    if (queuedThisRun.length == 0) return;
+    log.add(
+      "warning",
+      `${outcome} after queueing ${queuedThisRun.join(", ")}. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail`,
+    );
+  };
+  return strict("context", { cancel: stop("cancel"), fail: stop("fail") }, failures);
 }
 
 function makeConsole(actionLog: string[]) {
@@ -125,19 +144,13 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
   const { log, failures } = state;
   const Draft = makeDraftClass(state);
   const findDraft = (uuid: string) => Draft.find(uuid);
+  const queuedThisRun: string[] = [];
 
   return {
     Draft: strict("Draft", Draft, failures),
     editor: makeEditor({ ...state, state: state.editor, findDraft }),
-    app: makeApp(state),
-    context: strict(
-      "context",
-      {
-        cancel: (message?: string) => log.add("context", `cancel${message ? `: ${message}` : ""}`),
-        fail: (message?: string) => log.add("context", `fail${message ? `: ${message}` : ""}`),
-      },
-      failures,
-    ),
+    app: makeApp(state, queuedThisRun),
+    context: makeContext(state, queuedThisRun),
     device: strict("device", { ...platforms[state.platform] }, failures),
     alert: (text: unknown) => log.add("alert", `${oneLine(text)} (blocks until someone taps OK)`),
     Prompt: strict("Prompt", makePromptClass(state), failures),
@@ -145,6 +158,8 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     console: makeConsole(state.actionLog),
     Calendar: makeCalendar({ ...state, makeDate }),
     MustacheTemplate: makeMustacheTemplate(failures),
+    GitHubMarkdown: makeGitHubMarkdown(failures),
+    adjustDate: (date: Date, expression: string) => makeDate(adjustDate(date, expression, (message) => failures.record(message)).getTime()),
     ...makeFinders(state),
     ...serviceGlobals({ ...state, parseJSON }),
   };

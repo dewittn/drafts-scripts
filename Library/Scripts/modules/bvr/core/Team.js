@@ -1,4 +1,5 @@
 if (typeof ServiceContainer == "undefined") require("shared/core/ServiceContainer.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class Team {
   #bvr;
@@ -427,8 +428,7 @@ class Team {
   #queueThingsProject(tmplSettings) {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const projectTemplate = new Template(tmplSettings);
-    const thingsParserAction = Action.find("Things Parser");
-    app.queueAction(thingsParserAction, projectTemplate.draft);
+    DraftsRuntime.queueAction("Things Parser", projectTemplate.draft);
   }
 
   #processNote(workingDraft) {

@@ -1,3 +1,5 @@
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
+
 class PracticePlan {
   #bvr;
   #team;

@@ -30,9 +30,11 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## Drafts API return values
 
-- Check `Action.find()` before queueing: queue through `DraftsRuntime.queueAction()` (`drafts/queue-action`).
+- Check `Action.find()` before queueing: queue through `DraftsRuntime.queueAction()`, or `DraftsRuntime.queueFoundAction()` for an `Action` already found (`drafts/queue-action`).
 - `app.queueAction()` runs the queued action only after the current script ends, never inline. So any prompt or message the same script shows after queuing appears before the queued action runs. To run something after a queued action, queue it too: queued actions run in order, and an action with a callback step (such as `Shortcut: Attendance Taken`) finishes before the next one starts (see the next entry). Record Attendance queues Load Practice Plan behind the shortcut for this reason.
 - An x-callback step (Shortcuts, Bear and other apps) opens the called app in the foreground, then returns to Drafts. Callbacks never run in the background, so the action waits for the return. Verified by the user on iOS, 2026-12-03; not checked on the Mac.
+- `context.cancel(message)` and `context.fail(message)` do not stop the script. It runs to its end, then the action's later steps are skipped; cancel stops silently, adding its message to the action log. Actions queued with `app.queueAction()` still run, whether they were queued before or after the call, and `app.queueAction()` still returns `true`. Verified 2026-12-03 on the Mac with Eval Draft probes. Cancel and fail through `DraftsRuntime.cancel()` and `DraftsRuntime.fail()`, which make `DraftsRuntime.queueAction()` and `queueFoundAction()` skip any later queue in the same run (`drafts/cancel-or-fail`). An action queued before the cancel still runs, so queue after the work that can fail.
+- What happens to a draft after an action succeeds (nothing, archive or trash) is the user's After Success setting: a global default, overridden per action. Code can't see it, so nothing in the repo may rely on it. Only code that trashes or archives a draft moves it.
 - `Draft.query()` returns an empty array, not `undefined`, when nothing matches.
 - `context.fail(message)` shows the message itself and stops the action's later steps. No separate error dialog is needed. Send to Fastmail and Send to Gmail fail on error so a later step, such as trashing the draft, does not run.
 - `draft.setTemplateTag()` takes strings only. Anything else logs "Invalid tag name and value strings". `Template` skips unset tags, turns numbers and booleans into text, and leaves lists and objects to Mustache. BVR messages skip list tags such as `assistants` for the same reason.
@@ -92,7 +94,7 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 | `Get Things Projects` | Apple Shortcut | Insert Things Project (`things.projectsShortcut` in `nr-settings.yaml`) |
 | `nextAction` in a CP template's settings | Drafts action | `Template` queues it after creating the draft |
 
-Menu actions such as the BVR Action Menu and Insert MD Characters read `actionList`, the action names in menu order. It is not in the repo: it is defined in the action's Script step in Drafts, before the `require` line. `ActionMenu` leaves out a name with no matching action and warns, so one renamed action does not break the menu.
+Menu actions such as the BVR Action Menu and Insert MD Characters read `actionList`, the action names in menu order. It is not in the repo: it is defined in the action's Script step in Drafts, before the `require` line. `ActionMenu` leaves out a name with no matching action and warns, so one renamed action does not break the menu. List tools works the same way with older code: its Script step lists `Markdown List`, `Markdown Numbered`, `Markdown Task` and `Sort List`, then calls `actionMenu()` in `vendor/nr.js`, which nothing in the repo calls.
 
 ## Testing inside Drafts with the Eval Draft action
 

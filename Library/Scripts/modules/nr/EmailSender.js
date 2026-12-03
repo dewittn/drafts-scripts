@@ -1,4 +1,5 @@
 if (typeof EmailDraft == "undefined") require("modules/nr/EmailDraft.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class EmailSender {
   static promptFields = { subject: ["subject"], recipient: ["to", "email"] };
@@ -116,12 +117,12 @@ class EmailSender {
   }
 
   #fail(message) {
-    context.fail(message);
+    DraftsRuntime.fail(message);
     return false;
   }
 
   #cancel(message) {
-    context.cancel(message);
+    DraftsRuntime.cancel(message);
     return false;
   }
 }

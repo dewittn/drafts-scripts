@@ -1,0 +1,8 @@
+run: Send to Fastmail
+prompt: Send to Fastmail
+    message: Attach your signature?
+    buttons: Yes, No
+credential: Fastmail
+http: GET https://api.fastmail.com/jmap/session
+context: fail: Fastmail Error: 401 - Session Request Failed
+script end: Send to Fastmail

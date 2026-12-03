@@ -133,6 +133,14 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
       this.content = `${this.content}${separator}${text}`;
     }
 
+    get selectionStart(): number {
+      return 0;
+    }
+
+    get selectionLength(): number {
+      return 0;
+    }
+
     get lines(): string[] {
       return this.content.split("\n");
     }
@@ -207,7 +215,7 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
     }
 
     processTemplate(template: string): string {
-      return processTemplate(template, this[stateKey].templateTags, { log, failures });
+      return processTemplate(template, this[stateKey].templateTags, { log, failures, now: () => clock.date() });
     }
 
     update(): void {

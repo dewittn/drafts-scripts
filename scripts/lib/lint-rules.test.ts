@@ -71,7 +71,12 @@ async function ruleIdsFor(code: string, file = "Library/Actions/lint-sample.js")
 const restrictionCases: Record<string, { invalid: string[]; valid: string[]; allowedIn?: string }> = {
   "queue-action": {
     invalid: ["app.queueAction(action, draft);"],
-    valid: ['DraftsRuntime.queueAction("Things Parser", draft);'],
+    valid: ['DraftsRuntime.queueAction("Things Parser", draft);', "DraftsRuntime.queueFoundAction(action, draft);"],
+    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+  },
+  "cancel-or-fail": {
+    invalid: ["context.cancel();", 'context.fail("Things did not add the to-dos");', "const stop = context.cancel;"],
+    valid: ["DraftsRuntime.cancel();", 'DraftsRuntime.fail("Things did not add the to-dos");'],
     allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
   },
   "no-structured-clone": {

@@ -2,13 +2,14 @@ require("vendor/nr.js");
 require("shared/libraries/DraftsUI.js");
 require("modules/nr/ThingsProjects.js");
 require("modules/nr/ThingsTags.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 function insertThingsProject() {
   const { projectsShortcut, projectMenu } = loadSettings("nr-settings.json").things;
   const ui = new DraftsUI();
 
   const projects = ThingsProjects.fetch(projectsShortcut);
-  if (projects == null) return context.fail(`${projectsShortcut} did not return the projects`);
+  if (projects == null) return DraftsRuntime.fail(`${projectsShortcut} did not return the projects`);
   if (projects.length == 0) return ui.displayWarningMessage("No open projects in Things");
 
   const menuItems = ThingsProjects.labels(projects).map((label, index) => ({
@@ -16,7 +17,7 @@ function insertThingsProject() {
     data: { name: label, value: index },
   }));
   const menu = ui.buildMenu({ ...projectMenu, menuItems });
-  if (!menu.show()) return context.cancel();
+  if (!menu.show()) return DraftsRuntime.cancel();
 
   ui.insertAtCursor(ThingsTags.project(projects[menu.buttonPressed], projects));
 }

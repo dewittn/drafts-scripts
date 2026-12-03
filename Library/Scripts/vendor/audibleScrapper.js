@@ -1,5 +1,6 @@
 // Audible to AirTable Automation
 require("nr.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 function getAubidleURL() {
   const url = "https://www.audible.com/pd/Such-Big-Dreams-Audiobook/B09LRLD7L1";
@@ -39,7 +40,7 @@ function getAudibleData(file) {
   displayMessage(`Error ${response.statusCode}`, response.responseData?.message);
   console.log(response.statusCode);
   console.log(JSON.stringify(response.responseData));
-  context.cancel();
+  DraftsRuntime.cancel();
 }
 
 function getAPIKey() {

@@ -1,4 +1,6 @@
 if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
+
 class ActionMenu {
   #ui;
 
@@ -59,7 +61,7 @@ class ActionMenu {
 
   #queueAction(selectedAction) {
     const action = this.groupActions[selectedAction];
-    app.queueAction(action, draft);
+    DraftsRuntime.queueFoundAction(action, draft);
   }
 }
 

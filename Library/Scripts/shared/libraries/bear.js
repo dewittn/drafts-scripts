@@ -1,4 +1,5 @@
 if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class Bear {
   static callbackURL = "bear://x-callback-url/";
@@ -291,13 +292,13 @@ class Bear {
 
   #displayErrorMessage(message) {
     DraftsUI.displayError(message);
-    context.cancel();
+    DraftsRuntime.cancel();
     return false;
   }
 
   #displayInfoMessage(message) {
     app.displayInfoMessage(message);
-    context.cancel();
+    DraftsRuntime.cancel();
     return false;
   }
 

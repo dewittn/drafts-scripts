@@ -1,0 +1,29 @@
+run: Morning Pages
+workspace: Default (reset, no workspace given)
+prompt: Morning Pages
+    message: Do not over-think Morning Pages
+             just write three pages of anything...
+             and then do it again tomorrow.
+    buttons: Go
+draft: update Morning Pages for 10/14/2026
+draft: update Morning Pages for 10/14/2026
+editor: load Morning Pages for 10/14/2026
+editor: activate
+workspace: Default (reset, no workspace given)
+editor: set text of Morning Pages for 10/14/2026
+editor: select 74
+script end: Morning Pages
+run: Morning Pages
+queue: Send To-do’s to things
+    draft: Morning Pages for 10/14/2026
+queue: DayOne
+    draft: Morning Pages for 10/14/2026
+callback: streaks://x-callback-url/completed/80A47244-0FF2-4F55-919A-D783EF8CF3F2
+draft: update Morning Pages for 10/14/2026
+script end: Morning Pages
+run: Send To-do’s to things
+draft: update Morning Pages for 10/14/2026
+script end: Send To-do’s to things
+run: DayOne
+leave Drafts: Day One (DayOne)
+return to Drafts

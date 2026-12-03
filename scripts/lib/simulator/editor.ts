@@ -41,6 +41,14 @@ export function makeEditor({ state, store, log, failures, findDraft }: EditorDep
         store.save({ ...draft, content: `${text}` });
         log.add("editor", `set text of ${titleOf(draft.content)}`);
       },
+      getSelectedText() {
+        requireLoaded("getSelectedText");
+        return "";
+      },
+      setSelectedRange(start: number, length: number) {
+        requireLoaded("setSelectedRange");
+        log.add("editor", `select ${start}${length > 0 ? ` to ${start + length}` : ""}`);
+      },
       get pinningEnabled() {
         return state.pinningEnabled;
       },

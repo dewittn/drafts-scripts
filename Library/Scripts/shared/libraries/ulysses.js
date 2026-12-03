@@ -1,3 +1,4 @@
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 const callbackURL = "ulysses://x-callback-url/";
 var keywords = draft.getTemplateTag("keywords");
 var groupID = draft.getTemplateTag("groupID");
@@ -23,9 +24,9 @@ function openCallback(
   } else {
     console.log(cb.status);
     if (cb.status == "cancel") {
-      context.cancel();
+      DraftsRuntime.cancel();
     } else {
-      context.fail();
+      DraftsRuntime.fail();
     }
   }
   return cb.callbackResponse;
@@ -55,7 +56,7 @@ function processTags(tags) {
         }
       }
     } else {
-      context.cancel();
+      DraftsRuntime.cancel();
     }
   }
   return tags;

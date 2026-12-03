@@ -1,11 +1,9 @@
 require("modules/cp/core/ContentPipeline.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 const cp = new ContentPipeline();
 const link = cp.getPublishedPostURL();
 
 app.setClipboard(link);
 
-if (draft.selectionLength > 0) {
-  const nextAction = Action.find("Markdown Link");
-  app.queueAction(nextAction, draft);
-}
+if (draft.selectionLength > 0) DraftsRuntime.queueAction("Markdown Link", draft);

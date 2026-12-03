@@ -49,7 +49,7 @@ Where things usually live:
 | Need | Look at |
 |---|---|
 | Prompts, menus, yes/no, success and error messages | `shared/libraries/DraftsUI.js` (`buildMenu`, `yesNoPrompt`, `display*Message`, `settingsCopy`) |
-| The open draft, switching workspaces | `shared/libraries/DraftsRuntime.js` (`findDraft`, `loadWorkspace`) |
+| The open draft, switching workspaces, queueing an action, cancelling or failing a run | `shared/libraries/DraftsRuntime.js` (`findDraft`, `loadWorkspace`, `queueAction`, `queueFoundAction`, `cancel`, `fail`) |
 | Loading settings, new drafts, templates, tags | `vendor/nr.js` (`loadSettings`, `newDraft`, `fetchTemplate`, `appendTags`) |
 | Service APIs | `shared/libraries/` (`nocodb.js`, `fastmail.js`, `gmail.js`, `bear.js`, `ulysses-v2.js`, `kutt.js`, `PushoverAlert.js`) |
 | Pickers built from records, action menus | `shared/libraries/UIUtilities.js`, `ActionMenu.js` |
@@ -100,6 +100,8 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 ## 4. Verify, then sync
 
 1. `bun run test`. When pure logic changes, add or extend a unit test in `Library/Tests/unit/<area>/` (see `unit/nr/email-draft-test.js`). Tests reported as "needs Drafts" run through Eval Draft (step 5).
+
+   It also runs the flow tests in `Library/Tests/flows/`, which replay whole production workflows in the Drafts simulator and compare each run with its recording (`<flow>.events`). A failing flow is how a change to shared code shows its reach, so read its diff before anything else. If the change is intended, re-record with `bun run test --record <flow>` and read the new recording, because a recording of wrong behavior makes the bug the expected result. If it isn't intended, your edit reached a caller you didn't plan for (section 2). When a round adds or changes a production workflow, add or extend its flow (the Drafts simulator section of `docs/reference/build-tooling.md` shows how).
 2. `bun run typecheck`. It fails only on errors that aren't in the baseline. Fix new ones. Don't add them to the baseline.
 3. `bun run lint`. A hook also lints each file right after you edit it. Fix what it reports the way its message says. Don't disable a rule inline or add new violations to the baseline. The baseline only holds code that broke a rule before the rule existed.
 4. When all three pass, run `bun run sync` without asking. It runs the full pipeline every time, which is intended. Don't strip steps to make it faster. If it fails with a 1Password socket error, see the build environment section of `docs/reference/drafts-runtime.md`.
@@ -107,6 +109,19 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 If `bun run watch` is running, it already syncs every save. Mention it before switching branches, because a checkout would immediately sync that branch's code to the user's live library.
 
 ## 5. Test in Drafts
+
+A passing flow test counts as the test when the round changes only logic and flow, a flow runs the changed code, and that flow relies only on Drafts behavior `drafts-runtime.md` has verified. The user decided this on 2026-12-03, so the simulator can take over the "does it still work" runs they used to do by hand. A round still needs the user's run in Drafts when it touches:
+
+- how the editor feels: cursor, selection, repeated presses (see "Editor actions" in section 3)
+- a service outside Drafts. The simulator replays hand-written replies, so it can't tell whether the real service agrees
+- Drafts behavior the runtime doc hasn't verified. The flow's events end in `[not verified in Drafts]`, and `sim.unverified` lists them
+- how a prompt or message looks
+
+Say in the report which one the round got: "simulator-tested", or "needs a Drafts test" with the checklist below. The user can override either way. Neither holds a commit (section 6), and the 3-day settle rule still gives a simulator-tested round real use before it reaches main.
+
+When a Drafts run shows behavior the simulator didn't know, record it in `drafts-runtime.md`, teach the simulator (`scripts/lib/simulator/`) and re-record the flows it changes. If it's a pattern in the code, add a lint rule too (section 6).
+
+For the rounds that need Drafts:
 
 - **Logic with no UI:** run it through the Drafts MCP server with the Eval Draft probe (`docs/reference/drafts-runtime.md`), then trash the scratch draft.
 - **Anything interactive** (prompts, menus, editor changes): give the user a short checklist: which action to run, on what kind of draft, and what should happen.
@@ -138,7 +153,7 @@ If a round changes a production workflow the user won't run before it settles in
 A lint rule stops the same bug coming back, and it teaches the next agent at the moment it matters, without adding to what every session has to read. So before you commit a bug fix, ask whether the mistake has a shape a linter can see: a call, a global, a property, a pattern in the code. Today's examples are calling `app.queueAction()` without checking the action, `structuredClone`, and `alert()`.
 
 - **If it can,** add the rule in the same round as the fix, with a message that says what's wrong, why, and what to use instead. Write its full story in `docs/reference/lint-rules.md`: the bug, bad and good examples, exceptions and limits. Then put one line in `docs/reference/drafts-runtime.md` that states the fact and names the rule. If the fact was already there in full, shrink it to that one line.
-- **If it can't** (it depends on runtime state, ordering across functions, or what a value means), write or update the full entry in `docs/reference/drafts-runtime.md`, as before.
+- **If it can't** (it depends on runtime state, ordering across functions, or what a value means), write or update the full entry in `docs/reference/drafts-runtime.md`, as before. If the simulator could have caught it, make it: teach the simulator the behavior, or add the flow that would have shown it.
 
 Say which one you chose in the report.
 
@@ -146,7 +161,7 @@ Say which one you chose in the report.
 
 Then run `bun run checkpoint` and promote if anything has settled, as at the start of work. If nothing has settled, give the date the script reports ("these settle on Oct 20"), but don't promise to follow up. A later session won't remember the promise. The start-of-work check in whichever session runs next does the promotion.
 
-Keep the report short: what was committed, and the checkpoint status. Don't explain the workflow back to the user (why there's no PR, why main didn't move). They wrote these rules.
+Keep the report short: what was committed, how it was tested (simulator or Drafts, section 5), and the checkpoint status. Don't explain the workflow back to the user (why there's no PR, why main didn't move). They wrote these rules.
 
 ## Working on main
 

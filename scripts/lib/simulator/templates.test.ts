@@ -60,8 +60,13 @@ describe("draft.processTemplate()", () => {
     expect(sim.unverified).toEqual(["template: left [[BVR Coaching]] as typed [not verified in Drafts]"]);
   });
 
+  test("fills [[date|format]] from the simulated clock", () => {
+    expect(processed("[[date|%A %m/%d/%Y %I:%M %p]]").clipboard).toBe("Wednesday 10/14/2026 03:00 PM");
+  });
+
   test("a Drafts tag the simulator does not fill in fails the run", () => {
-    expect(() => processed("[[date|%Y]]")).toThrow("draft.processTemplate() met [[date|%Y]]");
+    expect(() => processed("[[title]]")).toThrow("draft.processTemplate() met [[title]]");
+    expect(() => processed("[[date|%Q]]")).toThrow("strftime %Q is not simulated");
   });
 });
 
@@ -71,6 +76,29 @@ describe("draft.append()", () => {
     const uuid = sim.addDraft({ content: "one" });
     sim.run("Append", uuid);
     expect(sim.findDraft(uuid)?.content).toBe("one\ntwo | three");
+  });
+});
+
+describe("GitHubMarkdown", () => {
+  test("is a labelled stand-in that returns the Markdown under a marker, not HTML", () => {
+    const sim = simulate(action("Render", `const md = GitHubMarkdown.create(); md.hardBreaks = true; app.setClipboard(md.render("**Hi**"));`));
+    sim.run("Render");
+    expect(sim.clipboard).toBe("<!-- GitHubMarkdown is not simulated: the Markdown below was not rendered -->\n**Hi**");
+  });
+});
+
+describe("adjustDate()", () => {
+  test("moves a date by each (+|-)(integer) (unit) in the expression", () => {
+    const sim = simulate(
+      action("Adjust", `app.setClipboard(adjustDate(new Date(2026, 0, 15, 12), "+1 month -12 hours +30 minutes").toString());`),
+    );
+    sim.run("Adjust");
+    expect(new Date(sim.clipboard)).toEqual(new Date(2026, 1, 15, 0, 30));
+  });
+
+  test("an expression it cannot read fails the run", () => {
+    const sim = simulate(action("Adjust", `adjustDate(new Date(), "next week");`));
+    expect(() => sim.run("Adjust")).toThrow('adjustDate() cannot read "next week"');
   });
 });
 

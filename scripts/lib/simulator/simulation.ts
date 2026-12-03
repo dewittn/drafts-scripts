@@ -18,6 +18,8 @@ export type SimulationOptions = {
   drafts?: DraftSeed[];
   answers?: Answers;
   actions?: ActionRegistry;
+  actionGroups?: Record<string, string[]>;
+  clipboard?: string;
   maxRuns?: number;
   workspaces?: string[];
   replies?: Replies;
@@ -51,9 +53,10 @@ export class Simulation {
       editor: { uuid: undefined, pinningEnabled: false },
       answers: new AnswerScript(options.answers),
       registry: { ...actionRegistry, ...options.actions },
+      actionGroups: options.actionGroups ?? {},
       platform,
       queue: [],
-      clipboard: "",
+      clipboard: options.clipboard ?? "",
       workspace: defaultWorkspace,
       workspaces: options.workspaces ?? [],
       http: new ReplyBook(options.replies?.http),

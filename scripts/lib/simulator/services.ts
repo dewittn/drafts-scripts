@@ -118,7 +118,8 @@ function makeCallbackURL({ log, failures, clock, callbacks }: ServiceState) {
         callback.parameters[key] = value;
       },
       open() {
-        log.add("callback", callback.baseURL, { body: { ...callback.parameters } });
+        const hasParameters = Object.keys(callback.parameters).length > 0;
+        log.add("callback", callback.baseURL, { parameters: hasParameters ? { ...callback.parameters } : undefined });
         const reply = callbacks.take(callback.url);
         if (reply == undefined) {
           throw failures.record(`No reply for the callback ${callback.baseURL}. Add one to the simulation's replies.callbacks.`);

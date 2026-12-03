@@ -98,9 +98,7 @@ class Template {
   queueNextAction() {
     if (this.draft == undefined) return;
 
-    const nextAction = Action.find(this.nextAction);
-    app.queueAction(nextAction, this.draft);
-
+    if (this.nextAction) DraftsRuntime.queueAction(this.nextAction, this.draft);
     return this;
   }
 

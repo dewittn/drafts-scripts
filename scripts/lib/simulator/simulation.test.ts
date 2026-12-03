@@ -69,6 +69,59 @@ describe("queue", () => {
     ]);
   });
 
+  test("context.cancel and context.fail let the script finish, and queued actions still run", () => {
+    ["cancel", "fail"].forEach((stop) => {
+      const sim = simulate({
+        ...action(`Stop ${stop}`, `
+          app.queueAction(Action.find("Before"), draft);
+          context.${stop}("no");
+          app.queueAction(Action.find("After"), draft);
+          app.displayInfoMessage("still running");
+        `),
+        ...action("Before", `app.displayInfoMessage("queued before");`),
+        ...action("After", `app.displayInfoMessage("queued after");`),
+      });
+      const uuid = sim.addDraft({ content: "# Email" });
+      sim.run(`Stop ${stop}`, uuid);
+      expect(sim.events.filter((event) => event.startsWith("message") || event.startsWith("context"))).toEqual([
+        `context: ${stop}: no`,
+        "message(info): still running",
+        "message(info): queued before",
+        "message(info): queued after",
+      ]);
+      expect(sim.findDraft(uuid)?.isTrashed).toBe(false);
+    });
+  });
+
+  test("cancelling or failing after queueing logs a warning, since the queued actions still run", () => {
+    ["cancel", "fail"].forEach((stop) => {
+      const sim = simulate({
+        ...action(`Queue then ${stop}`, `
+          app.queueAction(Action.find("Next"), draft);
+          app.queueAction(Action.find("Last"), draft);
+          context.${stop}("no");
+        `),
+        ...action("Next", `context.${stop}("again");`),
+        ...action("Last", `app.displayInfoMessage("Last ran");`),
+      });
+      sim.run(`Queue then ${stop}`);
+      expect(sim.events).toEqual([
+        `run: Queue then ${stop}`,
+        "queue: Next",
+        "queue: Last",
+        `context: ${stop}: no`,
+        `warning: ${stop} after queueing Next, Last. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail`,
+        `script end: Queue then ${stop}`,
+        "run: Next",
+        `context: ${stop}: again`,
+        "script end: Next",
+        "run: Last",
+        "message(info): Last ran",
+        "script end: Last",
+      ]);
+    });
+  });
+
   test("Action.find returns undefined for an unknown name, and queueing it does nothing", () => {
     const sim = simulate(action("Missing", `app.queueAction(Action.find("No Such Action"), draft);`));
     sim.run("Missing");
@@ -272,6 +325,35 @@ describe("globals", () => {
     } catch (error) {
       expect(error).not.toBeInstanceOf(ReferenceError);
     }
+  });
+
+  test("no selection is simulated: the selection is empty, and setting it is recorded", () => {
+    const sim = simulate(action("Select", `app.displayInfoMessage(draft.selectionLength); editor.setSelectedRange(4, 2);`));
+    const uuid = sim.addDraft({ content: "Some text" });
+    expect(sim.run("Select", uuid)).toEqual(["run: Select", "message(info): 0", "editor: select 4 to 6", "script end: Select"]);
+  });
+
+  test("getSelectedText is empty, since no selection is simulated, and the clipboard can be seeded", () => {
+    const sim = simulate(action("Read", `app.displayInfoMessage(JSON.stringify(editor.getSelectedText()) + " " + app.getClipboard());`), {
+      clipboard: "https://example.com",
+    });
+    const uuid = sim.addDraft({ content: "Some text" });
+    expect(sim.run("Read", uuid)).toContain('message(info): "" https://example.com');
+  });
+
+  test("ActionGroup.find finds only the groups in actionGroups, with their actions in order", () => {
+    const sim = simulate(
+      action("Groups", `
+        const group = ActionGroup.find("Link Actions");
+        app.displayInfoMessage(group.name + ": " + group.actions.map((each) => each.name).join(", "));
+        app.displayInfoMessage(String(ActionGroup.find("Missing Group")));
+      `),
+      { actionGroups: { "Link Actions": ["Markdown Link", "Insert Website Title"] } },
+    );
+    expect(sim.run("Groups").filter((event) => event.startsWith("message"))).toEqual([
+      "message(info): Link Actions: Markdown Link, Insert Website Title",
+      "message(info): undefined",
+    ]);
   });
 
   test("a missing member of a simulated global is named", () => {

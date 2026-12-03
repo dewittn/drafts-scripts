@@ -1,4 +1,5 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentManager extends BaseManager {
   constructor(context) {
@@ -53,7 +54,7 @@ class DocumentManager extends BaseManager {
       ...menuSettings,
       menuMessage: menuSettings.menuMessage.concat(this.activeDoc.title),
     });
-    if (menu.show() == false) return context.cancel();
+    if (menu.show() == false) return DraftsRuntime.cancel();
 
     const level = menu.buttonPressed;
     if (level != "recent" && this.#confirmDelete(confirmSettings, level) == false) return false;
@@ -105,7 +106,7 @@ class DocumentManager extends BaseManager {
     );
 
     const menu = this.ui.buildMenu(menuSettings);
-    if (menu.show() == false) return context.cancel();
+    if (menu.show() == false) return DraftsRuntime.cancel();
 
     return menu.buttonPressed;
   }

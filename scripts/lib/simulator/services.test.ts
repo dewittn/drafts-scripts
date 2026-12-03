@@ -77,7 +77,7 @@ describe("CallbackURL", () => {
     sim.run("Open");
     expect(sim.events).toContain("callback: ulysses://x-callback-url/new-sheet");
     expect(sim.events).toContain("message(info): true success SIM-SHEET");
-    expect(sim.transcript.join("\n")).toContain("      text: Hello");
+    expect(sim.transcript.join("\n")).toContain("    parameters:\n      text: Hello");
     expect(sim.now.getTime() - start).toBe(callbackSeconds * 1000);
   });
 

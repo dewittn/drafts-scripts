@@ -32,7 +32,7 @@ Existing violations are suppressed with ESLint's bulk suppressions in `eslint-su
 
 **Catches:** `app.queueAction(...)` anywhere except `shared/libraries/DraftsRuntime.js`.
 
-**Why:** `Action.find(name)` returns `undefined` for a name that matches no action, and `app.queueAction(undefined)` does nothing without an error. A renamed action then fails without a word. `DraftsRuntime.queueAction(name, draft)` looks the action up and reports a missing one through `DraftsUI.displayError()`. On 2026-12-02 a Morning Pages edit dropped the `Action.find()` check while tidying, although the rule was already in `drafts-runtime.md`.
+**Why:** `Action.find(name)` returns `undefined` for a name that matches no action, and `app.queueAction(undefined)` does nothing without an error. A renamed action then fails without a word. `DraftsRuntime.queueAction(name, draft)` looks the action up and reports a missing one through `DraftsUI.displayError()`. On 2026-12-02 a Morning Pages edit dropped the `Action.find()` check while tidying, although the rule was already in `drafts-runtime.md`. A direct call also ignores a cancel earlier in the run, which the `DraftsRuntime` methods honor (`drafts/cancel-or-fail`).
 
 ```javascript
 app.queueAction(Action.find("Things Parser"), draft);
@@ -41,11 +41,38 @@ DraftsRuntime.queueAction("Things Parser", draft);
 
 The first line is flagged; the second is the fix.
 
+Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundAction(action, draft)`, which makes the same cancel check without looking the action up again. `ActionMenu` does this for actions from an action group, where a lookup by name could find a different action with the same name. `Attendance` does it too, because it reports a missing action in its own words ("so the practice plan did not load") and in the BVR log draft.
+
 **Allowed in:** `shared/libraries/DraftsRuntime.js`.
 
-**Baselined:** `Attendance.js` (its private `#queueAction` helper), `Team.js`, `Template.js`, `ActionMenu.js`, and the actions `items-to-pack.js`, `link-tools.js` and `cp/get-url.js`. Each one reaches Drafts, so they move to `DraftsRuntime.queueAction()` in Phase 3b, once the simulator can test the flows. `Attendance`'s helper already checks the action itself; the rule still counts it, because the check belongs in one place.
+**Baselined:** nothing. The seven callers baselined when the rule landed (`Attendance.js`, `Team.js`, `Template.js`, `ActionMenu.js`, `items-to-pack.js`, `link-tools.js`, `cp/get-url.js`) moved to `DraftsRuntime` on 2026-12-03.
 
-**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it.
+**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it. `vendor/` is not linted, and `actionMenu()` in `vendor/nr.js` still calls `app.queueAction()` directly. Nothing in the repo calls it, but the List tools action does, from its Script step in Drafts (found in an action backup, 2026-12-03).
+
+### `drafts/cancel-or-fail`
+
+**Catches:** `context.cancel` and `context.fail`, called or not, anywhere except `shared/libraries/DraftsRuntime.js`.
+
+**Why:** Neither call stops the script, and neither stops an action queued with `app.queueAction()`, whether it was queued before or after the call. Drafts has no "was cancelled" property and no way to unqueue an action. Eval Draft probes showed this on 2026-12-03, when 38 calls in 23 files cancelled or failed directly. A run that cancelled and then reached a queue, in the same function or in a caller, still ran the next action of a chain the cancel was meant to end.
+
+`DraftsRuntime.cancel(message)` and `DraftsRuntime.fail(message)` set a flag for the run, then make the same `context` call and return what it returns (`undefined`). So they replace the direct calls one for one, `return context.cancel();` included. Once the flag is set, `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()` queue nothing, note the skipped action in the action log and return `false`. Every run gets a fresh context, so an action that was queued starts with the flag clear.
+
+```javascript
+if (menu.show() == false) return context.cancel();
+if (menu.show() == false) return DraftsRuntime.cancel();
+```
+
+The first line is flagged; the second is the fix. A file that calls `DraftsRuntime` loads it itself with `if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");`, rather than counting on another file having loaded it.
+
+**Allowed in:** `shared/libraries/DraftsRuntime.js`.
+
+**Limits:**
+
+- `Library/Scripts/vendor/` is not linted. `vendor/nr.js` and `vendor/audibleScrapper.js` use the wrapper, but a new direct call there would pass.
+- Only the global named `context` is seen. Aliasing it or reading `context["cancel"]` gets past the rule.
+- The flag stops only queues made after the cancel. An action queued before it still runs, and nothing can recall it. The Drafts simulator logs a `warning` event when a run queues an action and then cancels or fails. The fix is to queue after the work that can fail.
+- The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it. The only one left is `actionMenu()` in the unlinted `vendor/nr.js`.
+- Nothing checks that a file calling `DraftsRuntime` requires it. A missing require is a `ReferenceError` that only shows up in Drafts, or in a test that loads the file on its own.
 
 ### `drafts/no-structured-clone`
 
