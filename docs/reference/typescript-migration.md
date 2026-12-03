@@ -3,7 +3,8 @@
 Status: Phases 1 and 2 complete. Phase 3 (Guardrails, added 2026-12-03) is in progress: 3a
 linting is done, and 3b's simulator has passed its gate with Core, Runtime rules and a flow suite
 of 12 production workflows. The cancel-aware queue was built and merged into `dev` on
-2026-12-03. Phase 4 onward waits for the user's go-ahead.
+2026-12-03, and Interactive mode (`bun run drafts`) the same day. Phase 4 onward waits for the
+user's go-ahead.
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -25,8 +26,9 @@ are now 4 to 7. Commit messages and other docs from before that date use the old
   checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. Phase 3b, the Drafts simulator: Interactive mode. Core, Runtime rules, the Flow suite and
-   the cancel-aware queue are done, and the gate passed (2026-12-03). The "what counts as tested" rule is in
+1. Phase 3b, the Drafts simulator, is built: Core, Runtime rules, the Flow suite, the
+   cancel-aware queue and Interactive mode (`bun run drafts`), and the gate passed (2026-12-03).
+   What is left of 3b is using it for Phase 4's gate. The "what counts as tested" rule is in
    `drafts-change-workflow` section 5.
 3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
@@ -576,8 +578,10 @@ Stages:
   (`bun run test --record` rewrites them). Outside services replay hand-written replies. The
   weekly email is Create Weekly Schedule. Morning Pages leaves its To-Dos empty, because the
   Things JSON classes are not simulated
-- [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
-  the user or for an agent with an answers file
+- [x] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
+  the user or for an agent with an answers file. Done 2026-12-03 (77fa273): runs happen in the
+  flow suite's fixture worlds, never on real settings, with `--replies` for outside services
+  and `--list` to show what can be run. Usage is in `build-tooling.md` under Interactive mode
 - [x] **Cancel-aware queue** (user approved 2026-12-03, built and merged into `dev` the same
   day; result below the list). Eval Draft
   probes showed that `context.cancel()` and `context.fail()` let the script run on and do not
