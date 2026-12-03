@@ -1,0 +1,39 @@
+const cpSimFixtureDir = "Library/Tests/fixtures/cp/sim";
+const cpSimNow = new Date(2026, 9, 14, 9, 0);
+const cpSimLogUUID = "SIM-CP-LOG";
+
+function cpSimFixture(name) {
+  return FileManager.createCloud().readString(`${cpSimFixtureDir}/${name}`);
+}
+
+function cpSimFiles() {
+  const json = (name) => JSON.parse(cpSimFixture(name));
+  return {
+    "/Library/Data/cp/settings.json": json("settings.json"),
+    "/Library/Data/cp/tables.json": json("tables.json"),
+    "/Library/Data/cp/recentRecords.json": json("recent-records.json"),
+    "/Library/Data/cp/ui.json": { ...loadRepoYAML("cp/ui.yaml"), draftLogUUID: cpSimLogUUID },
+    "/Library/Data/cp/destinations.json": loadRepoYAML("cp/destinations.yaml"),
+    "/Library/Data/cp/templates.json": loadRepoYAML("cp/templates.yaml"),
+  };
+}
+
+const cpSimCredentials = {
+  NocoDB: { api_token: "SIM-NOCODB-TOKEN", baseID: "SIM-BASE", endpoint_domain: "nocodb.example.com" },
+};
+
+/**
+ * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies }} [options]
+ * @returns {DraftsSimulator}
+ */
+function cpSimulation({ answers = {}, drafts = [], replies } = {}) {
+  return new DraftsSimulator({
+    now: cpSimNow,
+    files: cpSimFiles(),
+    drafts: [{ uuid: cpSimLogUUID, content: "# Content Pipeline Log" }, ...drafts],
+    workspaces: ["Content Pipeline"],
+    credentials: cpSimCredentials,
+    answers,
+    replies,
+  });
+}

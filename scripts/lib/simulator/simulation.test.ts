@@ -265,10 +265,10 @@ describe("workspaces", () => {
 
 describe("globals", () => {
   test("a Drafts global the simulator lacks is named in a plain Error", () => {
-    const sim = simulate(action("Calendar", `Calendar.find("Team");`));
-    expect(() => sim.run("Calendar")).toThrow("Calendar used Calendar, a Drafts global the simulator does not provide");
+    const sim = simulate(action("Ask OpenAI", `new OpenAI();`));
+    expect(() => sim.run("Ask OpenAI")).toThrow("Ask OpenAI used OpenAI, a Drafts global the simulator does not provide");
     try {
-      sim.run("Calendar");
+      sim.run("Ask OpenAI");
     } catch (error) {
       expect(error).not.toBeInstanceOf(ReferenceError);
     }

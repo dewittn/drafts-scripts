@@ -1,0 +1,13 @@
+run: Load Practice Plan
+workspace: BVR
+message(info): Using Fixture US.
+editor: load FU Practice Plan W6
+editor: pinning on
+message(info): Attendance draft loaded.
+prompt: Outstanding Todos
+    message: - Order pinnies
+
+             Equipment
+             - Pump the discs
+    buttons: OK
+script end: Load Practice Plan

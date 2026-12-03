@@ -6,14 +6,35 @@
     "2026-fall": {
       "label": "2026 Fall",
       "startDate": "2026-09-07",
-      "endDate": null,
+      "endDate": "2026-11-20",
       "formURLs": {},
       "recipients": null,
       "coaches": null,
       "attendanceDraftID": "SIM-ATTENDANCE-FU",
       "seasonRecordDraftID": null,
-      "games": [],
-      "practicePlans": { "W6": "SIM-PLAN-FU-W6" }
+      "games": [
+        {
+          "opponent": "Example Academy",
+          "location": "Home Field",
+          "date": "2026-10-08T16:00:00",
+          "score": [
+            "13",
+            "9"
+          ],
+          "result": "Win",
+          "formattedDate": "10-08-2026",
+          "recorded": true,
+          "appended": true,
+          "submitted": true
+        }
+      ],
+      "practicePlans": {
+        "W6": "SIM-PLAN-FU-W6"
+      },
+      "ccStaff": [
+        "HC"
+      ],
+      "teamEmailsDraftID": "SIM-TEAM-EMAILS"
     }
   }
 }

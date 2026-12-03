@@ -1,10 +1,13 @@
 import type { ActionRegistry } from "./action-registry";
+import { type Calendars, makeCalendar } from "./calendar";
 import type { Clock } from "./clock";
 import { copyState, type DraftObject, type DraftState, type DraftStore, makeDraftClass, stateKey } from "./draft-store";
 import { makeEditor, type EditorState } from "./editor";
 import { type EventLog, type Failures, oneLine, strict } from "./event-log";
 import { type FileStore, makeFileManager } from "./file-store";
+import { makeMustacheTemplate } from "./mustache";
 import { type AnswerScript, makePromptClass } from "./prompt";
+import { type CallbackReply, type Credentials, type HTTPReply, type ReplyBook, serviceGlobals } from "./services";
 
 export const platforms = {
   iOS: { model: "iPhone", systemName: "iOS", systemVersion: "26" },
@@ -29,11 +32,15 @@ export type DraftsState = {
   clipboard: string;
   workspace: string;
   workspaces: string[];
+  http: ReplyBook<HTTPReply>;
+  callbacks: ReplyBook<CallbackReply>;
+  credentials: Credentials;
+  calendars: Calendars;
 };
 
 export const defaultWorkspace = "Default";
 
-type RunTools = { parseJSON: (text: string) => unknown };
+type RunTools = { parseJSON: (text: string) => unknown; makeDate: (value: unknown) => Date };
 
 function makeApp(state: DraftsState) {
   const { log, failures } = state;
@@ -114,7 +121,7 @@ function makeConsole(actionLog: string[]) {
   return { log: write, info: write, warn: write, error: write, debug: write };
 }
 
-export function draftsGlobals(state: DraftsState, { parseJSON }: RunTools) {
+export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTools) {
   const { log, failures } = state;
   const Draft = makeDraftClass(state);
   const findDraft = (uuid: string) => Draft.find(uuid);
@@ -136,6 +143,9 @@ export function draftsGlobals(state: DraftsState, { parseJSON }: RunTools) {
     Prompt: strict("Prompt", makePromptClass(state), failures),
     FileManager: makeFileManager({ ...state, parseJSON }),
     console: makeConsole(state.actionLog),
+    Calendar: makeCalendar({ ...state, makeDate }),
+    MustacheTemplate: makeMustacheTemplate(failures),
     ...makeFinders(state),
+    ...serviceGlobals({ ...state, parseJSON }),
   };
 }

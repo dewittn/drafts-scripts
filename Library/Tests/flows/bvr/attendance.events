@@ -1,0 +1,39 @@
+run: Record Attendance
+workspace: BVR
+editor: load Attendance: FU 2026 Fall
+editor: pinning on
+message(info): Attendance draft loaded.
+prompt: Unexcused Absences
+    message: Check the players whose absence is unexcused. The rest are listed as excused.
+    fields: unexcused (select)
+    buttons: Fill In Form
+url: https://docs.google.com/forms/d/e/SIM-ATTENDANCE-FORM/viewform?usp=pp_url&entry.59639440=Fixture%20Coach&entry.151743401=Fixture%20Varsity&&entry.1275473467=Alex%20Smith&entry.1652526151=Jordan%20Lee
+prompt: Attendance Form Submitted?
+    message: Did you submit the attendance form? Yes marks attendance submitted.
+    buttons: Yes, No
+queue: Shortcut: Attendance Taken
+    draft: FU
+editor: set text of Attendance: FU 2026 Fall
+draft: update Attendance: FU 2026 Fall
+editor: load Attendance: FU 2026 Fall
+live activity: stop Attendance: FU 2026 Fall
+editor: pinning off
+message(success): Attendance has been submitted!
+queue: Load Practice Plan
+    draft: (empty)
+script end: Record Attendance
+run: Shortcut: Attendance Taken
+leave Drafts: Shortcuts (Shortcut: Attendance Taken)
+return to Drafts
+run: Load Practice Plan
+message(info): Workspace is already loaded.
+editor: load FU Practice Plan W6
+editor: pinning on
+message(info): Attendance draft loaded.
+prompt: Outstanding Todos
+    message: - Order pinnies
+
+             Equipment
+             - Pump the discs
+    buttons: OK
+script end: Load Practice Plan

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import vm from "node:vm";
 import yaml from "js-yaml";
+import { recordedFlowAssertion } from "./lib/simulator/recorded-flow";
 import { createScriptContext } from "./lib/simulator/script-loader";
 import { Simulation } from "./lib/simulator/simulation";
 
@@ -12,6 +13,7 @@ const dataDir = join(root, "Library", "Data");
 
 const args = process.argv.slice(2);
 const runAll = args.includes("--all");
+const record = args.includes("--record");
 const filters = args.filter((arg) => !arg.startsWith("--"));
 
 function findTests(dir) {
@@ -83,6 +85,7 @@ function runTest(file) {
     DraftsSimulator: Simulation,
   });
   context.loadRepoYAML = createYAMLLoader(context);
+  context.assertRecordedFlow = recordedFlowAssertion({ record });
 
   try {
     runFile(file);
@@ -96,7 +99,7 @@ function runTest(file) {
   }
 }
 
-const searchDirs = runAll ? [testsDir] : [join(testsDir, "unit")];
+const searchDirs = runAll ? [testsDir] : [join(testsDir, "unit"), join(testsDir, "flows")];
 const files = searchDirs.flatMap(findTests).filter(matchesFilter);
 
 if (files.length == 0) {

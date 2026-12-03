@@ -1,0 +1,36 @@
+require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/bvr-sim.js");
+
+const test = new TestAssertions("Create Practice Plan in the simulator");
+
+const sim = bvrSimulation({
+  "Practice Plan": ["pick", { fields: { date: new Date(2026, 9, 21) } }],
+});
+sim.run("Create Practice Plan", "SIM-PLAN-FU-W6");
+
+assertRecordedFlow(test, "bvr/practice-plan-create", sim);
+
+test.section("what was saved");
+
+const teamFile = JSON.parse(sim.readFile("/Library/Data/bvr/teams/fixture-us.json"));
+const planID = teamFile.seasons["2026-fall"].practicePlans.W7;
+const plan = sim.findDraft(planID);
+
+test.assert(plan != undefined, "the team file records the new plan as W7");
+test.assertDeepEqual(
+  { tags: plan.tags, isFlagged: plan.isFlagged, flagType: plan.flagType, isArchived: plan.isArchived },
+  { tags: ["bvr/fixture/us"], isFlagged: true, flagType: 3, isArchived: true },
+  "the plan is tagged for the team, flagged blue and archived",
+);
+test.assert(plan.content.includes("## Monday\n- \n"), "Monday's practice is left off the schedule");
+test.assert(plan.content.includes("## Wednesday\n- **Game: Away Park vs Test Prep**\n"), "the week's game is highlighted");
+test.assert(plan.content.includes("## Friday\n- \n"), "an empty day gets an empty bullet");
+test.assert(!plan.content.includes("[[week_id]]"), "the week tag is filled in");
+test.assertEqual(sim.findDraft("SIM-PLAN-FU-W6").isFlagged, false, "last week's plan is unflagged");
+test.assert(
+  sim.findDraft("SIM-COACHING").content.includes("## Fixture US\n[[FU Practice Plan W6]]\n[[FU Practice Plan W7]]\n"),
+  "the coaching document links the new plan under the team",
+);
+test.assertEqual(sim.editor.uuid, planID, "the new plan is open in the editor");
+
+test.summary();

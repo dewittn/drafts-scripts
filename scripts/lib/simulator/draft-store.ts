@@ -1,5 +1,6 @@
 import type { Clock } from "./clock";
 import { type EventLog, type Failures, strict } from "./event-log";
+import { processTemplate } from "./template-tags";
 
 export type DraftState = {
   uuid: string;
@@ -128,6 +129,10 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
       return this.title;
     }
 
+    append(text: string, separator = "\n"): void {
+      this.content = `${this.content}${separator}${text}`;
+    }
+
     get lines(): string[] {
       return this.content.split("\n");
     }
@@ -199,6 +204,10 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
 
     getTemplateTag(name: string): string | undefined {
       return this[stateKey].templateTags[name];
+    }
+
+    processTemplate(template: string): string {
+      return processTemplate(template, this[stateKey].templateTags, { log, failures });
     }
 
     update(): void {

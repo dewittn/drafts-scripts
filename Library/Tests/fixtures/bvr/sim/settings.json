@@ -15,5 +15,11 @@
   "workspace": "BVR",
   "msgTeamNameTag": "team_name",
   "headCoach": "HC",
-  "attendanceOffice": "ATT"
+  "attendanceOffice": "ATT",
+  "coachingDraftID": "SIM-COACHING",
+  "languageModel": {
+    "provider": "anthropic",
+    "model": "sim-model",
+    "thinking": false
+  }
 }

@@ -21,6 +21,8 @@ const formURL = [
 
 test.section("event order");
 
+assertRecordedFlow(test, "bvr/attendance", sim);
+
 test.assertLines(
   sim.events,
   [

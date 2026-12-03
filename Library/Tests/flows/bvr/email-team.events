@@ -1,0 +1,13 @@
+run: Email Team
+workspace: BVR
+prompt: Select Team
+    message: Which team would you like to use?
+    buttons: Fixture US
+prompt: Email Team
+    message: What is the subject?
+    fields: subject (textField)
+    buttons: Create
+draft: update FU Team Email: Practice moved to Field 3
+editor: load FU Team Email: Practice moved to Field 3
+editor: activate
+script end: Email Team

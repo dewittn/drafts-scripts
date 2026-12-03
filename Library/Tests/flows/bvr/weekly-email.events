@@ -1,0 +1,51 @@
+run: Create Weekly Schedule
+workspace: BVR
+prompt: Select Team
+    message: Which team would you like to use?
+    buttons: Fixture US
+prompt: Weekly Email
+    message: Which week is the email for?
+    buttons: This Coming Week, Pick a Week
+calendar: Fixture US: events from 2026-10-12 to 2026-10-19
+http: POST https://api.anthropic.com/v1/messages
+    body:
+      model: sim-model
+      max_tokens: 4096
+      thinking:
+        type: disabled
+      messages:
+        - role: user
+          content: |+
+            Write the opening of a weekly email to the parents of the Fixture US team.
+            Write two to four short, warm sentences in the coaches' voice (we, our) that sum up last week and look ahead to this week. Keep each sentence short and simple, with one idea in each; several short sentences are better than one long one. Use only the facts below. Reply with just those sentences: no greeting, no sign-off, no emoji.
+
+            Practice is the normal week, and the schedule is listed under your sentences, so don't restate practice days or times. Mention games, since they are the exception, and anything unusual such as a day off. Phrases like "practice as normal" or "only one game this week" are fine.
+
+            You don't need to mention the season record every week; bring it up when it adds something. If the season's progress is given below, you can mention it when it fits, such as being halfway through or entering the final week.
+
+            Match the tone to the results. Celebrate wins, but don't dress up a loss: name it plainly and look ahead. Use at most one exclamation point.
+
+            Two examples of the tone, from other weeks:
+            "The team is on a hot streak; our back-to-back, hard-fought wins last week brought us to 7 wins total this season. Let's make it 8!"
+            "We had a tough loss last week to Newton, but we are hoping to bounce back this week with a game against Winsor."
+
+            Last week's games:
+            - Thursday, Win vs Example Academy, 13 - 9
+            Season record so far: 1 win, 0 losses
+            Season: This is week 6 of 11, with 5 more weeks after this one.
+
+            This week:
+            - Monday: practice, 3:30 - 5:00
+            - Tuesday: {--nothing on the calendar--}
+            - Wednesday: game, Home Field vs. Sample School Field 2, 4:00
+            - Thursday: {--nothing on the calendar--}
+            - Friday: **No Practice** (Teacher conferences)
+draft: update FU Weekly Email: Week of Oct 12
+editor: load FU Weekly Email: Week of Oct 12
+editor: activate
+prompt: Last Week
+    message: Last Week:
+             - Thursday, Win vs Example Academy, 13 - 9
+             - Season Record: 1-0
+    buttons: Done
+script end: Create Weekly Schedule

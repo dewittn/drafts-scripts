@@ -1,0 +1,32 @@
+{
+  "Fixture US": [
+    {
+      "title": "Practice",
+      "startDate": "2026-10-12T15:30:00",
+      "endDate": "2026-10-12T17:00:00"
+    },
+    {
+      "title": "Game: Home Field vs Sample School",
+      "notes": "Field 2, 4:00",
+      "startDate": "2026-10-14T16:00:00",
+      "endDate": "2026-10-14T17:30:00"
+    },
+    {
+      "title": "No Practice",
+      "notes": "Teacher conferences",
+      "startDate": "2026-10-16T00:00:00",
+      "endDate": "2026-10-17T00:00:00",
+      "isAllDay": true
+    },
+    {
+      "title": "Practice",
+      "startDate": "2026-10-19T15:30:00",
+      "endDate": "2026-10-19T17:00:00"
+    },
+    {
+      "title": "Game: Away Park vs Test Prep",
+      "startDate": "2026-10-21T16:00:00",
+      "endDate": "2026-10-21T17:30:00"
+    }
+  ]
+}

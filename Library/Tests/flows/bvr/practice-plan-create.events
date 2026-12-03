@@ -1,0 +1,18 @@
+run: Create Practice Plan
+workspace: BVR
+prompt: Practice Plan
+    message: Which week is the plan for?
+    buttons: This Coming Week, Pick a Week
+prompt: Practice Plan
+    message: Pick any day in the week.
+    fields: date (datePicker)
+    buttons: Ok
+calendar: Fixture US: events from 2026-10-19 to 2026-10-26
+template: left [[BVR Coaching]] as typed [not verified in Drafts]
+draft: update FU Practice Plan W7
+file: write /Library/Data/bvr/teams/fixture-us.json
+editor: load FU Practice Plan W7
+editor: activate
+draft: update FU Practice Plan W6
+draft: update BVR Coaching
+script end: Create Practice Plan

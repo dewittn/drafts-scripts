@@ -5,6 +5,10 @@ function bvrSimFixture(name) {
   return FileManager.createCloud().readString(`${bvrSimFixtureDir}/${name}`);
 }
 
+function bvrSimTemplate(name) {
+  return FileManager.createCloud().readString(`Library/Templates/bvr/${name}`);
+}
+
 function bvrSimFiles() {
   const json = (name) => JSON.parse(bvrSimFixture(name));
   return {
@@ -16,20 +20,36 @@ function bvrSimFiles() {
     "/Library/Data/bvr/ui.json": loadRepoYAML("bvr/ui.yaml"),
     "/Library/Data/bvr/forms.json": loadRepoYAML("bvr/forms.yaml"),
     "/Library/Data/bvr/levels/us.json": loadRepoYAML("bvr/levels/us.yaml"),
+    "/Library/Templates/bvr/fixture-us-practice-plan.md": bvrSimFixture("practice-plan-template.md"),
+    "/Library/Templates/bvr/team-email.mustache": bvrSimTemplate("team-email.mustache"),
+    "/Library/Templates/bvr/team-emails.mustache": bvrSimTemplate("team-emails.mustache"),
+    "/Library/Templates/bvr/weekly-schedule.mustache": bvrSimTemplate("weekly-schedule.mustache"),
+    "/Library/Templates/bvr/weekly-summary-prompt.mustache": bvrSimTemplate("weekly-summary-prompt.mustache"),
   };
 }
 
 function bvrSimDrafts() {
   return [
     { uuid: "SIM-ATTENDANCE-FU", content: bvrSimFixture("attendance.md"), tags: ["bvr/fixture/us"] },
-    { uuid: "SIM-PLAN-FU-W6", content: bvrSimFixture("practice-plan.md"), tags: ["bvr/fixture/us"] },
+    { uuid: "SIM-PLAN-FU-W6", content: bvrSimFixture("practice-plan.md"), tags: ["bvr/fixture/us"], flagType: 3 },
+    { uuid: "SIM-COACHING", content: bvrSimFixture("coaching.md") },
+    { uuid: "SIM-TEAM-EMAILS", content: bvrSimFixture("team-emails.md"), tags: ["bvr/fixture/us"], isArchived: true },
   ];
 }
 
 /**
  * @param {Record<string, any>} [answers]
+ * @param {{ files?: Record<string, unknown>, drafts?: SimDraftSeed[], replies?: SimReplies }} [extra]
  * @returns {DraftsSimulator}
  */
-function bvrSimulation(answers = {}) {
-  return new DraftsSimulator({ now: bvrSimNow, files: bvrSimFiles(), drafts: bvrSimDrafts(), workspaces: ["BVR"], answers });
+function bvrSimulation(answers = {}, { files = {}, drafts = [], replies } = {}) {
+  return new DraftsSimulator({
+    now: bvrSimNow,
+    files: { ...bvrSimFiles(), ...files },
+    drafts: [...bvrSimDrafts(), ...drafts],
+    workspaces: ["BVR"],
+    calendars: JSON.parse(bvrSimFixture("calendar.json")),
+    answers,
+    replies,
+  });
 }

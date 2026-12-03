@@ -1,0 +1,15 @@
+{
+  "Content": [
+    {
+      "id": 77,
+      "fields": {
+        "Title": "An Older Essay",
+        "docID": "SIM-OLDER",
+        "docIDType": "DraftsID",
+        "Destination": "inbox",
+        "Status": "Editing",
+        "Updated": "2026-10-01T12:00:00.000Z"
+      }
+    }
+  ]
+}

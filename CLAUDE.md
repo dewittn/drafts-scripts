@@ -5,7 +5,7 @@ JavaScript actions, scripts and templates for the [Drafts app](https://getdrafts
 ## Commands
 
 - `bun run sync` - Pull runtime JSON from iCloud, inject secrets, build YAML to JSON, push `Library/` to iCloud, then delete the rendered `.yaml` files. `DRAFTS_DEST=<dir> bun run sync` sends it to a scratch folder instead
-- `bun run test [filter] [--all]` - Unit tests under Bun. Tests that need Drafts objects are reported as "needs Drafts" and run in the app
+- `bun run test [filter] [--all] [--record]` - Unit tests and simulator flow tests under Bun. Tests that need Drafts objects are reported as "needs Drafts" and run in the app. `--record` rewrites the flow recordings; read the diff before committing
 - `bun run test:scripts` - `bun test` suites for the tooling in `scripts/`
 - `bun run typecheck` - Fails only on errors not in `scripts/typecheck-baseline.json`
 - `bun run lint` - Project lint rules; fails only on violations not in `eslint-suppressions.json`

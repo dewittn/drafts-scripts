@@ -5,8 +5,11 @@ import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsav
 import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
 import { EventLog, Failures } from "./event-log";
 import { FileStore } from "./file-store";
+import type { Calendars } from "./calendar";
 import { type Answers, AnswerScript } from "./prompt";
+import { type Credentials, type Replies, ReplyBook } from "./services";
 import { actionsDir, createScriptContext, evaluateIn } from "./script-loader";
+import { transcript } from "./transcript";
 
 export type SimulationOptions = {
   now?: unknown;
@@ -17,6 +20,9 @@ export type SimulationOptions = {
   actions?: ActionRegistry;
   maxRuns?: number;
   workspaces?: string[];
+  replies?: Replies;
+  credentials?: Credentials;
+  calendars?: Calendars;
 };
 
 const missingGlobal = (message: string) => /^(\w+) is not defined$|^Can't find variable: (\w+)$/.exec(message)?.slice(1).find(Boolean);
@@ -50,6 +56,10 @@ export class Simulation {
       clipboard: "",
       workspace: defaultWorkspace,
       workspaces: options.workspaces ?? [],
+      http: new ReplyBook(options.replies?.http),
+      callbacks: new ReplyBook(options.replies?.callbacks),
+      credentials: options.credentials ?? {},
+      calendars: options.calendars ?? {},
     };
     (options.drafts ?? []).forEach((seed) => this.addDraft(seed));
   }
@@ -60,6 +70,10 @@ export class Simulation {
 
   get entries() {
     return this.state.log.entries;
+  }
+
+  get transcript(): string[] {
+    return transcript(this.state.log.entries);
   }
 
   get unverified(): string[] {
@@ -78,6 +92,10 @@ export class Simulation {
     const { uuid, pinningEnabled } = this.state.editor;
     const loaded = uuid == undefined ? undefined : this.state.store.get(uuid);
     return { uuid, title: loaded == undefined ? undefined : titleOf(loaded.content), pinningEnabled };
+  }
+
+  get workspace(): string {
+    return this.state.workspace;
   }
 
   get now(): Date {
@@ -145,7 +163,8 @@ export class Simulation {
 
     const { context, runFile } = createScriptContext({});
     const parseJSON = (text: string) => evaluateIn<JSON>(context, "JSON").parse(text);
-    const globals = draftsGlobals(this.state, { parseJSON });
+    const makeDate = (value: unknown) => new (evaluateIn<DateConstructor>(context, "Date"))(value as string);
+    const globals = draftsGlobals(this.state, { parseJSON, makeDate });
     const runDraft = new globals.Draft(target) as unknown as DraftObject;
     Object.assign(context, globals, { draft: runDraft });
     installClock(context, this.state.clock);

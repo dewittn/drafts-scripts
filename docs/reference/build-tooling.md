@@ -9,7 +9,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run sync` - Full pipeline: pull runtime JSON from iCloud, inject secrets, convert YAML to JSON, push `Library/` to iCloud, then delete the rendered `.yaml` files so secrets and contact details do not stay on disk. Always runs every step
 - `bun run watch` - Run `sync` once, then rebuild on every change under `Library/`
 - `bun run debug` - Display sync paths for debugging
-- `bun run test [filter] [--all]` - Run unit tests locally under Bun with a Drafts-style `require()` shim. Covers loading and pure logic, plus whole actions run through the Drafts simulator (see Test runner); other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
+- `bun run test [filter] [--all] [--record]` - Run the tests in `Library/Tests/unit/` and `Library/Tests/flows/` locally under Bun with a Drafts-style `require()` shim (`--all` runs every folder). Covers loading and pure logic, plus whole actions run through the Drafts simulator, whose flow tests compare each run with a recording; `--record` writes those recordings instead (see Test runner). Other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
 - `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
 - `bun run lint` - Lint `Library/Scripts`, `Library/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
@@ -104,36 +104,41 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 ## Test runner
 
-`scripts/test-runner.js` runs `bun run test`.
+`scripts/test-runner.js` runs `bun run test`. It runs `Library/Tests/unit/` and `Library/Tests/flows/`, or every folder with `--all`.
 
 - Each test file runs in its own fresh context, so globals cannot leak between tests.
 - The only Drafts stub is a read-only `FileManager` over the local `Library/`. Writes are refused, so a test that needs them reports "needs Drafts" instead of passing. Any other Drafts global used without a stub also gives "needs Drafts", not a failure.
 - `loadRepoYAML(path)` parses a committed `Library/Data` YAML file as yaml2json would. It refuses a `.yaml` that has a `.yaml.tpl` beside it, because that file holds secrets.
 - Require paths resolve relative to `Library/Scripts/`, falling back to the requiring file's folder for older tests. `typecheck.ts` resolves the same way.
 - Contexts and `require` come from `scripts/lib/simulator/script-loader.ts`, which the Drafts simulator uses too, so both load scripts the same way.
-- Every test also gets `DraftsSimulator` (below). Its type is in `types/test-runner.d.ts`.
+- Every test also gets `DraftsSimulator` and `assertRecordedFlow` (below). Their types are in `types/test-runner.d.ts`.
 
 In `bun run test:scripts`, loading `TeamFileStore.js` needs `CloudFS.js` loaded first, because `validate` uses `DataFile.isObject`.
 
 ### Drafts simulator
 
-Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces.
+Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces. The third, the Flow suite, is under way (below).
 
-It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and the later interactive mode can import it directly. Its own behavior is tested by `simulation.test.ts` in `bun run test:scripts`.
+It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and the later interactive mode can import it directly. Its own behavior is tested by the `*.test.ts` files beside it in `bun run test:scripts`, which share scratch actions through `test-kit.ts`.
 
 | File | What it holds |
 |---|---|
 | `simulation.ts` | `Simulation`: the Drafts state that lasts across runs, runs, the queue, error reports |
 | `drafts-globals.ts` | The globals each run gets: `app`, `context`, `device`, `alert`, `Action`, `Workspace`, `Prompt`, `console`, and the platform table |
+| `services.ts` | Outside services: `HTTP`, `AnthropicAI`, `CallbackURL` and `Credential`, answered from `replies` |
+| `calendar.ts` | `Calendar` and its events, from `calendars` |
+| `mustache.ts`, `template-tags.ts` | `MustacheTemplate`, and the `[[tag]]` filling behind `draft.processTemplate()` |
 | `draft-store.ts`, `editor.ts` | Drafts in memory, the per-run `Draft` class, `editor` |
 | `prompt.ts` | `Prompt` and the scripted answers |
 | `file-store.ts` | An in-memory `FileManager` |
 | `clock.ts` | The simulated clock and the `Date` each run sees |
 | `event-log.ts` | The event log, and `strict()`, which turns a missing member into an error |
+| `transcript.ts` | The event lines with their details indented under them, the form flow recordings take |
+| `recorded-flow.ts` | `assertRecordedFlow`: compares a run with its recording, or writes it under `--record` |
 | `action-registry.ts` | Drafts action names and what runs for each |
 | `script-loader.ts` | Fresh contexts and `require`, shared with the test runner |
 
-**A test using it.** `Library/Tests/unit/bvr/attendance-flow-sim-test.js` is the example. `Library/Tests/fixtures/bvr-sim.js` builds a BVR simulation from the fixtures in `Library/Tests/fixtures/bvr/sim/`.
+**A test using it.** `Library/Tests/flows/bvr/attendance-flow-test.js` is the example. `Library/Tests/fixtures/bvr-sim.js` builds a BVR simulation from the fixtures in `Library/Tests/fixtures/bvr/sim/`.
 
 ```javascript
 const sim = new DraftsSimulator({
@@ -146,13 +151,27 @@ sim.run("Record Attendance", "ROSTER");
 test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in order");
 ```
 
-- **Seeding.** `files` maps a Drafts path to a value: strings are stored as they are, anything else as JSON. Actions can only read these files, never the real `Library/Data`. `drafts` (or `addDraft()`) seeds drafts, created a day before the clock starts unless `createdAt` says otherwise. Load settings with `loadRepoYAML()` and keep anything with secrets or contact details in fixtures. `workspaces` lists the saved workspaces by name (`["BVR"]`). `Workspace.find()` returns `undefined` for any other name, as Drafts does.
+- **Seeding.** `files` maps a Drafts path to a value: strings are stored as they are, anything else as JSON. Actions can only read these files, never the real `Library/Data`. `drafts` (or `addDraft()`) seeds drafts, created a day before the clock starts unless `createdAt` says otherwise. Load settings with `loadRepoYAML()` and keep anything with secrets or contact details in fixtures. `workspaces` lists the saved workspaces by name (`["BVR"]`). `Workspace.find()` returns `undefined` for any other name, as Drafts does. `calendars` maps a calendar name to its events (`{ title, notes, startDate, endDate, isAllDay }`, dates as local `"2026-10-12T15:30:00"` strings so a run does not depend on the time zone). `credentials` sets the values a `Credential` returns, by credential name and key (`{ NocoDB: { baseID: "SIM-BASE" } }`); any other key returns `SIM-<key>`.
+- **Replies.** Outside services answer from `replies: { http: [...], callbacks: [...] }`, never the network. An HTTP reply matches on `method` (default GET) and on `url` as a prefix of the full URL, query included, or on `pattern`, a regular expression. It gives `status` (default 200) and `body`, which becomes `responseText` and, when it is JSON, `responseData`. A callback reply matches the same way on the callback's URL and gives `status` (default `success`) and `response` (`callbackResponse`). Each reply answers once, in order, unless it has `repeat: true`. A request or callback with no reply fails the run with its method and URL, like an unanswered prompt. Each one is an event (`http: POST https://...`, `callback: ulysses://x-callback-url/...`) with the request body or callback parameters in the transcript. Headers never appear, and credentials are fake anyway. The replies in `Library/Tests/fixtures/*/sim/replies/` are hand-written from the shape the code reads (the client in `shared/libraries/`, checked against the service's documented response), not recordings of real calls.
 - **Answers.** Keyed by prompt title. A string presses the button with that value or title. An object can give `button`, `fields` and `cancel: true`. A list answers each showing in turn. Field values take the form the script reads back: a picker gets a list of row indexes, one per column (`{ score: [4, 8] }`), a date picker gets a `Date`, and a select gets a list of its values. A prompt with no answer, an answer naming a button or field the prompt lacks, a field value in the wrong form (picker values instead of indexes, an empty date picker, a select value it does not offer), and cancelling a prompt that cannot be cancelled all fail the run with the prompt's name. They fail even when the action catches the error.
 - **Runs.** `run(name, uuid)` loads the draft into the editor, as when the user runs an action from it, then runs the action and everything it queues. It returns the event lines.
-- **Results.** `events` is the readable log (`run: Record Attendance`, `prompt: Outstanding Todos`, `queue: Load Practice Plan`, `script end: Record Attendance`, `leave Drafts: Shortcuts (Shortcut: Attendance Taken)`, `return to Drafts`, `message(success): ...`, `editor: load <title>`, `url: ...`, `clipboard: ...`, `file: write <path>`, `workspace: BVR`, `write back: <title> (...)`). An event for Drafts behavior the runtime doc has not verified ends with `[not verified in Drafts]`, and `unverified` lists those events, so a test or report can say what still needs a run in the app. `entries` holds the same events with details: a prompt's message, buttons and fields, and a queued action's draft. `findDraft()`, `editor`, `clipboard`, `readFile()`, `now` and `actionLog` (console output) show the state afterwards. `TestAssertions.assertLines()` compares two lists of lines and prints a diff when they differ.
-- **Errors.** A run fails with a plain `Error` that ends with the events so far, so the test fails and is never reported as "needs Drafts". A global the simulator lacks gets its name in the message, and so does a missing member of a simulated global (`app.displayHUD is not simulated`). Add what is missing to `drafts-globals.ts`.
+- **Results.** `events` is the readable log (`run: Record Attendance`, `prompt: Outstanding Todos`, `queue: Load Practice Plan`, `script end: Record Attendance`, `leave Drafts: Shortcuts (Shortcut: Attendance Taken)`, `return to Drafts`, `message(success): ...`, `editor: load <title>`, `url: ...`, `clipboard: ...`, `file: write <path>`, `workspace: BVR`, `write back: <title> (...)`). An event for Drafts behavior the runtime doc has not verified ends with `[not verified in Drafts]`, and `unverified` lists those events, so a test or report can say what still needs a run in the app. `entries` holds the same events with details: a prompt's message, buttons and fields, a queued action's draft, and a request's body. `transcript` is the event lines with those details indented under them (a prompt's message, fields and buttons, a queued action's draft title, a request's body as YAML). `findDraft()`, `editor`, `workspace`, `clipboard`, `readFile()`, `now` and `actionLog` (console output) show the state afterwards. `TestAssertions.assertLines()` compares two lists of lines and prints a diff when they differ.
+- **Errors.** A run fails with a plain `Error` that ends with the events so far, so the test fails and is never reported as "needs Drafts". A global the simulator lacks gets its name in the message, and so does a missing member of a simulated global (`app.displayHUD is not simulated`). Add what is missing to `drafts-globals.ts`, or to a module of its own (as `services.ts`) when it is more than a few lines.
 
-**Action registry.** `action-registry.ts` maps each Drafts action name to a file under `Library/Actions/` (`Record Attendance` to `bvr/record-attendance.js`, `Load Practice Plan` to `bvr/practice-plan-load.js`) or to a callback app (`Shortcut: Attendance Taken` to Shortcuts). `Action.find()` returns `undefined` for a name the registry lacks. A test can add or replace entries with the `actions` option. A callback action only records leaving Drafts and coming back. The simulator never calls Shortcuts or any other app.
+**Flow suite.** A recorded run of each production workflow, so a change to shared code shows every flow it changes. Flow tests live in `Library/Tests/flows/<area>/<flow>-flow-test.js` and build their simulation from a fixture builder in `Library/Tests/fixtures/` (`bvr-sim.js`, `cp-sim.js`) with data in `Library/Tests/fixtures/<area>/sim/`. Each test calls `assertRecordedFlow(test, "<area>/<flow>", sim)`, which compares `sim.transcript` line for line with `Library/Tests/flows/<area>/<flow>.events` and prints a diff when they differ. A missing recording fails and says to record it. `bun run test --record [filter]` writes the recordings of the matched tests instead of comparing. Writing happens on the Bun side, because tests can only read files. Read a new or changed recording against the code and the runtime doc before committing it: a recording of wrong behavior keeps the bug. Each flow test also asserts what matters beyond the recording, such as what was saved, opened or sent.
+
+| Flow | Test | What it covers |
+|---|---|---|
+| Record Attendance, then the Attendance Taken shortcut and Load Practice Plan | `flows/bvr/attendance-flow-test.js` | Event order, the todos pop-up last, the draft marked submitted |
+| Create Practice Plan, picking a week | `flows/bvr/practice-plan-create-flow-test.js` | Calendar events in the plan, flag and tags, last week unflagged, the team file and coaching document links |
+| Load Practice Plan on its own | `flows/bvr/practice-plan-load-flow-test.js` | The only team in season is used, the plan opens pinned with its todos |
+| Email Team | `flows/bvr/email-team-flow-test.js` | Recipients from the team email list, CC staff, subject |
+| Create Weekly Schedule (the weekly email) | `flows/bvr/weekly-email-flow-test.js` | The language model's request and summary, the schedule lines, the last-week page |
+| Add Draft to Pipeline | `flows/cp/add-draft-to-pipeline-flow-test.js` | NocoDB lookups and the new record, the draft's tags, recent records |
+
+A deliberate change to `DraftsUI.buildMenu()` (button title and value swapped) failed every BVR and CP flow on 2026-12-03, which is the suite's job.
+
+**Action registry.** `action-registry.ts` maps each Drafts action name to a file under `Library/Actions/` (`Record Attendance` to `bvr/record-attendance.js`, `Load Practice Plan` to `bvr/practice-plan-load.js`) or to a callback app (`Shortcut: Attendance Taken` to Shortcuts). It holds every action a flow runs or queues, by its exact name in Drafts (`Add Draft to Pipeline` is also the `nextAction` of CP templates). `Action.find()` returns `undefined` for a name the registry lacks. A test can add or replace entries with the `actions` option. A callback action only records leaving Drafts and coming back. The simulator never calls Shortcuts or any other app.
 
 **Platform.** `platform` defaults to `"iOS"`, the only one simulated. It sets `device`. The callback behavior below is verified on iOS only, so the Mac is left out until it is checked.
 
@@ -178,8 +197,17 @@ test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in or
 | `new Date()` and `Date.now()` read the simulated clock, which moves only on callbacks. Date-only strings still parse as UTC | Dates and calendars: date-only strings | Parsing yes; the clock is the simulator's own |
 | `Workspace.find()` finds only the workspaces in `workspaces`. `applyWorkspace(undefined)` resets the window to "Default", so `DraftsRuntime.loadWorkspace("default")` always resets | Workspaces: `applyWorkspace(undefined)` | Yes |
 | `app.currentWorkspace` still works and writes a deprecation warning to the action log | Workspaces: `app.currentWorkspace` | Yes. The warning's wording is the simulator's |
+| `CallbackURL.open()` with `waitForResponse` waits for the reply, so the clock moves on `callbackSeconds`. Without it the script carries on at once | Drafts API return values: x-callback step | The action step yes, on iOS. `CallbackURL` from a script no |
+| `HTTP.request()` succeeds only for a 2xx status, and `responseData` is the parsed JSON body | None (Drafts script reference) | Not in the runtime doc |
+| `AnthropicAI.request({ path })` sends to `https://api.anthropic.com/v1` plus the path, with the credential Drafts holds | None | No, assumed |
+| `Credential` returns the test's values or `SIM-<key>` and never asks | None | Not Drafts behavior: a stand-in so no secret is read |
+| `Calendar.find()` finds only the calendars in `calendars`, and `events(start, end)` returns the events that overlap the range | None | No, assumed |
+| `MustacheTemplate` keeps the newline after a section tag on its own line | Drafts API return values: `MustacheTemplate` | Yes |
+| `MustacheTemplate` escapes `{{name}}` as HTML unless `contentType` is `"text"`, which every caller sets, and treats lists, objects and other truthy values the usual Mustache way | None | No, assumed. Partials and lambdas are not simulated |
+| `draft.processTemplate()` fills the tags set with `setTemplateTag()` and leaves any other `[[...]]`, such as `[[BVR Coaching]]`, as typed. Built-in tags (`[[date]]`, `[[title]]`, ...) are not simulated and fail the run | None | No. Leaving a tag as typed is flagged `[not verified in Drafts]` |
+| `draft.append(text, separator)` adds the separator (a newline by default), then the text | None (Drafts script reference) | Not in the runtime doc |
 
-Not simulated: the memory `applyWorkspace()` keeps per call, and the editor's own copy of a draft opened in it (Create Practice Plan marks its draft before opening it for this reason). Left for later stages: registry entries for every production workflow (Flow suite), and running it from the terminal (Interactive mode).
+Not simulated: the memory `applyWorkspace()` keeps per call, and the editor's own copy of a draft opened in it (Create Practice Plan marks its draft before opening it for this reason). Left for later stages: the rest of the flow suite (Cancel Game, Record Score, the CP status actions, Send to Fastmail and Gmail, Morning Pages), and running it from the terminal (Interactive mode).
 
 ## BVR migration edge cases
 

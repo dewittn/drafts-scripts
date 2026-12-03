@@ -19,6 +19,19 @@ type SimDraftSeed = {
 
 type SimAnswer = string | { button?: string; fields?: Record<string, unknown>; cancel?: boolean };
 
+type SimReplies = {
+  http?: { method?: string; url?: string; pattern?: string; status?: number; body?: unknown; repeat?: boolean }[];
+  callbacks?: {
+    url?: string;
+    pattern?: string;
+    status?: "success" | "cancel" | "error";
+    response?: Record<string, unknown>;
+    repeat?: boolean;
+  }[];
+};
+
+type SimCalendarEvent = { title: string; notes?: string; location?: string; startDate: string; endDate: string; isAllDay?: boolean };
+
 declare class DraftsSimulator {
   constructor(options?: {
     now?: Date | number | string;
@@ -29,16 +42,27 @@ declare class DraftsSimulator {
     actions?: Record<string, { file: string } | { callbackApp: string }>;
     maxRuns?: number;
     workspaces?: string[];
+    replies?: SimReplies;
+    credentials?: Record<string, Record<string, string>>;
+    calendars?: Record<string, SimCalendarEvent[]>;
   });
   readonly events: string[];
+  readonly transcript: string[];
   readonly entries: { type: string; text: string; detail?: any; unverified?: boolean }[];
   readonly unverified: string[];
   readonly actionLog: string[];
   readonly clipboard: string;
   readonly editor: { uuid?: string; title?: string; pinningEnabled: boolean };
+  readonly workspace: string;
   readonly now: Date;
   addDraft(seed: SimDraftSeed): string;
   findDraft(uuid: string): (Required<SimDraftSeed> & { createdAt: number; modifiedAt: number }) | undefined;
   readFile(path: string): string | undefined;
   run(actionName: string, draftUUID?: string): string[];
 }
+
+/**
+ * Compare a simulator run's transcript with Library/Tests/flows/<name>.events.
+ * Under "bun run test --record" it writes the recording instead.
+ */
+declare function assertRecordedFlow(test: TestAssertions, name: string, sim: DraftsSimulator): void;

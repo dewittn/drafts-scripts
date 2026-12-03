@@ -1,0 +1,22 @@
+{
+  "http": [
+    {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": {
+        "id": "msg_SIM_WEEKLY",
+        "type": "message",
+        "role": "assistant",
+        "model": "sim-model",
+        "content": [
+          {
+            "type": "text",
+            "text": "We opened last week with a strong win over Example Academy. This week we host Sample School on Wednesday, and Friday is a day off for conferences."
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 400, "output_tokens": 40 }
+      }
+    }
+  ]
+}
