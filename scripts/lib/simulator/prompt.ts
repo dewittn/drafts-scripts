@@ -5,7 +5,7 @@ export type Answer = string | AnswerDetail;
 export type Answers = Record<string, Answer | Answer[]>;
 
 type Button = { title: string; value: string; isDefault: boolean };
-type Field = { type: string; name: string; label?: string; value?: unknown; options?: unknown };
+type Field = { type: string; name: string; label?: string; value?: unknown; options?: unknown; allowMultiple?: boolean };
 type PromptDeps = { log: EventLog; answers: AnswerScript; failures: Failures };
 
 export class AnswerScript {
@@ -40,11 +40,50 @@ function chooseButton(title: string, buttons: Button[], answer: AnswerDetail, fa
   throw failures.record(`The answer for the prompt "${title}" presses "${wanted}", but its buttons are: ${listButtons(buttons)}.`);
 }
 
+const runtimeDocPrompts = `See "Prompts and previews" in docs/reference/drafts-runtime.md.`;
+
+const isDate = (value: unknown): value is Date =>
+  Object.prototype.toString.call(value) == "[object Date]" && !Number.isNaN((value as Date).getTime());
+
+function pickerProblem({ options }: Field, value: unknown): string | undefined {
+  const columns = options as unknown[][];
+  const inRange = (row: unknown, column: number) => Number.isInteger(row) && (row as number) >= 0 && (row as number) < columns[column].length;
+  if (Array.isArray(value) && value.length == columns.length && value.every(inRange)) return undefined;
+  const rows = columns.map((column) => `0-${column.length - 1}`).join(", ");
+  return `a picker's value is a list of row indexes, one per column (rows ${rows}), not the values. ${runtimeDocPrompts}`;
+}
+
+function datePickerProblem(_field: Field, value: unknown): string | undefined {
+  if (isDate(value)) return undefined;
+  return `a date picker cannot be left empty and gives a Date. ${runtimeDocPrompts}`;
+}
+
+function selectProblem({ options, allowMultiple }: Field, value: unknown): string | undefined {
+  const values = options as string[];
+  const chosen = Array.isArray(value) ? value : [];
+  const fits = Array.isArray(value) && chosen.every((item) => values.includes(item)) && (allowMultiple || chosen.length <= 1);
+  if (fits) return undefined;
+  return `a select's value is a list of ${allowMultiple ? "its values" : "at most one of its values"}: ${values.join(", ")}.`;
+}
+
+const fieldProblems: Record<string, (field: Field, value: unknown) => string | undefined> = {
+  picker: pickerProblem,
+  datePicker: datePickerProblem,
+  select: selectProblem,
+};
+
 function checkFields(title: string, fields: Field[], answered: Record<string, unknown>, failures: Failures): void {
   const names = fields.map((field) => field.name);
   const unknown = Object.keys(answered).filter((name) => !names.includes(name));
-  if (unknown.length == 0) return;
-  throw failures.record(`The answer for the prompt "${title}" fills ${unknown.join(", ")}, but its fields are: ${names.join(", ") || "none"}.`);
+  if (unknown.length > 0) {
+    throw failures.record(`The answer for the prompt "${title}" fills ${unknown.join(", ")}, but its fields are: ${names.join(", ") || "none"}.`);
+  }
+
+  fields.filter((field) => field.name in answered).forEach((field) => {
+    const problem = fieldProblems[field.type]?.(field, answered[field.name]);
+    if (problem == undefined) return;
+    throw failures.record(`The answer for the prompt "${title}" sets ${field.name} to ${JSON.stringify(answered[field.name])}, but ${problem}`);
+  });
 }
 
 const initialValues = (fields: Field[]) =>
@@ -88,8 +127,8 @@ export function makePromptClass({ log, answers, failures }: PromptDeps) {
       addPicker(name: string, label: string, columns: unknown[][] = [[]], selectedRows?: number[]) {
         addField("picker", name, label, selectedRows ?? columns.map(() => 0), columns);
       },
-      addSelect(name: string, label: string, values: string[] = [], selectedValues: string[] = []) {
-        addField("select", name, label, [...selectedValues], values);
+      addSelect(name: string, label: string, values: string[] = [], selectedValues: string[] = [], allowMultiple = false) {
+        fields.push({ type: "select", name, label, value: [...selectedValues], options: values, allowMultiple });
       },
 
       show(): boolean {

@@ -100,6 +100,7 @@ test.assertDeepEqual(
   "the practice plan is open and pinned",
 );
 test.assertEqual(sim.now.getTime() - bvrSimNow.getTime(), 2000, "the shortcut's trip out of Drafts moved the clock on");
+test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 
 test.section("a draft from the shortcut names the team");
 

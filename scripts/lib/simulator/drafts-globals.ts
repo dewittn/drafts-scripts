@@ -28,7 +28,10 @@ export type DraftsState = {
   queue: QueuedAction[];
   clipboard: string;
   workspace: string;
+  workspaces: string[];
 };
+
+export const defaultWorkspace = "Default";
 
 type RunTools = { parseJSON: (text: string) => unknown };
 
@@ -43,8 +46,8 @@ function makeApp(state: DraftsState) {
         return strict("workspace", { name: state.workspace }, failures);
       },
       applyWorkspace(workspace?: { name: string }) {
-        state.workspace = workspace?.name ?? "Default";
-        log.add("workspace", state.workspace);
+        state.workspace = workspace?.name ?? defaultWorkspace;
+        log.add("workspace", workspace == undefined ? `${defaultWorkspace} (reset, no workspace given)` : state.workspace);
         return true;
       },
     },
@@ -55,6 +58,10 @@ function makeApp(state: DraftsState) {
     "app",
     {
       currentWindow,
+      get currentWorkspace() {
+        state.actionLog.push("app.currentWorkspace is deprecated. Use app.currentWindow.currentWorkspace.");
+        return currentWindow.currentWorkspace;
+      },
       displayInfoMessage: message("info"),
       displaySuccessMessage: message("success"),
       displayWarningMessage: message("warning"),
@@ -88,7 +95,7 @@ function makeApp(state: DraftsState) {
 }
 
 function makeFinders(state: DraftsState) {
-  const { failures, registry } = state;
+  const { failures, registry, workspaces } = state;
   const Action = strict(
     "Action",
     { find: (name: string) => (name in registry ? strict("action", { name }, failures) : undefined) },
@@ -96,7 +103,7 @@ function makeFinders(state: DraftsState) {
   );
   const Workspace = strict(
     "Workspace",
-    { find: (name?: string) => (name == undefined ? undefined : strict("workspace", { name }, failures)) },
+    { find: (name?: string) => (name != undefined && workspaces.includes(name) ? strict("workspace", { name }, failures) : undefined) },
     failures,
   );
   return { Action, Workspace };

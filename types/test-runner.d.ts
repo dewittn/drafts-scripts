@@ -28,9 +28,11 @@ declare class DraftsSimulator {
     answers?: Record<string, SimAnswer | SimAnswer[]>;
     actions?: Record<string, { file: string } | { callbackApp: string }>;
     maxRuns?: number;
+    workspaces?: string[];
   });
   readonly events: string[];
-  readonly entries: { type: string; text: string; detail?: any }[];
+  readonly entries: { type: string; text: string; detail?: any; unverified?: boolean }[];
+  readonly unverified: string[];
   readonly actionLog: string[];
   readonly clipboard: string;
   readonly editor: { uuid?: string; title?: string; pinningEnabled: boolean };

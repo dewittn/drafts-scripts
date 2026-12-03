@@ -117,7 +117,7 @@ In `bun run test:scripts`, loading `TeamFileStore.js` needs `CloudFS.js` loaded 
 
 ### Drafts simulator
 
-Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Stage one (Core) covers what the Record Attendance flow needs.
+Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces.
 
 It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and the later interactive mode can import it directly. Its own behavior is tested by `simulation.test.ts` in `bun run test:scripts`.
 
@@ -146,10 +146,10 @@ sim.run("Record Attendance", "ROSTER");
 test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in order");
 ```
 
-- **Seeding.** `files` maps a Drafts path to a value: strings are stored as they are, anything else as JSON. Actions can only read these files, never the real `Library/Data`. `drafts` (or `addDraft()`) seeds drafts, created a day before the clock starts unless `createdAt` says otherwise. Load settings with `loadRepoYAML()` and keep anything with secrets or contact details in fixtures.
-- **Answers.** Keyed by prompt title. A string presses the button with that value or title. An object can give `button`, `fields` and `cancel: true`. A list answers each showing in turn. A prompt with no answer, an answer naming a button or field the prompt lacks, and cancelling a prompt that cannot be cancelled all fail the run with the prompt's name. They fail even when the action catches the error.
+- **Seeding.** `files` maps a Drafts path to a value: strings are stored as they are, anything else as JSON. Actions can only read these files, never the real `Library/Data`. `drafts` (or `addDraft()`) seeds drafts, created a day before the clock starts unless `createdAt` says otherwise. Load settings with `loadRepoYAML()` and keep anything with secrets or contact details in fixtures. `workspaces` lists the saved workspaces by name (`["BVR"]`). `Workspace.find()` returns `undefined` for any other name, as Drafts does.
+- **Answers.** Keyed by prompt title. A string presses the button with that value or title. An object can give `button`, `fields` and `cancel: true`. A list answers each showing in turn. Field values take the form the script reads back: a picker gets a list of row indexes, one per column (`{ score: [4, 8] }`), a date picker gets a `Date`, and a select gets a list of its values. A prompt with no answer, an answer naming a button or field the prompt lacks, a field value in the wrong form (picker values instead of indexes, an empty date picker, a select value it does not offer), and cancelling a prompt that cannot be cancelled all fail the run with the prompt's name. They fail even when the action catches the error.
 - **Runs.** `run(name, uuid)` loads the draft into the editor, as when the user runs an action from it, then runs the action and everything it queues. It returns the event lines.
-- **Results.** `events` is the readable log (`run: Record Attendance`, `prompt: Outstanding Todos`, `queue: Load Practice Plan`, `script end: Record Attendance`, `leave Drafts: Shortcuts (Shortcut: Attendance Taken)`, `return to Drafts`, `message(success): ...`, `editor: load <title>`, `url: ...`, `clipboard: ...`, `file: write <path>`). `entries` holds the same events with details: a prompt's message, buttons and fields, and a queued action's draft. `findDraft()`, `editor`, `clipboard`, `readFile()`, `now` and `actionLog` (console output) show the state afterwards. `TestAssertions.assertLines()` compares two lists of lines and prints a diff when they differ.
+- **Results.** `events` is the readable log (`run: Record Attendance`, `prompt: Outstanding Todos`, `queue: Load Practice Plan`, `script end: Record Attendance`, `leave Drafts: Shortcuts (Shortcut: Attendance Taken)`, `return to Drafts`, `message(success): ...`, `editor: load <title>`, `url: ...`, `clipboard: ...`, `file: write <path>`, `workspace: BVR`, `write back: <title> (...)`). An event for Drafts behavior the runtime doc has not verified ends with `[not verified in Drafts]`, and `unverified` lists those events, so a test or report can say what still needs a run in the app. `entries` holds the same events with details: a prompt's message, buttons and fields, and a queued action's draft. `findDraft()`, `editor`, `clipboard`, `readFile()`, `now` and `actionLog` (console output) show the state afterwards. `TestAssertions.assertLines()` compares two lists of lines and prints a diff when they differ.
 - **Errors.** A run fails with a plain `Error` that ends with the events so far, so the test fails and is never reported as "needs Drafts". A global the simulator lacks gets its name in the message, and so does a missing member of a simulated global (`app.displayHUD is not simulated`). Add what is missing to `drafts-globals.ts`.
 
 **Action registry.** `action-registry.ts` maps each Drafts action name to a file under `Library/Actions/` (`Record Attendance` to `bvr/record-attendance.js`, `Load Practice Plan` to `bvr/practice-plan-load.js`) or to a callback app (`Shortcut: Attendance Taken` to Shortcuts). `Action.find()` returns `undefined` for a name the registry lacks. A test can add or replace entries with the `actions` option. A callback action only records leaving Drafts and coming back. The simulator never calls Shortcuts or any other app.
@@ -164,17 +164,22 @@ test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in or
 | `app.queueAction()` runs queued actions in order, after the current script ends | Drafts API return values: `app.queueAction()` | Yes |
 | A callback action leaves Drafts, comes back, and only then does the next queued action start. The clock moves on `callbackSeconds` (2) | Drafts API return values: x-callback step | Yes on iOS, 2026-12-03. Mac not simulated |
 | `Action.find()` returns `undefined` for an unknown name, and `app.queueAction(undefined)` does nothing | Drafts API return values: check `Action.find()` | Yes |
-| `alert()` is recorded and marked as blocking | Prompts and previews: `alert()` blocks | Yes |
+| `alert()` is recorded and marked as blocking. `bun run lint` bans it, so only legacy code reaches it | Prompts and previews: `alert()` blocks | Yes |
 | `setTemplateTag()` takes strings only, and logs "Invalid tag name and value strings" otherwise | Drafts API return values: `draft.setTemplateTag()` | Yes |
 | Setting `flagType` flags the draft | Drafts API return values: flag colors | Yes |
-| `Draft.find()` returns a separate copy, saved only by `update()` | Drafts writes the global `draft` back (separate copies) | Yes. The write-back itself is not simulated yet |
+| `Draft.find()` returns a separate copy, saved only by `update()` | Drafts writes the global `draft` back | Yes |
+| When a run's draft was open in the editor, the global `draft` is written back as the script ends. Text changes saved through another copy, `editor.setText()` included, are undone. Logged as `write back` only when it changes the saved draft | Drafts writes the global `draft` back | Yes, PR #5 |
+| The write-back also saves changes the script never `update()`d, undoes tag, flag, archive and trash changes made through another copy, and still happens after the script loaded another draft into the editor | Drafts writes the global `draft` back | No. Flagged `[not verified in Drafts]` |
+| A picker's `fieldValues` entry is a list of row indexes, one per column | Prompts and previews: picker | Yes |
+| A date picker cannot be left empty | Prompts and previews: date picker | Yes |
 | Prompt `show()` returns false when cancelled | None (Drafts script reference) | Not in the runtime doc |
 | Prompt `fieldValues` start from each field's initial value | None | No, assumed |
 | `editor.setText()` saves to the draft loaded in the editor | None | No, assumed |
 | `new Date()` and `Date.now()` read the simulated clock, which moves only on callbacks. Date-only strings still parse as UTC | Dates and calendars: date-only strings | Parsing yes; the clock is the simulator's own |
-| `app.currentWindow.applyWorkspace()` records the workspace, and any name exists | Workspaces | Minimal stand-in until the Runtime rules stage |
+| `Workspace.find()` finds only the workspaces in `workspaces`. `applyWorkspace(undefined)` resets the window to "Default", so `DraftsRuntime.loadWorkspace("default")` always resets | Workspaces: `applyWorkspace(undefined)` | Yes |
+| `app.currentWorkspace` still works and writes a deprecation warning to the action log | Workspaces: `app.currentWorkspace` | Yes. The warning's wording is the simulator's |
 
-Left for later stages: writing the global `draft` back when a script ends, picker row indexes and workspaces in full (Runtime rules), registry entries for every production workflow (Flow suite), and running it from the terminal (Interactive mode).
+Not simulated: the memory `applyWorkspace()` keeps per call, and the editor's own copy of a draft opened in it (Create Practice Plan marks its draft before opening it for this reason). Left for later stages: registry entries for every production workflow (Flow suite), and running it from the terminal (Interactive mode).
 
 ## BVR migration edge cases
 

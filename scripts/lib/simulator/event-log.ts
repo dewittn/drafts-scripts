@@ -1,6 +1,13 @@
-export type SimEvent = { type: string; text: string; detail?: unknown };
+export type SimEvent = { type: string; text: string; detail?: unknown; unverified?: boolean };
 
-export const readable = ({ type, text }: SimEvent): string => (text == "" ? type : `${type}: ${text}`);
+export const notVerifiedMarker = "[not verified in Drafts]";
+
+const withMarker = ({ text, unverified }: SimEvent) => (unverified ? `${text} ${notVerifiedMarker}`.trim() : text);
+
+export const readable = (event: SimEvent): string => {
+  const text = withMarker(event);
+  return text == "" ? event.type : `${event.type}: ${text}`;
+};
 
 export const oneLine = (text: unknown): string => `${text}`.split("\n").join(" | ");
 
@@ -9,6 +16,14 @@ export class EventLog {
 
   add(type: string, text: unknown = "", detail?: unknown): void {
     this.entries.push({ type, text: oneLine(text), detail });
+  }
+
+  addUnverified(type: string, text: unknown = "", detail?: unknown): void {
+    this.entries.push({ type, text: oneLine(text), detail, unverified: true });
+  }
+
+  get unverified(): string[] {
+    return this.entries.filter((entry) => entry.unverified).map(readable);
   }
 
   get lines(): string[] {

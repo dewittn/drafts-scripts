@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAction } from "./action-registry";
 import { callbackSeconds, Clock, installClock } from "./clock";
-import { type DraftSeed, type DraftState, DraftStore, titleOf } from "./draft-store";
-import { draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
+import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsavedChanges, sameDraft, sameExceptContent, stateKey, titleOf } from "./draft-store";
+import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
 import { EventLog, Failures } from "./event-log";
 import { FileStore } from "./file-store";
 import { type Answers, AnswerScript } from "./prompt";
@@ -16,6 +16,7 @@ export type SimulationOptions = {
   answers?: Answers;
   actions?: ActionRegistry;
   maxRuns?: number;
+  workspaces?: string[];
 };
 
 const missingGlobal = (message: string) => /^(\w+) is not defined$|^Can't find variable: (\w+)$/.exec(message)?.slice(1).find(Boolean);
@@ -47,7 +48,8 @@ export class Simulation {
       platform,
       queue: [],
       clipboard: "",
-      workspace: "Default",
+      workspace: defaultWorkspace,
+      workspaces: options.workspaces ?? [],
     };
     (options.drafts ?? []).forEach((seed) => this.addDraft(seed));
   }
@@ -58,6 +60,10 @@ export class Simulation {
 
   get entries() {
     return this.state.log.entries;
+  }
+
+  get unverified(): string[] {
+    return this.state.log.unverified;
   }
 
   get actionLog(): string[] {
@@ -135,11 +141,13 @@ export class Simulation {
   #runScript(name: string, file: string, target: DraftState): void {
     const { log, failures } = this.state;
     log.add("run", name);
+    const openInEditor = this.state.editor.uuid == target.uuid;
 
     const { context, runFile } = createScriptContext({});
     const parseJSON = (text: string) => evaluateIn<JSON>(context, "JSON").parse(text);
     const globals = draftsGlobals(this.state, { parseJSON });
-    Object.assign(context, globals, { draft: new globals.Draft(target) });
+    const runDraft = new globals.Draft(target) as unknown as DraftObject;
+    Object.assign(context, globals, { draft: runDraft });
     installClock(context, this.state.clock);
 
     try {
@@ -148,7 +156,24 @@ export class Simulation {
       throw this.#runFailure(name, error as Error);
     }
     if (failures.first != undefined) throw this.#withEvents(failures.first.message);
+    if (openInEditor) this.#writeBack(runDraft);
     log.add("script end", name);
+  }
+
+  #writeBack(runDraft: DraftObject): void {
+    const { store, log, clock, editor } = this.state;
+    const state = runDraft[stateKey];
+    const saved = store.get(state.uuid);
+    if (saved != undefined && sameDraft(saved, state)) return;
+
+    store.save({ ...state, modifiedAt: clock.now });
+    const title = titleOf(state.content);
+    if (hasUnsavedChanges(runDraft)) return log.addUnverified("write back", `${title} (saves changes the script never update()d)`);
+    if (editor.uuid != state.uuid) return log.addUnverified("write back", `${title} (the editor has moved to another draft)`);
+    if (saved != undefined && !sameExceptContent(saved, state)) {
+      return log.addUnverified("write back", `${title} (undoes tag, flag, archive or trash changes made through another copy)`);
+    }
+    log.add("write back", `${title} (undoes changes made through another copy of the draft)`);
   }
 
   #runFailure(name: string, error: Error): Error {

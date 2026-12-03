@@ -31,5 +31,5 @@ function bvrSimDrafts() {
  * @returns {DraftsSimulator}
  */
 function bvrSimulation(answers = {}) {
-  return new DraftsSimulator({ now: bvrSimNow, files: bvrSimFiles(), drafts: bvrSimDrafts(), answers });
+  return new DraftsSimulator({ now: bvrSimNow, files: bvrSimFiles(), drafts: bvrSimDrafts(), workspaces: ["BVR"], answers });
 }

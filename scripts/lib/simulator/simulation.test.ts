@@ -129,6 +129,140 @@ describe("prompts", () => {
   });
 });
 
+describe("draft write-back", () => {
+  test("the global draft is written back when the script ends, undoing changes saved through another copy", () => {
+    const sim = simulate(action("Copy", `
+      const copy = Draft.find(draft.uuid);
+      copy.content = "changed";
+      copy.update();
+      editor.setText("changed");
+    `));
+    const uuid = sim.addDraft({ content: "original" });
+    sim.run("Copy", uuid);
+    expect(sim.findDraft(uuid)?.content).toBe("original");
+    expect(sim.events.slice(-2)).toEqual(["write back: original (undoes changes made through another copy of the draft)", "script end: Copy"]);
+    expect(sim.unverified).toEqual([]);
+  });
+
+  test("undoing other changes made through a copy is flagged as not verified, since only the text is", () => {
+    const sim = simulate(action("Tag", `const copy = Draft.find(draft.uuid); copy.addTag("done"); copy.update();`));
+    const uuid = sim.addDraft({ content: "tagged" });
+    sim.run("Tag", uuid);
+    expect(sim.findDraft(uuid)?.tags).toEqual([]);
+    expect(sim.unverified).toEqual(["write back: tagged (undoes tag, flag, archive or trash changes made through another copy) [not verified in Drafts]"]);
+  });
+
+  test("a draft that was not open in the editor keeps changes saved through a copy", () => {
+    const sim = simulate({
+      ...action("Start", `app.queueAction(Action.find("Copy"), Draft.find("OTHER"));`),
+      ...action("Copy", `const copy = Draft.find(draft.uuid); copy.content = "changed"; copy.update();`),
+    });
+    const uuid = sim.addDraft({ content: "open" });
+    sim.addDraft({ uuid: "OTHER", content: "other" });
+    sim.run("Start", uuid);
+    expect(sim.findDraft("OTHER")?.content).toBe("changed");
+    expect(sim.events.some((event) => event.startsWith("write back"))).toBe(false);
+  });
+
+  test("changes never saved with update() are written back and flagged as not verified", () => {
+    const sim = simulate(action("Edit", `draft.content = "edited";`));
+    const uuid = sim.addDraft({ content: "original" });
+    sim.run("Edit", uuid);
+    expect(sim.findDraft(uuid)?.content).toBe("edited");
+    expect(sim.unverified).toEqual(["write back: edited (saves changes the script never update()d) [not verified in Drafts]"]);
+  });
+
+  test("a write-back after the editor moved to another draft is flagged as not verified", () => {
+    const sim = simulate(action("Move", `
+      const copy = Draft.find(draft.uuid);
+      copy.content = "changed";
+      copy.update();
+      editor.load(Draft.find("OTHER"));
+    `));
+    const uuid = sim.addDraft({ content: "original" });
+    sim.addDraft({ uuid: "OTHER", content: "other" });
+    sim.run("Move", uuid);
+    expect(sim.findDraft(uuid)?.content).toBe("original");
+    expect(sim.unverified).toEqual(["write back: original (the editor has moved to another draft) [not verified in Drafts]"]);
+  });
+});
+
+describe("prompt fields", () => {
+  const fieldPrompt = (name: string, add: string, read: string) =>
+    action(name, `
+      const prompt = Prompt.create();
+      prompt.title = "Fields";
+      ${add}
+      prompt.addButton("OK");
+      prompt.show();
+      app.displayInfoMessage(${read});
+    `);
+  const picker = fieldPrompt("Picker", `prompt.addPicker("score", "Score", [["0", "1", "2"], ["0", "1"]]);`, `JSON.stringify(prompt.fieldValues.score)`);
+  const datePicker = fieldPrompt("Date Picker", `prompt.addDatePicker("day", "Day", new Date());`, `prompt.fieldValues.day.getDate()`);
+  const select = (multiple: boolean) =>
+    fieldPrompt(`Select ${multiple}`, `prompt.addSelect("who", "Who", ["Ana", "Ben"], [], ${multiple});`, `prompt.fieldValues.who.join(",")`);
+
+  test("a picker answer is a list of row indexes, one per column", () => {
+    const sim = simulate(picker, { answers: { Fields: { fields: { score: [2, 1] } } } });
+    sim.run("Picker");
+    expect(sim.events).toContain("message(info): [2,1]");
+  });
+
+  test("a picker answer given as values, or with a row out of range, fails", () => {
+    const values = simulate(picker, { answers: { Fields: { fields: { score: ["2", "1"] } } } });
+    expect(() => values.run("Picker")).toThrow("a picker's value is a list of row indexes, one per column (rows 0-2, 0-1)");
+    const outOfRange = simulate(picker, { answers: { Fields: { fields: { score: [3, 0] } } } });
+    expect(() => outOfRange.run("Picker")).toThrow("sets score to [3,0]");
+  });
+
+  test("a date picker takes a Date and cannot be left empty", () => {
+    const sim = simulate(datePicker, { answers: { Fields: { fields: { day: new Date(2026, 9, 21) } } } });
+    sim.run("Date Picker");
+    expect(sim.events).toContain("message(info): 21");
+    const empty = simulate(datePicker, { answers: { Fields: { fields: { day: undefined } } } });
+    expect(() => empty.run("Date Picker")).toThrow("a date picker cannot be left empty");
+  });
+
+  test("a select answer is chosen from its values, one unless multiple are allowed", () => {
+    const single = simulate(select(false), { answers: { Fields: { fields: { who: ["Ben"] } } } });
+    single.run("Select false");
+    expect(single.events).toContain("message(info): Ben");
+    const multiple = simulate(select(true), { answers: { Fields: { fields: { who: ["Ana", "Ben"] } } } });
+    multiple.run("Select true");
+    expect(multiple.events).toContain("message(info): Ana,Ben");
+
+    const two = simulate(select(false), { answers: { Fields: { fields: { who: ["Ana", "Ben"] } } } });
+    expect(() => two.run("Select false")).toThrow("a select's value is a list of at most one of its values: Ana, Ben");
+    const unknown = simulate(select(true), { answers: { Fields: { fields: { who: ["Cy"] } } } });
+    expect(() => unknown.run("Select true")).toThrow("a select's value is a list of its values: Ana, Ben");
+  });
+});
+
+describe("workspaces", () => {
+  test("only saved workspaces are found, and applying none resets the window to Default", () => {
+    const sim = simulate(action("Switch", `
+      require("shared/libraries/DraftsRuntime.js");
+      DraftsRuntime.loadWorkspace("BVR");
+      DraftsRuntime.loadWorkspace("BVR");
+      DraftsRuntime.loadWorkspace("default", "Default");
+      DraftsRuntime.loadWorkspace("default");
+    `), { workspaces: ["BVR"] });
+    sim.run("Switch");
+    expect(sim.events.filter((event) => event.startsWith("workspace"))).toEqual([
+      "workspace: BVR",
+      "workspace: Default (reset, no workspace given)",
+      "workspace: Default (reset, no workspace given)",
+    ]);
+  });
+
+  test("app.currentWorkspace works but logs that it is deprecated", () => {
+    const sim = simulate(action("Old", `app.displayInfoMessage(app.currentWorkspace.name);`));
+    sim.run("Old");
+    expect(sim.events).toContain("message(info): Default");
+    expect(sim.actionLog).toEqual(["app.currentWorkspace is deprecated. Use app.currentWindow.currentWorkspace."]);
+  });
+});
+
 describe("globals", () => {
   test("a Drafts global the simulator lacks is named in a plain Error", () => {
     const sim = simulate(action("Calendar", `Calendar.find("Team");`));

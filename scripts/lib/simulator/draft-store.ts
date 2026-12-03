@@ -24,6 +24,13 @@ export const copyState = (state: DraftState): DraftState => ({
   templateTags: { ...state.templateTags },
 });
 
+const persistedFields = ({ content, tags, isFlagged, flagType, isArchived, isTrashed }: DraftState) =>
+  JSON.stringify({ content, tags, isFlagged, flagType, isArchived, isTrashed });
+
+export const sameDraft = (a: DraftState, b: DraftState): boolean => persistedFields(a) == persistedFields(b);
+
+export const sameExceptContent = (a: DraftState, b: DraftState): boolean => sameDraft({ ...a, content: b.content }, b);
+
 export const titleOf = (content: string): string => content.split("\n")[0].replace(/^#+\s*/, "").trim();
 
 export class DraftStore {
@@ -73,17 +80,22 @@ export class DraftStore {
 }
 
 export const stateKey: unique symbol = Symbol("draft state");
+export const savedKey: unique symbol = Symbol("draft state at the last update()");
 
 export type DraftDeps = { store: DraftStore; log: EventLog; actionLog: string[]; clock: Clock; failures: Failures };
 
-export type DraftObject = { [stateKey]: DraftState; uuid: string; displayTitle: string };
+export type DraftObject = { [stateKey]: DraftState; [savedKey]: DraftState; uuid: string; displayTitle: string };
+
+export const hasUnsavedChanges = (target: DraftObject): boolean => !sameDraft(target[stateKey], target[savedKey]);
 
 export function makeDraftClass({ store, log, actionLog, clock, failures }: DraftDeps) {
   class Draft {
     [stateKey]: DraftState;
+    [savedKey]: DraftState;
 
     constructor(state?: DraftState) {
       this[stateKey] = state == undefined ? store.blank() : copyState(state);
+      this[savedKey] = copyState(this[stateKey]);
       return strict("draft", this, failures);
     }
 
@@ -192,6 +204,7 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
     update(): void {
       this[stateKey].modifiedAt = clock.now;
       store.save(this[stateKey]);
+      this[savedKey] = copyState(this[stateKey]);
       log.add("draft", `update ${this.displayTitle}`);
     }
   }
