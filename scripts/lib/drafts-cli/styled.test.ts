@@ -25,6 +25,10 @@ writeFileSync(
 const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
 
 function attendance(extra: string[], screen?: { columns?: number }, env: Record<string, string> = {}) {
+  return drafts(["Record Attendance", "--draft", "SIM-ATTENDANCE-FU", "--answers", answersFile, ...extra], screen, env);
+}
+
+function drafts(args: string[], screen?: { columns?: number }, env: Record<string, string> = {}) {
   const out: string[] = [];
   const io = {
     cwd: repoRoot,
@@ -35,7 +39,7 @@ function attendance(extra: string[], screen?: { columns?: number }, env: Record<
     screen,
     env,
   };
-  const code = runDrafts(["Record Attendance", "--draft", "SIM-ATTENDANCE-FU", "--answers", answersFile, ...extra], io);
+  const code = runDrafts(args, io);
   return { code, out: out.join("") };
 }
 
@@ -92,6 +96,47 @@ describe("the styled view, colors off", () => {
   test("the summary has titled sections, the draft's content in a gutter, and none for empty ones", () => {
     expect(out).toContain("\nDrafts created or changed\n  changed SIM-ATTENDANCE-FU  Attendance: FU 2026 Fall  [tags: bvr/fixture/us]\n    │ # Attendance: FU 2026 Fall\n");
     expect(out).toContain("\nAction log\n  none\n");
+  });
+});
+
+describe("the starting draft, styled view only", () => {
+  const noColor = { NO_COLOR: "1" };
+  const startOf = (out: string) => out.slice(0, out.indexOf("\n── "));
+
+  test("a seeded draft is shown as it stands before the run, under a rule like the Summary's", () => {
+    const { out } = attendance([], { columns: 80 }, noColor);
+    expect(startOf(out).split("\n")).toEqual([
+      `══ Starting draft ${"═".repeat(62)}`,
+      "  SIM-ATTENDANCE-FU  Attendance: FU 2026 Fall  [tags: bvr/fixture/us]",
+      "    │ # Attendance: FU 2026 Fall",
+      "    │ [[BVR Coaching]]",
+      "    │ _For: 2026-10-14_",
+      "    │ - [x] Recorded",
+      "    │ - [ ] Submitted",
+      "    │ ---",
+      "    │",
+      "    │ - [x] Here Player (11)",
+      "    │ - [ ] Alex Smith (10)",
+      "    │ - [ ] Jordan Lee (12)",
+      "    │",
+      "",
+    ]);
+  });
+
+  test("a Markdown file is shown as the draft CLI-DRAFT", () => {
+    const { out } = drafts(["Add Draft to Pipeline", "--draft", "Library/Tests/fixtures/cp/sim/essay.md"], { columns: 80 }, noColor);
+    expect(startOf(out)).toStartWith(`══ Starting draft ${"═".repeat(62)}\n  CLI-DRAFT  Sample Essay Title\n    │ # Sample Essay Title\n`);
+  });
+
+  test("with no --draft, one dim line says the action runs on a new blank draft", () => {
+    const { out } = drafts(["Record Attendance"], { columns: 80 }, noColor);
+    expect(startOf(out)).toBe(`══ Starting draft ${"═".repeat(62)}\n  a new blank draft (no --draft given)\n`);
+    expect(drafts(["Record Attendance"], { columns: 80 }).out).toContain("\x1b[2ma new blank draft (no --draft given)\x1b[22m");
+  });
+
+  test("plain output has no starting draft", () => {
+    expect(attendance([]).out).toStartWith("run: Record Attendance\n");
+    expect(attendance(["--plain"], { columns: 80 }).out).toStartWith("run: Record Attendance\n");
   });
 });
 

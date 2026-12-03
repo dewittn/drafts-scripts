@@ -87,6 +87,7 @@ function runAction(io: CLIIO, options: CLIOptions & { action: string }): number 
   const sim = loadWorld(chooseWorld(action, options.world), overrides);
   const target = targetUUID(io, sim, options.draft);
   const before = sim.drafts;
+  io.write(renderer.start(target == undefined ? undefined : sim.findDraft(target)));
 
   try {
     sim.run(action.name, target);

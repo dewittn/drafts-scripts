@@ -8,6 +8,7 @@ import { styledRenderer } from "./styled";
 import { plainLook, type QuestionLook } from "./terminal";
 
 export type Renderer = {
+  start: (draft?: DraftState) => string;
   event: (event: SimEvent) => string;
   answer: (prompt: ShownPrompt, answer: AnswerDetail, typed: boolean) => string;
   summary: (before: DraftState[], sim: Simulation) => string;
@@ -16,6 +17,7 @@ export type Renderer = {
 };
 
 export const plainRenderer = (): Renderer => ({
+  start: () => "",
   event: (event) => `${transcript([event]).join("\n")}\n`,
   answer: () => "",
   summary: (before, sim) => `${renderSummary(before, sim)}\n`,

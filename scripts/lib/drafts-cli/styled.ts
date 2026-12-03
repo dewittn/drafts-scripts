@@ -115,12 +115,14 @@ class StyledView {
     return [...gap, ...lines];
   }
 
+  start(draft?: DraftState): string[] {
+    const shown = draft == undefined ? [`  ${this.#paint("a new blank draft (no --draft given)", "dim")}`] : this.#draftLines(draft);
+    return [this.#rule("Starting draft", "═"), ...shown];
+  }
+
   summary(before: DraftState[], sim: Simulation): string[] {
     const paint = this.#paint;
-    const drafts = changedDrafts(before, sim.drafts).flatMap(({ change, draft }) => [
-      `  ${paint(change, "bold")} ${draftLine(draft)}`,
-      ...draft.content.split("\n").map((line) => `    ${paint("│", "dim")} ${line}`.trimEnd()),
-    ]);
+    const drafts = changedDrafts(before, sim.drafts).flatMap(({ change, draft }) => this.#draftLines(draft, change));
     return this.#block([
       this.#rule("Summary", "═"),
       ...this.#section("Drafts created or changed", drafts),
@@ -141,6 +143,11 @@ class StyledView {
       question: (text) => `${textColumn}${text}`,
       problem: (text) => `${textColumn}${this.#paint(`! ${text}`, "red")}`,
     };
+  }
+
+  #draftLines(draft: DraftState, change?: string): string[] {
+    const title = change == undefined ? draftLine(draft) : `${this.#paint(change, "bold")} ${draftLine(draft)}`;
+    return [`  ${title}`, ...draft.content.split("\n").map((line) => `    ${this.#paint("│", "dim")} ${line}`.trimEnd())];
   }
 
   #label(type: string, styles: Style[]): string {
@@ -188,6 +195,7 @@ export function styledRenderer(display: Display): Renderer {
   const view = new StyledView(display);
   return {
     event: (event) => joined(view.event(event)),
+    start: (draft) => joined(view.start(draft)),
     answer: (prompt, answer, typed) => joined(view.answer(prompt, answer, typed)),
     summary: (before, sim) => joined(view.summary(before, sim)),
     failure: (message) => joined(view.failure(message)),
