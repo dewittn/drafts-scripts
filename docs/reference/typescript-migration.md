@@ -520,6 +520,16 @@ the bug-fix step asks the lint question.
 
 #### 3b. Drafts simulator (~2-3 sessions)
 
+**Its job (user, 2026-12-03):** make sure nothing obvious breaks when code changes, above all
+when shared code changes. A change to `DraftsUI` or a Content Pipeline function has broken
+unrelated workflows before, with no way to see the reach of the edit before it landed. The
+simulator should answer "which workflows does this change break?" across the whole code base.
+It is not meant to catch everything: some Drafts quirks only show up in real runs (the
+practice plan pop-up before the Attendance Taken shortcut, for example), and much of the
+day-to-day refinement is workflow, not bugs (such as archiving the Team Emails list), which
+only comes from using the scripts. The goal is a testing load that shrinks over time, not
+one that disappears.
+
 A stand-in for the Drafts runtime under `bun run test`, so actions run outside Drafts and
 behave the way `drafts-runtime.md` says Drafts does. It does not render UI. It records what
 Drafts would show and takes the answer from a test or the terminal.
@@ -551,20 +561,34 @@ Stages:
   then shortcut, then the todos pop-up
 - [ ] **Runtime rules:** draft write-back, picker indexes, `alert()`, workspaces, each citing
   `drafts-runtime.md`
+- [ ] **Flow suite:** a recorded run of each production workflow (attendance take and submit,
+  practice plan create and load, Email Team, Cancel Game, Record Score, Weekly Email, the
+  Content Pipeline's add and status actions, Send to Fastmail and Gmail, Morning Pages), run by
+  `bun run test`. A change to shared code then shows every flow whose event log changed
 - [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
   the user or for an agent with an answers file
 - [ ] Move the `app.queueAction()` callers baselined in 3a, testing each flow in the simulator
 - [ ] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
   compare the event logs, alongside the transpiled-output diff
 
-**Open decision (user):** what counts as tested. Proposed: a round may be committed after a
-simulator run when it changes only logic and flow covered by verified runtime rules. A round
-still needs a Drafts test when it touches how the editor feels (cursor, selection), a service
-outside Drafts, or Drafts behavior the runtime doc has not verified. Until decided, the
-change workflow's rule stands: every round that reaches Drafts is tried there.
+**Decided (user, 2026-12-03): what counts as tested.** Once the flow suite exists, a round
+may be committed after a simulator run when it changes only logic and flow covered by
+verified runtime facts. A round still needs the user's test in Drafts when it touches how the
+editor feels (cursor, selection, repeated presses), a service outside Drafts, Drafts behavior
+the runtime doc has not verified (the simulator flags it), or how a prompt looks. Each report
+says which a round got, and the user can override either way. The 3-day settle rule still
+applies, so a simulator-tested round gets real use before it reaches main. Whenever a Drafts
+test turns up behavior the simulator did not know, it goes into `drafts-runtime.md` and the
+simulator, and into the linter when it is a pattern. Until 3b lands, the change workflow's
+rule stands: every round that reaches Drafts is tried there.
 
-**Gate (3b)**: the attendance flow runs in the simulator with its order asserted, and at least
-one other module's flow (Content Pipeline or Email Team) runs there too.
+- [ ] When the flow suite passes its gate, write this rule into `drafts-change-workflow`
+  sections 5 and 6
+
+**Gate (3b)**: the attendance flow runs in the simulator with its order asserted, and the flow
+suite covers at least the BVR attendance and practice plan flows, Email Team, and one Content
+Pipeline action. A deliberate change to a shared class (for example `DraftsUI`) shows up as
+failing flows in more than one module.
 
 ### Phase 4: `src/` Restructure + Initial Rename (~1-2 sessions, low risk)
 
