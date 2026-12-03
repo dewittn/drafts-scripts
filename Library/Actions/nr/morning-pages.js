@@ -27,15 +27,11 @@ function saveMorningPages() {
   let actions = ["Send To-do’s to things"];
   if (draft.selectionLength) actions.unshift("New from selection");
 
-  for (const i in actions) {
-    action = Action.find(actions[i]);
-    app.queueAction(action, draft);
-  }
+  actions.forEach((name) => DraftsRuntime.queueAction(name, draft));
 
   let d = Draft.find(draft.uuid);
   d.setTemplateTag("journal", "Journal");
-  action = Action.find("DayOne");
-  app.queueAction(action, d);
+  DraftsRuntime.queueAction("DayOne", d);
 
   const baseURL =
     "streaks://x-callback-url/completed/80A47244-0FF2-4F55-919A-D783EF8CF3F2";
