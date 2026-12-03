@@ -19,11 +19,13 @@ background and research.
 **Next steps, in order:**
 1. ~~Work the "Removing Gulp" checklist under Phase 2.~~ Done 2026-12-02.
 2. ~~Fix the production-path and action bugs in `typecheck-findings.md`.~~ Done 2026-12-02.
-3. Decide with the user whether to proceed to Phase 3. If yes, resolve the `Library/Data`
+3. Add linting (see "Linting (before Phase 3)"). It needs no build or file changes, so it
+   comes first.
+4. Decide with the user whether to proceed to Phase 3. If yes, resolve the `Library/Data`
    ownership question first (see "Blocker" under Source Directory Layout), then follow
    Phases 3 to 5. Phases 4 and 5 need the user for allowed values, optional fields, and
    external data shapes; infer everything else from the code.
-4. Add the LSP plugin once its gate passes (see "Add the LSP plugin" after Phase 4). Not before.
+5. Add the LSP plugin once its gate passes (see "Add the LSP plugin" after Phase 4). Not before.
 
 **Context that is easy to miss:**
 - NocoDB is the production data source. `airtable-v2.js` is legacy and never loaded by
@@ -453,6 +455,54 @@ previous attempt reduced `sync` to rsync alone as an optimization, which produce
 JSON files and runtime errors in Drafts. All entry points (`default`, `sync`, `watch`) run
 the full pipeline. Reliability over speed.
 
+### Linting (before Phase 3)
+
+Added 2026-12-02. Comes before Phase 3 but does not replace it: Phase 3 is what makes types,
+and later the LSP plugin, work. Linting is independent of TypeScript and needs no build or
+file-layout changes, so it is the quicker win.
+
+Why: a lint error shows up at the line that breaks a rule, and its message can carry the
+reason and the fix. An agent can skip a doc but not a failing check. On 2026-12-02 a Morning
+Pages edit dropped the `Action.find()` check while tidying, a rule already in
+`drafts-runtime.md`.
+
+Rules to start with (counts as of 2026-12-02):
+
+| Rule | Source | Check | Breaks today |
+|---|---|---|---|
+| Check `Action.find()` before queueing | `drafts-runtime.md` | Flag `app.queueAction()` outside `DraftsRuntime.queueAction()` | 6 call sites to move |
+| No `structuredClone` | `drafts-runtime.md` | Ban the global; point to `settingsCopy()` | 0 |
+| Workspaces only through `DraftsRuntime.loadWorkspace()` | `drafts-runtime.md` | Ban `applyWorkspace` outside `DraftsRuntime.js`, and `app.currentWorkspace` | 0 |
+| No `processMustacheTemplate()` | `drafts-runtime.md` | Ban the call; point to `MustacheTemplate` | 0 |
+| `FileManager.writeJSON()` only in `CloudFS` | `drafts-runtime.md` | Restrict the property | 1 (`itj-generate-show-links.js`) |
+| No date-only `new Date("YYYY-MM-DD")` | `drafts-runtime.md` | Flag date-only text; point to `parseDateYMD` | 0 |
+| No `alert()` | `drafts-runtime.md` (blocks MCP runs) | Warn; point to `DraftsUI` | 10, mostly debug helpers |
+| No comments except JSDoc and section markers | `drafts-change-workflow` | Small custom rule | 48 |
+| Require paths relative to `Library/Scripts/` | `drafts-change-workflow` | Small custom rule: the path exists from there | 0 |
+
+Not lintable, so they stay in `drafts-runtime.md` and the workflow skill: the global `draft`
+write-back, queued actions running after the script ends, picker values being indexes, and
+`settings()` returning a shared object (only the `.settings(...).menuItems.push` form can be
+flagged).
+
+- [ ] ESLint flat config with only the project rules above, no recommended set, so the output
+  is not noise. Most rules are `no-restricted-syntax`, `no-restricted-globals` and
+  `no-restricted-properties`; only the comment and require-path rules need custom code
+- [ ] Write each message to carry the reason and the fix, e.g. "Drafts' structuredClone is
+  unreliable; copy with JSON or use DraftsUI.settingsCopy()"
+- [ ] Baseline existing violations the way `bun run typecheck` does, so only new ones fail
+- [ ] `bun run lint`, run beside typecheck in `drafts-change-workflow` section 4
+- [ ] Consider a PostToolUse hook so an agent sees a broken rule right after the edit
+- [ ] Move the remaining `app.queueAction()` callers (Attendance, Team, Template, ActionMenu,
+  Items to Pack, Link Tools, Get URL) to `DraftsRuntime.queueAction()`
+- [ ] **Review how rules get added.** When a bug fix is committed, `drafts-change-workflow`
+  (section 6) should ask whether the fix can become a lint rule. If it can, add the rule
+  with the fix, and give the `drafts-runtime.md` entry a pointer to it. A fix that cannot be
+  linted gets its runtime-doc entry as today
+
+**Gate**: `bun run lint` passes on `dev` with a baseline, runs in the change workflow, and
+the bug-fix step asks the lint question.
+
 ### Phase 3: `src/` Restructure + Initial Rename (~1-2 sessions, low risk)
 
 Create the `src/` tree, rename `.js` -> `.ts`, verify transpiled output matches originals.
@@ -543,6 +593,7 @@ Purely additive — doesn't touch production scripts.
 | Phase | Risk | Why | Rollback |
 |-------|------|-----|----------|
 | 1. Foundation | None | No runtime changes | Delete tsconfig |
+| Linting | None | Checks only, no code changes | Delete the config |
 | 2. Bun build | **Medium** | Changes how files reach iCloud | Gulp on `main` |
 | 3. `src/` restructure | Low | Diff validates output | `git revert` |
 | 4. Core types | Low | Types are stripped at compile | `git revert` |
