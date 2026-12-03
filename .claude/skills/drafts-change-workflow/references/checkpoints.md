@@ -55,6 +55,6 @@ Whenever commits have settled, run `bun run checkpoint promote` without asking a
 
 ## When to hold main
 
-Hold main only while a feature is still in testing. The usual case: the user is mid-test on a change to a production workflow and has to leave before finishing, so they fall back to main for the day (see "Working on main" in SKILL.md). Don't promote again until they say the feature works. Untested rounds are never committed, so the hold only matters for committed rounds of a feature that hasn't been fully tested.
+Hold main only while a feature is still in testing. The usual case: the user is mid-test on a change to a production workflow and has to leave before finishing, so they fall back to main for the day (see "Working on main" in SKILL.md). Don't promote again until they say the feature works. Rounds are committed as soon as their checks pass, before the user tries them (SKILL.md section 6), so also hold main for a committed round to a production workflow the user won't run before it settles, such as a seasonal script. Promote once they have run it.
 
 Also skip promotion while the checkout is on `main`. `promote` runs `git fetch origin main:main` right after pushing `origin/main`, and git refuses that fetch for the checked-out branch. `origin/main` moves, but local `main` and the tag do not. Promote after switching back to `dev`.

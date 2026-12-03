@@ -5,7 +5,7 @@ description: How changes are made in the drafts-scripts repo, from finding exist
 
 # Drafts change workflow
 
-Most work in this repo is quick: the user needs a script now, then refines it over a few rounds of real use in Drafts. Work comes in sprints of a week or two, followed by months of quiet. The workflow is built around that. Keep the loop fast, never commit a round that hasn't worked in Drafts, and keep `main` as a stable fallback the user can switch to at any moment.
+Most work in this repo is quick: the user needs a script now, then refines it over a few rounds of real use in Drafts. Work comes in sprints of a week or two, followed by months of quiet. The workflow is built around that. Keep the loop fast, commit each round as soon as its checks pass, and keep `main` as a stable fallback the user can switch to at any moment. The settle rule, not a hand test before committing, keeps unproven code off main.
 
 Readability and modularity drive about 90% of the user's code choices. When in doubt, pick the version that is easier to read and easier to reuse.
 
@@ -111,16 +111,27 @@ If `bun run watch` is running, it already syncs every save. Mention it before sw
 - **Logic with no UI:** run it through the Drafts MCP server with the Eval Draft probe (`docs/reference/drafts-runtime.md`), then trash the scratch draft.
 - **Anything interactive** (prompts, menus, editor changes): give the user a short checklist: which action to run, on what kind of draft, and what should happen.
 
-Expect a few rounds. The user often doesn't have the full picture until they use the script, so treat each round's feedback as normal refinement, not failure.
+Expect a few rounds. The user often doesn't have the full picture until they use the script, so treat each round's feedback as normal refinement, not failure. Tests, typecheck and lint now answer "does the code work?", so the user's test is mostly about taste: does the workflow feel right. It never holds a commit (section 6).
 
 Testing shows the code runs as expected. It does not have to cover every case. When the same code serves several teams, seasons, or templates, one working run is enough. Don't ask the user to try the others, and don't hold a commit for them, including teams that are out of season. They run the same code, so a failure elsewhere almost always means that team is set up wrong, and the user would rather fix that when it comes up. The same goes for rolling a confirmed change out to the other teams' templates or settings: commit it once its checks pass.
 
-## 6. Commit when the user confirms a round works
+## 6. Commit as soon as the checks pass
 
-When the user says a round works in Drafts, commit right away without asking, following the global `commit` skill. Make one commit per working round, in the gitmoji style of `git log` (for example "✨ Ask before attaching the signature in Send to Fastmail"). Never commit a round that failed or hasn't been tried at all. One team working counts as tried (see the end of section 5). Changes that never reach Drafts (docs, build tooling, tests) can be committed once their own checks pass.
+Commit and push each round as soon as tests, typecheck and lint pass (section 4), without asking and without waiting for the user to try it in Drafts. Follow the global `commit` skill. Make one commit per round, in the gitmoji style of `git log` (for example "✨ Ask before attaching the signature in Send to Fastmail").
+
+What the user finds when they try it lands as its own commit:
+
+- **A bug the round introduced** is a 🐛 commit (🚑 if urgent). The settle rule holds the original back from main until the fix settles too ([references/checkpoints.md](references/checkpoints.md)), so the gitmoji matters.
+- **A change of taste or workflow** (archive the draft instead of leaving it in the inbox, reword a prompt) is an ordinary commit, such as ✨ or 💄. It holds nothing back.
+
+Don't squash, amend or rewrite pushed commits. History is not a concern in this repo.
+
+If a round changes a production workflow the user won't run before it settles in 3 days (a seasonal script, a game-day action between games), say so in the report and hold main for it ("When to hold main" in the checkpoints reference).
+
+<!-- dev-insights: 2026-12-03, drafts-scripts, user: "the testing phase is becoming more about taste, rather than trying to assess 'does the code work?'"; holding commits until tested "was more useful with the older code base" -->
 
 - **On dev:** commit and push, with no PR. The global commit skill opens a PR for any branch other than main. Skip that here, because main only moves through checkpoints.
-- **On a feature branch:** commit and push each working round. As soon as a round works in Drafts and production workflows still work, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 onward). Later refinements and ideas are ordinary commits on `dev`.
+- **On a feature branch:** commit and push each round once its checks pass. As soon as a round works in Drafts and production workflows still work, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 onward). Later refinements and ideas are ordinary commits on `dev`.
 
 ### When the round fixed a bug, ask whether it can be a lint rule
 
