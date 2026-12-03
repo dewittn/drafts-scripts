@@ -24,8 +24,8 @@ are now 4 to 7. Commit messages and other docs from before that date use the old
   checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. Phase 3b, the Drafts simulator: Interactive mode, then move the `app.queueAction()` callers
-   baselined in 3a, testing each flow in the simulator. Core, Runtime rules and the Flow suite
+1. Phase 3b, the Drafts simulator: the cancel-aware queue (below, decided 2026-12-03), which
+   also moves the `app.queueAction()` callers baselined in 3a, then Interactive mode. Core, Runtime rules and the Flow suite
    are done, and the gate passed (2026-12-03). The "what counts as tested" rule is in
    `drafts-change-workflow` section 5.
 3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
@@ -578,7 +578,24 @@ Stages:
   Things JSON classes are not simulated
 - [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
   the user or for an agent with an answers file
-- [ ] Move the `app.queueAction()` callers baselined in 3a, testing each flow in the simulator
+- [ ] **Cancel-aware queue** (user approved 2026-12-03, do before Interactive mode). Eval Draft
+  probes showed that `context.cancel()` and `context.fail()` let the script run on and do not
+  stop queued actions (see `drafts-runtime.md`), so this repo's cancels don't stop a chain.
+  Drafts has no "was cancelled" property and no way to unqueue an action. Build:
+  - `DraftsRuntime.cancel(message)` and `DraftsRuntime.fail(message)`: set a per-run flag, then
+    call `context.cancel()` or `context.fail()`. Move the 38 direct calls in 23 files to them,
+    starting with `DraftsUI.displayErrorMessage()` and `EmailSender`. Leave legacy Airtable alone
+  - `DraftsRuntime.queueAction()` skips queueing once the flag is set, and notes the skipped
+    action in the action log
+  - A lint rule banning `context.cancel` and `context.fail` outside `DraftsRuntime`, written up
+    in `lint-rules.md` like `drafts/queue-action`
+  - The simulator logs a warning event when a run queues an action and then cancels or fails,
+    since the wrapper can't recall it. The fix there is to queue after the work that can fail
+  - Move the six `app.queueAction()` callers baselined in 3a to the wrapper, checking each
+    against its recorded flow
+  - While moving each cancel, check whether its caller expects a queued action to run anyway.
+    If any does, it needs a way to cancel without blocking the queue; ask the user
+  - Shared code nearly every workflow uses, so work on a feature branch
 - [ ] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
   compare the event logs, alongside the transpiled-output diff
 
