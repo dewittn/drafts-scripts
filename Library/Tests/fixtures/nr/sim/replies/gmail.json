@@ -1,0 +1,12 @@
+{
+  "http": [
+    {
+      "method": "POST",
+      "url": "https://script.example.com/macros/s/SIM-GMAIL/exec",
+      "body": {
+        "id": "SIM-GMAIL-DRAFT-1",
+        "cc": "coach@example.com"
+      }
+    }
+  ]
+}

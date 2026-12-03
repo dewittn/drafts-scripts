@@ -1,0 +1,27 @@
+run: Send to Gmail
+prompt: Send to Gmail
+    message: Attach your signature?
+    buttons: Yes, No
+credential: Gmail Drafts
+http: POST https://script.example.com/macros/s/SIM-GMAIL/exec
+    body:
+      secret: (hidden)
+      to: '"Pat Example" <pat@example.com>'
+      cc: coach@example.com
+      subject: Notes from today
+      text: |-
+        Hi Pat,
+
+        Thanks for running warm-ups today.
+      html: |-
+        <!-- GitHubMarkdown is not simulated: the Markdown below was not rendered -->
+        Hi Pat,
+
+        Thanks for running warm-ups today.
+message(success): Gmail draft created for Pat Example
+prompt: Send to Gmail
+    message: Open Gmail now?
+    buttons: Yes, No
+url: googlegmail://
+script end: Send to Gmail
+step: trash Practice notes (the action's step after the script) [not verified in Drafts]

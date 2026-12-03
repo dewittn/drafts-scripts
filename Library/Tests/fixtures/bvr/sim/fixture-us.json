@@ -11,7 +11,7 @@
       "recipients": null,
       "coaches": null,
       "attendanceDraftID": "SIM-ATTENDANCE-FU",
-      "seasonRecordDraftID": null,
+      "seasonRecordDraftID": "SIM-SEASON-RECORD",
       "games": [
         {
           "opponent": "Example Academy",

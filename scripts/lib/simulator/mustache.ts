@@ -83,3 +83,13 @@ export function makeMustacheTemplate(failures: Failures) {
   };
   return strict("MustacheTemplate", { createWithTemplate }, failures);
 }
+
+export const markdownMarker = "<!-- GitHubMarkdown is not simulated: the Markdown below was not rendered -->";
+
+export function makeGitHubMarkdown(failures: Failures) {
+  const create = () => {
+    const renderer = { hardBreaks: false, render: (markdown: string) => `${markdownMarker}\n${markdown}` };
+    return strict("gitHubMarkdown", renderer, failures);
+  };
+  return strict("GitHubMarkdown", { create }, failures);
+}

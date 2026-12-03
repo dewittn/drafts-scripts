@@ -274,6 +274,12 @@ describe("globals", () => {
     }
   });
 
+  test("no selection is simulated: the selection is empty, and setting it is recorded", () => {
+    const sim = simulate(action("Select", `app.displayInfoMessage(draft.selectionLength); editor.setSelectedRange(4, 2);`));
+    const uuid = sim.addDraft({ content: "Some text" });
+    expect(sim.run("Select", uuid)).toEqual(["run: Select", "message(info): 0", "editor: select 4 to 6", "script end: Select"]);
+  });
+
   test("a missing member of a simulated global is named", () => {
     const sim = simulate(action("HUD", `app.displayHUD("hi");`));
     expect(() => sim.run("HUD")).toThrow("app.displayHUD is not simulated");

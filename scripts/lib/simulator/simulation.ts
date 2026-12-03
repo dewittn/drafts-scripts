@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAction } from "./action-registry";
+import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAction, type LaterStep } from "./action-registry";
 import { callbackSeconds, Clock, installClock } from "./clock";
 import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsavedChanges, sameDraft, sameExceptContent, stateKey, titleOf } from "./draft-store";
 import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
@@ -146,7 +146,25 @@ export class Simulation {
 
     const saved = this.state.store.get(target.uuid);
     this.#runScript(name, resolve(actionsDir, action.file), saved ?? target);
+    this.#runLaterSteps(action.laterSteps ?? [], target.uuid);
   }
+
+  #runLaterSteps(steps: LaterStep[], uuid: string): void {
+    const { log, stoppedBy } = this.state;
+    if (steps.length == 0) return;
+    if (stoppedBy != undefined) return log.add("steps skipped", `${steps.join(", ")} (${stoppedBy} stops the action's later steps)`);
+    steps.forEach((step) => this.#laterSteps[step](uuid));
+  }
+
+  #laterSteps: Record<LaterStep, (uuid: string) => void> = {
+    trash: (uuid) => {
+      const { store, log } = this.state;
+      const saved = store.get(uuid);
+      if (saved == undefined) return;
+      store.save({ ...saved, isTrashed: true });
+      log.addUnverified("step", `trash ${titleOf(saved.content)} (the action's step after the script)`);
+    },
+  };
 
   #runCallback(name: string, { callbackApp }: CallbackAction): void {
     const { log, clock } = this.state;
@@ -159,6 +177,7 @@ export class Simulation {
   #runScript(name: string, file: string, target: DraftState): void {
     const { log, failures } = this.state;
     log.add("run", name);
+    this.state.stoppedBy = undefined;
     const openInEditor = this.state.editor.uuid == target.uuid;
 
     const { context, runFile } = createScriptContext({});

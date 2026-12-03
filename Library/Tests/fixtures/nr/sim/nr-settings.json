@@ -1,0 +1,117 @@
+{
+  "fastmail": {
+    "signature": "\\---\nFixture Writer\n[writer.example.com](https://writer.example.com/)\n",
+    "signaturePrompt": {
+      "menuTitle": "Send to Fastmail",
+      "menuMessage": "Attach your signature?"
+    },
+    "missingFields": {
+      "messages": {
+        "subject": "No Subject: line found.",
+        "recipient": "No Email: line found.",
+        "both": "No Subject: or Email: line found."
+      },
+      "invalidAddress": "\"[[address]]\" is not a valid email address.",
+      "menuSettings": {
+        "menuTitle": "Send to Fastmail",
+        "menuItems": [
+          {
+            "type": "textField",
+            "data": {
+              "name": "subject",
+              "label": "Subject"
+            }
+          },
+          {
+            "type": "textField",
+            "data": {
+              "name": "to",
+              "label": "To"
+            }
+          },
+          {
+            "type": "textField",
+            "data": {
+              "name": "email",
+              "label": "Email Address",
+              "options": {
+                "keyboard": "emailAddress",
+                "autocapitalization": "none",
+                "autocorrect": false
+              }
+            }
+          },
+          {
+            "type": "button",
+            "data": {
+              "name": "Create Draft",
+              "value": "create"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gmail": {
+    "openPrompt": {
+      "menuTitle": "Send to Gmail",
+      "menuMessage": "Open Gmail now?"
+    },
+    "draftsURL": "https://mail.google.com/mail/u/0/#drafts",
+    "draftsAppURL": "googlegmail://",
+    "signature": "\\---\nFixture Writer\n[writer.example.com](https://writer.example.com/)\n",
+    "signaturePrompt": {
+      "menuTitle": "Send to Gmail",
+      "menuMessage": "Attach your signature?"
+    },
+    "missingFields": {
+      "messages": {
+        "subject": "No Subject: line found.",
+        "recipient": "No Email: line found.",
+        "both": "No Subject: or Email: line found."
+      },
+      "invalidAddress": "\"[[address]]\" is not a valid email address.",
+      "menuSettings": {
+        "menuTitle": "Send to Gmail",
+        "menuItems": [
+          {
+            "type": "textField",
+            "data": {
+              "name": "subject",
+              "label": "Subject"
+            }
+          },
+          {
+            "type": "textField",
+            "data": {
+              "name": "to",
+              "label": "To"
+            }
+          },
+          {
+            "type": "textField",
+            "data": {
+              "name": "email",
+              "label": "Email Address",
+              "options": {
+                "keyboard": "emailAddress",
+                "autocapitalization": "none",
+                "autocorrect": false
+              }
+            }
+          },
+          {
+            "type": "button",
+            "data": {
+              "name": "Create Draft",
+              "value": "create"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "things": {
+    "todoHeading": "### To-Dos"
+  }
+}

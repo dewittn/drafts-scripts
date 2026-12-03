@@ -1,0 +1,10 @@
+{
+  "http": [
+    {
+      "method": "GET",
+      "url": "https://api.fastmail.com/jmap/session",
+      "status": 401,
+      "body": "Unauthorized"
+    }
+  ]
+}

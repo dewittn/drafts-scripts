@@ -39,7 +39,7 @@ declare class DraftsSimulator {
     files?: Record<string, unknown>;
     drafts?: SimDraftSeed[];
     answers?: Record<string, SimAnswer | SimAnswer[]>;
-    actions?: Record<string, { file: string } | { callbackApp: string }>;
+    actions?: Record<string, { file: string; laterSteps?: "trash"[] } | { callbackApp: string }>;
     maxRuns?: number;
     workspaces?: string[];
     replies?: SimReplies;

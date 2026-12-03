@@ -1,11 +1,11 @@
 import type { ActionRegistry } from "./action-registry";
 import { type Calendars, makeCalendar } from "./calendar";
-import type { Clock } from "./clock";
+import { adjustDate, type Clock } from "./clock";
 import { copyState, type DraftObject, type DraftState, type DraftStore, makeDraftClass, stateKey } from "./draft-store";
 import { makeEditor, type EditorState } from "./editor";
 import { type EventLog, type Failures, oneLine, strict } from "./event-log";
 import { type FileStore, makeFileManager } from "./file-store";
-import { makeMustacheTemplate } from "./mustache";
+import { makeGitHubMarkdown, makeMustacheTemplate } from "./mustache";
 import { type AnswerScript, makePromptClass } from "./prompt";
 import { type CallbackReply, type Credentials, type HTTPReply, type ReplyBook, serviceGlobals } from "./services";
 
@@ -36,6 +36,7 @@ export type DraftsState = {
   callbacks: ReplyBook<CallbackReply>;
   credentials: Credentials;
   calendars: Calendars;
+  stoppedBy?: string;
 };
 
 export const defaultWorkspace = "Default";
@@ -133,8 +134,14 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     context: strict(
       "context",
       {
-        cancel: (message?: string) => log.add("context", `cancel${message ? `: ${message}` : ""}`),
-        fail: (message?: string) => log.add("context", `fail${message ? `: ${message}` : ""}`),
+        cancel: (message?: string) => {
+          state.stoppedBy = "context.cancel";
+          log.add("context", `cancel${message ? `: ${message}` : ""}`);
+        },
+        fail: (message?: string) => {
+          state.stoppedBy = "context.fail";
+          log.add("context", `fail${message ? `: ${message}` : ""}`);
+        },
       },
       failures,
     ),
@@ -145,6 +152,8 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     console: makeConsole(state.actionLog),
     Calendar: makeCalendar({ ...state, makeDate }),
     MustacheTemplate: makeMustacheTemplate(failures),
+    GitHubMarkdown: makeGitHubMarkdown(failures),
+    adjustDate: (date: Date, expression: string) => makeDate(adjustDate(date, expression, (message) => failures.record(message)).getTime()),
     ...makeFinders(state),
     ...serviceGlobals({ ...state, parseJSON }),
   };

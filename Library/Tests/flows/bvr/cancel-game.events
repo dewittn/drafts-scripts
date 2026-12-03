@@ -1,0 +1,13 @@
+run: Cancel Game
+workspace: BVR
+prompt: Select Team
+    message: Which team would you like to use?
+    buttons: Fixture US
+calendar: Fixture US: events from 2026-10-14 to 2026-11-04
+prompt: Cancel Game
+    message: Which game was canceled?
+    buttons: Wednesday 10/14 vs Sample School, Wednesday 10/21 vs Test Prep, Pick a Date
+draft: update FU Team Email: Game Canceled (Wednesday 10/14)
+editor: load FU Team Email: Game Canceled (Wednesday 10/14)
+editor: activate
+script end: Cancel Game

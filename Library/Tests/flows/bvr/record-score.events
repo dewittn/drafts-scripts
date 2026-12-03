@@ -1,0 +1,23 @@
+run: Record Score
+workspace: BVR
+calendar: Fixture US: events from 2026-09-30 to 2026-10-14
+prompt: Day of Game
+    message: When was the game played?
+    buttons: Wednesday 10/14 vs Sample School, Today, Another Day
+prompt: Name of Opponent
+    message: Please enter who you played
+    fields: opponent (textField)
+    buttons: Ok
+prompt: Location of Game
+    message: Please where you played
+    buttons: Home, Away
+prompt: What was the score?
+    message: Remember: Your team score is always first!
+    fields: score (picker)
+    buttons: Go
+draft: update Game Report: FU vs Sample School (10-14-2026)
+editor: load Game Report: FU vs Sample School (10-14-2026)
+editor: activate
+draft: update Season Record: FU 2026 Fall (2-0-0)
+file: write /Library/Data/bvr/teams/fixture-us.json
+script end: Record Score
