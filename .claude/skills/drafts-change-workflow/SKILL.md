@@ -49,7 +49,7 @@ Where things usually live:
 | Need | Look at |
 |---|---|
 | Prompts, menus, yes/no, success and error messages | `shared/libraries/DraftsUI.js` (`buildMenu`, `yesNoPrompt`, `display*Message`, `settingsCopy`) |
-| The open draft, switching workspaces | `shared/libraries/DraftsRuntime.js` (`findDraft`, `loadWorkspace`) |
+| The open draft, switching workspaces, queueing an action, cancelling or failing a run | `shared/libraries/DraftsRuntime.js` (`findDraft`, `loadWorkspace`, `queueAction`, `queueFoundAction`, `cancel`, `fail`) |
 | Loading settings, new drafts, templates, tags | `vendor/nr.js` (`loadSettings`, `newDraft`, `fetchTemplate`, `appendTags`) |
 | Service APIs | `shared/libraries/` (`nocodb.js`, `fastmail.js`, `gmail.js`, `bear.js`, `ulysses-v2.js`, `kutt.js`, `PushoverAlert.js`) |
 | Pickers built from records, action menus | `shared/libraries/UIUtilities.js`, `ActionMenu.js` |

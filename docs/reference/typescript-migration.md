@@ -2,7 +2,9 @@
 
 Status: Phases 1 and 2 complete. Phase 3 (Guardrails, added 2026-12-03) is in progress: 3a
 linting is done, and 3b's simulator has passed its gate with Core, Runtime rules and a flow suite
-of 12 production workflows. Phase 4 onward waits for the user's go-ahead.
+of 12 production workflows. The cancel-aware queue is built on `feature/cancel-aware-queue`
+(2026-12-03) and waits for the user's run in Drafts before it merges. Phase 4 onward waits for
+the user's go-ahead.
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -24,8 +26,9 @@ are now 4 to 7. Commit messages and other docs from before that date use the old
   checking earns its keep. Do not start Phase 4 without that decision.
 
 **Next steps, in order:**
-1. Phase 3b, the Drafts simulator: the cancel-aware queue (below, decided 2026-12-03), which
-   also moves the `app.queueAction()` callers baselined in 3a, then Interactive mode. Core, Runtime rules and the Flow suite
+1. Phase 3b, the Drafts simulator: merge `feature/cancel-aware-queue` once the user has synced
+   it and run it in Drafts (three commits, 4c58f5b to 43bb57a; what to try is listed under the
+   cancel-aware queue item below), then Interactive mode. Core, Runtime rules and the Flow suite
    are done, and the gate passed (2026-12-03). The "what counts as tested" rule is in
    `drafts-change-workflow` section 5.
 3. Decide with the user whether to proceed to Phase 4. If yes, resolve the `Library/Data`
@@ -485,7 +488,7 @@ Rules to start with (counts as of 2026-12-02):
 
 | Rule | Source | Check | Breaks today |
 |---|---|---|---|
-| Check `Action.find()` before queueing | `drafts-runtime.md` | Flag `app.queueAction()` outside `DraftsRuntime.queueAction()` | 6 call sites to move |
+| Check `Action.find()` before queueing | `drafts-runtime.md` | Flag `app.queueAction()` outside `DraftsRuntime.queueAction()` | 0 since 2026-12-03 (the cancel-aware queue in 3b moved them) |
 | No `structuredClone` | `drafts-runtime.md` | Ban the global; point to `settingsCopy()` | 0 |
 | Workspaces only through `DraftsRuntime.loadWorkspace()` | `drafts-runtime.md` | Ban `applyWorkspace` outside `DraftsRuntime.js`, and `app.currentWorkspace` | 0 |
 | No `processMustacheTemplate()` | `drafts-runtime.md` | Ban the call; point to `MustacheTemplate` | 0 |
@@ -510,9 +513,9 @@ flagged).
 - [x] `bun run lint`, run beside typecheck in `drafts-change-workflow` section 4
 - [x] Consider a PostToolUse hook so an agent sees a broken rule right after the edit
 - [x] Baseline the remaining `app.queueAction()` callers (Attendance, Team, Template, ActionMenu,
-  Items to Pack, Link Tools, Get URL): 6 suppressions in `eslint-suppressions.json`. Moving them
-  to `DraftsRuntime.queueAction()` waits for 3b to test the flows, since each one reaches Drafts,
-  and is tracked there
+  Items to Pack, Link Tools, Get URL): 7 suppressions in `eslint-suppressions.json`. Moving them
+  to `DraftsRuntime.queueAction()` waited for 3b to test the flows, since each one reaches Drafts.
+  Moved 2026-12-03 with the cancel-aware queue
 - [x] **Review how rules get added.** When a bug fix is committed, `drafts-change-workflow`
   (section 6) should ask whether the fix can become a lint rule. Done 2026-12-03: section 6 asks it,
   full stories go in `lint-rules.md`, and `drafts-runtime.md` keeps a one-line pointer per rule. If it can, add the rule
@@ -578,7 +581,8 @@ Stages:
   Things JSON classes are not simulated
 - [ ] **Interactive mode:** `bun run drafts <action> [--draft file.md] [--answers file]`, for
   the user or for an agent with an answers file
-- [ ] **Cancel-aware queue** (user approved 2026-12-03, do before Interactive mode). Eval Draft
+- [x] **Cancel-aware queue** (user approved 2026-12-03, built the same day on
+  `feature/cancel-aware-queue`; result below the list). Eval Draft
   probes showed that `context.cancel()` and `context.fail()` let the script run on and do not
   stop queued actions (see `drafts-runtime.md`), so this repo's cancels don't stop a chain.
   Drafts has no "was cancelled" property and no way to unqueue an action. Build:
@@ -596,6 +600,24 @@ Stages:
   - While moving each cancel, check whether its caller expects a queued action to run anyway.
     If any does, it needs a way to cancel without blocking the queue; ask the user
   - Shared code nearly every workflow uses, so work on a feature branch
+  **Result (2026-12-03):** built as designed, in three commits. `DraftsRuntime.cancel()` and
+  `fail()` return what the `context` call returns, so all 38 calls moved one for one; the lint
+  rule is `drafts/cancel-or-fail`. `DraftsRuntime.queueFoundAction()` queues an `Action` the
+  caller already holds (`ActionMenu`, `Attendance`). All seven baselined `app.queueAction()`
+  callers moved and their suppressions are gone. `DraftsRuntime` now loads `DraftsUI` only to
+  report a missing action, because the two files require each other. An audit of every run
+  that cancels and then queues found no caller that wants the queued action anyway, so there
+  is no way to cancel without blocking the queue. Two runs change on purpose: Link Tools no
+  longer queues Clear Clipboard when its action group is missing, and Get URL no longer queues
+  Markdown Link after its menu is dismissed. No flow recording changed. Left alone:
+  `actionMenu()` in `vendor/nr.js` still queues directly (unlinted, no caller in the repo, and
+  its condition is inverted); the user decides whether to delete it.
+
+  Still to do before the merge: the user syncs the branch and runs it in Drafts. The simulator
+  covers the logic, but three things rest on Drafts itself: that the two files load in either
+  order under Drafts' own `require`, that the Things insert actions and the legacy `ulysses.js`
+  and `audibleScrapper.js` load `DraftsRuntime` (no test runs them), and Get URL's skip, which
+  the simulator can't reach because it has no text selection.
 - [ ] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
   compare the event logs, alongside the transpiled-output diff
 
