@@ -77,18 +77,18 @@ destinations:
     "Test Newsletter":
       groupID: "TEST-NEWSLETTER-ID-001"
       draftAction: "Show Alert"
-      airtableName: "Newsletter"
+      destinationName: "Newsletter"
       template: "newsletter"
 
     "Test Blog":
       groupID: "TEST-BLOG-ID-001"
-      airtableName: "Blog.Posts"
+      destinationName: "Blog.Posts"
       template: "blogPost"
       scrubText: "Blog: "
 
     "Test Studio":
       groupID: "TEST-STUDIO-ID-001"
-      airtableName: "Coto.Studio"
+      destinationName: "Coto.Studio"
 
   table2:
     inbox:

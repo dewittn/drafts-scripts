@@ -1,9 +1,8 @@
 # TypeScript Migration Reference
 
-Status: Phases 1 to 3 complete. Phase 3 (Guardrails) finished on 2026-12-03 with the linter, the
-Drafts simulator and its flow suite, the cancel-aware queue and Interactive mode
-(`bun run drafts`). The user is leaning toward going ahead with Phase 4. The next session opens
-with the questions under "Start here".
+Status: Phases 1 to 3 complete. The user gave the go-ahead for Phase 4 and the core of Phase 5
+on 2026-12-04, and the legacy code was deleted the same day. Decisions are under "Decided on
+2026-12-04".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -15,67 +14,36 @@ background and research.
 The phases were renumbered on 2026-12-03 when Guardrails became Phase 3. The old Phases 3 to 6
 are now 4 to 7. Commit messages and other docs from before that date use the old numbers.
 
-### Start here (next session)
+### Decided on 2026-12-04
 
-The user ended 2026-12-03 with these questions open and asked that the next session begin
-with them, in this order. Do not start Phase 4 work, and do not delete anything, before they
-are answered.
+The user answered the five questions left open on 2026-12-03.
 
-**1. Review the legacy code before deleting it.** The user is leaning toward deleting it
-before the move, since git keeps the history, but wants to see what would go before deciding.
-Open the session by showing them the list below, checked against the code as it stands that
-day. Deleting it first means less to move into `src/`, a smaller type check baseline, and a
-smaller `Library/Data` question (question 3).
+1. **Legacy code: deleted.** `airtable-v2.js`, `AirTableDB.js`, `vendor/draftstable.js`, the old
+   `ulysses.js`, `vendor/audibleScrapper.js` and the four tracked JSON files under `Library/Data`
+   (`bases.json`, `destinations.json`, two Audible fixtures) are gone. Git keeps the history. The
+   Audible scraper belongs in its own project if it comes back. The official `declare class
+   Airtable` is back in `types/drafts.d.ts`, since nothing shadows it now. The `airtableName`
+   setting and its lookups became `destinationName`: `tableName` already means the NocoDB table
+   in the Content Pipeline.
+2. **Phase 4 and the core of Phase 5 are one commitment.** See "How to judge what is left".
+3. **`Library/Data` stays as it is.** Git ignores only `Library/Scripts/` and
+   `Library/Actions/` once they are build output. No tracked JSON is left under `Library/Data`.
+4. **Layout: a separate `src/` tree** (Option B).
+5. **When and where:** Phase 4 on a short feature branch, built on 2026-12-04, a day the user
+   needs attendance. It is synced to Drafts only when there is time to test before attendance,
+   or after it. Phases 5 and 6 then go on `dev`, one module at a time.
 
-Candidates, gathered 2026-12-03 by searching for each file name. A file that builds its
-`require` path at run time would not show up, so confirm each "nothing found" before relying
-on it.
+**Files move as `.js` and become `.ts` when they are typed** (found 2026-12-04). Renaming the 94
+script files to `.ts` with no other change produced 541 new errors in a scratch copy, 403 of
+them class properties TypeScript wants declared, and TypeScript ignores JSDoc types in `.ts`
+files, so the existing tags would stop counting. Phase 4 therefore moves the files into `src/`
+unchanged and makes the build accept both extensions. Each file is renamed in Phase 5 or 6, in
+the round that gives it types. Until a file is `.ts`, `scripts/typecheck.ts` still has to
+rewrite its `require` calls.
 
-| Candidate | What it is | Loaded by, in the repo | Goes with it |
-|---|---|---|---|
-| `shared/libraries/airtable-v2.js` | The Airtable client. NocoDB replaced it | `modules/cp/databases/AirTableDB.js`. `vendor/draftstable.js` names it | `Data/bases.json` (read only by this file), 12 type check baseline entries, 3 lint suppressions |
-| `modules/cp/databases/AirTableDB.js` | The Content Pipeline's Airtable adapter | Nothing found | 2 baseline entries |
-| `vendor/draftstable.js` | Two lines: it loads `airtable-v2.js` and shows an alert saying the file has moved | Nothing found | |
-| `shared/libraries/ulysses.js` | The old Ulysses library. `ulysses-v2.js` is the one in use | Nothing found | 11 baseline entries |
-| `vendor/audibleScrapper.js` | An Audible page scraper | Nothing found | `Data/aubidle-testData-1.json` and `-2.json` (read only by this file) |
-| `Data/destinations.json` | Not the generated `Data/cp/destinations.json` | No reference found. Not checked thoroughly | |
-
-Drafts actions that would be affected, from an action backup the user exported on 2026-12-03:
-
-- "Auible Scrapper" (Beta Scripts group) runs `require('audibleScrapper.js')`.
-- "AirTable Connect" and "AirTable Extend ATRecord" (Content Pipeline group) require
-  `cp/tests/airtable-connect.js` and `cp/tests/airtable-extend-ATRecord.js`. Neither file is
-  in the repo any more (there is no `Library/Scripts/cp/` folder), so both actions are already
-  broken and can be removed in Drafts whatever is decided.
-- "Airtable API" (Beta Scripts) carries its own library in its script step and loads nothing
-  from the repo, so deleting repo files does not touch it.
-
-The backup was in `~/Downloads/2026-12-03-16-41-30/`, one `.draftsActionGroup` file per group,
-each zlib-compressed JSON. If it is gone and an action needs checking, ask the user to export
-again. Actions cannot be read from scripts or the Drafts MCP server.
-
-If the user approves, delete on `dev` as its own round before Phase 4, run
-`bun run typecheck --update-baseline` and `bun run lint --prune-suppressions`, update
-`typecheck-findings.md`, and list the Drafts actions the user should remove by hand.
-
-**2. Confirm the go-ahead for Phase 4, with the core of Phase 5 as one commitment.** See "How
-to judge what is left" below for why the two belong together.
-
-**3. Settle the `Library/Data` files** (see "Blocker" under Source Directory Layout).
-Recommended: ignore only `Library/Scripts/` and `Library/Actions/` in git and leave
-`Library/Data/` tracked as it is. If the legacy code goes, three of the four tracked JSON
-files go with it.
-
-**4. Confirm the layout.** The plan leans toward a separate `src/` tree (Option B). It becomes
-final once the move starts.
-
-**5. Choose when and where.** Recommended on 2026-12-03, not yet confirmed: Phase 4 on its own
-short feature branch, started when nothing else is in flight on `dev`, with a checkpoint run
-first so `main` holds the newest settled code from before the move. Merge within a day or two.
-Phases 5 and 6 then go on `dev`, one module at a time. A single long-lived branch for the whole
-migration was considered and set aside: every fix on `dev` would have to be carried across by
-hand, and the guardrails would fork. Pick a day when no production workflow, such as
-attendance, is needed right after the switch.
+Drafts actions the user removes by hand, all already broken: "Auible Scrapper" (Beta Scripts),
+"AirTable Connect", "AirTable Extend ATRecord" and "New Document (Ulysses)" (Content Pipeline).
+The last three require files under `cp/tests/` that are not in the repo.
 
 ### How to judge what is left
 
@@ -117,18 +85,17 @@ Three limits to keep in view:
 
 - The build runs on Bun (`scripts/build.ts`). Gulp was removed on 2026-12-01. Source files are
   still plain `.js`, with JSDoc type tags added as files are touched.
-- `bun run typecheck` checks the existing JavaScript against a baseline of 248 errors
+- `bun run typecheck` checks the existing JavaScript against a baseline of 210 errors
   (`scripts/typecheck-baseline.json`, explained in `typecheck-findings.md`). The production-path
   and action findings were fixed on 2026-12-02.
 - Phase 3 is built: the linter, the simulator with its flow suite, the cancel-aware queue, and
   Interactive mode. The "what counts as tested" rule is in `drafts-change-workflow` section 5.
-- The user paused before the file moves (Phase 4) to see whether type checking earns its keep.
-  On 2026-12-03 they leaned toward going ahead, for the reasons above. The go-ahead itself is
-  question 2 under "Start here".
+- The user paused before the file moves (Phase 4) to see whether type checking earns its keep,
+  and gave the go-ahead on 2026-12-04, for the reasons above.
 
 ### Next steps, in order
 
-1. The questions under "Start here".
+1. Done: the questions from 2026-12-03 (see "Decided on 2026-12-04").
 2. Phase 4, then the core of Phase 5 without a pause between them. The one unticked item of 3b,
    replaying the flow suite before and after the move, is part of Phase 4's gate. Phases 5 and
    6 need the user for allowed values, optional fields, and external data shapes. Infer
@@ -137,8 +104,7 @@ Three limits to keep in view:
 4. Phase 6, then Phase 7.
 
 **Context that is easy to miss:**
-- NocoDB is the production data source. `airtable-v2.js` is legacy and never loaded by
-  `ContentPipeline`. Findings tagged legacy/Airtable need no action.
+- NocoDB is the data source. The Airtable code was deleted on 2026-12-04.
 - Plain `tsc` cannot check the `.js` files (it treats `require()` callers as modules);
   `scripts/typecheck.ts` works around this. The workaround becomes unnecessary once files
   are `.ts`.
@@ -750,7 +716,8 @@ changes were reverted.
 Create the `src/` tree, rename `.js` -> `.ts`, verify transpiled output matches originals.
 
 - [ ] Create `src/` directory mirroring `Library/` structure
-- [ ] Move `.js` source files to `src/` as `.ts` (no type annotations yet — just rename)
+- [ ] Move `.js` source files to `src/` unchanged. They become `.ts` when typed (see "Decided on
+  2026-12-04")
 - [ ] Configure Bun build to transpile `src/ -> Library/`
 - [ ] Copy non-JS assets (Data, Templates, Themes, vendor) into `Library/`
 - [ ] **Diff transpiled output against original committed JS** (see Validation Strategy)
@@ -813,7 +780,7 @@ Why it waits (checked 2026-12-02 with the TypeScript language service):
 
 Incremental. Can stop at any point — each module is independent.
 
-- [ ] Convert `shared/libraries/` (airtable-v2, ulysses-v2, bear, DraftsUI, etc.)
+- [ ] Convert `shared/libraries/` (ulysses-v2, bear, DraftsUI, etc.)
 - [ ] Convert `modules/cp/documents/` (DocumentFactory + document types)
 - [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`
 - [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5)
@@ -858,7 +825,6 @@ High (convert first — most dependency surface):
 - `modules/bvr/core/BVR.js`, `modules/bvr/core/Team.js` (the dependencies every BVR class receives)
 
 Medium (significant logic, benefit from types):
-- `shared/libraries/airtable-v2.js` (4 classes, API wrapper)
 - `shared/libraries/ulysses-v2.js` (2 classes)
 - `shared/libraries/DraftsUI.js`
 - `shared/libraries/nocodb.js` (4 classes)

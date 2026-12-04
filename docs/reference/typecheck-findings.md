@@ -61,12 +61,16 @@ checker cannot see were fixed with them: the `errorMessage` getter returned itse
 overflow on any read, including `UlyssesDocument`'s error message), and `#openCallback`
 compared `#errorCode` instead of clearing it, so one error stuck for the rest of the run.
 
+Updated 2026-12-04: 210 errors in 190 entries. The legacy Airtable code (`airtable-v2.js`,
+`AirTableDB.js`) and the unused `ulysses.js` were deleted, taking 38 errors with them: 18
+real-bug candidates, 19 checker limitations and 1 JSDoc mismatch.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 19 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02. What remains is legacy/Airtable and the unused `ulysses.js` |
+| Real-bug candidates | 0 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04 |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 75 | Valid JavaScript TypeScript cannot follow |
-| JSDoc does not match the code | 15 | Comments are wrong, runtime is fine |
+| Checker limitations in source | 56 | Valid JavaScript TypeScript cannot follow |
+| JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 150 | Test patterns TypeScript cannot follow (214 at baseline) |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -89,9 +93,7 @@ by how much they matter.
 
 Production data runs through NocoDB (`shared/libraries/nocodb.js`, loaded by
 `ContentPipeline` through `modules/cp/databases/NocoDB.js`). The Content Pipeline and
-bvr modules must stay correct. Entries tagged **legacy/Airtable** sit on the Airtable
-path, which production no longer uses. They are recorded for completeness and need no
-action.
+bvr modules must stay correct.
 
 ### Production paths: Content Pipeline, bvr, NocoDB
 
@@ -100,20 +102,6 @@ All fixed 2026-12-02. See the update note under Error counts.
 ### Actions
 
 All fixed 2026-12-02.
-
-### Legacy/Airtable
-
-| Location | Error | Interpretation |
-|----------|-------|----------------|
-| `Library/Scripts/shared/libraries/airtable-v2.js:207` | Cannot find name `value` | **legacy/Airtable.** `view(vaule)` misspells its parameter. Calling `.view()` throws a ReferenceError. |
-| `Library/Scripts/shared/libraries/airtable-v2.js:48` | `defaultBaseID` does not exist | **legacy/Airtable.** Reads `this.defaultBaseID`, but the field is private `#defaultBaseID`. Base `"default"` resolves to undefined. |
-| `Library/Scripts/modules/cp/databases/AirTableDB.js:22` | Getter must return a value | **legacy/Airtable.** `get debug()` has no `return`. `ContentPipeline` always uses `NocoController`, so this class is not loaded in production. |
-
-### Dead code
-
-| Location | Error | Interpretation |
-|----------|-------|----------------|
-| `Library/Scripts/shared/libraries/ulysses.js` (14 errors) | Undeclared names, `"cancel"` status | Implicit globals (`targetId`, `callbackAction`, `baseURL`), a status check against `"cancel"` where Drafts reports `"cancelled"`, and JSDoc typing `keywords` as a string. No file requires `ulysses.js`. `ulysses-v2.js` replaced it. |
 
 ## Ambiguous, verify in Drafts
 
@@ -134,9 +122,8 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| `this.constructor.X` | 28 | Three are in `airtable-v2.js` (legacy/Airtable). TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). One instance hides a real gap. `Settings.basePath` at `Library/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
+| `this.constructor.X` | 25 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). One instance hides a real gap. `Settings.basePath` at `Library/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
 | `Settings` fields | 11 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. A typed settings interface fixes this in Phase 4. |
-| `airtable-v2.js` responses | 16 | **legacy/Airtable.** JSDoc types the response as `boolean \| {success, data}`, so `.success` is not provable. Ambiguous data shape. No action needed while Airtable is unused. |
 | Setters that return a value | 5 | `BearDocument.js:66`, `DraftsDocument.js:63`, `TestDocument.js:24,40`, `UlyssesDocument.js:67`. The return value is discarded. Harmless. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. |
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
@@ -145,7 +132,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 ## JSDoc does not match the code
 
-2 errors where a `@returns` or `@param` tag disagrees with what the code does. The
+1 error where a `@returns` or `@param` tag disagrees with what the code does. The
 code is the source of truth. Since 2026-11-20, a change that touches one of these files corrects
 its tags (see "JSDoc on shared public methods" in the `drafts-change-workflow` skill); the rest
 wait for Phase 5 of the migration plan (renumbered 2026-12-03).
@@ -154,11 +141,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
   sweep: the `@returns` tags in `StatusManager`, `NavigationManager`, `MenuOrchestrator`,
   `DocumentManager` and `PipelineManager` now name the `{ action: ... }` objects and the
   `void` from `context.cancel()`, which cleared 13 baseline errors.
-- **`AirTableDB.js:27`** (legacy/Airtable) assigns to a field whose JSDoc type does not match.
 - **`PushoverAlert.js:39`** passes `{}` where JSDoc expects a string map.
-
-The two `keywords` errors in `ulysses.js` are the same kind of mismatch. They are counted
-with that file's row under real-bug candidates.
 
 ## Test-only
 
@@ -180,7 +163,9 @@ These were definition problems, fixed in `types/` and not baselined. See
 - **Per-run scope.** Each action and test is checked with only the files it requires,
   because Drafts gives every run a fresh context. That removed about 170 false
   "Cannot redeclare" errors.
-- **`Airtable` clash.** Removed the official declaration by patch.
+- **`Airtable` clash.** The official declaration was removed by patch while the project
+  defined its own global `Airtable`. That class was deleted 2026-12-04 and the declaration
+  restored.
 - **Tuple types.** `lines: [string]` and similar rewritten to arrays by patch.
 - **`console`**, optional `cancel()` and `fail()` messages, `readJSON()` returning
   `any`, the `vendor/nr.js` `Draft` methods, and static `MustacheTemplate` factories.

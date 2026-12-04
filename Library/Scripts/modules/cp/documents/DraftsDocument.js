@@ -172,8 +172,8 @@ class DraftsDoc {
     return this.destination == "" || this.destination == undefined;
   }
 
-  get airtableDestination() {
-    return this.#destinations.lookupAirTableDestinationName(this.destination);
+  get destinationName() {
+    return this.#destinations.lookupDestinationName(this.destination);
   }
 
   get inPipeline() {

@@ -230,14 +230,14 @@ test.assertNotNullish(loadedSheet.record, 'Record is set');
 test.assertEqual(loadedSheet.record.id, 'recULYSSES123', 'Record ID matches');
 test.assertEqual(loadedSheet.recordID, 'recULYSSES123', 'recordID getter works');
 
-test.section('Airtable Destination Mapping');
+test.section('Destination Name Mapping');
 
-const airtableDest = loadedSheet.airtableDestination;
-test.assertNotNullish(airtableDest, 'Has Airtable destination mapping');
-test.info(`Airtable destination: ${airtableDest}`);
+const destName = loadedSheet.destinationName;
+test.assertNotNullish(destName, 'Has destination name mapping');
+test.info(`Destination name: ${destName}`);
 
 if (loadedSheet.destination === 'Test Blog') {
-  test.assertEqual(airtableDest, 'Blog.Posts', 'Correct Airtable mapping');
+  test.assertEqual(destName, 'Blog.Posts', 'Correct destination name mapping');
 }
 
 test.section('Open Sheet Method');

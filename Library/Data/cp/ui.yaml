@@ -1,7 +1,7 @@
 ---
 draftLogUUID: F59242F5-8096-44A6-B8DC-529DA4082AAC
 welcome:
-  errorMessage: Record for this post is missing in AirTable.
+  errorMessage: Record for this post is missing in the database.
   menuPicker:
     name: recent
     label: Recently Used Content

@@ -133,20 +133,6 @@
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/databases/AirTableDB.js",
-    "code": 2322,
-    "message": "Type 'void' is not assignable to type 'boolean'.",
-    "line": "this.#database.debug = value;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/modules/cp/databases/AirTableDB.js",
-    "code": 2378,
-    "message": "A 'get' accessor must return a value.",
-    "line": "get debug() {",
-    "count": 1
-  },
-  {
     "file": "Library/Scripts/modules/cp/documents/BearDocument.js",
     "code": 2339,
     "message": "Property 'docIDType' does not exist on type 'Function'.",
@@ -357,90 +343,6 @@
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'endPointURL' does not exist on type 'Function'.",
-    "line": "return this.constructor.endPointURL;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'filesPath' does not exist on type 'Function'.",
-    "line": "return this.constructor.filesPath;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'errorCodes' does not exist on type 'Function'.",
-    "line": "return this.constructor.errorCodes;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'success' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'success' does not exist on type 'false'.",
-    "line": "if (response.success) response.data.forEach((record) => this.#addRecord(record));",
-    "count": 4
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'data' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'data' does not exist on type 'false'.",
-    "line": "if (response.success) response.data.forEach((record) => this.#addRecord(record));",
-    "count": 4
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'success' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'success' does not exist on type 'false'.",
-    "line": "if (response.success) this.#addRecord(response.data);",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'data' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'data' does not exist on type 'false'.",
-    "line": "if (response.success) this.#addRecord(response.data);",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'success' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'success' does not exist on type 'false'.",
-    "line": "if (response.success && response.data[0] != undefined) this.#addRecord(response.data[0]);",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'data' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'data' does not exist on type 'false'.",
-    "line": "if (response.success && response.data[0] != undefined) this.#addRecord(response.data[0]);",
-    "count": 2
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2339,
-    "message": "Property 'success' does not exist on type 'boolean | { success: true; data: any; }'.   Property 'success' does not exist on type 'false'.",
-    "line": "return response.success;",
-    "count": 3
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2551,
-    "message": "Property 'defaultBaseID' does not exist on type 'Airtable'. Did you mean '#defaultBaseID'?",
-    "line": "if (baseName == \"default\") return this.defaultBaseID;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/airtable-v2.js",
-    "code": 2552,
-    "message": "Cannot find name 'value'. Did you mean 'vaule'?",
-    "line": "if (typeof value === \"string\") this.#params[\"view\"] = value;",
-    "count": 2
-  },
-  {
     "file": "Library/Scripts/shared/libraries/bear.js",
     "code": 2339,
     "message": "Property 'callbackURL' does not exist on type 'Function'.",
@@ -509,83 +411,6 @@
     "message": "Property 'callbackURL' does not exist on type 'Function'.",
     "line": "return this.constructor.callbackURL;",
     "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2304,
-    "message": "Cannot find name 'callbackAction'.",
-    "line": "callbackAction = \"attach-keywords\";",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2304,
-    "message": "Cannot find name 'baseURL'.",
-    "line": "baseURL = callbackURL + callbackAction;",
-    "count": 2
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2304,
-    "message": "Cannot find name 'callbackAction'.",
-    "line": "baseURL = callbackURL + callbackAction;",
-    "count": 2
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2304,
-    "message": "Cannot find name 'baseURL'.",
-    "line": "openCallback(baseURL, params);",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2304,
-    "message": "Cannot find name 'callbackAction'.",
-    "line": "callbackAction = \"attach-note\";",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2304,
-    "message": "Cannot find name 'baseURL'.",
-    "line": "openCallback(baseURL, params, false);",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2322,
-    "message": "Type 'string[]' is not assignable to type 'string'.",
-    "line": "keywords = [\"Newsletter\", \"Writing\"];",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2322,
-    "message": "Type 'string[]' is not assignable to type 'string'.",
-    "line": "keywords = [\"Beyond The Book\", \"Writing\"];",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2367,
-    "message": "This comparison appears to be unintentional because the types '\"cancelled\" | \"created\" | \"success\" | \"error\" | \"timeout\" | \"invalid\"' and '\"cancel\"' have no overlap.",
-    "line": "if (cb.status == \"cancel\") {",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2552,
-    "message": "Cannot find name 'targetId'. Did you mean 'targetID'?",
-    "line": "targetId = openCallback(baseURL, params).targetId;",
-    "count": 1
-  },
-  {
-    "file": "Library/Scripts/shared/libraries/ulysses.js",
-    "code": 2552,
-    "message": "Cannot find name 'targetId'. Did you mean 'targetID'?",
-    "line": "[\"id\", targetId],",
-    "count": 2
   },
   {
     "file": "Library/Tests/fixtures/mocks.js",
@@ -947,8 +772,8 @@
   {
     "file": "Library/Tests/integration/cp/drafts-document-lifecycle-test.js",
     "code": 2339,
-    "message": "Property 'airtableDestination' does not exist on type 'never'.",
-    "line": "const airtableDest = newDraft.airtableDestination;",
+    "message": "Property 'destinationName' does not exist on type 'never'.",
+    "line": "const destName = newDraft.destinationName;",
     "count": 1
   },
   {
@@ -1354,7 +1179,7 @@
     "file": "Library/Tests/integration/cp/ulysses-document-lifecycle-test.js",
     "code": 18048,
     "message": "'loadedSheet' is possibly 'undefined'.",
-    "line": "const airtableDest = loadedSheet.airtableDestination;",
+    "line": "const destName = loadedSheet.destinationName;",
     "count": 1
   },
   {

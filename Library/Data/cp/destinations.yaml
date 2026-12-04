@@ -6,7 +6,7 @@ Content:
     convertTo: sheet
   nr.com:
     groupID: _irtj5J8siY8DXj0E4ckmA
-    airtableName: NR.com
+    destinationName: NR.com
     statusWhenToConvert: writing
     convertTo: sheet
   storytelling:
@@ -40,12 +40,12 @@ Content:
     convertTo: sheet
   medium.com:
     groupID: 65zviMGbDDF4w_56g4VwgQ
-    airtableName: Medium.com
+    destinationName: Medium.com
     statusWhenToConvert: writing
     convertTo: sheet
   kickstarterguide.com:
     groupID: 1DQLT4UYi57GcjPGgN-LDg
-    airtableName: KickstarterGuide.com
+    destinationName: KickstarterGuide.com
     statusWhenToConvert: writing
     convertTo: sheet
   script:
@@ -72,7 +72,7 @@ Test Table:
     statusWhenToConvert: writing
     scrubText: "Test Doc: "
     convertTo: sheet
-    airtableName: NR.com
+    destinationName: NR.com
   coto.studio:
     groupID: CVxnVTM9Zn-mbxkoeqNPcA
     statusWhenToConvert: editing

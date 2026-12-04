@@ -126,19 +126,19 @@ test.assertNullish(blogAction, '"Test Blog" has no action (returns undefined)');
 const invalidAction = destinations.lookupAction('InvalidDest');
 test.assertNullish(invalidAction, 'Invalid destination returns undefined for action');
 
-test.section('Lookup Airtable Destination Name');
+test.section('Lookup Destination Name');
 
-const blogAirtable = destinations.lookupAirTableDestinationName('Test Blog');
-test.assertNotNullish(blogAirtable, '"Test Blog" has Airtable name');
-test.assertEqual(blogAirtable, 'Blog.Posts', 'Correct Airtable name returned');
+const blogName = destinations.lookupDestinationName('Test Blog');
+test.assertNotNullish(blogName, '"Test Blog" has a destination name');
+test.assertEqual(blogName, 'Blog.Posts', 'Correct destination name returned');
 
-const newsletterAirtable = destinations.lookupAirTableDestinationName('Test Newsletter');
-test.assertNotNullish(newsletterAirtable, '"Test Newsletter" has Airtable name');
-test.assertEqual(newsletterAirtable, 'Newsletter', 'Correct newsletter Airtable name');
+const newsletterName = destinations.lookupDestinationName('Test Newsletter');
+test.assertNotNullish(newsletterName, '"Test Newsletter" has a destination name');
+test.assertEqual(newsletterName, 'Newsletter', 'Correct newsletter destination name');
 
-const studioAirtable = destinations.lookupAirTableDestinationName('Test Studio');
-test.assertNotNullish(studioAirtable, '"Test Studio" returns title-cased name');
-test.assertEqual(studioAirtable, 'Coto.Studio', 'Uses airtableName from test data');
+const studioName = destinations.lookupDestinationName('Test Studio');
+test.assertNotNullish(studioName, '"Test Studio" returns title-cased name');
+test.assertEqual(studioName, 'Coto.Studio', 'Uses destinationName from test data');
 
 test.section('Get Scrub Text');
 
@@ -201,7 +201,7 @@ keysArray.forEach((key) => {
 
 test.section('Edge Cases');
 
-const lowerCaseLookup = destinations.lookupAirTableDestinationName('test blog');
+const lowerCaseLookup = destinations.lookupDestinationName('test blog');
 test.info(`Lowercase "test blog" lookup: ${lowerCaseLookup || 'undefined'}`);
 
 const alwaysTrue = () => true;

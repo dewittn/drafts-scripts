@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-JavaScript actions, scripts and templates for the [Drafts app](https://getdrafts.com), developed in `Library/` and synced to iCloud. NocoDB is the production data source; the Airtable code is legacy and gets no new work.
+JavaScript actions, scripts and templates for the [Drafts app](https://getdrafts.com), developed in `Library/` and synced to iCloud. NocoDB is the data source.
 
 ## Commands
 

@@ -213,14 +213,14 @@ if (newDraft && newDraft.workingDraft) {
   test.info('Skipping record tests - requires Drafts environment');
 }
 
-test.section('Airtable Destination Mapping');
+test.section('Destination Name Mapping');
 
 if (newDraft && newDraft.destination) {
-  const airtableDest = newDraft.airtableDestination;
-  test.assertNotNullish(airtableDest, 'Has Airtable destination mapping');
-  test.info(`Airtable destination: ${airtableDest}`);
+  const destName = newDraft.destinationName;
+  test.assertNotNullish(destName, 'Has destination name mapping');
+  test.info(`Destination name: ${destName}`);
 } else {
-  test.info('Skipping Airtable mapping tests - requires destination');
+  test.info('Skipping destination name mapping tests - requires destination');
 }
 
 test.section('Open Draft Method');

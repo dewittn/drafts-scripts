@@ -57,7 +57,7 @@ class NocoController {
     const fields = {
       docID: doc.docID,
       docIDType: doc.docIDType,
-      Destination: doc.airtableDestination,
+      Destination: doc.destinationName,
       Title: doc.scrubedTitle,
       Slug: doc.slug,
       Status: doc.status,

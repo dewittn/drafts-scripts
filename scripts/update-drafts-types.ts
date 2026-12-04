@@ -3,7 +3,6 @@ import { join, resolve } from "node:path";
 
 const REPO = "agiletortoise/drafts-script-reference";
 const FILE = "src/drafts.d.ts";
-const MARKER = "PATCHED(drafts-scripts): official `declare class Airtable` removed";
 
 const root = resolve(import.meta.dir, "..");
 const outPath = join(root, "types", "drafts.d.ts");
@@ -30,32 +29,6 @@ async function loadSource(localPath?: string): Promise<{ text: string; origin: s
   return { text: await response.text(), origin: `${REPO} ${FILE} @ ${sha} (committed ${date})` };
 }
 
-export function patchAirtable(source: string): string {
-  if (source.includes(MARKER)) return source;
-
-  const lines = source.split("\n");
-  const start = lines.findIndex((line) => /^declare class Airtable\s*\{/.test(line));
-  if (start == -1) throw new Error("declare class Airtable not found; upstream changed, review the patch");
-
-  let docStart = start;
-  if (lines[start - 1]?.trim() == "*/") {
-    docStart = start - 1;
-    while (docStart > 0 && !lines[docStart].trim().startsWith("/**")) docStart--;
-  }
-
-  const end = lines.findIndex((line, index) => index > start && line == "}");
-  if (end == -1) throw new Error("End of declare class Airtable not found; review the patch");
-
-  const replacement = [
-    `// ${MARKER}.`,
-    "// The project defines its own global class Airtable in",
-    "// Library/Scripts/shared/libraries/airtable-v2.js, which shadows the Drafts built-in.",
-    "// Re-apply with: bun scripts/update-drafts-types.ts",
-  ];
-  lines.splice(docStart, end - docStart + 1, ...replacement);
-  return lines.join("\n");
-}
-
 export function patchTupleArrays(source: string): string {
   return source
     .split("\n")
@@ -72,7 +45,7 @@ if (import.meta.main) {
     `// Retrieved ${new Date().toISOString().slice(0, 10)}. Do not edit by hand; see types/README.md.`,
     "",
   ].join("\n");
-  const body = patchTupleArrays(patchAirtable(text.replace(/^\/\/ Vendored from[^\n]*\n\/\/ Retrieved[^\n]*\n\n/, "")));
+  const body = patchTupleArrays(text.replace(/^\/\/ Vendored from[^\n]*\n\/\/ Retrieved[^\n]*\n\n/, ""));
   await Bun.write(outPath, header + body);
   console.log(`Wrote ${outPath}`);
   console.log(`Source: ${origin}`);

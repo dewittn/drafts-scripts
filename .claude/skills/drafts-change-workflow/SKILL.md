@@ -88,7 +88,6 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
   Put these cases in the Drafts test checklist (section 5). These actions have been refined almost entirely by how they feel in use. Claude never uses them, so working through these cases is the closest substitute.
 
   <!-- dev-insights: 2026-11-25, drafts-scripts, CriticMarkup usability rounds (e3df5d1, d4b2002, 804b207, 053190f) -->
-- **Airtable is legacy.** NocoDB is production. Don't invest in `airtable-v2.js`, and don't make gratuitous edits to it either, until the user decides whether to delete it.
 - **New actions:** you can't create the action inside Drafts. Give the user the action name and its whole Script step as one line in a code block, ready to paste. The path is relative to `Library/Scripts/`, so a file in `Library/Actions/<area>/` starts with `../Actions/`:
 
   ```javascript

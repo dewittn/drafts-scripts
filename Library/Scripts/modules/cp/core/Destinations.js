@@ -87,22 +87,22 @@ class Destinations {
     return this.data[destination]?.groupID;
   }
 
-  lookupAirTableDestinationName(destination) {
+  lookupDestinationName(destination) {
     const errorMessage = "Destination not found!";
     const destData = this.data[destination.toLowerCase()];
     if (destData == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
         class: "Destinations",
-        function: "lookupAirTableDestinationName",
+        function: "lookupDestinationName",
         destination: destination,
         data: this.data,
         destData: destData,
       });
     }
 
-    return destData?.airtableName != undefined
-      ? destData.airtableName
+    return destData?.destinationName != undefined
+      ? destData.destinationName
       : this.#text.titleCase(destination);
   }
 

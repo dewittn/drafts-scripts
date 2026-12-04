@@ -78,7 +78,7 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 ## Type definitions
 
-`scripts/update-drafts-types.ts` refreshes `types/drafts.d.ts` and applies two idempotent patches (see `types/README.md`): it cuts the official `declare class Airtable` and its JSDoc block, and rewrites one-element tuples `[T]` to `T[]` in type positions only.
+`scripts/update-drafts-types.ts` refreshes `types/drafts.d.ts` and applies one idempotent patch (see `types/README.md`): it rewrites one-element tuples `[T]` to `T[]` in type positions only.
 
 - `bun scripts/update-drafts-types.ts` downloads upstream main.
 - `bun scripts/update-drafts-types.ts <path/to/drafts.d.ts>` patches a local copy instead.

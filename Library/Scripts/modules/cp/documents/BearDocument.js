@@ -173,8 +173,8 @@ class BearDoc {
     return this.#currentDest == "";
   }
 
-  get airtableDestination() {
-    return this.#destinations.lookupAirTableDestinationName(this.destination);
+  get destinationName() {
+    return this.#destinations.lookupDestinationName(this.destination);
   }
 
   get inPipeline() {

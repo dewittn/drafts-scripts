@@ -54,18 +54,6 @@ nocodb:
     - Link
     - docID
     - docIDType
-airTable:
-  defaultPriority: Low
-  defaultFields:
-    - Title
-    - Status
-    - Destination
-    - UlyssesID
-    - DraftsID
-    - Slug
-    - Link
-    - docID
-    - docIDType
 documentFactory:
   promptForDocID:
     menuSettings:
@@ -116,7 +104,7 @@ documentFactory:
               label: ""
               initialText: ""
 welcome:
-  errorMessage: Record for this post is missing in AirTable.
+  errorMessage: Record for this post is missing in the database.
   menuPicker:
     name: recent
     label: Recently Used Content

@@ -173,8 +173,8 @@ class UlyssesDoc {
     return this.destination == "";
   }
 
-  get airtableDestination() {
-    return this.#destinations.lookupAirTableDestinationName(this.destination);
+  get destinationName() {
+    return this.#destinations.lookupDestinationName(this.destination);
   }
 
   get inPipeline() {
