@@ -1,8 +1,8 @@
 # TypeScript Migration Reference
 
-Status: Phases 1 to 3 complete. The user gave the go-ahead for Phase 4 and the core of Phase 5
-on 2026-12-04, and the legacy code was deleted the same day. Decisions are under "Decided on
-2026-12-04".
+Status: Phases 1 to 4 and the core of Phase 5 are complete and merged into `dev` (2026-12-04).
+Next is the LSP gate, which needs the in-between BVR classes converted first (see "Add the LSP
+plugin"), then the rest of Phase 6. Decisions are under "Decided on 2026-12-04".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -388,7 +388,7 @@ Notes on estimate:
 | 2. Bun build | ~4-6 hrs | ~1.5 hrs | Agent session, same day. Parity validated against Gulp in scratch folders |
 | 3. Guardrails | ~5-8 hrs | | |
 | 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
-| 5. Core types | ~4-6 hrs | ~4 hrs | Agent session, 2026-12-04, including the fix rounds from the owner questions and the settings check. Sync and merge remain |
+| 5. Core types | ~4-6 hrs | ~4 hrs | Agent session, 2026-12-04, including the fix rounds from the owner questions and the settings check. Merged the same day |
 | 6. Remaining types | ~4-6 hrs | | |
 | 7. Test infra | ~1.5-3 hrs | | |
 | **Total** | **~21-33 hrs** | | |
@@ -774,16 +774,15 @@ Add types to the dependency backbone. Transpiled output shouldn't change.
 - [x] Type-check the settings sources (a5967b0): `bun run typecheck` converts each tracked
   `.yaml` and `.yaml.tpl` with the build's `yamlToJSON()` and checks it against its type.
   `nr-settings.yaml` has no type yet
-- [ ] Sync `feature/core-types` to Drafts, test, and merge. Held on 2026-12-04 until the user
-  no longer needs attendance that day. To try in Drafts: Get URL (pick a link, cancel one),
-  add a draft to the pipeline, Insert Player Name, create a practice plan, the attendance dry
-  run. The first sync re-injects `bvr/staff.yaml.tpl`, whose phone references are now quoted,
-  so check that the staff settings convert
+- [x] Synced to Drafts on 2026-12-04 after attendance, and merged into `dev` (PR #17). The user
+  ran the attendance dry run, Get URL, add to pipeline, Insert Player Name and create practice
+  plan there. The re-injected `bvr/staff.yaml.tpl`, with its phone references quoted, converted
+  cleanly
 
 **Gate**: Diff still clean. Type checker catches real issues (e.g., nullable access).
 This is where agent-assisted development starts to improve noticeably.
 
-**Result (2026-12-04), on `feature/core-types`, not synced.** 14 files are `.ts` and each
+**Result (2026-12-04), merged into `dev`.** 14 files are `.ts` and each
 transpiled to the same code as its `.js` did when it was converted. `.ts` files are checked
 with `strict` on, `.js` files as loosely as before. Probes showed a wrong argument, a
 misspelled method and an unchecked missing value failing the check, from `.js` callers such
