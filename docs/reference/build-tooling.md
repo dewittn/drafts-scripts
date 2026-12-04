@@ -114,6 +114,18 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - A baseline entry matches on file, error code, message and the trimmed source line. Edits elsewhere in a file keep it valid; editing the offending line does not.
 - The Bun tooling under `scripts/` uses its own strict `scripts/tsconfig.json` and is never baselined.
 
+### Settings sources
+
+The settings the scripts load at run time are JSON built from tracked sources, so the check reads the sources. `scripts/lib/settings-check.ts` lists each source with the declared type it must satisfy: the `.yaml` and `.yaml.tpl` files under `Library/Data/cp` and `Library/Data/bvr` (every level in `bvr/levels/`), and the Content Pipeline simulator settings in `Library/Tests/fixtures/cp/sim/settings.json`. `nr-settings.yaml` and `tests/cp-test-data.yaml` have no declared type and are not checked.
+
+- `scripts/typecheck.ts` parses each source with `js-yaml`, as the build's yaml2json does, and adds an in-memory file `void (<parsed JSON> satisfies <Type>);` to the strict program. Nothing is written to disk. `satisfies` checks the values as literals, so a menu step name, a `docIDType` or a team `level` outside its union is reported, as are unknown keys and missing required ones.
+- A finding reads `<source>: <property path>: <message>`, for example `Library/Data/cp/ui.yaml: welcome.menuSettings.menuItems[5]: ...`. It is baselined like any error, keyed on source, code, path and message, so a baselined finding is listed by path in `typecheck-baseline.json`.
+- A `.yaml.tpl` is read as written. Its secrets are `op://` reference strings, which the types expect as strings. The rendered value is whatever 1Password returns: an all-digit phone number pasted unquoted would become a number in the JSON, which the check cannot see.
+- Never add a rendered `.yaml` (one with a `.yaml.tpl` beside it), any `.json` under `Library/Data/`, or the team files under `Library/Data/bvr/teams/`; `scripts/lib/settings-check.test.ts` fails if a source is a rendered twin or JSON under `Library/Data`.
+- TypeScript reports one unknown key per object. Removing it shows the next, so a source can surface new findings as old ones are fixed.
+- Where the code fills a value before use, the source type says so: `CPSettingsSource` is `CPSettings` without the `menuItems` that `Statuses.select()` and `StatusManager.updateStatus()` build.
+- Four of the five casts where settings are loaded are checked through their sources: `new Settings(...) as CPSettingsFile` (against `CPSettingsSource`), `as BVRSettingsFile` in `BVR`, `as TeamsSettingsFile` in `Team`, and `as DestinationsFile` in `Destinations`. The fifth, `as RecentRecordsFile` in `RecentRecords`, reads runtime data that has no source, so it is not checked.
+
 ## Lint
 
 `bun run lint` runs ESLint under Bun (`bun --bun eslint`). `eslint.config.ts` re-exports `scripts/lib/lint-config.ts`, and Bun loads the TypeScript config natively. [Lint Rules](lint-rules.md) covers each rule and how to add one. Details it does not cover:

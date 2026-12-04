@@ -94,7 +94,7 @@ interface FormSettings {
 type FormsFile = Record<string, FormSettings>;
 
 interface LevelSettings {
-  attendance?: { absences?: MessageSettings; noAbsences?: MessageSettings };
+  attendance?: { absences?: MessageSettings; noAbsences?: MessageSettings; form?: string; formTeam?: string };
   gameReport?: { messages?: MessageSettings[]; forms?: string[] };
   weeklySchedule?: Record<string, unknown>;
   templates?: Record<string, string>;
@@ -232,4 +232,19 @@ interface BVRUISections {
     wording: Record<string, string>;
     messages: Record<string, string>;
   };
+}
+
+type SportsFile = Record<string, { maxScore?: number; selectedValue?: number }>;
+
+interface StaffMember {
+  name?: string;
+  email?: string;
+  cell?: string;
+  coachName?: string;
+  coachingSince?: string;
+  headCoachSince?: Record<string, string>;
+}
+
+interface StaffFile {
+  people: Record<string, StaffMember>;
 }

@@ -98,9 +98,15 @@ Updated 2026-12-04 (menu steps round, `feature/core-types`): 230 errors in 210 e
 behavior-neutral on every reachable path. The Content Pipeline's menu dispatch now goes
 through a table of the eleven steps the owner confirmed (`PipelineStep` in `cp.d.ts`), and a
 settings file naming any other step shows an error and ends the run. The checker cannot see
-the YAML, so a misspelled step in `cp/settings.yaml.tpl` or `cp/ui.yaml` is caught by
-`scripts/lib/cp-menu-steps.test.ts` (in `bun run test:scripts`) and, failing that, by the
-runtime error. A misspelled step written in code fails `bun run typecheck`.
+the YAML, so a misspelled step in `cp/settings.yaml.tpl` or `cp/ui.yaml` was caught by a
+separate test, replaced the same day by the settings-source check below. A misspelled step
+written in code fails `bun run typecheck`.
+
+Updated 2026-12-04 (settings sources, `feature/core-types`): 238 errors in 218 entries.
+`bun run typecheck` now checks the tracked settings sources against their declared types
+(see "Settings sources" in `build-tooling.md`). It found 8 errors, all keys no code reads,
+baselined pending the owner and listed under "Settings sources" below. `Projects` was
+removed from `cp/tables.yaml`.
 
 | Group | Errors | Meaning |
 |-------|--------|---------|
@@ -109,6 +115,7 @@ runtime error. A misspelled step written in code fails `bun run typecheck`.
 | Checker limitations in source | 53 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Settings sources | 8 | Keys in a settings source that no code reads, waiting on the owner |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -151,6 +158,19 @@ All fixed in the fix round of 2026-12-04. See the update note under Error counts
 | 1 | `Team.insertPlayerName` (`Team.ts:357`) | A team with no roster draft ID (none in teams.yaml and none in its season, as for MS Girls Basketball today) looks up `Draft.find(undefined)` and stops with a script error on `.tasks` | Should Insert Player Name say "no roster draft" instead, as Update Roster does? |
 | 1 | `Team.#queueThingsProject` (`Team.ts:432`) | If the game-day or end-of-season project template creates no draft, "Things Parser" is queued with no draft | None. Default fix: stop with an error when `projectTemplate.draft` is undefined |
 | 1 | `PracticePlan.templateFile` (`PracticePlan.js:110`) | When the old `practicePlans.json` has a `practicePlanFile` key, the template name comes from `team.templateFile`, which `Team` does not have, so it becomes `bvr/undefined` | Is `practicePlanFile` still set anywhere? If not, delete the branch |
+
+## Settings sources
+
+Keys a tracked settings source has and no code reads, found 2026-12-04. Each waits on the
+owner: delete the key, or say what it is for. TypeScript names one unknown key per object,
+so the baseline holds the first of each, and the rest appear as these are removed. The full
+list:
+
+| Source | Keys no code reads |
+|--------|--------------------|
+| `cp/settings.yaml.tpl` and the simulator copy `Library/Tests/fixtures/cp/sim/settings.json` | `defualtTags`, `debug`, `updateDraft`, and `infoMessage`, `errorMessage`, `successMessage` under `addContent` |
+| `cp/ui.yaml` | `updateDraft`, and `infoMessage`, `errorMessage`, `successMessage` under `addContent` |
+| `bvr/forms.yaml` | `message` on five fields (`ms-score-report` 7, `varsity-score-report` 6 to 8, `us-attendance` 1); it reads as a note for people filling in the form |
 
 ## Ambiguous, verify in Drafts
 

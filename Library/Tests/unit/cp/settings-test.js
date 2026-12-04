@@ -20,7 +20,7 @@ test.assertThrows(() => tables.load("Nope"), "error names the file and section",
 
 test.section("Static load");
 
-test.assertEqual(Settings.load("cp/tables.json").p2heblo7m5mzdtd.Projects, "m0pf5kvjy8549qu", "static load(fileName) still reads a whole file");
+test.assertEqual(Settings.load("cp/tables.json").p2heblo7m5mzdtd.Content, "mciuj7i0jj1bl11", "static load(fileName) still reads a whole file");
 
 test.section("Deprecated .yaml names");
 

@@ -2,6 +2,15 @@
 import ts from "typescript";
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import {
+  describeFinding,
+  readSettingsSource,
+  settingsFinding,
+  settingsSources,
+  virtualPathFor,
+  virtualSettingsText,
+  type SettingsFinding,
+} from "./lib/settings-check";
 import { findSource, resolveDraftsRequire, sourceDir } from "./lib/source-tree";
 
 const root = resolve(import.meta.dir, "..");
@@ -45,12 +54,27 @@ const isStrict = (file: string) =>
   file.endsWith(".ts") && [scriptsDir, actionsDir, testsDir].some((dir) => file.startsWith(`${dir}/`));
 const optionsFor = (file: string) => (isStrict(file) ? strictOptions : options);
 
+const settingsChecks = settingsSources(root).map((source) => ({
+  ...source,
+  virtualPath: virtualPathFor(root, source.file),
+  text: virtualSettingsText(readSettingsSource(root, source.file), source.type),
+}));
+const settingsTexts = new Map(settingsChecks.map((check) => [check.virtualPath, check.text]));
+
 const parsed = new Map<string, ts.SourceFile>();
 const host = ts.createCompilerHost(options);
 const defaultGetSourceFile = host.getSourceFile;
+const defaultFileExists = host.fileExists;
+host.fileExists = (fileName) => settingsTexts.has(fileName) || defaultFileExists(fileName);
 host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) => {
   const cached = parsed.get(fileName);
   if (cached) return cached;
+  const settingsText = settingsTexts.get(fileName);
+  if (settingsText != undefined) {
+    const settingsFile = ts.createSourceFile(fileName, settingsText, languageVersion, true);
+    parsed.set(fileName, settingsFile);
+    return settingsFile;
+  }
   const sourceFile = isProjectScript(fileName)
     ? ts.createSourceFile(fileName, rewrite(ts.sys.readFile(fileName) ?? ""), languageVersion, true)
     : defaultGetSourceFile(fileName, languageVersion, onError, shouldCreate);
@@ -98,9 +122,24 @@ for (const file of [...typeFiles, ...libraries].filter((file) => !isStrict(file)
 }
 
 const strictFiles = [...typeFiles, ...libraries].filter(isStrict);
-if (strictFiles.length > 0) {
-  const strictProgram = ts.createProgram(libraryRoots, strictOptions, host);
-  for (const file of strictFiles) diagnostics.push(...fileDiagnostics(strictProgram, file));
+const strictProgram = ts.createProgram([...libraryRoots, ...settingsTexts.keys()], strictOptions, host);
+for (const file of strictFiles) diagnostics.push(...fileDiagnostics(strictProgram, file));
+
+const settingsFindings = new Map<ts.Diagnostic, SettingsFinding>();
+for (const check of settingsChecks) {
+  for (const diagnostic of fileDiagnostics(strictProgram, check.virtualPath)) {
+    const finding = settingsFinding(diagnostic, check.file);
+    const reportable: ts.Diagnostic = {
+      category: ts.DiagnosticCategory.Error,
+      code: finding.code,
+      file: undefined,
+      start: undefined,
+      length: undefined,
+      messageText: describeFinding(finding),
+    };
+    settingsFindings.set(reportable, finding);
+    diagnostics.push(reportable);
+  }
 }
 
 const nameNotFound = new Set([2304, 2552]);
@@ -142,6 +181,10 @@ const baselinePath = join(import.meta.dir, "typecheck-baseline.json");
 const args = new Set(process.argv.slice(2));
 
 const describe = (diagnostic: ts.Diagnostic) => {
+  const finding = settingsFindings.get(diagnostic);
+  if (finding != undefined) {
+    return { file: finding.file, code: finding.code, message: `${finding.path}: ${finding.message}`, line: finding.path };
+  }
   const file = diagnostic.file!;
   const { line } = file.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
   return {
@@ -156,7 +199,7 @@ const keyOf = (entry: Omit<BaselineEntry, "count">) =>
 
 if (args.has("--update-baseline")) {
   const counts = new Map<string, BaselineEntry>();
-  for (const diagnostic of diagnostics.filter((d) => d.file)) {
+  for (const diagnostic of diagnostics.filter((d) => d.file || settingsFindings.has(d))) {
     const entry = describe(diagnostic);
     const existing = counts.get(keyOf(entry));
     existing ? existing.count++ : counts.set(keyOf(entry), { ...entry, count: 1 });
@@ -175,7 +218,7 @@ if (!args.has("--all") && existsSync(baselinePath)) {
 }
 
 const reported = diagnostics.filter((diagnostic) => {
-  if (!diagnostic.file) return true;
+  if (!diagnostic.file && !settingsFindings.has(diagnostic)) return true;
   const key = keyOf(describe(diagnostic));
   const left = remaining.get(key) ?? 0;
   if (left == 0) return true;
@@ -203,7 +246,7 @@ reported.length > 0 && console.log(format(reported.map(withAction), formatHost))
 
 console.log(
   `Checked ${libraries.length} library files, ${entries.length} entry points, and ` +
-    `${toolingConfig.fileNames.length} tooling scripts: ` +
+    `${toolingConfig.fileNames.length} tooling scripts, and ${settingsChecks.length} settings sources: ` +
     `${reported.length} error(s) not in the baseline, ${baselined} baselined.`,
 );
 stale > 0 &&

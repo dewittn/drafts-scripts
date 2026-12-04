@@ -91,7 +91,7 @@ interface RecentRecordData {
 type RecentRecordsFile = Record<string, (RecentRecordData | null)[]>;
 
 interface DestinationInfo {
-  groupID: string;
+  groupID?: string;
   destinationName?: string;
   template?: string;
   scrubText?: string;
@@ -217,3 +217,46 @@ type Route = { action: string };
 type ActiveDoc = PipelineDoc | null | undefined;
 
 type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubedTitle" | "docID" | "docIDType" | "destination" | "status">;
+
+type CPSettingsSource = Omit<CPSettings, "statuses" | "updateStatusOfDoc"> & {
+  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { errorMessage: string; menuSettings: PromptText } };
+  updateStatusOfDoc: Omit<CPSettings["updateStatusOfDoc"], "menuSettings"> & { menuSettings: PromptText };
+};
+
+type CPUISettings = { draftLogUUID: string } & Pick<
+  CPSettingsSource,
+  | "welcome"
+  | "openDoc"
+  | "useCurrentDraft"
+  | "delContent"
+  | "addContent"
+  | "addDocToPipeline"
+  | "convertDraft"
+  | "modifyActiveDoc"
+  | "updateStatusOfDoc"
+  | "getPublishedPostURL"
+  | "selectDocByStatus"
+  | "selectYear"
+>;
+
+type CPTableName = "Content" | "Test Table";
+
+type CPTablesFile = Record<string, Record<CPTableName, string>>;
+
+interface CPTemplateSettings {
+  draftTags?: string[];
+  templateFile?: string;
+  templateText?: string;
+  templateTags?: Record<string, unknown>;
+  templateTag?: string;
+  workspaceName?: string;
+  nextAction?: string;
+}
+
+interface CPTemplateEntry {
+  dateFormat?: string;
+  templateSettings: CPTemplateSettings;
+  uiSettings: Record<string, { menuSettings: MenuPrompt }>;
+}
+
+type CPTemplatesFile = Record<"authorUpdate" | "beyondTheBook", CPTemplateEntry>;
