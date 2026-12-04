@@ -2,15 +2,11 @@ if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentManager extends BaseManager {
-  constructor(context) {
+  constructor(context: ManagerContext) {
     super(context);
   }
 
-  /**
-   * @param {string} docID
-   * @param {string} docIDType
-   */
-  open(docID, docIDType) {
+  open(docID: string, docIDType: DocIDType): void {
     const { docNotFound, recentDocsNotSaved } = this.settings.openDoc;
 
     if (this.activeDoc == undefined) {
@@ -37,16 +33,13 @@ class DocumentManager extends BaseManager {
     this.activeDoc.open();
   }
 
-  create() {
+  create(): ActiveDoc {
     this.activeDoc = this.documentFactory.create("draft");
     this.activeDoc.save();
     return this.activeDoc;
   }
 
-  /**
-   * @returns {boolean | void}
-   */
-  delete() {
+  delete(): boolean | void {
     const { menuSettings, confirmSettings, successMessages } = this.settings.delContent;
     if (this.activeDoc == undefined) return false;
 
@@ -67,11 +60,7 @@ class DocumentManager extends BaseManager {
     return true;
   }
 
-  /**
-   * @param {string} docIDType
-   * @param {string} docID
-   */
-  modify(docIDType, docID) {
+  modify(docIDType: DocIDType | undefined, docID: string | undefined): string | void {
     const { errorMessage, menuSettings } = this.settings.modifyActiveDoc;
 
     if (this.activeDoc == undefined) {
@@ -111,7 +100,7 @@ class DocumentManager extends BaseManager {
     return menu.buttonPressed;
   }
 
-  #confirmDelete(confirmSettings, level) {
+  #confirmDelete(confirmSettings: DeleteSettings["confirmSettings"], level: string): boolean {
     const answer = this.ui.yesNoPrompt({
       menuTitle: confirmSettings.menuTitle,
       menuMessage: confirmSettings.messages[level],
@@ -119,7 +108,7 @@ class DocumentManager extends BaseManager {
     return answer == "yes";
   }
 
-  #removeFromPipeline() {
+  #removeFromPipeline(): boolean {
     if (this.db.deleteUsingDoc(this.activeDoc) == false) {
       this.throwDBError("DocumentManager.delete()");
       return false;
@@ -129,7 +118,7 @@ class DocumentManager extends BaseManager {
     return true;
   }
 
-  #updateRecentRecords() {
+  #updateRecentRecords(): boolean {
     return this.recent.save(this.activeDoc);
   }
 }

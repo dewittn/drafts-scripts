@@ -24,6 +24,7 @@ function readConfig(path: string): ts.ParsedCommandLine {
 const config = readConfig(join(root, "tsconfig.json"));
 
 const options = config.options;
+const strictOptions: ts.CompilerOptions = { ...options, strict: true };
 const typeFiles = config.fileNames.filter((file) => file.endsWith(".d.ts"));
 const sourceFiles = config.fileNames.filter((file) => !file.endsWith(".d.ts"));
 
@@ -39,6 +40,10 @@ const rewrite = (text: string) =>
 
 const isProjectScript = (file: string) =>
   /\.[jt]s$/.test(file) && !file.endsWith(".d.ts") && [scriptsDir, actionsDir, testsDir].some((dir) => file.startsWith(`${dir}/`));
+
+const isStrict = (file: string) =>
+  file.endsWith(".ts") && [scriptsDir, actionsDir, testsDir].some((dir) => file.startsWith(`${dir}/`));
+const optionsFor = (file: string) => (isStrict(file) ? strictOptions : options);
 
 const parsed = new Map<string, ts.SourceFile>();
 const host = ts.createCompilerHost(options);
@@ -85,13 +90,23 @@ const fileDiagnostics = (program: ts.Program, file: string) => {
 
 const diagnostics: ts.Diagnostic[] = [...ts.getConfigFileParsingDiagnostics(config)];
 
-const libraryProgram = ts.createProgram([...typeFiles, ...vendorFiles, ...libraries], options, host);
+const libraryRoots = [...typeFiles, ...vendorFiles, ...libraries];
+const libraryProgram = ts.createProgram(libraryRoots, options, host);
 diagnostics.push(...libraryProgram.getOptionsDiagnostics(), ...libraryProgram.getGlobalDiagnostics());
-for (const file of [...typeFiles, ...libraries]) diagnostics.push(...fileDiagnostics(libraryProgram, file));
+for (const file of [...typeFiles, ...libraries].filter((file) => !isStrict(file))) {
+  diagnostics.push(...fileDiagnostics(libraryProgram, file));
+}
+
+const strictFiles = [...typeFiles, ...libraries].filter(isStrict);
+if (strictFiles.length > 0) {
+  const strictProgram = ts.createProgram(libraryRoots, strictOptions, host);
+  for (const file of strictFiles) diagnostics.push(...fileDiagnostics(strictProgram, file));
+}
 
 const nameNotFound = new Set([2304, 2552]);
 const isAction = (file: string) => file.startsWith(`${actionsDir}/`) && !isTest(file);
-const isLibraryFile = (file: string) => file.startsWith(`${scriptsDir}/`) && !file.startsWith(`${vendorDir}/`);
+const isLibraryFile = (file: string) =>
+  file.startsWith(`${scriptsDir}/`) && !file.startsWith(`${vendorDir}/`) && !file.endsWith(".d.ts");
 
 const positionOf = (diagnostic: ts.Diagnostic) => `${diagnostic.file!.fileName}:${diagnostic.start}`;
 const seenNotFound = new Set(diagnostics.filter((d) => d.file && nameNotFound.has(d.code)).map(positionOf));
@@ -110,7 +125,7 @@ function requireCheck(program: ts.Program, action: string) {
 }
 
 for (const entry of entries.toSorted()) {
-  const program = ts.createProgram([...typeFiles, ...loadedBy(entry)], options, host);
+  const program = ts.createProgram([...typeFiles, ...loadedBy(entry)], optionsFor(entry), host);
   diagnostics.push(...fileDiagnostics(program, entry));
   isAction(entry) && requireCheck(program, entry);
 }

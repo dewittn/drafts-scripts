@@ -1,0 +1,111 @@
+interface ServiceMap {}
+
+type ServiceName = keyof ServiceMap;
+type ServiceFactory<T> = (container: ServiceContainer) => T;
+
+type AppMessageType = "info" | "warning" | "error" | "success";
+type ErrorDetails = Record<string, unknown>;
+
+type MenuItemType = "button" | "datePicker" | "label" | "password" | "picker" | "select" | "switch" | "textField" | "textView";
+
+interface MenuItemData {
+  name: string;
+  value?: string;
+  label?: string;
+  isDefault?: boolean;
+  allowMultiple?: boolean;
+  options?: object;
+  values?: string[];
+  selectedValues?: string[];
+  selectedRows?: number[];
+  columns?: string[][];
+  initialText?: string;
+  initialDate?: Date;
+  initialValue?: string | boolean;
+}
+
+interface MenuItem {
+  type: MenuItemType;
+  data: MenuItemData;
+}
+
+interface PromptText {
+  menuTitle: string;
+  menuMessage: string;
+  isCancellable?: boolean;
+}
+
+interface MenuSettings extends PromptText {
+  menuItems: MenuItem[];
+}
+
+type YesNoSettings = PromptText & { menuItems?: MenuItem[] };
+
+type YesNoAnswer = string | false;
+
+interface MenuPicker {
+  name: string;
+  label: string;
+  columns?: string[][];
+}
+
+interface TitledRecord {
+  fields: { Title: string };
+}
+
+interface UIUtilitiesService {
+  createPickerFromRecords(records: (TitledRecord | null)[] | undefined): string[][];
+  getRecordFromPromptPicker<T>(prompt: Prompt, menuPicker: MenuPicker, records: T[]): T | undefined;
+  getIndexFromPromptPicker(prompt: Prompt, menuPicker: MenuPicker): number;
+  addRecordColomsToMenuPicker(menuPicker: MenuPicker, menuSettings: MenuSettings, records: (TitledRecord | null)[] | undefined): void;
+  getTextFieldValueFromMenu(menu: Prompt): string;
+  getFieldValuesFromPrompt(menu: Prompt, field: string): unknown;
+}
+
+interface UIService {
+  debug: boolean;
+  readonly draftLogUUID: string | undefined;
+  utilities: UIUtilitiesService;
+  settings(fnName: string): unknown;
+  settingsCopy(fnName: string): unknown;
+  buildMenu(menuSettings: MenuSettings): Prompt;
+  yesNoPrompt(menuSettings: YesNoSettings | undefined): YesNoAnswer;
+  showPages(pages: PromptText[]): void;
+  insertAtCursor(text: string): void;
+  currentLine(): string;
+  insertAtLineEnd(text: string): void;
+  displayErrorMessage(errorMessage: string, stackTrace?: ErrorDetails): false;
+  displayWarningMessage(warningMessage: string, stackTrace?: ErrorDetails): void;
+  displayInfoMessage(infoMessage: string, stackTrace?: ErrorDetails): void;
+  displaySuccessMessage(successMessage: string, stackTrace?: ErrorDetails): void;
+  debugLog(message: string): void;
+  logError(message: string, details?: ErrorDetails): void;
+  displayDebugMessage(value: unknown, label?: string): void;
+  displayAppMessage(type: AppMessageType, message: string, stackTrace?: ErrorDetails): void;
+}
+
+interface TextService {
+  titleCase(text: string | undefined): string | undefined;
+  convertTitleToSlug(title: string | undefined): string;
+  scrubTitle(title: string, scrubText: string | undefined): string;
+  capitalize(text: string): string;
+  capitalizeTags(tags: string[]): string[];
+  convertMarkdown(content: string): string;
+}
+
+type UlyssesReply = Record<string, string>;
+
+interface UlyssesService {
+  debug: boolean;
+  readonly error: boolean;
+  readonly errorCode: string | undefined;
+  readonly errorMessage: string | undefined;
+  newSheet(text: string, group: string, textFormat?: string, index?: number): UlyssesSheet;
+  attachNote(id: string, text: string, textFormat?: string): UlyssesReply | undefined;
+  removeNote(id: string, index?: number): UlyssesReply | undefined;
+  attachKeywords(id: string, keywords: string): UlyssesReply | undefined;
+  removeKeywords(id: string, keywords: string): UlyssesReply | undefined;
+  readSheet(id: string, text?: string): UlyssesSheet | UlyssesReply | undefined;
+  open(id: string): boolean;
+  trash(id: string): UlyssesReply | undefined;
+}

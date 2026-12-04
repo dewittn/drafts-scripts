@@ -53,7 +53,7 @@ container1.register('testService', () => {
 test.assertEqual(initCount, 0, 'Service not initialized on registration');
 test.assert(container1.has('testService'), 'Service is registered');
 
-const service1 = container1.get('testService');
+const service1 = /** @type {TestService} */ (container1.get('testService'));
 test.assertEqual(initCount, 1, 'Service initialized on first get()');
 test.assertType(service1, 'TestService', 'Returns correct service type');
 test.assertEqual(service1.name, 'singleton', 'Service has correct configuration');
@@ -74,11 +74,11 @@ container1.register('factoryService', () => {
 
 test.assertEqual(factoryInitCount, 0, 'Factory not called on registration');
 
-const instance1 = container1.get('factoryService');
+const instance1 = /** @type {TestService} */ (container1.get('factoryService'));
 test.assertEqual(factoryInitCount, 1, 'Factory called on first get()');
 test.assertEqual(instance1.name, 'factory-1', 'First instance has correct name');
 
-const instance2 = container1.get('factoryService');
+const instance2 = /** @type {TestService} */ (container1.get('factoryService'));
 test.assertEqual(factoryInitCount, 2, 'Factory called on second get()');
 test.assertEqual(instance2.name, 'factory-2', 'Second instance has correct name');
 
@@ -89,11 +89,11 @@ test.section('Re-registration Behavior');
 container1.reset();
 
 container1.register('reregService', () => new TestService('v1'), true);
-const v1 = container1.get('reregService');
+const v1 = /** @type {TestService} */ (container1.get('reregService'));
 test.assertEqual(v1.name, 'v1', 'First registration loaded');
 
 container1.register('reregService', () => new TestService('v2'), true);
-const v2 = container1.get('reregService');
+const v2 = /** @type {TestService} */ (container1.get('reregService'));
 test.assertEqual(v2.name, 'v2', 'Re-registration creates new instance');
 test.assert(v1 !== v2, 'Re-registration clears cached singleton');
 
@@ -124,7 +124,7 @@ container1.register('dependentService', (container) => {
 }, true);
 
 test.assertDoesNotThrow(() => {
-  const dependent = container1.get('dependentService');
+  const dependent = /** @type {DependentService} */ (container1.get('dependentService'));
   test.assertEqual(dependent.getDependencyValue(), 'Service: base', 'Dependency resolved correctly');
 }, 'Dependent service resolves dependencies via container');
 
@@ -220,7 +220,7 @@ container1.register('singletonResetTest', () => {
   return new TestService(`init-${singletonInitCount}`);
 }, true);
 
-const first = container1.get('singletonResetTest');
+const first = /** @type {TestService} */ (container1.get('singletonResetTest'));
 test.assertEqual(singletonInitCount, 1, 'Service initialized once');
 test.assertEqual(first.name, 'init-1', 'First instance has correct name');
 
@@ -232,7 +232,7 @@ container1.resetSingletons();
 
 test.assert(container1.has('singletonResetTest'), 'Service still registered after resetSingletons');
 
-const third = container1.get('singletonResetTest');
+const third = /** @type {TestService} */ (container1.get('singletonResetTest'));
 test.assertEqual(singletonInitCount, 2, 'Service re-initialized after resetSingletons');
 test.assertEqual(third.name, 'init-2', 'New instance has different name');
 test.assert(first !== third, 'Different instance after resetSingletons');
@@ -258,7 +258,7 @@ container1.register('serviceC', (container) => {
 }, true);
 
 test.assertDoesNotThrow(() => {
-  const c = container1.get('serviceC');
+  const c = /** @type {TestService & { dependency: TestService & { dependency: TestService } }} */ (container1.get('serviceC'));
   test.assertEqual(c.name, 'C', 'Service C loaded');
   test.assertEqual(c.dependency.name, 'B', 'Service C has dependency B');
   test.assertEqual(c.dependency.dependency.name, 'A', 'Service B has dependency A');

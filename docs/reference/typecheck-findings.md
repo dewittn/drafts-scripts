@@ -1,7 +1,7 @@
 # Type Check Findings
 
 Status: Baseline recorded 2026-10-16, Phase 1 of the TypeScript migration
-Checker: `bun run typecheck` (`scripts/typecheck.ts`), TypeScript 5.9.3, `strict: false`
+Checker: `bun run typecheck` (`scripts/typecheck.ts`), TypeScript 5.9.3, `strict: false` for `.js`, `strict: true` for `.ts`
 
 This is what the first type check of the existing JavaScript found. No source file was
 changed to make the check pass. Every remaining error is recorded in
@@ -65,13 +65,23 @@ Updated 2026-12-04: 210 errors in 190 entries. The legacy Airtable code (`airtab
 `AirTableDB.js`) and the unused `ulysses.js` were deleted, taking 38 errors with them: 18
 real-bug candidates, 19 checker limitations and 1 JSDoc mismatch.
 
+Updated 2026-12-04 (Phase 5, stage 1, `feature/core-types`): 263 errors in 239 entries. The
+service container and the Content Pipeline's `core/` and `managers/` became `.ts` with
+strict types, which fixed the two `this.constructor` errors in `ContentPipeline` and exposed
+errors that only a code change can clear, because a conversion round may not change
+behavior (`bun run equivalence`). Baselined pending the owner's answers and a later fix
+round: 33 real-bug candidates and 10 checker limitations, each under "Content Pipeline
+conversion" below. The tests the stricter types reached got type-only JSDoc annotations,
+which cleared 37 of their 43 new errors; 12 test errors are baselined, six of them new
+casts that record where a mock does not match its service interface.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 0 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04 |
+| Real-bug candidates | 33 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 33 came with the strict types of 2026-12-04 and wait on the owner's answers |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 56 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 64 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
-| Test-only | 150 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 162 | Test patterns TypeScript cannot follow (214 at baseline) |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -103,6 +113,24 @@ All fixed 2026-12-02. See the update note under Error counts.
 
 All fixed 2026-12-02.
 
+### Content Pipeline conversion (2026-12-04)
+
+Known bugs exposed by the strict types of the converted files. Each goes wrong only on a
+path the code does not guard. Do not fix them in a conversion round; the question column
+names the owner question each one waits on.
+
+| Errors | Where | What goes wrong | Owner question |
+|--------|-------|-----------------|----------------|
+| 19 | `PipelineManager` (`addDocument`, `addDefaultNotes`, `convertDraft`), `StatusManager.syncStatusFromDatabase`, `DocumentManager.create`, `ContentPipeline.createNewDoc` | A document that fails to load or be created is used anyway: the error banner shows, then the action stops with a script error | Should an action stop quietly after its error message? |
+| 1 | `MenuOrchestrator.showDocumentsByStatus` | A failed status pick (`undefined`) goes into the database query | Same |
+| 1 | `NavigationManager.getPublishedPostURL` | On a NocoDB error, Get URL reads `records[index]` of nothing and stops with a script error after the banner | Same |
+| 5 | `PipelineManager.addDefaultNotes` | Reads `settings.addSheetToPipeline`, which `cp/settings.yaml.tpl` does not have. No action calls it | Delete "add default notes to a sheet"? |
+| 1 | `PipelineManager.addDefaultNotes` | Calls `attachDefaultNotes()`, which only `UlyssesDoc` has | Same |
+| 1 | `RecentRecords.retrieveRecentFromDatabase` | Calls `fields()`, `maxRecords()` and `select()`, which `NocoController` lacks (only `MockDatabase` has them). No callers | Delete it? |
+| 1 | `src/Actions/cp/get-url.js` | Copies the result of `getPublishedPostURL()` to the clipboard even when the menu was cancelled and the result is `undefined` | Should a cancelled Get URL leave the clipboard alone? |
+| 2 | `RecentRecord` `title`, `id` | The constructor takes `null` (`RecentRecords.delete()` passes null entries) but these getters do not handle it | Can the recent-records file hold empty entries? |
+| 2 | `BaseManager.throwDBError`, `ContentPipeline.#throwDBError` (unused) | Write into `db.stackTrace`, which is `undefined` until the database records an error. `NocoController` sets it before every error it reports, so this is low risk | None. Default fix: `{ ...this.db.stackTrace, parentFunction }`, and delete the unused private copy |
+
 ## Ambiguous, verify in Drafts
 
 These depend on runtime behavior the definitions do not capture. Each can be checked with
@@ -122,13 +150,37 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| `this.constructor.X` | 25 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). One instance hides a real gap. `Settings.basePath` at `src/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
+| `this.constructor.X` | 23 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline` does, 2026-12-04). One instance hides a real gap. `Settings.basePath` at `src/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
 | `Settings` fields | 11 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. A typed settings interface fixes this in Phase 4. |
 | Setters that return a value | 5 | `BearDocument.js:66`, `DraftsDocument.js:63`, `TestDocument.js:24,40`, `UlyssesDocument.js:67`. The return value is discarded. Harmless. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. |
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
+| Content Pipeline conversion (2026-12-04) | 10 | Checker limitation. Runtime is fine; each needs a rewrite, which a conversion round may not make. The rewrites are listed below the table. |
+
+Rewrites that clear the Content Pipeline checker limitations. All but the last are
+behavior-neutral; the equivalence gate will not pass them, so verify with `bun run test`
+and the flow recordings instead.
+
+- `ServiceContainer.get` (2): replace the `has()` check and the destructuring with
+  `const registration = this.#factories.get(name); if (registration == undefined) throw new Error(...); const { factory, singleton } = registration;`.
+- `Statuses.#titleCase` (3):
+  `return str.toLowerCase().split(" ").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");`.
+- `DocumentManager.#removeFromPipeline` (1): take the document as a parameter,
+  `#removeFromPipeline(doc: PipelineDoc)`, and call it from `delete()` as
+  `this.#removeFromPipeline(this.activeDoc)`, where `delete()` has already checked it.
+- `MenuOrchestrator.showDocumentsByStatus` (1): `if (records == undefined || this.db.databaseError)`.
+  `retrieveRecordsByField()` returns `undefined` only together with a database error.
+- `PipelineManager.#restorePipelineTags` (1): `record?.Status`. `docIsInPipeline()` returning
+  true means `currentRecord` is set, so every reachable path is unchanged.
+- `NavigationManager.routeToFunction` (1): `const routeArgs = Array.isArray(args) ? args : [args];`
+  and return `{ action: name, args: routeArgs }`.
+- `ContentPipeline.#functionToRunNext` (1): not neutral, and it waits on the owner's list
+  of menu steps. Keep the allowed names in one `as const` array, type `Route.action` as
+  its union, check the button value against it in `NavigationManager.routeToFunction`
+  (showing an error for an unknown name instead of the current script error), and call
+  through a table of those methods.
 
 ## JSDoc does not match the code
 
@@ -149,6 +201,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 |---------|--------|--------|
 | Assigned inside a callback | 133 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. This happens even with `strictNullChecks` off. A JSDoc `/** @type {MockUI} */` on the `let` fixes it, as in `mockui-test.js` (was 190). |
 | Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
+| Fakes and mocks against the typed Content Pipeline (2026-12-04) | 12 | Left after type-only annotations, because clearing them would change what the test does. Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Three partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches), `recent-records-match-test.js` (dependencies without `database`) |
 | Other | 8 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `mocks.js:401` passes a number to `parseInt`. `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 
 ## Fixed in the definitions

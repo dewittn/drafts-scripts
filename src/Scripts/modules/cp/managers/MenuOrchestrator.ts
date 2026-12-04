@@ -3,14 +3,11 @@ if (typeof BaseManager == "undefined") {
 }
 
 class MenuOrchestrator extends BaseManager {
-  constructor(context) {
+  constructor(context: ManagerContext) {
     super(context);
   }
 
-  /**
-   * @returns {string}
-   */
-  showWelcome() {
+  showWelcome(): string {
     const { menuPicker, menuSettings, errorMessage } = this.settings.welcome;
 
     this.ui.utilities.addRecordColomsToMenuPicker(
@@ -34,10 +31,7 @@ class MenuOrchestrator extends BaseManager {
     return nextFunction;
   }
 
-  /**
-   * @returns {string | void}
-   */
-  showCurrentDraftMenu() {
+  showCurrentDraftMenu(): string | void {
     const { menuSettings } = this.settings.useCurrentDraft;
 
     if (draft.content == "") {
@@ -55,10 +49,7 @@ class MenuOrchestrator extends BaseManager {
     return menu.buttonPressed;
   }
 
-  /**
-   * @returns {string | void}
-   */
-  showDocumentsByStatus() {
+  showDocumentsByStatus(): string | void {
     const { menuSettings, menuPicker } = this.settings.selectDocByStatus;
 
     const status = this.statuses.select();
@@ -82,10 +73,7 @@ class MenuOrchestrator extends BaseManager {
     return menu.buttonPressed;
   }
 
-  /**
-   * @returns {string}
-   */
-  showAddContentMenu() {
+  showAddContentMenu(): string {
     const { menuSettings } = this.settings.addContent;
 
     const menu = this.ui.buildMenu(menuSettings);

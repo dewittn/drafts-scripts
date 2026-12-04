@@ -1,50 +1,52 @@
-class Destinations {
-  #ui;
-  #fs;
-  #text;
-  #table;
-  #settings;
-  #data;
+type DestinationsDependencies = Pick<DependencyProvider, "ui" | "fileSystem" | "tableName" | "settings" | "textUtilities">;
 
-  constructor(dependencyProvider) {
+class Destinations {
+  #ui: UIService;
+  #fs: PipelineFileSystem;
+  #text: TextService;
+  #table: string;
+  #settings: DestinationSettings;
+  #data: DestinationsFile;
+
+  constructor(dependencyProvider: DestinationsDependencies) {
     this.#ui = dependencyProvider.ui;
     this.#fs = dependencyProvider.fileSystem;
     this.#table = dependencyProvider.tableName;
     this.#settings = dependencyProvider.settings.destinations;
     this.#text = dependencyProvider.textUtilities;
-    this.#data = this.#fs.read(this.#settings.destinationsFile);
+    this.#data = this.#fs.read(this.#settings.destinationsFile) as DestinationsFile;
   }
 
-  get data() {
+  get data(): Record<string, DestinationInfo> {
     return this.#data[this.#table];
   }
 
-  get keys() {
+  get keys(): string[] {
     return Object.keys(this.data);
   }
 
-  isValidKey(key) {
+  isValidKey(key: string): boolean {
     return this.data[key] != undefined;
   }
 
-  getScrubText(key) {
+  getScrubText(key: string): string | undefined {
     if (this.isValidKey(key) == false) return undefined;
     const text = this.data[key]["scrubText"];
     return this.data[key]["scrubText"];
   }
 
-  getInfoFromKey(key) {
+  getInfoFromKey(key: string): DestinationInfo | { groupID: null } {
     const id = this.data[key];
     return id != undefined ? id : { groupID: null };
   }
 
-  getCurrentDestination(testFunction) {
+  getCurrentDestination(testFunction: (destination: string) => boolean): string {
     return this.keys
       .filter((destination) => testFunction(destination))
       .toString();
   }
 
-  select(title = "") {
+  select(title: string = ""): string | void {
     const { menuSettings, menuPicker, errorMessage, errorMessage2 } =
       this.#settings;
 
@@ -75,19 +77,19 @@ class Destinations {
     return this.keys[selectedDestination];
   }
 
-  lookupAction(destination) {
+  lookupAction(destination: string): string | undefined {
     return this.data[destination]?.draftAction;
   }
 
-  lookupTemplate(destination) {
+  lookupTemplate(destination: string): string | undefined {
     return this.data[destination]?.template;
   }
 
-  lookupGroupID(destination) {
+  lookupGroupID(destination: string): string | undefined {
     return this.data[destination]?.groupID;
   }
 
-  lookupDestinationName(destination) {
+  lookupDestinationName(destination: string): string | void {
     const errorMessage = "Destination not found!";
     const destData = this.data[destination.toLowerCase()];
     if (destData == undefined) {
@@ -106,7 +108,7 @@ class Destinations {
       : this.#text.titleCase(destination);
   }
 
-  lookupDocConvertionData(destination, status = "") {
+  lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: string | undefined } {
     const destData = this.data[destination];
     return {
       covertDoc:

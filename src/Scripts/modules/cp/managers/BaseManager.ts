@@ -1,61 +1,61 @@
 class BaseManager {
-  #context;
-  #dependencyProvider;
+  #context: ManagerContext;
+  #dependencyProvider: DependencyProvider;
 
-  constructor(context) {
+  constructor(context: ManagerContext) {
     this.#context = context;
     this.#dependencyProvider = context.dependencyProvider;
   }
 
-  get ui() {
+  get ui(): UIService {
     return this.#dependencyProvider.ui;
   }
 
-  get settings() {
+  get settings(): CPSettingsFile {
     return this.#dependencyProvider.settings;
   }
 
-  get db() {
+  get db(): PipelineDatabase {
     return this.#context.database;
   }
 
-  get fs() {
+  get fs(): PipelineFileSystem {
     return this.#dependencyProvider.fileSystem;
   }
 
-  get text() {
+  get text(): TextService {
     return this.#dependencyProvider.textUtilities;
   }
 
-  get statuses() {
+  get statuses(): Statuses {
     return this.#context.statuses;
   }
 
-  get destinations() {
+  get destinations(): Destinations {
     return this.#context.destinations;
   }
 
-  get recent() {
+  get recent(): RecentRecords {
     return this.#context.recentRecords;
   }
 
-  get documentFactory() {
+  get documentFactory(): DocumentFactory {
     return this.#context.documentFactory;
   }
 
-  get activeDoc() {
+  get activeDoc(): ActiveDoc {
     return this.#context.activeDoc;
   }
 
-  set activeDoc(doc) {
+  set activeDoc(doc: ActiveDoc) {
     this.#context.setActiveDoc(doc);
   }
 
-  displayAppMessage(type, message, data = {}) {
+  displayAppMessage(type: AppMessageType, message: string, data: ErrorDetails = {}): void {
     return this.ui.displayAppMessage(type, message, data);
   }
 
-  throwDBError(parentFunction) {
+  throwDBError(parentFunction: string): void {
     this.db.stackTrace["parentFunction"] = parentFunction;
     this.ui.displayAppMessage("error", "Database Error!", this.db.stackTrace);
   }

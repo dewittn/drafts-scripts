@@ -2,15 +2,11 @@ if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class NavigationManager extends BaseManager {
-  constructor(context) {
+  constructor(context: ManagerContext) {
     super(context);
   }
 
-  /**
-   * @param {number} year
-   * @returns {string | {action: "changeYear", year: number} | void}
-   */
-  getPublishedPostURL(year = new Date().getFullYear()) {
+  getPublishedPostURL(year: number | string = new Date().getFullYear()): string | YearChange | void {
     const { menuSettings, menuPicker } = this.settings.getPublishedPostURL;
 
     const records = this.db.retrieveRecordsByField(
@@ -44,12 +40,7 @@ class NavigationManager extends BaseManager {
     return records[index]?.Link;
   }
 
-  /**
-   * @param {string} name
-   * @param {*} args
-   * @returns {{action: string, args: Array} | void}
-   */
-  routeToFunction(name, args) {
+  routeToFunction(name: string | undefined, args: unknown): Route | void {
     const errorMessage = "Function name missing!";
 
     if (name == undefined) {
@@ -69,7 +60,7 @@ class NavigationManager extends BaseManager {
     return { action: name, args: args };
   }
 
-  #selectYear() {
+  #selectYear(): string | undefined {
     const { infoMessage, menuSettings } = this.settings.selectYear;
     const chooseYear = this.ui.buildMenu(menuSettings);
     chooseYear.show();

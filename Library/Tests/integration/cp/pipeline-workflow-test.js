@@ -24,7 +24,7 @@ const documentFactory = contentPipeline.documentFactory;
 const statuses = contentPipeline.statuses;
 const destinations = contentPipeline.destinations;
 const recentRecords = contentPipeline.recent;
-const mockUI = container.get('cpUI');
+const mockUI = /** @type {MockUI} */ (container.get('cpUI'));
 
 test.assertNotNullish(contentPipeline, 'ContentPipeline instance created');
 test.assertNotNullish(documentFactory, 'DocumentFactory available');
@@ -373,7 +373,7 @@ for (let i = 1; i <= docCount; i++) {
 test.assertEqual(multiDocs.length, docCount, `Created ${docCount} documents`);
 
 const recentCount = recentRecords.records.filter(r =>
-  r.id.startsWith('recMULTI')
+  /** @type {string} */ (r.id).startsWith('recMULTI')
 ).length;
 
 test.assert(recentCount >= docCount, `At least ${docCount} documents in recent records`);
