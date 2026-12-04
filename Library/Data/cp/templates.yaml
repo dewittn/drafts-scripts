@@ -6,7 +6,7 @@ authorUpdate:
       - drafting
     templateFile: "cp/author-update.md"
     templateTag: "publish_date"
-    workspaceName: "defualt"
+    workspaceName: "default"
     nextAction: "Add Draft to Pipeline"
   uiSettings:
     getMonthFromPrompt:
@@ -20,7 +20,7 @@ beyondTheBook:
       - beyond the book
       - drafting
     templateFile: "cp/beyond-the-book.md"
-    workspaceName: "defualt"
+    workspaceName: "default"
     templateTag: "working_title"
     nextAction: "Add Draft to Pipeline"
   uiSettings:

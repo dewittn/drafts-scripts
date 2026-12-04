@@ -116,6 +116,11 @@ stops with an error instead of queueing Things Parser. The practice plan templat
 `<team id>-practice-plan.md`. Unused BVR and Team members and the stale `recordDraft` setting
 were deleted. Two test entries changed wording only, because `BVR` and `Team` lost members.
 
+Updated 2026-12-04 (settings cleanup, `feature/core-types`): 226 errors in 206 entries. The
+owner approved the settings findings: the Content Pipeline keys no code read are deleted from
+`cp/settings.yaml.tpl`, `cp/ui.yaml` and the simulator copy, and the `message` notes on form
+fields stay, typed as `NoteNotReadByCode`. No settings source has a finding left.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 0 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day |
@@ -123,7 +128,7 @@ were deleted. Two test entries changed wording only, because `BVR` and `Team` lo
 | Checker limitations in source | 53 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
-| Settings sources | 8 | Keys in a settings source that no code reads, waiting on the owner |
+| Settings sources | 0 | A settings source and its declared type disagree. All settled 2026-12-04 |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -162,6 +167,12 @@ All fixed in the fix round of 2026-12-04. See the update note under Error counts
 ### BVR conversion (2026-12-04)
 
 All fixed in the BVR fix round of 2026-12-04. See the update note under Error counts.
+
+## Settings sources
+
+None left. The 8 found on 2026-12-04 were settled the same day (see the update note under
+Error counts). A new finding means a settings source and its declared type disagree; see
+"Settings sources" in `build-tooling.md`.
 
 ## Ambiguous, verify in Drafts
 

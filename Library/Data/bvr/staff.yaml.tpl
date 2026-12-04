@@ -1,27 +1,27 @@
 ---
 people:
   AG:
-    cell: op://BVR/AG/cell
+    cell: "{{ op://BVR/AG/cell }}"
     email: op://BVR/AG/email
   AH:
-    cell: op://BVR/AH/cell
+    cell: "{{ op://BVR/AH/cell }}"
     email: op://BVR/AH/email
   AJ:
-    cell: op://BVR/AJ/cell
+    cell: "{{ op://BVR/AJ/cell }}"
   AN:
-    cell: op://BVR/AN/cell
+    cell: "{{ op://BVR/AN/cell }}"
   ATT:
     email: op://BVR/ATT/email
   CK:
-    cell: op://BVR/CK/cell
+    cell: "{{ op://BVR/CK/cell }}"
   DG:
     name: "{{ op://BVR/DG/first name }} {{ op://BVR/DG/last name }}"
     email: op://BVR/DG/email
-    cell: op://BVR/DG/cell
+    cell: "{{ op://BVR/DG/cell }}"
     coachName: "op://BVR/DG/Identification/coach name"
     coachingSince: "2022-02-28"
   HM:
-    cell: op://BVR/HM/cell
+    cell: "{{ op://BVR/HM/cell }}"
   ME:
     name: "{{op://BVR/ME/first name}} {{op://BVR/ME/last name}}"
     coachName: Coach Nelson
@@ -33,4 +33,4 @@ people:
   WK:
     name: "{{ op://BVR/WK/first name }} {{ op://BVR/WK/last name }}"
     email: op://BVR/WK/email
-    cell: op://BVR/WK/cell
+    cell: "{{ op://BVR/WK/cell }}"

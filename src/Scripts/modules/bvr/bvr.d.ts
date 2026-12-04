@@ -75,11 +75,14 @@ interface TeamsFile {
 
 type TeamsSettingsFile = Settings & TeamsFile;
 
+type NoteNotReadByCode = string;
+
 interface FormField {
   key: string;
   title: string;
   entryID: number;
   options?: string[];
+  message?: NoteNotReadByCode;
 }
 
 interface FormSettings {

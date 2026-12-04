@@ -388,7 +388,7 @@ Notes on estimate:
 | 2. Bun build | ~4-6 hrs | ~1.5 hrs | Agent session, same day. Parity validated against Gulp in scratch folders |
 | 3. Guardrails | ~5-8 hrs | | |
 | 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
-| 5. Core types | ~4-6 hrs | ~1.5 hrs so far | Agent session, 2026-12-04. Typing done; owner questions and their fix rounds remain |
+| 5. Core types | ~4-6 hrs | ~4 hrs | Agent session, 2026-12-04, including the fix rounds from the owner questions and the settings check. Sync and merge remain |
 | 6. Remaining types | ~4-6 hrs | | |
 | 7. Test infra | ~1.5-3 hrs | | |
 | **Total** | **~21-33 hrs** | | |
@@ -767,20 +767,38 @@ Add types to the dependency backbone. Transpiled output shouldn't change.
 - [x] Type BVR's dependencies: `BVR.ts`, `Team.ts`, and JSDoc types for the `{ bvr, team }`
   objects in the twelve classes that receive them, which stay `.js` for now
 - [x] Check every converted file with `bun run equivalence`
-- [ ] The user answers the owner questions, and the fixes land as their own rounds
-- [ ] Sync to Drafts. Held until the questions are answered (user, 2026-12-04)
+- [x] The user answered the fifteen owner questions on 2026-12-04, and the fixes landed as
+  their own rounds: Content Pipeline error paths (861ca0f), menu steps and the
+  checker-limitation rewrites (f05bb99), BVR guards and unused code (6477a07), settings
+  cleanup
+- [x] Type-check the settings sources (a5967b0): `bun run typecheck` converts each tracked
+  `.yaml` and `.yaml.tpl` with the build's `yamlToJSON()` and checks it against its type.
+  `nr-settings.yaml` has no type yet
+- [ ] Sync `feature/core-types` to Drafts, test, and merge. Held on 2026-12-04 until the user
+  no longer needs attendance that day. To try in Drafts: Get URL (pick a link, cancel one),
+  add a draft to the pipeline, Insert Player Name, create a practice plan, the attendance dry
+  run. The first sync re-injects `bvr/staff.yaml.tpl`, whose phone references are now quoted,
+  so check that the staff settings convert
 
 **Gate**: Diff still clean. Type checker catches real issues (e.g., nullable access).
 This is where agent-assisted development starts to improve noticeably.
 
-**Result so far (2026-12-04), on `feature/core-types`, not synced.** 14 files are `.ts` and
-each transpiles to the same code as its `.js` did. `.ts` files are checked with `strict` on,
-`.js` files as loosely as before. Probes showed a wrong argument, a misspelled method and an
-unchecked missing value failing the check, from `.js` callers such as `Attendance` too. The
-baseline went from 210 to 277, on purpose: strict types exposed 36 unguarded paths, 12 patterns
-the checker cannot follow and 21 test errors where fakes fall short of the real classes, and a
-conversion round changes no behaviour. `typecheck-findings.md` lists each with its fix or the
-owner question it waits on. No flow recording changed.
+**Result (2026-12-04), on `feature/core-types`, not synced.** 14 files are `.ts` and each
+transpiled to the same code as its `.js` did when it was converted. `.ts` files are checked
+with `strict` on, `.js` files as loosely as before. Probes showed a wrong argument, a
+misspelled method and an unchecked missing value failing the check, from `.js` callers such
+as `Attendance` too. Strict types exposed 36 unguarded paths and 12 patterns the checker
+could not follow. All are fixed, each with a test or flow, after the user answered what the
+code could not. The baseline stands at 226 errors: 169 in tests, where fakes fall short of
+the real classes (Phase 7), 53 checker limitations in files not yet converted, 6 that depend
+on Drafts behaviour, and 1 JSDoc mismatch. No flow recording that existed before changed.
+
+To do later, noted by the user on 2026-12-04: the roster draft is moving from `teams.yaml`
+into the season data. `Team.attendanceDraftID` reads the season first and falls back to
+`teams.yaml`; `typecheck-findings.md` does not track this, so the steps are in commit
+6477a07's round report: drop the fallback from the getter, the type and the three IDs once
+every team's current season has its own. Also `cp/ui.yaml` duplicates the menus in
+`cp/settings.yaml.tpl` for tests and the simulator, a second place for them to drift.
 
 The files whose looseness still hides the most, for Phase 6 to take first: `DocumentFactory`
 and the three document classes, `NocoController`, `Settings` and `DataFile` in `CloudFS.js`
