@@ -166,10 +166,6 @@ class MockUI {
 }
 
 class MockDatabase {
-  #queryFields = [];
-  #querySort = null;
-  #queryMaxRecords = null;
-
   constructor(testRecords = [], options = {}) {
     this.records = new Map(testRecords.map(r => [r.docID, r]));
     this.queries = [];
@@ -295,90 +291,6 @@ class MockDatabase {
     if (!shouldFail) {
       this.databaseError = false;
     }
-  }
-
-  /**
-   * @param {Array} fieldList
-   * @returns {MockDatabase}
-   */
-  fields(fieldList) {
-    this.#queryFields = fieldList;
-    if (this.debug) {
-      console.log('[MockDatabase] Query fields:', fieldList);
-    }
-    return this;
-  }
-
-  /**
-   * @param {string} field
-   * @param {string} direction
-   * @returns {MockDatabase}
-   */
-  sort(field, direction = 'asc') {
-    this.#querySort = { field, direction };
-    if (this.debug) {
-      console.log('[MockDatabase] Query sort:', field, direction);
-    }
-    return this;
-  }
-
-  /**
-   * @param {string|number} max
-   * @returns {MockDatabase}
-   */
-  maxRecords(max) {
-    this.#queryMaxRecords = parseInt(max);
-    if (this.debug) {
-      console.log('[MockDatabase] Query maxRecords:', this.#queryMaxRecords);
-    }
-    return this;
-  }
-
-  /**
-   * @returns {Array}
-   */
-  select() {
-    this.queries.push({
-      type: 'select',
-      fields: this.#queryFields,
-      sort: this.#querySort,
-      maxRecords: this.#queryMaxRecords
-    });
-
-    if (this.debug) {
-      console.log('[MockDatabase] Executing select query');
-    }
-
-    if (this.shouldFail) {
-      this.databaseError = true;
-      return [];
-    }
-
-    let results = Array.from(this.records.values());
-
-    if (this.#querySort) {
-      const { field, direction } = this.#querySort;
-      results.sort((a, b) => {
-        const aVal = a.fields?.[field] || a[field];
-        const bVal = b.fields?.[field] || b[field];
-
-        if (aVal === bVal) return 0;
-        if (direction === 'desc') {
-          return aVal > bVal ? -1 : 1;
-        }
-        return aVal > bVal ? 1 : -1;
-      });
-    }
-
-    if (this.#queryMaxRecords) {
-      results = results.slice(0, this.#queryMaxRecords);
-    }
-
-    this.#queryFields = [];
-    this.#querySort = null;
-    this.#queryMaxRecords = null;
-
-    return results;
   }
 }
 

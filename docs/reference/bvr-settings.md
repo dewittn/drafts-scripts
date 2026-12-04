@@ -81,7 +81,6 @@ One entry per team under `teamsData`. A new team needs only an entry here (`bun 
 | `practicePlan.draftTags` | Tags added to new practice plan drafts |
 | `templateTags` | Plain template tags for this team |
 | `templates.*` | Template file overrides, listed below |
-| `recordDraft` | Not read by anything. Left from before team files |
 
 The Team dropdown on the US attendance form lists only the current term's teams (the winter form lists winter teams only), so confirm each team's `attendance.formTeam` against the spring form.
 

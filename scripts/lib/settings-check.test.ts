@@ -1,0 +1,81 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import ts from "typescript";
+import { repoRoot } from "./drafts-paths";
+import { describeFinding, settingsFinding, settingsSources, virtualSettingsText, type SettingsFinding } from "./settings-check";
+
+const declarations = `
+type Step = "welcome" | "openDoc";
+interface SampleSettings {
+  title: string;
+  count?: number;
+  menu: { value: Step }[];
+}
+`;
+
+function findingsFor(data: unknown): SettingsFinding[] {
+  const files = new Map([
+    ["/virtual/types.d.ts", declarations],
+    ["/virtual/source.ts", virtualSettingsText(JSON.stringify(data, null, 2), "SampleSettings")],
+  ]);
+  const options: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ["lib.es2022.d.ts"], types: [] };
+  const host = ts.createCompilerHost(options);
+  const defaultGetSourceFile = host.getSourceFile;
+  host.getSourceFile = (fileName, version, onError, shouldCreate) => {
+    const text = files.get(fileName);
+    return text == undefined ? defaultGetSourceFile(fileName, version, onError, shouldCreate) : ts.createSourceFile(fileName, text, version, true);
+  };
+  const defaultFileExists = host.fileExists;
+  host.fileExists = (fileName) => files.has(fileName) || defaultFileExists(fileName);
+  const program = ts.createProgram([...files.keys()], options, host);
+  const source = program.getSourceFile("/virtual/source.ts");
+  return program.getSemanticDiagnostics(source).map((diagnostic) => settingsFinding(diagnostic, "Library/Data/sample.yaml"));
+}
+
+const valid = { title: "Pipeline", menu: [{ value: "welcome" }, { value: "openDoc" }] };
+
+describe("checking a settings source against its type", () => {
+  test("a source that matches passes", () => {
+    expect(findingsFor(valid)).toEqual([]);
+  });
+
+  test("a misspelled key is reported with its path", () => {
+    const [finding] = findingsFor({ ...valid, cuont: 3 });
+    expect(describeFinding(finding)).toStartWith("Library/Data/sample.yaml: cuont: ");
+    expect(finding.message).toContain("'\"cuont\"' does not exist in type 'SampleSettings'");
+  });
+
+  test("a missing required key is reported on the object that lacks it", () => {
+    const [finding] = findingsFor({ menu: valid.menu });
+    expect(describeFinding(finding)).toStartWith("Library/Data/sample.yaml: (top level): ");
+    expect(finding.message).toContain("Property 'title' is missing");
+  });
+
+  test("a value outside a literal union is reported, so step names are not widened to string", () => {
+    const [finding] = findingsFor({ ...valid, menu: [{ value: "welcome" }, { value: "openDco" }] });
+    expect(finding.path).toBe("menu[1].value");
+    expect(finding.message).toContain("'\"openDco\"' is not assignable to type 'Step'");
+  });
+});
+
+describe("settingsSources", () => {
+  const sources = settingsSources(repoRoot);
+
+  test("every source exists", () => {
+    expect(sources.filter(({ file }) => !existsSync(join(repoRoot, file)))).toEqual([]);
+  });
+
+  test("never a rendered .yaml with a .yaml.tpl beside it, nor JSON under Library/Data", () => {
+    const rendered = sources.filter(({ file }) => existsSync(join(repoRoot, `${file}.tpl`)));
+    const json = sources.filter(({ file }) => file.startsWith("Library/Data/") && file.endsWith(".json"));
+    expect([...rendered, ...json]).toEqual([]);
+  });
+
+  test("includes each level file", () => {
+    expect(sources.filter(({ type }) => type == "LevelSettings").map(({ file }) => file)).toEqual([
+      "Library/Data/bvr/levels/ms.yaml",
+      "Library/Data/bvr/levels/us.yaml",
+    ]);
+  });
+});

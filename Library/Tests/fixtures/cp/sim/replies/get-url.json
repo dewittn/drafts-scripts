@@ -1,0 +1,24 @@
+{
+  "http": [
+    {
+      "method": "GET",
+      "pattern": "/records\\?.*Published 2026",
+      "body": {
+        "records": [
+          {
+            "id": 120,
+            "fields": {
+              "Title": "A Published Essay",
+              "Status": "Published 2026✨",
+              "Link": "https://example.com/a-published-essay",
+              "docID": "SIM-PUBLISHED",
+              "docIDType": "DraftsID"
+            }
+          }
+        ],
+        "next": null
+      },
+      "repeat": true
+    }
+  ]
+}

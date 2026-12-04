@@ -191,3 +191,46 @@ describe("lint scope", () => {
     expect(ids).toContain("drafts/no-alert");
   });
 });
+
+describe("TypeScript source", () => {
+  const typedSample = "src/Actions/lint-sample.ts";
+
+  test("each restriction flags its invalid cases in a .ts file", async () => {
+    for (const [id, cases] of Object.entries(restrictionCases)) {
+      for (const code of cases.invalid) expect(await ruleIdsFor(code, typedSample)).toEqual([`drafts/${id}`]);
+    }
+  });
+
+  test("allowances follow a file renamed to .ts", async () => {
+    for (const cases of Object.values(restrictionCases)) {
+      if (cases.allowedIn == undefined) continue;
+      expect(await ruleIdsFor(cases.invalid[0], cases.allowedIn.replace(/\.js$/, ".ts"))).toEqual([]);
+    }
+  });
+
+  test("drafts/no-comments and drafts/require-path apply", async () => {
+    expect(await ruleIdsFor("// explains the next line\nrun();", typedSample)).toEqual(["drafts/no-comments"]);
+    expect(await ruleIdsFor('require("shared/libraries/Missing.js");', typedSample)).toEqual(["drafts/require-path"]);
+  });
+
+  test("type syntax parses as a script", async () => {
+    const code = [
+      'if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");',
+      "interface Named { name: string }",
+      "class Sample implements Named {",
+      "  declare name: string;",
+      "  #ui: DraftsUI | undefined;",
+      "  label(prefix: string = \"\"): string {",
+      "    return `${prefix}${this.name}`;",
+      "  }",
+      "}",
+    ].join("\n");
+    const [result] = await eslint.lintText(code, { filePath: join(root, typedSample) });
+    expect(result.messages).toEqual([]);
+  });
+
+  test("tests in .ts get only drafts/require-path", async () => {
+    const code = 'app.queueAction(action, draft);\nrequire("../../fixtures/assertions.js");';
+    expect(await ruleIdsFor(code, "Library/Tests/unit/nr/sample-test.ts")).toEqual(["drafts/require-path"]);
+  });
+});

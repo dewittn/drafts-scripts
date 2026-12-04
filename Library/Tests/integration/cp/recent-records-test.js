@@ -21,8 +21,8 @@ container.register('cpDatabase', () => createMockDatabase(getMockRecords()), tru
 
 const contentPipeline = new ContentPipeline();
 const recentRecords = contentPipeline.recent;
-const mockFS = container.get('cpFileSystem');
-const mockDB = container.get('cpDatabase');
+const mockFS = /** @type {MockFileSystem} */ (container.get('cpFileSystem'));
+const mockDB = /** @type {MockDatabase} */ (container.get('cpDatabase'));
 
 test.assertNotNullish(recentRecords, 'RecentRecords instance created');
 test.assertType(recentRecords, 'RecentRecords', 'Is RecentRecords instance');
@@ -247,6 +247,7 @@ test.assertEqual(oldFormatSheet.docIDType, 'UlyssesID', 'docIDType set to Ulysse
 
 test.section('RecentRecord - New Format with docID/docIDType');
 
+/** @type {RecentRecordData} */
 const newFormatRecord = {
   id: 'recNEWFORMAT001',
   fields: {

@@ -2,16 +2,11 @@ if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class StatusManager extends BaseManager {
-  constructor(context) {
+  constructor(context: ManagerContext) {
     super(context);
   }
 
-  /**
-   * @param {string} docID
-   * @param {string} docIDType
-   * @returns {true | {action: "addToPipeline", docID: string, docIDType: string} | {action: "convertDoc", newDocType: string} | {action: "back"} | void}
-   */
-  updateStatus(docID, docIDType) {
+  updateStatus(docID?: string, docIDType?: DocIDType): StatusUpdateResult {
     const { errorMessage, errorMessage2, successMessage, menuSettings } =
       this.settings.updateStatusOfDoc;
 
@@ -85,11 +80,8 @@ class StatusManager extends BaseManager {
     return true;
   }
 
-  /**
-   * @param {string} targetId
-   */
-  syncStatusFromDatabase(targetId) {
-    const docData = { docID: targetId, docIDType: "UlyssesID" };
+  syncStatusFromDatabase(targetId: string): true | void {
+    const docData: DocLocator = { docID: targetId, docIDType: "UlyssesID" };
     const record = this.db.retrieveRecordByDocID(docData);
     const errorMessage = "No record found with that Target ID!";
 
@@ -105,16 +97,17 @@ class StatusManager extends BaseManager {
     }
 
     this.activeDoc = this.documentFactory.load(docData);
+    if (this.activeDoc == undefined) return DraftsRuntime.cancel();
     this.activeDoc.status = record.Status;
 
     return true;
   }
 
-  #updateDatabase() {
+  #updateDatabase(): ContentRecord | false {
     return this.db.updateUsingDoc(this.activeDoc);
   }
 
-  #updateRecentRecords() {
+  #updateRecentRecords(): boolean {
     return this.recent.save(this.activeDoc);
   }
 }

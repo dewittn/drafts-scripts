@@ -8,10 +8,6 @@ recentDocsFile: recentRecords.json
 defaultTag:
   Content: Pipeline
   Test Table: Testing
-defualtTags:
-  - In Pipeline
-debug:
-  errorMessage: "Error: debug can only be set to true or false."
 destinations:
   destinationsFile: destinations.json
   errorMessage: "Error: You must select a destination!!"
@@ -193,9 +189,6 @@ delContent:
     pipeline: Removed from the Pipeline and Recent.
     document: Deleted, and removed from the Pipeline and Recent.
 addContent:
-  infoMessage: ""
-  errorMessage: "Error: "
-  successMessage: Success!
   menuSettings:
     menuTitle: Add Document to Pipeline
     menuMessage: "Select the kind of document would you like to add:"
@@ -216,8 +209,6 @@ addDocToPipeline:
   menuSettings:
     menuTitle: Add to Pipeline
     menuMessage: "The current Draft is not in the Pipeline, add it now?"
-updateDraft:
-  docNotFound: "Error: A valid document cannot be found!"
 convertDraft:
   recentDocsNotSaved: "Warning: Recent documents was not saved!"
 modifyActiveDoc:

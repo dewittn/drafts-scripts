@@ -1,3 +1,4 @@
+import typescriptParser from "@typescript-eslint/parser";
 import type { ESLint, Linter, Rule } from "eslint";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import { repoRoot } from "./drafts-paths";
@@ -7,8 +8,9 @@ type Restriction = { selectors: string[]; message: string; allowedIn?: string[] 
 
 const dateOnly = "/^\\d{4}-\\d{2}-\\d{2}$/";
 
-export const lintedFiles = ["src/Scripts/**/*.js", "src/Actions/**/*.js"];
-export const testFiles = ["Library/Tests/**/*.js"];
+export const lintedFiles = ["src/Scripts/**/*.js", "src/Actions/**/*.js", "src/Scripts/**/*.ts", "src/Actions/**/*.ts"];
+export const testFiles = ["Library/Tests/**/*.js", "Library/Tests/**/*.ts"];
+export const typeScriptFiles = ["**/*.ts"];
 export const ignoredFiles = ["src/Scripts/vendor/", "Library/Scripts/", "Library/Actions/"];
 
 export const restrictions: Record<string, Restriction> = {
@@ -100,9 +102,12 @@ const restrictionRule = (id: string): Linter.RuleEntry => {
   return ["error", ...selectors.map((selector) => ({ selector, message: `${message} (drafts/${id}).` }))];
 };
 
-const allowances: Linter.Config[] = ruleIds
-  .filter((id) => restrictions[id].allowedIn)
-  .map((id) => ({ files: restrictions[id].allowedIn, rules: { [`drafts/${id}`]: "off" } }));
+const withTypeScriptName = (path: string) => [path, path.replace(/\.js$/, ".ts")];
+
+const allowances: Linter.Config[] = ruleIds.flatMap((id) => {
+  const allowedIn = restrictions[id].allowedIn ?? [];
+  return allowedIn.length == 0 ? [] : [{ files: allowedIn.flatMap(withTypeScriptName), rules: { [`drafts/${id}`]: "off" } }];
+});
 
 const requirePathRule: Linter.RuleEntry = ["error", { repo: repoRoot }];
 
@@ -114,6 +119,10 @@ export default [
     linterOptions: { noInlineConfig: true },
     plugins: { drafts: plugin },
     rules: { "drafts/require-path": requirePathRule },
+  },
+  {
+    files: typeScriptFiles,
+    languageOptions: { parser: typescriptParser, sourceType: "script" },
   },
   {
     files: lintedFiles,

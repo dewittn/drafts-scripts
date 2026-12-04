@@ -1,0 +1,262 @@
+interface ServiceMap {
+  cpSettings: CPSettingsFile;
+  cpFileSystem: PipelineFileSystem;
+  cpUI: UIService;
+  textUtilities: TextService;
+  ulysses: UlyssesService;
+  cpDatabase: PipelineDatabase;
+}
+
+type DocIDType = "DraftsID" | "UlyssesID" | "BearID" | "TestID";
+
+type PipelineDoc = DraftsDoc | UlyssesDoc | BearDoc;
+
+interface DocLocator {
+  docID?: string;
+  docIDType?: DocIDType;
+}
+
+interface ContentRecordFields {
+  Title: string;
+  Status?: string;
+  Destination?: string;
+  Slug?: string;
+  Link?: string;
+  docID?: string;
+  docIDType?: DocIDType;
+  DraftsID?: string;
+  UlyssesID?: string;
+  BearID?: string;
+  "Publish Date"?: string;
+}
+
+type RecordID = number | string;
+
+interface ContentRecord extends TitledRecord {
+  id: RecordID | null;
+  readonly fields: ContentRecordFields;
+  readonly docID: string | undefined;
+  readonly docIDType: DocIDType | undefined;
+  Title: string;
+  Status?: string;
+  Destination?: string;
+  Slug?: string;
+  Link?: string;
+}
+
+interface RecordSort {
+  field: string;
+  direction: "asc" | "desc";
+}
+
+interface PipelineDatabase {
+  debug: boolean;
+  readonly databaseError: boolean;
+  readonly stackTrace: ErrorDetails | undefined;
+  readonly currentRecord: ContentRecord | undefined;
+  docIsInPipeline(doc: DocLocator | null | undefined): boolean;
+  updateUsingDoc(doc: ActiveDoc): ContentRecord | false;
+  deleteUsingDoc(doc: DocLocator | null | undefined): boolean;
+  retrieveRecordById(recordId: RecordID): ContentRecord | undefined;
+  retrieveRecordByField(field: string, value: string): ContentRecord | undefined;
+  retrieveRecordsByField(field: string, value: string, sort?: RecordSort): ContentRecord[] | undefined;
+  retrieveRecordByDocID(doc: DocLocator | null | undefined): ContentRecord | undefined;
+}
+
+interface PipelineFileSystem {
+  readonly basePath: string;
+  readonly lastError: string | undefined;
+  read(fileName: string | undefined): unknown;
+  write(fileName: string, data: unknown): boolean;
+  exists(fileName: string | undefined): boolean;
+  ensureDirectory(dirPath: string): void;
+}
+
+interface RecentRecordFields {
+  Title: string;
+  docID?: string;
+  docIDType?: DocIDType;
+  DraftsID?: string;
+  UlyssesID?: string;
+  Destination?: string;
+  Status?: string;
+  Updated?: string;
+}
+
+interface RecentRecordData {
+  id?: RecordID | null;
+  fields: RecentRecordFields;
+}
+
+type RecentRecordsFile = Record<string, (RecentRecordData | null)[]>;
+
+interface DestinationInfo {
+  groupID?: string;
+  destinationName?: string;
+  template?: string;
+  scrubText?: string;
+  statusWhenToConvert?: string;
+  convertTo?: string;
+  draftAction?: string;
+}
+
+type DestinationsFile = Record<string, Record<string, DestinationInfo>>;
+
+interface DestinationSettings {
+  destinationsFile: string;
+  errorMessage: string;
+  errorMessage2: string;
+  menuPicker: MenuPicker;
+  menuSettings: MenuSettings;
+}
+
+interface StatusSettings {
+  selectStatus: { errorMessage: string; menuSettings: MenuSettings };
+  statusList: string[];
+}
+
+interface DeleteSettings {
+  menuSettings: MenuSettings;
+  confirmSettings: { menuTitle: string; messages: Record<string, string> };
+  successMessages: Record<string, string>;
+}
+
+type PipelineStep =
+  | "welcome"
+  | "openDoc"
+  | "modifyActiveDoc"
+  | "deleteContent"
+  | "useCurrentDraft"
+  | "addContent"
+  | "selectDocByStatus"
+  | "createNewDoc"
+  | "addDocToPipeline"
+  | "updateStatusOfDoc"
+  | "convertDraft";
+
+interface StepButton {
+  type: "button";
+  data: MenuItemData & { value: PipelineStep };
+}
+
+interface StepMenuSettings extends PromptText {
+  menuItems: (StepButton | (MenuItem & { type: "picker" }))[];
+}
+
+interface StepPickerMenuSettings {
+  menuSettings: StepMenuSettings;
+  menuPicker: MenuPicker;
+}
+
+interface PickerMenuSettings {
+  menuSettings: MenuSettings;
+  menuPicker: MenuPicker;
+}
+
+interface CPSettings {
+  dirPrefix: string;
+  uiSettingsFile: string;
+  draftLogUUID: string;
+  defaultTable: string;
+  defaultWorkspace?: string;
+  recentDocsFile: string;
+  defaultTag?: string | Record<string, string>;
+  destinations: DestinationSettings;
+  statuses: StatusSettings;
+  nocodb: { defaultPriority: string; defaultFields: string[] };
+  documentFactory: unknown;
+  welcome: StepPickerMenuSettings & { errorMessage: string };
+  openDoc: { docNotFound: string; recentDocsNotSaved: string };
+  useCurrentDraft: { menuSettings: StepMenuSettings };
+  delContent: DeleteSettings;
+  addContent: { menuSettings: StepMenuSettings };
+  addDocToPipeline: {
+    successMessage: string;
+    errorMessage: string;
+    docExistsMessage: string;
+    infoMessage: string;
+    menuSettings: YesNoSettings;
+  };
+  convertDraft: { recentDocsNotSaved: string };
+  modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: StepMenuSettings };
+  updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings };
+  getPublishedPostURL: PickerMenuSettings;
+  selectDocByStatus: StepPickerMenuSettings;
+  selectYear: { infoMessage: string; menuSettings: YearMenuSettings };
+}
+
+type YearMenuSettings = PromptText & {
+  menuItems: [{ type: "picker"; data: MenuItemData & { columns: string[][] } }, ...MenuItem[]];
+};
+
+type CPSettingsFile = Settings & CPSettings;
+
+interface ManagerContext {
+  dependencyProvider: DependencyProvider;
+  readonly activeDoc: ActiveDoc;
+  setActiveDoc(doc: ActiveDoc): void;
+  services: ServiceContainer;
+  database: PipelineDatabase;
+  statuses: Statuses;
+  destinations: Destinations;
+  recentRecords: RecentRecords;
+  documentFactory: DocumentFactory;
+}
+
+type StatusUpdateResult =
+  | true
+  | { action: "addToPipeline"; docID: string | undefined; docIDType: DocIDType | undefined }
+  | { action: "convertDoc"; newDocType: string | undefined }
+  | { action: "back" }
+  | void;
+
+type YearChange = { action: "changeYear"; year: string };
+
+type Route = { action: string };
+
+type ActiveDoc = PipelineDoc | null | undefined;
+
+type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubedTitle" | "docID" | "docIDType" | "destination" | "status">;
+
+type CPSettingsSource = Omit<CPSettings, "statuses" | "updateStatusOfDoc"> & {
+  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { errorMessage: string; menuSettings: PromptText } };
+  updateStatusOfDoc: Omit<CPSettings["updateStatusOfDoc"], "menuSettings"> & { menuSettings: PromptText };
+};
+
+type CPUISettings = { draftLogUUID: string } & Pick<
+  CPSettingsSource,
+  | "welcome"
+  | "openDoc"
+  | "useCurrentDraft"
+  | "delContent"
+  | "addContent"
+  | "addDocToPipeline"
+  | "convertDraft"
+  | "modifyActiveDoc"
+  | "updateStatusOfDoc"
+  | "getPublishedPostURL"
+  | "selectDocByStatus"
+  | "selectYear"
+>;
+
+type CPTableName = "Content" | "Test Table";
+
+type CPTablesFile = Record<string, Record<CPTableName, string>>;
+
+interface CPTemplateSettings {
+  draftTags?: string[];
+  templateFile?: string;
+  templateText?: string;
+  templateTags?: Record<string, unknown>;
+  templateTag?: string;
+  workspaceName?: string;
+  nextAction?: string;
+}
+
+interface CPTemplateEntry {
+  dateFormat?: string;
+  templateSettings: CPTemplateSettings;
+  uiSettings: Record<string, { menuSettings: MenuPrompt }>;
+}
+
+type CPTemplatesFile = Record<"authorUpdate" | "beyondTheBook", CPTemplateEntry>;

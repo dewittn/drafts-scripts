@@ -1,7 +1,9 @@
+type ServiceRegistration = { factory: ServiceFactory<unknown>; singleton: boolean };
+
 class ServiceContainer {
-  static #instance = null;
-  #singletons = new Map();
-  #factories = new Map();
+  static #instance: ServiceContainer | null = null;
+  #singletons = new Map<string, unknown>();
+  #factories = new Map<string, ServiceRegistration>();
 
   constructor() {
     if (ServiceContainer.#instance) {
@@ -10,19 +12,16 @@ class ServiceContainer {
     ServiceContainer.#instance = this;
   }
 
-  static getInstance() {
+  static getInstance(): ServiceContainer {
     if (!ServiceContainer.#instance) {
       ServiceContainer.#instance = new ServiceContainer();
     }
     return ServiceContainer.#instance;
   }
 
-  /**
-   * @param {string} name
-   * @param {Function} factory
-   * @param {boolean} singleton
-   */
-  register(name, factory, singleton = true) {
+  register<K extends ServiceName>(name: K, factory: ServiceFactory<ServiceMap[K]>, singleton?: boolean): void;
+  register(name: string, factory: ServiceFactory<unknown>, singleton?: boolean): void;
+  register(name: string, factory: ServiceFactory<unknown>, singleton = true) {
     if (typeof factory !== 'function') {
       throw new Error(`Factory for service '${name}' must be a function`);
     }
@@ -34,29 +33,26 @@ class ServiceContainer {
     }
   }
 
-  /**
-   * @param {string} name
-   * @param {*} instance
-   */
-  registerInstance(name, instance) {
+  registerInstance<K extends ServiceName>(name: K, instance: ServiceMap[K]): void;
+  registerInstance(name: string, instance: unknown): void;
+  registerInstance(name: string, instance: unknown) {
     this.#singletons.set(name, instance);
     this.#factories.set(name, { factory: () => instance, singleton: true });
   }
 
-  /**
-   * @param {string} name
-   * @returns {*}
-   */
-  get(name) {
+  get<K extends ServiceName>(name: K): ServiceMap[K];
+  get(name: string): unknown;
+  get(name: string): unknown {
     if (this.#singletons.has(name)) {
       return this.#singletons.get(name);
     }
 
-    if (!this.#factories.has(name)) {
+    const registration = this.#factories.get(name);
+    if (registration == undefined) {
       throw new Error(`Service '${name}' is not registered`);
     }
 
-    const { factory, singleton } = this.#factories.get(name);
+    const { factory, singleton } = registration;
     const instance = factory(this);
 
     if (singleton) {
@@ -66,18 +62,11 @@ class ServiceContainer {
     return instance;
   }
 
-  /**
-   * @param {string} name
-   * @returns {boolean}
-   */
-  has(name) {
+  has(name: string): boolean {
     return this.#factories.has(name);
   }
 
-  /**
-   * @param {string} name
-   */
-  unregister(name) {
+  unregister(name: string) {
     this.#factories.delete(name);
     this.#singletons.delete(name);
   }
@@ -91,10 +80,7 @@ class ServiceContainer {
     this.#singletons.clear();
   }
 
-  /**
-   * @returns {string[]}
-   */
-  getRegisteredServices() {
+  getRegisteredServices(): string[] {
     return Array.from(this.#factories.keys());
   }
 }

@@ -23,17 +23,19 @@ const cpSimCredentials = {
 };
 
 /**
- * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies }} [options]
+ * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies, actions?: Record<string, { file: string }>, clipboard?: string, files?: Record<string, unknown> }} [options]
  * @returns {DraftsSimulator}
  */
-function cpSimulation({ answers = {}, drafts = [], replies } = {}) {
+function cpSimulation({ answers = {}, drafts = [], replies, actions, clipboard, files = {} } = {}) {
   return new DraftsSimulator({
     now: cpSimNow,
-    files: cpSimFiles(),
+    files: { ...cpSimFiles(), ...files },
     drafts: [{ uuid: cpSimLogUUID, content: "# Content Pipeline Log" }, ...drafts],
     workspaces: ["Content Pipeline"],
     credentials: cpSimCredentials,
     answers,
     replies,
+    actions,
+    clipboard,
   });
 }

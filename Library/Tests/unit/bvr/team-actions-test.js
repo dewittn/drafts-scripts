@@ -7,6 +7,7 @@ require("modules/bvr/utils/TeamConfig.js");
 require("modules/bvr/utils/TmplSettings.js");
 require("modules/bvr/core/Game.js");
 require("modules/bvr/core/Attendance.js");
+require("modules/bvr/core/PracticePlan.js");
 require("modules/bvr/core/Team.js");
 
 const test = new TestAssertions("Team actions");
@@ -54,6 +55,9 @@ function makeTeam(teamID, promptResponses = {}) {
     levelSettings: () => ({}),
     formatDateMDY: () => "10-21-2026",
     formatDateYMD: () => "2026-10-21",
+    defaultTemplateFile: "practice-plan.md",
+    ppData: { practicePlanFile: "an-old-template.md" },
+    cleanUpName: (line) => line.replace(/^- \[[ x]\]/, "").replace(/\(.*$/, "").trim(),
   };
   ServiceContainer.getInstance().register("bvr", () => bvr, true);
   const team = new Team(teamID);
@@ -240,6 +244,85 @@ updateRosterWith(undefined);
 test.assert(
   ui.getInteractionsByType("appMessage").some((m) => m.messageType == "error" && m.message == "Fixture MS has no roster draft."),
   "a missing roster draft is an error",
+);
+
+test.section("No roster draft");
+
+const errorMessages = (ui) => ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message);
+const draftLookups = [];
+/** @type {any} */ (globalThis).Draft = {
+  find: (uuid) => {
+    draftLookups.push(uuid);
+    return undefined;
+  },
+};
+
+({ team, ui } = makeTeam("fixture-ms"));
+Object.assign(team.season, { currentSeasonData: {} });
+team.updateRoster();
+test.assertDeepEqual(errorMessages(ui), ["Fixture MS has no roster draft."], "Update Roster on a team with no roster draft ID says so");
+test.assertDeepEqual(draftLookups, [], "without looking up a draft with no ID");
+
+({ team, ui } = makeTeam("fixture-ms"));
+Object.assign(team.season, { currentSeasonData: {} });
+team.insertPlayerName();
+test.assertDeepEqual(errorMessages(ui), ["Fixture MS has no roster draft."], "Insert Player Name gives the same message");
+test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "and shows no player picker");
+test.assertDeepEqual(draftLookups, [], "and looks up nothing");
+
+test.section("Insert Player Name");
+
+const inserted = [];
+const editorBefore = /** @type {any} */ (globalThis).editor;
+/** @type {any} */ (globalThis).editor = {
+  setSelectedText: (text) => inserted.push(text),
+  getSelectedRange: () => [0, 0],
+  setSelectedRange: () => {},
+  activate: () => {},
+};
+const playerRoster = {
+  ...fakeDraft("ROSTER", "# roster"),
+  tasks: ["- [x] Recorded", "- [x] Submitted", "- [ ] Synthetic Player (7)", "- [ ] Another Player (8)"].map((line) => ({ line })),
+};
+/** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "ROSTER" ? playerRoster : undefined) };
+({ team, ui } = makeTeam("fixture-ms", { "Choose Player": { button: "ok", fieldValues: { playerName: [1] } } }));
+team.insertPlayerName();
+test.assertDeepEqual(
+  ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuItems.slice(-1)[0]?.data.columns,
+  [["Synthetic Player", "Another Player"]],
+  "offers the roster's players, without the Recorded and Submitted lines",
+);
+test.assertDeepEqual(inserted, ["Another Player "], "and inserts the picked name");
+/** @type {any} */ (globalThis).editor = editorBefore;
+
+test.section("Things project that makes no draft");
+
+class DraftlessTemplate {
+  static basePath = "/Library/Templates";
+
+  constructor(settings) {
+    this.settings = settings;
+  }
+}
+/** @type {any} */ (globalThis).Template = DraftlessTemplate;
+queued.length = 0;
+({ team, ui } = makeTeam("fixture-us"));
+team.createEndOfSeasonTasks();
+test.assertDeepEqual(
+  ui.getInteractionsByType("error").map((entry) => entry.config),
+  ["The Things project template made no draft, so Things Parser was not queued."],
+  "End of Season Tasks shows one error",
+);
+test.assertDeepEqual(queued, [], "and queues nothing");
+/** @type {any} */ (globalThis).Template = RecordingTemplate;
+
+test.section("Practice plan template");
+
+({ team } = makeTeam("fixture-ms"));
+test.assertEqual(
+  new PracticePlan(team.dependencies).templateFile,
+  "fixture-ms-practice-plan.md",
+  "is always <team id>-practice-plan.md, whatever practicePlans.json holds",
 );
 
 test.section("Attendance open-draft lookup");

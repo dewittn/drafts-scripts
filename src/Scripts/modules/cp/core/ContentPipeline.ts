@@ -20,29 +20,48 @@ if (typeof NavigationManager == "undefined") require("modules/cp/managers/Naviga
 class ContentPipeline {
   static basePath = "/Library/Data/cp/";
   static settingsFile = "cp/settings.json";
-  #fs;
-  #ui;
-  #db;
-  #text;
-  #ulysses;
-  #recent;
-  #statuses;
-  #settings;
-  #tableName;
-  #activeDoc;
-  #destinations;
-  #document_factory;
-  #services;
-  #dependencyProvider;
+  declare ["constructor"]: typeof ContentPipeline;
+  static #stepCalls: Record<PipelineStep, (pipeline: ContentPipeline) => unknown> = {
+    welcome: (pipeline) => pipeline.welcome(),
+    openDoc: (pipeline) => pipeline.openDoc(),
+    modifyActiveDoc: (pipeline) => pipeline.modifyActiveDoc(),
+    deleteContent: (pipeline) => pipeline.deleteContent(),
+    useCurrentDraft: (pipeline) => pipeline.useCurrentDraft(),
+    addContent: (pipeline) => pipeline.addContent(),
+    selectDocByStatus: (pipeline) => pipeline.selectDocByStatus(),
+    createNewDoc: (pipeline) => pipeline.createNewDoc(),
+    addDocToPipeline: (pipeline) => pipeline.addDocToPipeline(),
+    updateStatusOfDoc: (pipeline) => pipeline.updateStatusOfDoc(),
+    convertDraft: (pipeline) => pipeline.convertDraft(),
+  };
+
+  static isMenuStep(name: string): name is PipelineStep {
+    return Object.hasOwn(ContentPipeline.#stepCalls, name);
+  }
+
+  #fs: PipelineFileSystem | undefined;
+  #ui: UIService | undefined;
+  #db: PipelineDatabase | undefined;
+  #text: TextService | undefined;
+  #ulysses: UlyssesService | undefined;
+  #recent: RecentRecords | undefined;
+  #statuses: Statuses | undefined;
+  #settings: CPSettingsFile | undefined;
+  #tableName: string;
+  #activeDoc: ActiveDoc;
+  #destinations: Destinations | undefined;
+  #document_factory: DocumentFactory | undefined;
+  #services: ServiceContainer;
+  #dependencyProvider: DependencyProvider;
   #debug = false;
 
-  #documentManager;
-  #pipelineManager;
-  #statusManager;
-  #menuOrchestrator;
-  #navigationManager;
+  #documentManager: DocumentManager | undefined;
+  #pipelineManager: PipelineManager | undefined;
+  #statusManager: StatusManager | undefined;
+  #menuOrchestrator: MenuOrchestrator | undefined;
+  #navigationManager: NavigationManager | undefined;
 
-  constructor(table = "Content") {
+  constructor(table: string = "Content") {
     this.#tableName = table;
     this.#services = ServiceContainer.getInstance();
     this.#activeDoc = null;
@@ -68,18 +87,18 @@ class ContentPipeline {
     this.#loadWorkspace();
   }
 
-  #registerServices(table) {
+  #registerServices(table: string) {
     if (!this.#services.has("cpSettings")) {
-      this.#services.register("cpSettings", () => {
+      this.#services.register("cpSettings", (): CPSettingsFile => {
         if (typeof Settings == "undefined") {
           require("modules/cp/filesystems/CloudFS.js");
         }
-        return new Settings(this.settingsFile);
+        return new Settings(this.settingsFile) as CPSettingsFile;
       }, true);
     }
 
     if (!this.#services.has("cpFileSystem")) {
-      this.#services.register("cpFileSystem", () => {
+      this.#services.register("cpFileSystem", (): PipelineFileSystem => {
         if (typeof CloudFS == "undefined") {
           require("modules/cp/filesystems/CloudFS.js");
         }
@@ -88,7 +107,7 @@ class ContentPipeline {
     }
 
     if (!this.#services.has("cpUI")) {
-      this.#services.register("cpUI", (c) => {
+      this.#services.register("cpUI", (c): UIService => {
         if (typeof DraftsUI == "undefined") {
           require("shared/libraries/DraftsUI.js");
         }
@@ -98,7 +117,7 @@ class ContentPipeline {
     }
 
     if (!this.#services.has("textUtilities")) {
-      this.#services.register("textUtilities", () => {
+      this.#services.register("textUtilities", (): TextService => {
         if (typeof TextUtilities == "undefined") {
           require("modules/cp/utils/TextUtilities.js");
         }
@@ -107,7 +126,7 @@ class ContentPipeline {
     }
 
     if (!this.#services.has("ulysses")) {
-      this.#services.register("ulysses", () => {
+      this.#services.register("ulysses", (): UlyssesService => {
         if (typeof Ulysses == "undefined") {
           require("shared/libraries/ulysses-v2.js");
         }
@@ -116,42 +135,42 @@ class ContentPipeline {
     }
   }
 
-  get settings() {
+  get settings(): CPSettingsFile {
     if (!this.#settings) {
       this.#settings = this.#services.get("cpSettings");
     }
     return this.#settings;
   }
 
-  get fs() {
+  get fs(): PipelineFileSystem {
     if (!this.#fs) {
       this.#fs = this.#services.get("cpFileSystem");
     }
     return this.#fs;
   }
 
-  get ui() {
+  get ui(): UIService {
     if (!this.#ui) {
       this.#ui = this.#services.get("cpUI");
     }
     return this.#ui;
   }
 
-  get text() {
+  get text(): TextService {
     if (!this.#text) {
       this.#text = this.#services.get("textUtilities");
     }
     return this.#text;
   }
 
-  get ulysses() {
+  get ulysses(): UlyssesService {
     if (!this.#ulysses) {
       this.#ulysses = this.#services.get("ulysses");
     }
     return this.#ulysses;
   }
 
-  get statuses() {
+  get statuses(): Statuses {
     if (!this.#statuses) {
       if (typeof Statuses == "undefined") {
         require("modules/cp/core/Statuses.js");
@@ -161,7 +180,7 @@ class ContentPipeline {
     return this.#statuses;
   }
 
-  get destinations() {
+  get destinations(): Destinations {
     if (!this.#destinations) {
       if (typeof Destinations == "undefined") {
         require("modules/cp/core/Destinations.js");
@@ -171,7 +190,7 @@ class ContentPipeline {
     return this.#destinations;
   }
 
-  get recent() {
+  get recent(): RecentRecords {
     if (!this.#recent) {
       if (typeof RecentRecords == "undefined") {
         require("modules/cp/core/RecentRecords.js");
@@ -181,7 +200,7 @@ class ContentPipeline {
     return this.#recent;
   }
 
-  get db() {
+  get db(): PipelineDatabase {
     if (!this.#db) {
       if (this.#services.has('cpDatabase')) {
         this.#db = this.#services.get('cpDatabase');
@@ -195,7 +214,7 @@ class ContentPipeline {
     return this.#db;
   }
 
-  get document_factory() {
+  get document_factory(): DocumentFactory {
     if (!this.#document_factory) {
       if (typeof DocumentFactory == "undefined") {
         require("modules/cp/documents/DocumentFactory.js");
@@ -205,39 +224,39 @@ class ContentPipeline {
     return this.#document_factory;
   }
 
-  get documentFactory() {
+  get documentFactory(): DocumentFactory {
     return this.document_factory;
   }
 
-  get #documents() {
+  get #documents(): DocumentManager {
     if (!this.#documentManager) {
       this.#documentManager = new DocumentManager(this.#getManagerContext());
     }
     return this.#documentManager;
   }
 
-  get #pipeline() {
+  get #pipeline(): PipelineManager {
     if (!this.#pipelineManager) {
       this.#pipelineManager = new PipelineManager(this.#getManagerContext());
     }
     return this.#pipelineManager;
   }
 
-  get #status() {
+  get #status(): StatusManager {
     if (!this.#statusManager) {
       this.#statusManager = new StatusManager(this.#getManagerContext());
     }
     return this.#statusManager;
   }
 
-  get #menus() {
+  get #menus(): MenuOrchestrator {
     if (!this.#menuOrchestrator) {
       this.#menuOrchestrator = new MenuOrchestrator(this.#getManagerContext());
     }
     return this.#menuOrchestrator;
   }
 
-  get #navigation() {
+  get #navigation(): NavigationManager {
     if (!this.#navigationManager) {
       this.#navigationManager = new NavigationManager(
         this.#getManagerContext(),
@@ -246,12 +265,12 @@ class ContentPipeline {
     return this.#navigationManager;
   }
 
-  #getManagerContext() {
+  #getManagerContext(): ManagerContext {
     const pipeline = this;
     return {
       dependencyProvider: this.#dependencyProvider,
       get activeDoc() { return pipeline.#activeDoc; },
-      setActiveDoc: (doc) => {
+      setActiveDoc: (doc: ActiveDoc) => {
         this.#activeDoc = doc;
       },
       services: this.#services,
@@ -266,46 +285,46 @@ class ContentPipeline {
   // **************
   // * Getter and Setter functions
   // **************
-  get debug() {
+  get debug(): boolean {
     return this.#debug;
   }
 
-  set debug(value) {
+  set debug(value: boolean) {
     this.#debug = value;
     this.db.debug = value;
     this.ui.debug = value;
     this.ulysses.debug = value;
   }
 
-  get tableName() {
+  get tableName(): string {
     return this.#tableName;
   }
 
-  get settingsFile() {
+  get settingsFile(): string {
     return this.constructor.settingsFile;
   }
 
-  get dirPrefix() {
+  get dirPrefix(): string {
     return this.settings.dirPrefix;
   }
 
-  get basePath() {
+  get basePath(): string {
     return this.constructor.basePath;
   }
 
-  get databaseError() {
+  get databaseError(): boolean {
     return this.db.databaseError;
   }
 
-  get activeDocInPipeline() {
+  get activeDocInPipeline(): boolean {
     return this.db.docIsInPipeline(this.#activeDoc);
   }
 
-  get activeDocIsUndefined() {
+  get activeDocIsUndefined(): boolean {
     return this.#activeDoc == undefined;
   }
 
-  get recentRecordsUpdated() {
+  get recentRecordsUpdated(): boolean {
     return this.recent.save(this.#activeDoc);
   }
 
@@ -320,7 +339,7 @@ class ContentPipeline {
   // **************
   // * openDoc()
   // **************
-  openDoc(docID, docIDType) {
+  openDoc(docID?: string, docIDType?: DocIDType) {
     return this.#documents.open(docID, docIDType);
   }
 
@@ -353,6 +372,7 @@ class ContentPipeline {
   // **************
   createNewDoc() {
     this.#activeDoc = this.#documents.create();
+    if (this.#activeDoc == undefined) return DraftsRuntime.cancel();
     this.addDocToPipeline();
     this.#activeDoc.open();
   }
@@ -368,7 +388,7 @@ class ContentPipeline {
   // **************
   // * modifyActiveDoc()
   // **************
-  modifyActiveDoc(docIDType, docID) {
+  modifyActiveDoc(docIDType?: DocIDType, docID?: string) {
     const nextFunction = this.#documents.modify(docIDType, docID);
     this.#functionToRunNext(nextFunction);
   }
@@ -376,28 +396,21 @@ class ContentPipeline {
   // **************
   // * addDocToPipeline()
   // **************
-  addDocToPipeline(docIDType, docID = undefined) {
+  addDocToPipeline(docIDType?: DocIDType, docID: string | undefined = undefined) {
     return this.#pipeline.addDocument(docIDType, docID);
-  }
-
-  // **************
-  // * addDefaultNotesToSheet()
-  // **************
-  addDefaultNotesToSheet(targetId) {
-    return this.#pipeline.addDefaultNotes(targetId);
   }
 
   // **************
   // * convertDraft()
   // **************
-  convertDraft(uuid = draft.uuid) {
+  convertDraft(uuid: string = draft.uuid) {
     return this.#pipeline.convertDraft(uuid);
   }
 
   // **************
   // * updateStatusOfDoc()
   // **************
-  updateStatusOfDoc(docID, docIDType) {
+  updateStatusOfDoc(docID?: string, docIDType?: DocIDType): StatusUpdateResult {
     const result = this.#status.updateStatus(docID, docIDType);
 
     if (result && typeof result === "object" && result.action) {
@@ -422,21 +435,16 @@ class ContentPipeline {
   // **************
   // * syncStatusOfSheet()
   // **************
-  syncStatusOfSheet(targetId) {
+  syncStatusOfSheet(targetId: string) {
     return this.#status.syncStatusFromDatabase(targetId);
   }
 
   // **************
   // * getPublishedPostURL()
   // **************
-  getPublishedPostURL(year = new Date().getFullYear()) {
+  getPublishedPostURL(year: number | string = new Date().getFullYear()): string | void {
     const result = this.#navigation.getPublishedPostURL(year);
-
-    if (
-      result && typeof result === "object" && result.action === "changeYear"
-    ) {
-      return this.getPublishedPostURL(result.year);
-    }
+    if (typeof result === "object") return this.getPublishedPostURL(result.year);
 
     return result;
   }
@@ -444,18 +452,22 @@ class ContentPipeline {
   // **************
   // * Private Functions
   // **************
-  #functionToRunNext(name, args) {
+  #functionToRunNext(name: string | void): void {
     if (name == "canceled" || name == undefined) return DraftsRuntime.cancel();
 
-    const route = this.#navigation.routeToFunction(name, args);
-    if (route && route.action) {
-      return this[route.action].apply(this, route.args || []);
-    }
+    const route = this.#navigation.routeToFunction(name);
+    if (route == undefined) return;
+    if (!ContentPipeline.isMenuStep(route.action)) return this.#reportUnknownStep(route.action);
+    ContentPipeline.#stepCalls[route.action](this);
   }
 
-  #throwDBError(parentFunction) {
-    this.db.stackTrace["parentFunction"] = parentFunction;
-    this.ui.displayAppMessage("error", "Database Error!", this.db.stackTrace);
+  #reportUnknownStep(name: string): void {
+    this.ui.displayErrorMessage(`The menu settings name a step that does not exist: "${name}".`, {
+      class: "ContentPipeline",
+      function: "#functionToRunNext()",
+      step: name,
+      settingsFile: this.settingsFile,
+    });
   }
 
   #loadWorkspace() {

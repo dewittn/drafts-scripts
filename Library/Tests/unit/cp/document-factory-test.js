@@ -108,7 +108,7 @@ test.info('Invalid docIDType triggers error message');
 
 test.section('Create Document - draft type');
 
-const mockUI = container.get('cpUI');
+const mockUI = /** @type {MockUI} */ (container.get('cpUI'));
 mockUI.setPromptResponse('default', {
   button: 'Writing',
   fieldValues: {

@@ -1,13 +1,21 @@
 class Game {
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
   #gameData = {};
   #settings;
+  /** @type {TeamTemplateSettings} */
   #tmplSettings;
   #currentSeasonID;
   #sport;
+  /** @type {BVRDependencies} */
   #dependencies;
 
+  /**
+   * @param {BVRDependencies} [dependencies]
+   * @param {string} [uuid]
+   */
   constructor(dependencies, uuid = draft.uuid) {
     this.#dependencies = dependencies;
 

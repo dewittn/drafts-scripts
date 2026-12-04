@@ -4,10 +4,17 @@ if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
 if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 
 class GameCancellation {
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
+  /** @type {TeamEmail} */
   #teamEmail;
 
+  /**
+   * @param {BVRDependencies} dependencies
+   * @param {TeamEmail} [teamEmail]
+   */
   constructor(dependencies, teamEmail = new TeamEmail(dependencies)) {
     this.#bvr = dependencies.bvr;
     this.#team = dependencies.team;

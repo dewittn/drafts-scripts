@@ -4,6 +4,6 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 const cp = new ContentPipeline();
 const link = cp.getPublishedPostURL();
 
-app.setClipboard(link);
+if (typeof link == "string") app.setClipboard(link);
 
 if (draft.selectionLength > 0) DraftsRuntime.queueAction("Markdown Link", draft);

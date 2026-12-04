@@ -27,7 +27,7 @@ test.assertNotNullish(documentFactory, 'DocumentFactory available');
 test.assertNotNullish(statuses, 'Statuses service available');
 test.assertNotNullish(destinations, 'Destinations service available');
 
-const mockUI = container.get('cpUI');
+const mockUI = /** @type {MockUI} */ (container.get('cpUI'));
 mockUI.setPromptResponse('Chose destination:', {
   button: 'OK',
   fieldValues: { destination: 'Test Blog' }

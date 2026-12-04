@@ -23,7 +23,7 @@ const contentPipeline = new ContentPipeline();
 const documentFactory = contentPipeline.documentFactory;
 const statuses = contentPipeline.statuses;
 const destinations = contentPipeline.destinations;
-const mockUlysses = container.get('ulysses');
+const mockUlysses = /** @type {MockUlysses} */ (container.get('ulysses'));
 
 test.assertNotNullish(documentFactory, 'DocumentFactory available');
 test.assertNotNullish(statuses, 'Statuses service available');

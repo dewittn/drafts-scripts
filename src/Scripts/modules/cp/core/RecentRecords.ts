@@ -1,38 +1,38 @@
-class RecentRecords {
-  #ui;
-  #db;
-  #fs;
-  #table;
-  #recentDocsFile;
-  #recentDocuments;
-  #stackTrace;
+type RecentRecordsDependencies = Pick<DependencyProvider, "ui" | "fileSystem" | "tableName" | "settings">;
 
-  constructor(dependencyProvider) {
+class RecentRecords {
+  #ui: UIService;
+  #fs: PipelineFileSystem;
+  #table: string;
+  #recentDocsFile: string;
+  #recentDocuments: RecentRecordsFile;
+  #stackTrace: ErrorDetails | undefined;
+
+  constructor(dependencyProvider: RecentRecordsDependencies) {
     this.#ui = dependencyProvider.ui;
-    this.#db = dependencyProvider.database;
     this.#fs = dependencyProvider.fileSystem;
     this.#table = dependencyProvider.tableName;
     this.#recentDocsFile = dependencyProvider.settings.recentDocsFile;
     this.#recentDocuments = this.loadRecent();
   }
 
-  get records() {
-    return this.#recentDocuments[this.#table];
+  get records(): RecentRecordData[] {
+    return this.#recentDocuments[this.#table].filter((record): record is RecentRecordData => record != null);
   }
 
-  set records(data) {
+  set records(data: RecentRecordData[]) {
     this.#recentDocuments[this.#table] = data;
   }
 
-  get allRecords() {
+  get allRecords(): RecentRecordsFile {
     return this.#recentDocuments;
   }
 
-  get stackTrace() {
+  get stackTrace(): ErrorDetails | undefined {
     return this.#stackTrace;
   }
 
-  save(activeDoc) {
+  save(activeDoc: RecentDocSource | null | undefined): boolean {
     if (activeDoc?.title == undefined) {
       this.#stackTrace = {
         errorMessage: "activeDoc?.title == undefined",
@@ -57,15 +57,12 @@ class RecentRecords {
       },
     };
 
-    this.records = this.records.filter((record) =>
-      record != null && this.#docIDOf(record) != activeDoc.docID
-    );
-    this.records.unshift(currentRecord);
-    this.records = this.records.slice(0, 15);
+    const others = this.records.filter((record) => this.#docIDOf(record) != activeDoc.docID);
+    this.records = [currentRecord, ...others].slice(0, 15);
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
   }
 
-  delete(activeDoc) {
+  delete(activeDoc: Pick<PipelineDoc, "docID"> | null | undefined): boolean {
     if (activeDoc == undefined) {
       this.#stackTrace = {
         errorMessage: "activeDoc == undefined",
@@ -87,34 +84,22 @@ class RecentRecords {
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
   }
 
-  #docIDOf(record) {
+  #docIDOf(record: RecentRecordData): string | undefined {
     return new RecentRecord(record).docID;
   }
 
-  loadRecent() {
-    const documents = this.#fs.read(this.#recentDocsFile);
+  loadRecent(): RecentRecordsFile {
+    const documents = this.#fs.read(this.#recentDocsFile) as RecentRecordsFile | undefined;
     if (documents != undefined) {
       return documents;
     }
 
-    const emptyStructure = {};
+    const emptyStructure: RecentRecordsFile = {};
     emptyStructure[this.#table] = [];
     return emptyStructure;
   }
 
-  retrieveRecentFromDatabase() {
-    const records = this.#db
-      .fields(["Title", "Updated", "DraftsID", "UlyssesID"])
-      .maxRecords("10")
-      .sort("Updated", "desc")
-      .select();
-
-    const result = {};
-    result[this.#table] = records;
-    return result;
-  }
-
-  selectByIndex(index) {
+  selectByIndex(index: number): RecentRecord | undefined {
     const recordData = this.records[index];
     if (recordData == undefined) return undefined;
 
@@ -123,36 +108,39 @@ class RecentRecords {
 }
 
 class RecentRecord {
-  constructor(data) {
+  declare recordData: RecentRecordData;
+  declare docData: { docID: string | undefined; docIDType: DocIDType | undefined } | undefined;
+
+  constructor(data: RecentRecordData) {
     this.recordData = data;
     this.docData = this.getDocData();
   }
 
-  get docID() {
+  get docID(): string | undefined {
     return this.docData?.docID;
   }
 
-  get docIDType() {
+  get docIDType(): DocIDType | undefined {
     return this.docData?.docIDType;
   }
 
-  get title() {
+  get title(): string {
     return this.recordData.fields.Title;
   }
 
-  get Title() {
+  get Title(): string {
     return this.title;
   }
 
-  get id() {
+  get id(): RecordID | null | undefined {
     return this.recordData.id;
   }
 
-  get fields() {
+  get fields(): RecentRecordData {
     return this.recordData;
   }
 
-  getDocData() {
+  getDocData(): { docID: string | undefined; docIDType: DocIDType | undefined } | undefined {
     if (this.recordData?.fields?.docIDType != undefined) {
       return {
         docID: this.recordData.fields.docID,

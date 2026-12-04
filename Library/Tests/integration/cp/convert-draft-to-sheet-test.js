@@ -10,7 +10,6 @@ require("modules/cp/core/RecentRecords.js");
 require("modules/cp/utils/TextUtilities.js");
 require("modules/cp/documents/DocumentFactory.js");
 
-require("modules/cp/databases/TestDB.js");
 require("modules/cp/filesystems/TestFS.js");
 
 const test = new TestAssertions('Convert Draft to Sheet Integration Test');

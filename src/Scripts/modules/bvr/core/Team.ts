@@ -2,22 +2,23 @@ if (typeof ServiceContainer == "undefined") require("shared/core/ServiceContaine
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class Team {
-  #bvr;
-  #weekID;
-  #ppData;
-  #settings;
-  #teamData;
-  #tmplSettings;
-  #services;
-  #attendance;
-  #season;
-  #config;
+  #bvr: BVR | undefined;
+  #weekID: unknown;
+  #ppData: unknown;
+  #settings: TeamsSettingsFile | undefined;
+  #teamData: TeamData;
+  #tmplSettings: TeamTemplateSettings | undefined;
+  #services: ServiceContainer;
+  #attendance: Attendance | undefined;
+  #season: Season | undefined;
+  #config: TeamConfig | undefined;
+  declare attendanceDraft: Draft | undefined;
 
-  constructor(teamID = "", { allTeams = false, alwaysAsk = false } = {}) {
+  constructor(teamID: string = "", { allTeams = false, alwaysAsk = false }: TeamPickerOptions = {}) {
     this.#services = ServiceContainer.getInstance();
 
     if (!this.#services.has('bvr')) {
-      this.#services.register('bvr', () => {
+      this.#services.register('bvr', (): BVR => {
         if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
         return new BVR();
       }, true);
@@ -26,29 +27,29 @@ class Team {
     this.#teamData = this.#getTeamData(teamID, { allTeams, alwaysAsk });
   }
 
-  get bvr() {
+  get bvr(): BVR {
     if (!this.#bvr) {
       this.#bvr = this.#services.get('bvr');
     }
     return this.#bvr;
   }
 
-  get settings() {
+  get settings(): TeamsSettingsFile {
     if (!this.#settings) {
       if (typeof Settings == "undefined") require("modules/cp/filesystems/CloudFS.js");
-      this.#settings = new Settings(this.bvr.teamSettingsFile);
+      this.#settings = new Settings(this.bvr.teamSettingsFile) as TeamsSettingsFile;
     }
     return this.#settings;
   }
 
-  get tmplSettings() {
+  get tmplSettings(): TeamTemplateSettings {
     if (!this.#tmplSettings) {
       this.#tmplSettings = this.config.templateSettings;
     }
     return this.#tmplSettings;
   }
 
-  get config() {
+  get config(): TeamConfig {
     if (!this.#config) {
       if (this.#teamData.level == undefined) {
         throw new Error(`teams.yaml: ${this.id} has no level (ms or us)`);
@@ -60,13 +61,13 @@ class Team {
         staff: this.bvr.staff,
         attendanceOffice: this.bvr.attendanceOffice,
         headCoach: this.bvr.settings.headCoach,
-        templateExists: (file) => new CloudFS(Template.basePath).exists(file),
+        templateExists: (file: string) => new CloudFS(Template.basePath).exists(file),
       });
     }
     return this.#config;
   }
 
-  get attendance() {
+  get attendance(): Attendance {
     if (!this.#attendance) {
       if (typeof Attendance == "undefined") require("modules/bvr/core/Attendance.js");
       this.#attendance = new Attendance(this.dependencies);
@@ -74,11 +75,11 @@ class Team {
     return this.#attendance;
   }
 
-  set attendance(value) {
+  set attendance(value: Attendance) {
     this.#attendance = value;
   }
 
-  get season() {
+  get season(): Season {
     if (!this.#season) {
       if (typeof Season == "undefined") require("modules/bvr/core/Season.js");
       this.#season = new Season(this.dependencies);
@@ -86,7 +87,7 @@ class Team {
     return this.#season;
   }
 
-  set season(value) {
+  set season(value: Season) {
     this.#season = value;
   }
 
@@ -94,61 +95,49 @@ class Team {
   // Getter/Setter
   // **********************
 
-  get ui() {
+  get ui(): UIService<BVRUISections> {
     return this.bvr.ui;
   }
 
-  get dependencies() {
+  get dependencies(): BVRDependencies {
     return { bvr: this.bvr, team: this, tmplSettings: this.tmplSettings };
   }
 
-  get teamsData() {
+  get teamsData(): TeamData[] {
     return this.settings.teamsData;
   }
 
-  get id() {
+  get id(): string {
     return this.#teamData.id;
   }
 
-  get abbr() {
+  get abbr(): string {
     return this.#teamData.abbr;
   }
 
-  get plays() {
+  get plays(): string {
     return this.#teamData.sport;
   }
 
-  get name() {
+  get name(): string {
     return this.#teamData.name;
   }
 
-  get msgConfig() {
-    return this.#teamData.msgConfig;
-  }
-
-  get attendanceDraftID() {
+  get attendanceDraftID(): string | undefined {
     const seasonDraft = this.season.currentSeasonData?.attendanceDraftID;
     return seasonDraft ? seasonDraft : this.#teamData.attendanceDraftID;
   }
 
-  get tags() {
-    return this.#teamData.defualtTags;
-  }
-
-  get startDate() {
+  get startDate(): string | undefined {
     return this.#teamData.startDate;
   }
 
-  get seasonName() {
+  get seasonName(): SeasonOfYear {
     return this.#teamData.season;
   }
 
-  get calendar() {
+  get calendar(): string | undefined {
     return this.#teamData.calendar;
-  }
-
-  get reportTmplSettings() {
-    return this.#teamData.gameReport;
   }
 
   get teamTemplateTags() {
@@ -187,11 +176,11 @@ class Team {
     return this.config.formNames;
   }
 
-  form(name) {
+  form(name: string): ReturnType<TeamConfig["form"]> {
     return this.config.form(name);
   }
 
-  get defaultTag() {
+  get defaultTag(): string {
     return this.#teamData.defaultTag;
   }
 
@@ -199,7 +188,7 @@ class Team {
     return this.tmplSettings.welcomeLetter;
   }
 
-  get coachNames() {
+  get coachNames(): string[] {
     const { head, assistants } = this.coaches;
     const initials = [head, ...assistants];
     return initials.filter((person) => person != undefined).map((person) => this.bvr.staff.coachName(person));
@@ -209,15 +198,15 @@ class Team {
     return this.config.weeklySchedule;
   }
 
-  get defaultDraftTags() {
+  get defaultDraftTags(): string[] {
     return [this.defaultTag];
   }
 
-  get globalTemplateTags() {
-    return this.#bvr.globalTags;
+  get globalTemplateTags(): TemplateTags {
+    return this.bvr.globalTags;
   }
 
-  get gblTmplSettings() {
+  get gblTmplSettings(): GlobalTemplateSettings {
     return {
       teamName: this.name,
       teamAbbr: this.abbr,
@@ -234,7 +223,7 @@ class Team {
   // Public Functions
   // **********************
 
-  createWelcomeLetter() {
+  createWelcomeLetter(): void {
     if (this.welcomeLetterData == undefined) return;
 
     const tmplSettings = this.welcomeLetterData;
@@ -246,75 +235,75 @@ class Team {
     welcomeLetter.archive().save().activate();
   }
 
-  createWeeklySchedule(date) {
+  createWeeklySchedule(date?: Date): void {
     if (typeof WeeklySchedule == "undefined") require("modules/bvr/core/WeeklySchedule.js");
     const weeklySchedule = new WeeklySchedule(this.dependencies);
     weeklySchedule.create(date);
   }
 
-  emailTeam() {
+  emailTeam(): void {
     if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
     new TeamEmail(this.dependencies).create();
   }
 
-  cancelGame() {
+  cancelGame(): void {
     if (typeof GameCancellation == "undefined") require("modules/bvr/core/GameCancellation.js");
     new GameCancellation(this.dependencies).create();
   }
 
-  createPracticePlan(options) {
+  createPracticePlan(options?: Parameters<PracticePlan["create"]>[0]): void {
     const practicePlan = new PracticePlan(this.dependencies);
     practicePlan.create(options);
   }
 
-  loadPracticePlan() {
+  loadPracticePlan(): void {
     const practicePlan = new PracticePlan(this.dependencies);
     practicePlan.load();
   }
 
-  deletePracticePlan() {
+  deletePracticePlan(): void {
     const practicePlan = new PracticePlan(this.dependencies);
     practicePlan.delete();
   }
 
-  takeAttendance() {
+  takeAttendance(): ReturnType<Attendance["take"]> {
     return this.attendance.take();
   }
 
-  submitAttendance(options) {
+  submitAttendance(options?: Parameters<Attendance["submit"]>[0]): void {
     this.attendance.submit(options);
   }
 
-  toggleBusList() {
+  toggleBusList(): void {
     this.attendance.toggleBusList();
   }
 
-  copyPlayerNames() {
+  copyPlayerNames(): void {
     this.attendance.copyPlayerNames();
   }
 
-  clearAttendance() {
+  clearAttendance(): void {
     this.attendance.clear();
   }
 
-  gameRecordResult() {
+  gameRecordResult(): void {
     const game = new Game(this.dependencies);
     game.recordResult();
     game.generateReport();
   }
 
-  submitGameReport() {
+  submitGameReport(): void {
     const game = new Game(this.dependencies);
     game.submitReport();
   }
 
-  editGame() {
+  editGame(): void {
     if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
     const game = new Game(this.dependencies);
     game.editGame();
   }
 
-  createGameDayTasks() {
+  createGameDayTasks(): void {
     if (this.tmplSettings?.thingsProject == undefined) {
       return this.ui.displayAppMessage("info", "No game day tasks found.");
     }
@@ -328,12 +317,12 @@ class Team {
     this.#queueThingsProject(game.generateTmplSettings("thingsProject"));
   }
 
-  createEndOfSeasonTasks() {
+  createEndOfSeasonTasks(): void {
     if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
     this.#queueThingsProject(new TmplSettings(this.gblTmplSettings, this.tmplSettings.endOfSeasonProject));
   }
 
-  archiveNotes() {
+  archiveNotes(): void {
     const teamNotes = Draft.query("", "archive", this.defaultDraftTags);
     if (teamNotes == undefined || teamNotes.length == 0) {
       return this.ui.displayAppMessage("info", "No team drafts were found!");
@@ -341,19 +330,20 @@ class Team {
     teamNotes.every((note) => this.#processNote(note));
   }
 
-  startNewSeason() {
+  startNewSeason(): void {
     this.season.startNewSeason();
   }
 
-  editSeason() {
+  editSeason(): void {
     this.season.editCurrentSeason();
   }
 
-  insertPlayerName() {
+  insertPlayerName(): void {
     const { menuSettings, pickerData } = this.bvr.ui.settings(
       "insertPlayerName",
     );
-    this.attendanceDraft = Draft.find(this.attendanceDraftID);
+    this.attendanceDraft = this.#findRosterDraft();
+    if (this.attendanceDraft == undefined) return;
 
     const names = this.attendanceDraft.tasks
       .map((task) => this.bvr.cleanUpName(task.line))
@@ -374,13 +364,11 @@ class Team {
     this.#insertTextPosAtEnd(`${playerName} `);
   }
 
-  updateRoster() {
+  updateRoster(): void {
     if (!this.season.ensureCurrentSeason()) return;
 
-    const attendanceDraft = Draft.find(this.attendanceDraftID);
-    if (attendanceDraft == undefined) {
-      return this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
-    }
+    const attendanceDraft = this.#findRosterDraft();
+    if (attendanceDraft == undefined) return;
 
     const title = Team.rosterTitle(this.abbr, this.season.currentSeasonLabel);
     const updatedContent = Team.promoteRoster(attendanceDraft.content, title);
@@ -409,11 +397,11 @@ class Team {
     }
   }
 
-  static rosterTitle(abbr, seasonLabel) {
+  static rosterTitle(abbr: string, seasonLabel: string): string {
     return `# Attendance: ${abbr} ${seasonLabel}`;
   }
 
-  static promoteRoster(content, title) {
+  static promoteRoster(content: string, title: string): string | undefined {
     const [firstLine, ...rest] = `${content}`.split("\n");
     if (firstLine.trim() == title) return undefined;
 
@@ -425,13 +413,28 @@ class Team {
   // Private Functions
   // **********************
 
-  #queueThingsProject(tmplSettings) {
-    if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
-    const projectTemplate = new Template(tmplSettings);
-    DraftsRuntime.queueAction("Things Parser", projectTemplate.draft);
+  #findRosterDraft(): Draft | undefined {
+    const rosterID = this.attendanceDraftID;
+    const roster = rosterID == undefined ? undefined : Draft.find(rosterID);
+    if (roster == undefined) this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
+    return roster;
   }
 
-  #processNote(workingDraft) {
+  #queueThingsProject(tmplSettings: ConstructorParameters<typeof Template>[0]): boolean {
+    if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
+    const projectTemplate = new Template(tmplSettings);
+    if (projectTemplate.draft == undefined) {
+      return this.ui.displayErrorMessage("The Things project template made no draft, so Things Parser was not queued.", {
+        class: "Team",
+        function: "#queueThingsProject()",
+        team: this.id,
+        templateFile: tmplSettings.templateFile,
+      });
+    }
+    return DraftsRuntime.queueAction("Things Parser", projectTemplate.draft);
+  }
+
+  #processNote(workingDraft: Draft): boolean {
     const { menuSettings, tempMessage } = this.bvr.ui.settings("notePrompt");
     menuSettings.menuMessage = `${tempMessage}\n\n${workingDraft.displayTitle}`;
 
@@ -444,7 +447,7 @@ class Team {
     return new BearSender().sendAndStay("bear-note.md", workingDraft);
   }
 
-  #getTeamData(teamID, pickerOptions) {
+  #getTeamData(teamID: string, pickerOptions: Required<TeamPickerOptions>): TeamData {
     const teamData = this.#getTeamDataFromTag();
     if (teamData != undefined) return teamData;
 
@@ -452,11 +455,11 @@ class Team {
     return this.teamsData.filter((team) => team.id == id)[0];
   }
 
-  #getTeamDataFromTag() {
+  #getTeamDataFromTag(): TeamData | undefined {
     return this.teamsData.filter((team) => draft.hasTag(team.defaultTag))[0];
   }
 
-  #chooseTeamID({ allTeams, alwaysAsk }) {
+  #chooseTeamID({ allTeams, alwaysAsk }: Required<TeamPickerOptions>): string {
     if (allTeams) return this.#getTeamIDFromPrompt(this.teamsData);
 
     const activeTeams = this.#activeTeams();
@@ -468,13 +471,13 @@ class Team {
     return onlyTeam.id;
   }
 
-  #activeTeams() {
+  #activeTeams(): TeamData[] {
     if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
     const today = this.bvr.formatDateYMD(new Date());
-    return TeamFileStore.activeTeams(this.teamsData, (id) => this.bvr.teamFilePath(id), today).map(({ team }) => team);
+    return TeamFileStore.activeTeams(this.teamsData, (id: string) => this.bvr.teamFilePath(id), today).map(({ team }: { team: TeamData }) => team);
   }
 
-  #getTeamIDFromPrompt(teams, { noneActive = false } = {}) {
+  #getTeamIDFromPrompt(teams: TeamData[], { noneActive = false }: { noneActive?: boolean } = {}): string {
     const { menuSettings, noneActiveMessage } = this.bvr.ui.settings("getTeamIDFromPrompt");
     if (noneActive) menuSettings.menuMessage = noneActiveMessage;
     teams.forEach((team) =>
@@ -489,7 +492,7 @@ class Team {
     return selectMenu.buttonPressed;
   }
 
-  #insertTextPosAtEnd(text) {
+  #insertTextPosAtEnd(text: string): void {
     editor.setSelectedText(text);
     editor.setSelectedRange(
       editor.getSelectedRange()[0] + editor.getSelectedRange()[1],

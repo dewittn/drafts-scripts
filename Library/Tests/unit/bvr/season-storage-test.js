@@ -59,10 +59,6 @@ function mockBVR(teamFilePath, ui = mockBVRUI()) {
     pinDraft(workingDraft) {
       this.pinned.push(workingDraft.uuid);
     },
-    draftsCreated: 0,
-    createDraftFromTemplate() {
-      this.draftsCreated++;
-    },
     teamFilePath: () => teamFilePath,
     formatDateYMD: (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
   };
@@ -416,7 +412,6 @@ file.seasons["2026-fall"].startDate = null;
 team.season.store = new TeamFileStore(file);
 test.assertDoesNotThrow(() => new PracticePlan(team.dependencies).create(), "Create Practice Plan does not throw");
 test.assertDoesNotThrow(() => new PracticePlan(team.dependencies).load(), "Load Practice Plan does not throw");
-test.assertEqual(bvr.draftsCreated, 0, "no plan draft is created");
 test.assertEqual(
   infoMessages(bvr.ui).filter((m) => m.includes("has no start date")).length,
   2,
@@ -446,7 +441,6 @@ bvr = mockBVR(teamFixturePath);
 team = mockTeam(bvr);
 team.season.store = new TeamFileStore(noSeasonFile());
 new PracticePlan(team.dependencies).create();
-test.assertEqual(bvr.draftsCreated, 0, "Create Practice Plan makes no draft");
 new PracticePlan(team.dependencies).load();
 const game = new Game(team.dependencies, "ANY-DRAFT");
 game.recordResult();

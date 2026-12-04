@@ -1,16 +1,12 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class PipelineManager extends BaseManager {
-  constructor(context) {
+  constructor(context: ManagerContext) {
     super(context);
   }
 
-  /**
-   * @param {string} docIDType
-   * @param {string} docID
-   * @returns {boolean | void}
-   */
-  addDocument(docIDType, docID = undefined) {
+  addDocument(docIDType?: DocIDType, docID: string | undefined = undefined): boolean | void {
     const {
       successMessage,
       errorMessage,
@@ -25,8 +21,9 @@ class PipelineManager extends BaseManager {
         docIDType: docIDType,
       });
     }
+    if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
-    if (this.#docIsInPipeline()) return this.#restorePipelineTags(docExistsMessage);
+    if (this.#docIsInPipeline()) return this.#restorePipelineTags(this.activeDoc, docExistsMessage);
 
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.addDocument()");
@@ -77,32 +74,7 @@ class PipelineManager extends BaseManager {
     return true;
   }
 
-  /**
-   * @param {string} targetId
-   */
-  addDefaultNotes(targetId) {
-    const {
-      infoMessage,
-      errorMessage1,
-      errorMessage2,
-      successMessage,
-      menuSettings,
-    } = this.settings.addSheetToPipeline;
-
-    if (this.activeDoc == undefined) {
-      this.activeDoc = this.documentFactory.load({
-        docID: targetId,
-        docIDType: "UlyssesID",
-      });
-    }
-
-    this.activeDoc.attachDefaultNotes();
-  }
-
-  /**
-   * @param {string} uuid
-   */
-  convertDraft(uuid = draft.uuid) {
+  convertDraft(uuid: string = draft.uuid): void {
     const { recentDocsNotSaved } = this.settings.convertDraft;
 
     if (this.activeDoc == undefined) {
@@ -111,6 +83,7 @@ class PipelineManager extends BaseManager {
         docIDType: "DraftsID",
       });
     }
+    if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
     const record = this.db.retrieveRecordByDocID(this.activeDoc);
     if (record == undefined) {
@@ -137,32 +110,32 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  #restorePipelineTags(docExistsMessage) {
-    if (this.activeDoc.inPipeline) {
+  #restorePipelineTags(doc: PipelineDoc, docExistsMessage: string): boolean {
+    if (doc.inPipeline) {
       this.displayAppMessage("info", docExistsMessage);
       return true;
     }
 
     const record = this.db.currentRecord;
-    this.activeDoc.record = record;
-    if (this.activeDoc.statusIsNotSet) this.activeDoc.status = record.Status;
-    this.activeDoc.inPipeline = true;
+    doc.record = record;
+    if (doc.statusIsNotSet) doc.status = record?.Status;
+    doc.inPipeline = true;
     return true;
   }
 
-  #docIsInPipeline() {
+  #docIsInPipeline(): boolean {
     return this.db.docIsInPipeline(this.activeDoc);
   }
 
-  #updateDatabase() {
+  #updateDatabase(): ContentRecord | false {
     return this.db.updateUsingDoc(this.activeDoc);
   }
 
-  #updateRecentRecords() {
+  #updateRecentRecords(): boolean {
     return this.recent.save(this.activeDoc);
   }
 
-  #convertActiveDoc(newDocType) {
+  #convertActiveDoc(newDocType: string | undefined): boolean | void {
     if (this.activeDoc == undefined || newDocType == undefined) {
       return false;
     }

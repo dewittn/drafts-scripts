@@ -1,0 +1,12 @@
+run: Welcome
+workspace: Content Pipeline
+credential: NocoDB
+prompt: Welcome to the Content Pipeline
+    message: What content would you like to work with?
+    fields: recent (picker)
+    buttons: Open Selected Content, Update Selected Content, Delete Selected Content, Use Current Draft, Create or Add Content, Select Other Content
+draft: update Content Pipeline Log
+clipboard: The menu settings name a step that does not exist: "addContnet". | - class: "ContentPipeline" | - function: "#functionToRunNext()" | - step: "addContnet" | - settingsFile: "cp/settings.json"
+message(error): The menu settings name a step that does not exist: "addContnet".
+context: cancel: The menu settings name a step that does not exist: "addContnet".
+script end: Welcome

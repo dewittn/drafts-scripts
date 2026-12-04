@@ -13,8 +13,9 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run test [filter] [--all] [--record]` - Run the tests in `Library/Tests/unit/` and `Library/Tests/flows/` locally under Bun with a Drafts-style `require()` shim (`--all` runs every folder). Covers loading and pure logic, plus whole actions run through the Drafts simulator, whose flow tests compare each run with a recording; `--record` writes those recordings instead (see Test runner). Other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
 - `bun run drafts <action> [--draft <file.md|uuid>] [--answers <file.json>] [--replies <file.json>] [--world <name>] [--plain]` - Run one action in the Drafts simulator, in a flow suite fixture world, printing each event as it happens and a summary at the end. In a terminal the output is laid out and colored; `--plain` prints the recording's plain lines instead, and `NO_COLOR=1` keeps the layout without color. Prompts with no answer in the file are asked in the terminal; with no terminal the run stops and prints the answers-file entry to add. `--list` shows the actions and what each world seeds. See Interactive mode under Drafts simulator
-- `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
-- `bun run lint` - Lint `src/Scripts`, `src/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
+- `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). `.js` files are checked loosely and `.ts` files with `strict` (see Type check). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
+- `bun run equivalence [--base <ref>] [files...]` - The gate for a file renamed from `.js` to `.ts` to gain types: its build output must equal the output of the `.js` it replaced, byte for byte. Compares the `.ts` files under `src/Scripts`, `src/Actions` and `Library/Tests` converted since the base, `HEAD` by default (see Equivalence gate)
+- `bun run lint` - Lint the `.js` and `.ts` files in `src/Scripts`, `src/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
 - `bun run inject [--force]` - Render `<name>.yaml.tpl` files to `<name>.yaml` with the 1Password CLI. Skips templates whose content has not changed since the last render and whose `.json` is still exactly what that render produced (both tracked by hash in `.build/inject-manifest.json`); `--force` renders all, e.g. after rotating a secret
 - `bun run data` - Copy runtime JSON from iCloud to local Library: only `.json` with no source in the repo (records, practice plans, team files, recent records). JSON built from a `.yaml` or `.yaml.tpl`, and committed JSON, is never pulled, so a stale iCloud copy cannot replace it
 - `bun run yaml2json` - Convert YAML config files to JSON (runs automatically during sync)
@@ -105,11 +106,25 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 - The rewrite is in memory and keeps lengths: `require(` becomes `Require(` and `module.exports` becomes `module.Exports` (both declared in `types/checker-shim.d.ts`), so line and column numbers match the file.
 - It checks `src/Scripts`, `src/Actions` and `Library/Tests` (`tsconfig.json`). `.ts` files get the same rewrite and are checked as classic scripts sharing one global scope, like the `.js`. TypeScript ignores JSDoc types in a `.ts` file, so a file's types move into the code when it is renamed.
+- Strictness is per file kind. `tsconfig.json` has `strict: false`, and every `.js` file is reported from that loose check, as before. A `.ts` file under those folders, `.d.ts` included, is reported from a second program over the same files with `strict: true` (an action or test entry that is `.ts` gets a strict program of its own). One TypeScript program cannot mix strictness, so each pass reports only its own files. The strict pass costs about 0.1 s while few files are `.ts`.
+- Type declarations for project code live beside it as `.d.ts` files in `src/` (`shared/core/services.d.ts` for the service container and the shared services, `modules/cp/cp.d.ts` for the Content Pipeline, `modules/bvr/bvr.d.ts` for BVR's settings, teams, UI sections and the `{ bvr, team, tmplSettings }` dependencies). The build skips them, every program loads them, and the require check ignores them, because a type name has no runtime effect.
 - Library files are checked in one program, and each action or test in its own program with only what it transitively requires.
 - Require check: "Cannot find name" errors (TS2304, TS2552) in library files within an action's program are reported once per file and position, naming the first action by path. The action is not part of the baseline key. Load order is not checked.
 - Vendor files are excluded from checking but still loaded, so the globals they define (`CryptoJS`, ...) resolve.
 - A baseline entry matches on file, error code, message and the trimmed source line. Edits elsewhere in a file keep it valid; editing the offending line does not.
 - The Bun tooling under `scripts/` uses its own strict `scripts/tsconfig.json` and is never baselined.
+
+### Settings sources
+
+The settings the scripts load at run time are JSON built from tracked sources, so the check reads the sources. `scripts/lib/settings-check.ts` lists each source with the declared type it must satisfy: the `.yaml` and `.yaml.tpl` files under `Library/Data/cp` and `Library/Data/bvr` (every level in `bvr/levels/`), and the Content Pipeline simulator settings in `Library/Tests/fixtures/cp/sim/settings.json`. `nr-settings.yaml` and `tests/cp-test-data.yaml` have no declared type and are not checked.
+
+- `scripts/typecheck.ts` converts each source with `yamlToJSON()` from `scripts/lib/yaml-data.ts`, the same function the build's yaml2json writes each `.json` with, so the checker sees the shape Drafts loads. The only difference is the input: a `.yaml.tpl` is converted as written, with its `op://` strings, instead of the injected `.yaml`. The result goes into an in-memory file `void (<that JSON> satisfies <Type>);` in the strict program. Nothing is written to disk. The simulator fixture is already JSON and is read the way the simulator reads it. `satisfies` checks the values as literals, so a menu step name, a `docIDType` or a team `level` outside its union is reported, as are unknown keys and missing required ones.
+- A finding reads `<source>: <property path>: <message>`, for example `Library/Data/cp/ui.yaml: welcome.menuSettings.menuItems[5]: ...`. It is baselined like any error, keyed on source, code, path and message, so a baselined finding is listed by path in `typecheck-baseline.json`.
+- A `.yaml.tpl` is read as written. Its secrets are `op://` reference strings, which the types expect as strings. `op inject` pastes the value in place of the reference, so a value YAML would read as a number must be quoted in the `.tpl`: the phone numbers in `bvr/staff.yaml.tpl` are written `cell: "{{ op://BVR/AG/cell }}"`, and an all-digit or `+1` number then stays a string. A value containing `"` or `\` would break the quoted YAML; phone numbers and email addresses have neither.
+- Never add a rendered `.yaml` (one with a `.yaml.tpl` beside it), any `.json` under `Library/Data/`, or the team files under `Library/Data/bvr/teams/`; `scripts/lib/settings-check.test.ts` fails if a source is a rendered twin or JSON under `Library/Data`.
+- TypeScript reports one unknown key per object. Removing it shows the next, so a source can surface new findings as old ones are fixed.
+- Where the code fills a value before use, the source type says so: `CPSettingsSource` is `CPSettings` without the `menuItems` that `Statuses.select()` and `StatusManager.updateStatus()` build.
+- Four of the five casts where settings are loaded are checked through their sources: `new Settings(...) as CPSettingsFile` (against `CPSettingsSource`), `as BVRSettingsFile` in `BVR`, `as TeamsSettingsFile` in `Team`, and `as DestinationsFile` in `Destinations`. The fifth, `as RecentRecordsFile` in `RecentRecords`, reads runtime data that has no source, so it is not checked.
 
 ## Lint
 
@@ -119,6 +134,16 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - A baselined violation that no longer occurs fails the run, unlike typecheck, which only prints a note. `bun run lint --prune-suppressions` updates the file.
 - `scripts/lint-hook.ts` is the `PostToolUse` hook in `.claude/settings.json`. It lints the one edited file through ESLint's Node API with `applySuppressions`, in about 50 ms, and ignores stale suppressions.
 - The lint scripts are tooling, so `bun run typecheck` checks them with `scripts/tsconfig.json`.
+- `.ts` files are parsed by `@typescript-eslint/parser` as scripts (`sourceType: "script"`), and every project rule applies to them as to `.js`. A rule's `allowedIn` file keeps its exemption when it is renamed to `.ts`. `scripts/lib/lint-rules.test.ts` proves both. The hook lints `.ts` edits too.
+
+## Equivalence gate
+
+A file that moves from `.js` to `.ts` to gain types must not change what Drafts runs. `bun run equivalence` (`scripts/equivalence.ts`, logic in `scripts/lib/equivalence.ts`) transpiles the old `.js` from git and the new `.ts` with the build's own `transpileScript()` and compares the results byte for byte, so Bun's reformatting, the dropped JSDoc and the dropped types cancel out. It reports the first differing line of each file that fails and exits non-zero.
+
+- It compares only files converted since the base: a `.ts` whose `.js` is at the base and which is not there itself. The base is `--base <ref>`, or `HEAD` by default, so a plain run checks the conversions in the working tree and nothing else. A file converted in an earlier commit is not compared again, so a later round that changes its behavior on purpose does not trip the gate.
+- Run it before committing a conversion, and keep behavior changes out of that round: the gate holds only while the rename adds nothing but types. To check a conversion that is already committed, pass the commit before it: `bun run equivalence --base <commit>^` (the stage 2 conversion of `BVR` and `Team`: `--base 2cd0a4c`). An older base also reaches files changed on purpose since, and reports them.
+- A `.js` path given on the command line is compared with the same path at the base. That checks JSDoc-only edits to files that stay `.js` (a `/** @type {X} */ (value)` cast included): `git diff --name-only -- '*.js' | grep ^src/ | xargs bun scripts/equivalence.ts`.
+- TypeScript that emits code fails it, as `scripts/lib/equivalence.test.ts` shows. A class property needs `declare` (`declare names: string[];`), because a plain `names: string[];` becomes a class field that runs. No `enum`, parameter properties, or namespaces with values. Type annotations, `interface`, `type`, overload signatures, `implements`, `declare` fields and `as` all vanish.
 
 ## Test runner
 
@@ -290,7 +315,7 @@ Not built: an `--answers` shortcut for the flow tests' answers (they live in the
 
 Beyond what [BVR Team File](bvr-team-file.md#forward) covers:
 
-- `practicePlans.json` has top-level keys that are not teams (`practicePlanFile`). The migration leaves them alone.
+- A top-level key in `practicePlans.json` that is not a team is left alone by the migration. None is left today; the old `practicePlanFile` key is gone, and the code no longer reads it.
 - Reverse writes a practice plan map only when there is one. The old (`main`) code reads an empty map as "plans exist" and then fails to find the draft.
 
 ## Community builds
