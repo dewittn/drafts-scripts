@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { repoRoot as root } from "./lib/drafts-paths";
 
-const lintedPaths = [/^Library\/Scripts\/(?!vendor\/).+\.js$/, /^Library\/Actions\/.+\.js$/, /^Library\/Tests\/.+\.js$/];
+const lintedPaths = [/^src\/Scripts\/(?!vendor\/).+\.js$/, /^src\/Actions\/.+\.js$/, /^Library\/Tests\/.+\.js$/];
+const buildOutput = /^Library\/(Scripts|Actions)\//;
 
 function editedFile(input: string): unknown {
   try {
@@ -14,12 +15,17 @@ function editedFile(input: string): unknown {
   }
 }
 
+const repoPath = (file: string) => relative(root, resolve(root, file));
+
 const isLinted = (file: unknown): file is string =>
-  typeof file == "string" &&
-  existsSync(file) &&
-  lintedPaths.some((pattern) => pattern.test(relative(root, resolve(root, file))));
+  typeof file == "string" && existsSync(file) && lintedPaths.some((pattern) => pattern.test(repoPath(file)));
 
 const file = editedFile(await Bun.stdin.text());
+if (typeof file == "string" && buildOutput.test(repoPath(file))) {
+  const source = repoPath(file).replace(/^Library\//, "src/");
+  process.stderr.write(`${repoPath(file)} is build output and the next build overwrites it. Make the change in ${source} (or its .ts) instead.\n`);
+  process.exit(2);
+}
 if (!isLinted(file)) process.exit(0);
 
 const eslint = new ESLint({ cwd: root, applySuppressions: true, warnIgnored: false });

@@ -4,7 +4,7 @@ The full story of each project lint rule: what it catches, the bug or reason beh
 
 ## How the lint runs
 
-`bun run lint` runs ESLint on `Library/Scripts` and `Library/Actions`, skipping `Library/Scripts/vendor/` (third-party code) and the gitignored `Library/Scripts/bvr/tests/`. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there.
+`bun run lint` runs ESLint on the `.js` files in `src/Scripts` and `src/Actions`, skipping `src/Scripts/vendor/` (third-party code). The build output in `Library/Scripts` and `Library/Actions` is ignored. `.ts` files are not linted yet: ESLint needs a TypeScript parser for them, which the first `.ts` conversion adds. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there.
 
 There is no recommended rule set and no `no-undef`. `bun run typecheck` already catches undefined names. Only the rules below run, so every message is about Drafts or this repo's conventions.
 
@@ -24,7 +24,7 @@ Existing violations are suppressed with ESLint's bulk suppressions in `eslint-su
 
 ### Hook
 
-`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` file in a linted folder, it lints that one file in process with the project config and the baseline. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
+`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` file in a linted folder, it lints that one file in process with the project config and the baseline. An edit to a file in `Library/Scripts` or `Library/Actions` gets a message naming the `src/` file to edit instead, since the next build overwrites the edit. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
 
 ## Rules
 
@@ -68,7 +68,7 @@ The first line is flagged; the second is the fix. A file that calls `DraftsRunti
 
 **Limits:**
 
-- `Library/Scripts/vendor/` is not linted. `vendor/nr.js` and `vendor/audibleScrapper.js` use the wrapper, but a new direct call there would pass.
+- `src/Scripts/vendor/` is not linted. `vendor/nr.js` and `vendor/audibleScrapper.js` use the wrapper, but a new direct call there would pass.
 - Only the global named `context` is seen. Aliasing it or reading `context["cancel"]` gets past the rule.
 - The flag stops only queues made after the cancel. An action queued before it still runs, and nothing can recall it. The Drafts simulator logs a `warning` event when a run queues an action and then cancels or fails. The fix is to queue after the work that can fail.
 - The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it. The only one left is `actionMenu()` in the unlinted `vendor/nr.js`.
@@ -132,9 +132,9 @@ new CloudFS("/Library/Data").write("itj.json", showDict);
 
 **Allowed in:** `modules/cp/filesystems/CloudFS.js`.
 
-**Baselined:** `Library/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.js`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
+**Baselined:** `src/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.js`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
 
-**Limits:** The rule checks the method name, not the receiver. Telling a `FileManager` apart from anything else would mean following values through constructor defaults and private fields, which is how `kutt.js` gets its `FileManager`, and a receiver-tracking rule would miss exactly that case. No class in `Library/Scripts` or `Library/Actions` defines a `writeJSON` method, so the name alone has no false positives today. A new wrapper should name its method `write`, as `CloudFS` does, rather than `writeJSON`.
+**Limits:** The rule checks the method name, not the receiver. Telling a `FileManager` apart from anything else would mean following values through constructor defaults and private fields, which is how `kutt.js` gets its `FileManager`, and a receiver-tracking rule would miss exactly that case. No class in `src/Scripts` or `src/Actions` defines a `writeJSON` method, so the name alone has no false positives today. A new wrapper should name its method `write`, as `CloudFS` does, rather than `writeJSON`.
 
 ### `drafts/no-date-only-string`
 
@@ -216,7 +216,7 @@ Flagged:
 
 ### `drafts/require-path`
 
-**Catches:** `require("...")` whose string, read from `Library/Scripts/`, is not an existing file. Also checked in `Library/Tests`.
+**Catches:** `require("...")` whose string, read from `Library/Scripts/`, names no source file. `Scripts/...` and `Actions/...` paths are checked in `src/`, never in the build output, and a required `x.js` is found when only `x.ts` exists. Anything else (`../Tests/...`) is checked in `Library/`. Also checked in `Library/Tests`.
 
 **Why:** Drafts resolves every require path from `Library/Scripts/`, whatever file the call is in. A test in `Library/Tests/unit/cp/` writes `require("../Tests/fixtures/assertions.js")`, never `../../fixtures/assertions.js`. `bun run test` falls back to the requiring file's folder for older tests, so a wrong path can pass locally and fail under Eval Draft in Drafts.
 

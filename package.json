@@ -29,6 +29,7 @@
   "scripts": {
     "claude": "bun scripts/build.ts clean && claude",
     "sync": "bun scripts/build.ts sync",
+    "build": "bun scripts/build.ts build",
     "watch": "bun scripts/build.ts watch",
     "debug": "bun scripts/build.ts debug",
     "data": "bun scripts/build.ts data",
@@ -38,7 +39,7 @@
     "test": "bun scripts/test-runner.js",
     "test:scripts": "bun test scripts",
     "typecheck": "bun scripts/typecheck.ts",
-    "lint": "bun --bun eslint Library/Scripts Library/Actions Library/Tests",
+    "lint": "bun --bun eslint src/Scripts src/Actions Library/Tests",
     "checkpoint": "bun scripts/checkpoint.ts",
     "bvr:backup": "bun scripts/bvr-backup.ts",
     "bvr:migrate": "bun scripts/bvr-migrate.ts",

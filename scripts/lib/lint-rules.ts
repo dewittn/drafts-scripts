@@ -1,7 +1,6 @@
 import type { AST, Rule, SourceCode } from "eslint";
 import type { Comment, Node } from "estree";
-import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { resolveDraftsRequire } from "./source-tree";
 
 type LineComment = Comment & { loc: AST.SourceLocation };
 
@@ -65,32 +64,30 @@ function literalText(node: Node | undefined) {
   return undefined;
 }
 
-const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
-
 export const requirePath: Rule.RuleModule = {
   meta: {
     type: "problem",
     schema: [
       {
         type: "object",
-        properties: { root: { type: "string" } },
-        required: ["root"],
+        properties: { repo: { type: "string" } },
+        required: ["repo"],
         additionalProperties: false,
       },
     ],
     messages: {
       missing:
-        'require("{{path}}") points at no file. Drafts resolves every require path from Library/Scripts/, ' +
+        'require("{{path}}") points at no file. Drafts resolves every require path from Library/Scripts/ (built from src/Scripts/), ' +
         'whatever file it is in: write "shared/libraries/DraftsUI.js" or "../Actions/nr/x.js" (drafts/require-path).',
     },
   },
   create(context) {
-    const { root } = context.options[0] as { root: string };
+    const { repo } = context.options[0] as { repo: string };
     return {
       CallExpression(node) {
         if (node.callee.type != "Identifier" || node.callee.name != "require") return;
         const path = literalText(node.arguments[0] as Node | undefined);
-        if (path == undefined || isFile(join(root, path))) return;
+        if (path == undefined || resolveDraftsRequire(path, repo) != undefined) return;
         context.report({ node: node.arguments[0], messageId: "missing", data: { path } });
       },
     };

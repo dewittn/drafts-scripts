@@ -6,6 +6,7 @@ import type { DraftSeed } from "../simulator/draft-store";
 import { createFixtureContext } from "../simulator/fixture-context";
 import type { AnswerListener, Answers, Terminal } from "../simulator/prompt";
 import { evaluateIn, actionsDir } from "../simulator/script-loader";
+import { outputNameFor } from "../source-tree";
 import type { Replies } from "../simulator/services";
 import { Simulation, type SimulationOptions } from "../simulator/simulation";
 import type { EventListener } from "../simulator/event-log";
@@ -73,8 +74,8 @@ export function resolveAction(action: string, cwd: string, exists: (path: string
     throw new DraftsCLIError(`"${action}" is neither a Drafts action in the simulator's registry nor an action file. See bun run drafts --list.`);
   }
   const file = relative(actionsDir, path);
-  if (file.startsWith("..")) throw new DraftsCLIError(`${action} is not under Library/Actions/.`);
-  const name = file.split(sep).join("/");
+  if (file.startsWith("..")) throw new DraftsCLIError(`${action} is not under src/Actions/.`);
+  const name = outputNameFor(file.split(sep).join("/"));
   return { name, area: areaOf(name), actions: { [name]: { file: name } } };
 }
 

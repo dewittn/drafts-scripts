@@ -1,22 +1,11 @@
-import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
-import { repoRoot } from "../drafts-paths";
+import { findSource, readScript, resolveDraftsRequire, sourceDir } from "../source-tree";
 
-export const scriptsDir = join(repoRoot, "Library", "Scripts");
-export const actionsDir = join(repoRoot, "Library", "Actions");
-
-const isFile = (path: string) => {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-};
+export const actionsDir = join(sourceDir(), "Actions");
 
 export function resolveRequire(request: string, fromFile: string): string {
-  const candidates = [join(scriptsDir, request), join(dirname(fromFile), request)];
-  const found = candidates.find(isFile);
+  const found = resolveDraftsRequire(request) ?? findSource(join(dirname(fromFile), request));
   if (found == undefined) throw new Error(`require("${request}") not found from ${fromFile}`);
   return found;
 }
@@ -29,9 +18,10 @@ export function createScriptContext(globals: Record<string, unknown>): ScriptCon
   const stack: string[] = [];
 
   const runFile = (file: string) => {
-    stack.push(file);
+    const source = findSource(file) ?? file;
+    stack.push(source);
     try {
-      vm.runInContext(readFileSync(file, "utf8"), context, { filename: file });
+      vm.runInContext(readScript(source), context, { filename: source });
     } finally {
       stack.pop();
     }

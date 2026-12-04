@@ -538,7 +538,7 @@ When adding new tests:
 ## Resources
 
 - **Testing Guide:** `.claude/prompts/testing-guide.md` - Comprehensive guide
-- **ServiceContainer Docs:** `Library/Scripts/shared/core/ServiceContainer.js`
+- **ServiceContainer Docs:** `src/Scripts/shared/core/ServiceContainer.js`
 - **Example Tests:**
   - Unit: `unit/cp/text-utilities-test.js`
   - Integration: `integration/cp/convert-draft-to-sheet-test.js`

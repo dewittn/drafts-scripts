@@ -117,8 +117,8 @@ describe("bun run drafts", () => {
 });
 
 describe("resolving actions and worlds", () => {
-  test("an action file under Library/Actions runs under its path, in the world of its folder", () => {
-    const action = resolveAction("Library/Actions/nr/things-insert-area.js", repoRoot, isFile);
+  test("an action file under src/Actions runs under its path, in the world of its folder", () => {
+    const action = resolveAction("src/Actions/nr/things-insert-area.js", repoRoot, isFile);
     expect(action).toEqual({
       name: "nr/things-insert-area.js",
       area: "nr",
@@ -129,7 +129,7 @@ describe("resolving actions and worlds", () => {
   });
 
   test("an area with no world asks for --world", () => {
-    const action = resolveAction("Library/Actions/cabin23/itj-generate-show-links.js", repoRoot, isFile);
+    const action = resolveAction("src/Actions/cabin23/itj-generate-show-links.js", repoRoot, isFile);
     expect(() => chooseWorld(action)).toThrow('there is no world for the area "cabin23"');
   });
 });

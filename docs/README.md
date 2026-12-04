@@ -30,7 +30,7 @@ There are no tutorials or how-to guides yet. The change workflow (sizing, testin
 
 - [Project README](../README.md) - Main project documentation
 - [Claude Code Instructions](../CLAUDE.md) - Development guidance for Claude Code
-- [Library Scripts](../Library/Scripts/) - Source code
+- [Scripts](../src/Scripts/) - Source code
 - [Test Suite](../Library/Tests/) - Test files
 
 ## About Diátaxis

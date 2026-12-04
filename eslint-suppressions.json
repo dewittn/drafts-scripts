@@ -1,10 +1,10 @@
 {
-  "Library/Actions/cabin23/itj-generate-show-links.js": {
+  "src/Actions/cabin23/itj-generate-show-links.js": {
     "drafts/write-json": {
       "count": 1
     }
   },
-  "Library/Scripts/shared/libraries/kutt.js": {
+  "src/Scripts/shared/libraries/kutt.js": {
     "drafts/write-json": {
       "count": 1
     }

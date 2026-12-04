@@ -4,11 +4,13 @@ import { existsSync, readFileSync, readdirSync, statSync, watch, writeFileSync }
 import { copyFile, mkdir, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { draftsDest } from "./lib/drafts-paths";
+import { buildOutput, buildSourceTree, sourceDir, sourceFolders, sourcePathOf } from "./lib/source-tree";
 import { convertYamlTree, jsonPathFor } from "./lib/yaml-data";
 
 const root = resolve(import.meta.dir, "..");
-const srcDir = join(root, "Library");
-const dataDir = join(srcDir, "Data");
+const libraryDir = join(root, "Library");
+const srcDir = sourceDir(root);
+const dataDir = join(libraryDir, "Data");
 const excludeFile = join(root, "exclude-file.txt");
 const destDir = draftsDest();
 
@@ -25,7 +27,7 @@ interface ManifestEntry {
 type Manifest = Record<string, ManifestEntry>;
 
 function templates(): string[] {
-  return [...new Bun.Glob("**/*.yaml.tpl").scanSync({ cwd: srcDir, absolute: true })].sort();
+  return [...new Bun.Glob("**/*.yaml.tpl").scanSync({ cwd: libraryDir, absolute: true })].sort();
 }
 
 const renderedYamlPath = (tpl: string) => tpl.replace(/\.yaml\.tpl$/, ".yaml");
@@ -60,7 +62,7 @@ function builtOrTrackedJson(): string[] {
     .map((source) => join("Data", source.replace(/(\.yaml\.tpl|\.yaml)$/, ".json")));
   const tracked = Bun.spawnSync(["git", "ls-files", "-z", "--", "Library/*.json"], { cwd: root })
     .stdout.toString().split("\0").filter((path) => path != "")
-    .map((path) => relative(srcDir, join(root, path)));
+    .map((path) => relative(libraryDir, join(root, path)));
   return [...new Set([...built, ...tracked])].sort();
 }
 
@@ -91,8 +93,16 @@ async function run(cmd: string[], options: { capture?: boolean } = {}): Promise<
 }
 
 function debug() {
+  log("./src/Scripts, ./src/Actions → ./Library/Scripts, ./Library/Actions");
   log("./Library/*");
   log(`${destDir}/`);
+}
+
+function build() {
+  const result = buildSourceTree(root);
+  result.written.forEach((path) => log(`Built: ${path}`));
+  result.deleted.forEach((path) => log(`Deleted: ${path}`));
+  return result;
 }
 
 async function data() {
@@ -100,6 +110,7 @@ async function data() {
   await run([
     "rsync", "-r", "--progress",
     ...keepLocal,
+    ...sourceFolders.map((folder) => `--exclude=/${folder}/`),
     "--include=*/", "--include=*.json",
     `--exclude-from=${excludeFile}`, "--exclude=*",
     `${destDir}/Library/`, "Library",
@@ -159,6 +170,7 @@ function yaml2json() {
 }
 
 async function push() {
+  build();
   log(destDir);
   await run([
     "rsync", "-crRv",
@@ -196,11 +208,14 @@ async function sync() {
 
 // --- watch -----------------------------------------------------------------
 
+const isDotPath = (path: string) => path.split(sep).some((part) => part.startsWith("."));
+
 function isIgnored(path: string): boolean {
-  const parts = path.split(sep);
-  if (parts.some((part) => part.startsWith("."))) return true;
-  if (parts[0] != "Data") return false;
-  return path.endsWith(".json") || isRenderedYaml(join(srcDir, path));
+  if (isDotPath(path)) return true;
+  const [folder] = path.split(sep);
+  if (sourceFolders.includes(folder)) return true;
+  if (folder != "Data") return false;
+  return path.endsWith(".json") || isRenderedYaml(join(libraryDir, path));
 }
 
 function listFiles(dir: string): string[] {
@@ -209,10 +224,34 @@ function listFiles(dir: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
+const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
+
 async function copyOne(file: string) {
   const target = join(destDir, relative(root, file));
   await mkdir(dirname(target), { recursive: true });
   await copyFile(file, target);
+}
+
+function watchTree(dir: string, ignored: (path: string) => boolean, handle: (file: string) => void) {
+  const pending = new Map<string, Timer>();
+  const watcher = watch(dir, { recursive: true }, (_event, filename) => {
+    if (!filename || ignored(filename)) return;
+    const file = join(dir, filename);
+    clearTimeout(pending.get(file));
+    pending.set(
+      file,
+      setTimeout(() => {
+        pending.delete(file);
+        try {
+          handle(file);
+        } catch (error) {
+          logError(`Watcher could not handle ${relative(root, file)}: ${(error as Error).message}`);
+        }
+      }, 100),
+    );
+  });
+  watcher.on("error", (error) => logError(`Watcher error: ${error.message}`));
+  log(`Watching ${relative(root, dir)}/ for changes`);
 }
 
 async function watchFiles() {
@@ -238,8 +277,20 @@ async function watchFiles() {
     yaml2json();
     await push();
   };
+  const rebuildFromSource = async (file: string) => {
+    const target = sourcePathOf(file, root);
+    if (target == undefined || !isFile(file)) {
+      const { written, deleted } = build();
+      return written.length + deleted.length > 0 ? pullThenPush() : log("Nothing to build");
+    }
+    const change = buildOutput(target.folder, target.outputName, root);
+    const output = join(libraryDir, target.folder, target.outputName);
+    if (change == "written") return copyOne(output);
+    if (change == "deleted") return pullThenPush();
+    log(`Unchanged: ${relative(root, output)}`);
+  };
 
-  const known = new Set(listFiles(srcDir));
+  const known = new Set(listFiles(libraryDir));
 
   const handle = (file: string) => {
     const label = relative(root, file);
@@ -261,25 +312,10 @@ async function watchFiles() {
     return enqueue(label, () => copyOne(file));
   };
 
-  const pending = new Map<string, Timer>();
-  const watcher = watch(srcDir, { recursive: true }, (_event, filename) => {
-    if (!filename || isIgnored(filename)) return;
-    const file = join(srcDir, filename);
-    clearTimeout(pending.get(file));
-    pending.set(
-      file,
-      setTimeout(() => {
-        pending.delete(file);
-        try {
-          handle(file);
-        } catch (error) {
-          logError(`Watcher could not handle ${relative(root, file)}: ${(error as Error).message}`);
-        }
-      }, 100),
-    );
-  });
-  watcher.on("error", (error) => logError(`Watcher error: ${error.message}`));
-  log(`Watching ${relative(root, srcDir)}/ for changes`);
+  const handleSource = (file: string) => enqueue(relative(root, file), () => rebuildFromSource(file));
+
+  watchTree(libraryDir, isIgnored, handle);
+  watchTree(srcDir, isDotPath, handleSource);
 }
 
 async function watchTask() {
@@ -294,6 +330,7 @@ const tasks: Record<string, () => unknown> = {
   data,
   inject,
   yaml2json,
+  build,
   push,
   clean,
   debug,
