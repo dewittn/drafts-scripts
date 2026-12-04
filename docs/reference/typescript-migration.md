@@ -81,27 +81,47 @@ Three limits to keep in view:
   the baseline holds hundreds of errors, diagnostics after each edit are noise, so the baseline
   has to shrink as files convert before the LSP's live feedback is switched on.
 
-### Where things stand (2026-12-03)
+### Where things stand (2026-12-04)
 
-- The build runs on Bun (`scripts/build.ts`). Gulp was removed on 2026-12-01. Source files are
-  still plain `.js`, with JSDoc type tags added as files are touched.
-- `bun run typecheck` checks the existing JavaScript against a baseline of 210 errors
-  (`scripts/typecheck-baseline.json`, explained in `typecheck-findings.md`). The production-path
-  and action findings were fixed on 2026-12-02.
-- Phase 3 is built: the linter, the simulator with its flow suite, the cancel-aware queue, and
-  Interactive mode. The "what counts as tested" rule is in `drafts-change-workflow` section 5.
-- The user paused before the file moves (Phase 4) to see whether type checking earns its keep,
-  and gave the go-ahead on 2026-12-04, for the reasons above.
+- Phases 1 to 4 and the core of Phase 5 are done and on `dev`. Nothing is open on a branch.
+- Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
+  gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
+  `Library/Data` are still source.
+- 14 files are `.ts`: `ServiceContainer`, the Content Pipeline core and managers, `BVR` and
+  `Team`. Every other file is still `.js` and becomes `.ts` in the round that types it.
+- `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
+  against their types. The baseline is 226 errors (`typecheck-findings.md` groups them): 169 in
+  tests, 53 checker limitations in unconverted files, 6 that depend on Drafts behaviour, 1
+  JSDoc mismatch.
+- The four broken Drafts actions that loaded deleted files were removed by the user.
 
 ### Next steps, in order
 
-1. Done: the questions from 2026-12-03 (see "Decided on 2026-12-04").
-2. Phase 4, then the core of Phase 5 without a pause between them. The one unticked item of 3b,
-   replaying the flow suite before and after the move, is part of Phase 4's gate. Phases 5 and
-   6 need the user for allowed values, optional fields, and external data shapes. Infer
-   everything else from the code.
-3. Add the LSP plugin once its gate passes (see "Add the LSP plugin" after Phase 5). Not before.
-4. Phase 6, then Phase 7.
+1. **Convert the in-between BVR classes first:** `Season`, `PracticePlan`, `Game`,
+   `Attendance`. They are the start of Phase 6 and what the LSP gate is waiting on.
+2. **Re-test the LSP gate** with a stock language server (see "Add the LSP plugin"). When it
+   passes, give the user the two install commands, since the plugin is per machine.
+3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7.
+
+How a conversion round goes (settled with the user on 2026-12-04):
+
+- Work on a feature branch and do not sync it until the user has answered that round's
+  questions. BVR runs daily, so sync after the day's attendance.
+- Type first, changing no behaviour (`bun run equivalence`). What strict types expose is
+  baselined and listed in `typecheck-findings.md`, then fixed in separate rounds, each with a
+  test or flow.
+- Bring the user questions in batches per module, in plain language, each with a default, about
+  how the scripts should behave. Ask only what the code cannot answer: allowed values,
+  optional or required, data from outside services, and code that disagrees with intent.
+- Defaults the user has already chosen, to apply without asking again: an action stops quietly
+  after its error message; code and settings that nothing reads are deleted; a settings file
+  is always complete, so a missing key is a setup mistake; Bear stays, since the user plans to
+  build on it; record IDs may be numbers or text.
+- For Drafts behaviour, read `types/drafts.d.ts` first. The scripting reference at
+  https://scripting.getdrafts.com documents the same API with examples; the user offered to
+  point to pages there when a question is about how Drafts behaves. The six "Ambiguous, verify
+  in Drafts" entries in `typecheck-findings.md` are the open cases: try an Eval Draft probe
+  through the Drafts MCP server before asking the user to run something.
 
 **Context that is easy to miss:**
 - NocoDB is the data source. The Airtable code was deleted on 2026-12-04.
@@ -726,7 +746,7 @@ Create the `src/` tree, rename `.js` -> `.ts`, verify transpiled output matches 
   never the build output, and loads `x.ts` for a required `x.js`
 - [x] **Diff the build output against the committed JS**
 - [x] `.gitignore` `Library/Scripts/` and `Library/Actions/`
-- [ ] Sync to Drafts and run the attendance dry run and a few everyday actions
+- [x] Synced to Drafts on 2026-12-04 and used there by the user; merged into `dev` (PR #16)
 
 **Gate**: the build output is identical to the hand-written JS.
 
@@ -844,7 +864,10 @@ one of: the intermediate BVR classes converted to `.ts` (at least `Season`, `Pra
 
 ### Phase 6: Remaining Modules + Libraries (~2-3 sessions, low risk)
 
-Incremental. Can stop at any point — each module is independent.
+Incremental. Can stop at any point — each module is independent. Start with the BVR line,
+`Season`, `PracticePlan`, `Game` and `Attendance` first, because the LSP gate waits on them.
+Then `DocumentFactory` and the document classes, `NocoController`, and `Settings` and
+`DataFile` in `CloudFS.js`, whose looseness hides the most.
 
 - [ ] Convert `shared/libraries/` (ulysses-v2, bear, DraftsUI, etc.)
 - [ ] Convert `modules/cp/documents/` (DocumentFactory + document types)
@@ -1003,8 +1026,8 @@ in JavaScript.
    - The `--no-bundle` flag preserves `require()` calls as-is, so option 2 works today
 2. **Test runner dual-mode**: Can tests share code between Bun runner (CI/dev) and Drafts runner (integration)? The Drafts MCP server may bridge this.
 3. **iCloud sync timing**: Does adding a transpile step introduce noticeable latency in the watch/dev workflow? Bun is fast, but worth measuring.
-4. **Source directory layout**: Leaning toward Option B (separate `src/` tree). See "Source Directory Layout" section below.
-5. **`Library/Data` ownership**: Option B assumes `Library/` is disposable build output, but seven JSON files there are not. See "Blocker: not everything under `Library/Data` is a build artifact". Needs a decision before Phase 4.
+4. **Source directory layout**: Resolved 2026-12-04. Option B, a separate `src/` tree, for `Scripts` and `Actions`.
+5. **`Library/Data` ownership**: Resolved 2026-12-04. `Library/Data` stays tracked source; only `Library/Scripts` and `Library/Actions` are build output. The four tracked JSON files were deleted with the legacy code.
 
 ## Source Directory Layout
 
