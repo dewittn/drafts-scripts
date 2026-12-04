@@ -123,17 +123,9 @@ class Team {
     return this.#teamData.name;
   }
 
-  get msgConfig(): unknown {
-    return this.#teamData.msgConfig;
-  }
-
   get attendanceDraftID(): string | undefined {
     const seasonDraft = this.season.currentSeasonData?.attendanceDraftID;
     return seasonDraft ? seasonDraft : this.#teamData.attendanceDraftID;
-  }
-
-  get tags(): string[] | undefined {
-    return this.#teamData.defualtTags;
   }
 
   get startDate(): string | undefined {
@@ -146,10 +138,6 @@ class Team {
 
   get calendar(): string | undefined {
     return this.#teamData.calendar;
-  }
-
-  get reportTmplSettings(): TeamData["gameReport"] {
-    return this.#teamData.gameReport;
   }
 
   get teamTemplateTags() {
@@ -354,7 +342,8 @@ class Team {
     const { menuSettings, pickerData } = this.bvr.ui.settings(
       "insertPlayerName",
     );
-    this.attendanceDraft = Draft.find(this.attendanceDraftID);
+    this.attendanceDraft = this.#findRosterDraft();
+    if (this.attendanceDraft == undefined) return;
 
     const names = this.attendanceDraft.tasks
       .map((task) => this.bvr.cleanUpName(task.line))
@@ -378,10 +367,8 @@ class Team {
   updateRoster(): void {
     if (!this.season.ensureCurrentSeason()) return;
 
-    const attendanceDraft = Draft.find(this.attendanceDraftID);
-    if (attendanceDraft == undefined) {
-      return this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
-    }
+    const attendanceDraft = this.#findRosterDraft();
+    if (attendanceDraft == undefined) return;
 
     const title = Team.rosterTitle(this.abbr, this.season.currentSeasonLabel);
     const updatedContent = Team.promoteRoster(attendanceDraft.content, title);
@@ -426,10 +413,25 @@ class Team {
   // Private Functions
   // **********************
 
-  #queueThingsProject(tmplSettings: ConstructorParameters<typeof Template>[0]): void {
+  #findRosterDraft(): Draft | undefined {
+    const rosterID = this.attendanceDraftID;
+    const roster = rosterID == undefined ? undefined : Draft.find(rosterID);
+    if (roster == undefined) this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
+    return roster;
+  }
+
+  #queueThingsProject(tmplSettings: ConstructorParameters<typeof Template>[0]): boolean {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const projectTemplate = new Template(tmplSettings);
-    DraftsRuntime.queueAction("Things Parser", projectTemplate.draft);
+    if (projectTemplate.draft == undefined) {
+      return this.ui.displayErrorMessage("The Things project template made no draft, so Things Parser was not queued.", {
+        class: "Team",
+        function: "#queueThingsProject()",
+        team: this.id,
+        templateFile: tmplSettings.templateFile,
+      });
+    }
+    return DraftsRuntime.queueAction("Things Parser", projectTemplate.draft);
   }
 
   #processNote(workingDraft: Draft): boolean {

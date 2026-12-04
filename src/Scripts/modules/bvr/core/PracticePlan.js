@@ -10,7 +10,6 @@ class PracticePlan {
   #tmplSettings;
   #weekID;
   #monday;
-  #ppData;
   /** @type {BVRDependencies} */
   #dependencies;
 
@@ -41,13 +40,6 @@ class PracticePlan {
       this.#team = new Team();
     }
     return this.#team;
-  }
-
-  get ppData() {
-    if (!this.#ppData) {
-      this.#ppData = this.bvr.ppData;
-    }
-    return this.#ppData;
   }
 
   static create() {
@@ -103,11 +95,7 @@ class PracticePlan {
   }
 
   get templateFile() {
-    if (this.ppData.practicePlanFile == undefined) {
-      return `${this.teamID}-${this.defaultTemplateFile}`;
-    }
-
-    return this.team.templateFile;
+    return `${this.teamID}-${this.defaultTemplateFile}`;
   }
 
   get defaultTag() {

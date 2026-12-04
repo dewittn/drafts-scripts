@@ -53,7 +53,6 @@ interface TeamData {
   startDate?: string;
   calendar?: string;
   attendanceDraftID?: string;
-  recordDraft?: string;
   defaultTag: string;
   recapTag?: string;
   headCoach?: string;
@@ -68,8 +67,6 @@ interface TeamData {
   practicePlan?: { draftTags?: string[] };
   templates?: Record<string, string>;
   templateTags?: TemplateTags;
-  msgConfig?: unknown;
-  defualtTags?: string[];
 }
 
 interface TeamsFile {

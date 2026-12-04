@@ -25,7 +25,6 @@ teamsData:
     calendar: MSUF
     startDate: "2025-03-02"
     attendanceDraftID: "07AFCA9A-F93B-42F3-8E61-39DA3E599032"
-    recordDraft: 359AC178-208F-42D9-84F3-935ABA6BB38E
     defaultTag: bvr/ultimate/ms
     assistantCoaches: [DG]
     forms: [ms-score-report, varsity-score-report]

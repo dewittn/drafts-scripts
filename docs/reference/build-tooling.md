@@ -118,7 +118,7 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 The settings the scripts load at run time are JSON built from tracked sources, so the check reads the sources. `scripts/lib/settings-check.ts` lists each source with the declared type it must satisfy: the `.yaml` and `.yaml.tpl` files under `Library/Data/cp` and `Library/Data/bvr` (every level in `bvr/levels/`), and the Content Pipeline simulator settings in `Library/Tests/fixtures/cp/sim/settings.json`. `nr-settings.yaml` and `tests/cp-test-data.yaml` have no declared type and are not checked.
 
-- `scripts/typecheck.ts` parses each source with `js-yaml`, as the build's yaml2json does, and adds an in-memory file `void (<parsed JSON> satisfies <Type>);` to the strict program. Nothing is written to disk. `satisfies` checks the values as literals, so a menu step name, a `docIDType` or a team `level` outside its union is reported, as are unknown keys and missing required ones.
+- `scripts/typecheck.ts` converts each source with `yamlToJSON()` from `scripts/lib/yaml-data.ts`, the same function the build's yaml2json writes each `.json` with, so the checker sees the shape Drafts loads. The only difference is the input: a `.yaml.tpl` is converted as written, with its `op://` strings, instead of the injected `.yaml`. The result goes into an in-memory file `void (<that JSON> satisfies <Type>);` in the strict program. Nothing is written to disk. The simulator fixture is already JSON and is read the way the simulator reads it. `satisfies` checks the values as literals, so a menu step name, a `docIDType` or a team `level` outside its union is reported, as are unknown keys and missing required ones.
 - A finding reads `<source>: <property path>: <message>`, for example `Library/Data/cp/ui.yaml: welcome.menuSettings.menuItems[5]: ...`. It is baselined like any error, keyed on source, code, path and message, so a baselined finding is listed by path in `typecheck-baseline.json`.
 - A `.yaml.tpl` is read as written. Its secrets are `op://` reference strings, which the types expect as strings. The rendered value is whatever 1Password returns: an all-digit phone number pasted unquoted would become a number in the JSON, which the check cannot see.
 - Never add a rendered `.yaml` (one with a `.yaml.tpl` beside it), any `.json` under `Library/Data/`, or the team files under `Library/Data/bvr/teams/`; `scripts/lib/settings-check.test.ts` fails if a source is a rendered twin or JSON under `Library/Data`.
@@ -315,7 +315,7 @@ Not built: an `--answers` shortcut for the flow tests' answers (they live in the
 
 Beyond what [BVR Team File](bvr-team-file.md#forward) covers:
 
-- `practicePlans.json` has top-level keys that are not teams (`practicePlanFile`). The migration leaves them alone.
+- A top-level key in `practicePlans.json` that is not a team is left alone by the migration. None is left today; the old `practicePlanFile` key is gone, and the code no longer reads it.
 - Reverse writes a practice plan map only when there is one. The old (`main`) code reads an empty map as "plans exist" and then fails to find the draft.
 
 ## Community builds

@@ -17,7 +17,7 @@ interface SampleSettings {
 function findingsFor(data: unknown): SettingsFinding[] {
   const files = new Map([
     ["/virtual/types.d.ts", declarations],
-    ["/virtual/source.ts", virtualSettingsText(data, "SampleSettings")],
+    ["/virtual/source.ts", virtualSettingsText(JSON.stringify(data, null, 2), "SampleSettings")],
   ]);
   const options: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ["lib.es2022.d.ts"], types: [] };
   const host = ts.createCompilerHost(options);

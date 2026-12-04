@@ -24,10 +24,11 @@ export function yamlFiles(dir: string): string[] {
   });
 }
 
+export const yamlToJSON = (yamlText: string): string => JSON.stringify(yaml.load(yamlText), null, 2);
+
 export function convertYamlFile(yamlPath: string): string {
   const jsonPath = jsonPathFor(yamlPath);
-  const data = yaml.load(readFileSync(yamlPath, "utf8"));
-  writeFileSync(jsonPath, JSON.stringify(data, null, 2));
+  writeFileSync(jsonPath, yamlToJSON(readFileSync(yamlPath, "utf8")));
   return jsonPath;
 }
 

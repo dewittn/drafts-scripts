@@ -108,10 +108,18 @@ Updated 2026-12-04 (settings sources, `feature/core-types`): 238 errors in 218 e
 baselined pending the owner and listed under "Settings sources" below. `Projects` was
 removed from `cp/tables.yaml`.
 
+Updated 2026-12-04 (BVR fix round, `feature/core-types`): 234 errors in 214 entries. The
+owner answered the BVR questions. Insert Player Name and Update Roster share one roster
+lookup that says "has no roster draft" without calling `Draft.find()` with no ID, which also
+settles the ambiguous Update Roster entry. A Things project template that makes no draft
+stops with an error instead of queueing Things Parser. The practice plan template is always
+`<team id>-practice-plan.md`. Unused BVR and Team members and the stale `recordDraft` setting
+were deleted. Two test entries changed wording only, because `BVR` and `Team` lost members.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 3 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 3 left came with the strict types of 2026-12-04 and wait on the owner's answers |
-| Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
+| Real-bug candidates | 0 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day |
+| Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 53 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
@@ -153,24 +161,7 @@ All fixed in the fix round of 2026-12-04. See the update note under Error counts
 
 ### BVR conversion (2026-12-04)
 
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 1 | `Team.insertPlayerName` (`Team.ts:357`) | A team with no roster draft ID (none in teams.yaml and none in its season, as for MS Girls Basketball today) looks up `Draft.find(undefined)` and stops with a script error on `.tasks` | Should Insert Player Name say "no roster draft" instead, as Update Roster does? |
-| 1 | `Team.#queueThingsProject` (`Team.ts:432`) | If the game-day or end-of-season project template creates no draft, "Things Parser" is queued with no draft | None. Default fix: stop with an error when `projectTemplate.draft` is undefined |
-| 1 | `PracticePlan.templateFile` (`PracticePlan.js:110`) | When the old `practicePlans.json` has a `practicePlanFile` key, the template name comes from `team.templateFile`, which `Team` does not have, so it becomes `bvr/undefined` | Is `practicePlanFile` still set anywhere? If not, delete the branch |
-
-## Settings sources
-
-Keys a tracked settings source has and no code reads, found 2026-12-04. Each waits on the
-owner: delete the key, or say what it is for. TypeScript names one unknown key per object,
-so the baseline holds the first of each, and the rest appear as these are removed. The full
-list:
-
-| Source | Keys no code reads |
-|--------|--------------------|
-| `cp/settings.yaml.tpl` and the simulator copy `Library/Tests/fixtures/cp/sim/settings.json` | `defualtTags`, `debug`, `updateDraft`, and `infoMessage`, `errorMessage`, `successMessage` under `addContent` |
-| `cp/ui.yaml` | `updateDraft`, and `infoMessage`, `errorMessage`, `successMessage` under `addContent` |
-| `bvr/forms.yaml` | `message` on five fields (`ms-score-report` 7, `varsity-score-report` 6 to 8, `us-attendance` 1); it reads as a note for people filling in the form |
+All fixed in the BVR fix round of 2026-12-04. See the update note under Error counts.
 
 ## Ambiguous, verify in Drafts
 
@@ -179,11 +170,10 @@ the "Eval Draft" action.
 
 | Location | Error | Question |
 |----------|-------|----------|
-| `src/Scripts/modules/bvr/core/Team.ts:338`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
+| `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
 | `src/Scripts/modules/bvr/core/Game.js:539` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
 | `src/Scripts/modules/cp/templates/AuthorUpdate.js:82,85` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
 | `src/Scripts/modules/bvr/core/Game.js:568` | `templateTags` does not exist on `TmplSettings` | `TmplSettings` builds its fields dynamically, so this is likely fine. |
-| `src/Scripts/modules/bvr/core/Team.ts:381` | `Draft.find()` gets `string \| undefined` | Update Roster on a team with no roster draft ID calls `Draft.find(undefined)`, then shows "has no roster draft" if the result is undefined. Check that `Draft.find(undefined)` returns undefined rather than throwing. If it does, the code is fine and a guard before the call would only make that explicit. |
 
 ## Checker limitations in source
 

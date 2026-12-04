@@ -4,8 +4,8 @@ import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import {
   describeFinding,
-  readSettingsSource,
   settingsFinding,
+  settingsJSON,
   settingsSources,
   virtualPathFor,
   virtualSettingsText,
@@ -57,7 +57,7 @@ const optionsFor = (file: string) => (isStrict(file) ? strictOptions : options);
 const settingsChecks = settingsSources(root).map((source) => ({
   ...source,
   virtualPath: virtualPathFor(root, source.file),
-  text: virtualSettingsText(readSettingsSource(root, source.file), source.type),
+  text: virtualSettingsText(settingsJSON(root, source.file), source.type),
 }));
 const settingsTexts = new Map(settingsChecks.map((check) => [check.virtualPath, check.text]));
 

@@ -1,7 +1,7 @@
-import yaml from "js-yaml";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { yamlToJSON } from "./yaml-data";
 
 export type SettingsSource = { file: string; type: string };
 
@@ -32,12 +32,13 @@ export function settingsSources(repo: string): SettingsSource[] {
 
 export const virtualPathFor = (repo: string, file: string) => join(repo, ".settings-check", `${file}.ts`);
 
-export function virtualSettingsText(data: unknown, type: string): string {
-  return `void (${JSON.stringify(data, null, 2)} satisfies ${type});\n`;
+export function virtualSettingsText(json: string, type: string): string {
+  return `void (${json} satisfies ${type});\n`;
 }
 
-export function readSettingsSource(repo: string, file: string): unknown {
-  return yaml.load(readFileSync(join(repo, file), "utf8"));
+export function settingsJSON(repo: string, file: string): string {
+  const text = readFileSync(join(repo, file), "utf8");
+  return file.endsWith(".json") ? JSON.stringify(JSON.parse(text), null, 2) : yamlToJSON(text);
 }
 
 function deepestNodeAt(node: ts.Node, position: number): ts.Node {

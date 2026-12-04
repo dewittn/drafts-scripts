@@ -69,10 +69,6 @@ class BVR {
     return this.constructor.settingsFile;
   }
 
-  get uiSettings(): unknown {
-    return this.settings.ui;
-  }
-
   get dirPrefix(): string {
     return this.settings.dirPrefix != undefined
       ? this.settings.dirPrefix
@@ -171,12 +167,6 @@ class BVR {
       }
     }
     return this.#globalTags;
-  }
-
-  createDraftFromTemplate(settings: ConstructorParameters<typeof Template>[0]): Template {
-    const template = new Template(settings);
-    template.archive().save().activate();
-    return template;
   }
 
   pinDraft(workingDraft: Draft): void {

@@ -912,14 +912,14 @@
   {
     "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
     "code": 2740,
-    "message": "Type '{ ui: any; }' is missing the following properties from type 'BVR': #settings, #ui, #services, #staff, and 35 more.",
+    "message": "Type '{ ui: any; }' is missing the following properties from type 'BVR': #settings, #ui, #services, #staff, and 33 more.",
     "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
     "code": 2740,
-    "message": "Type '{ calendar: string; coachNames: string[]; }' is missing the following properties from type 'Team': #bvr, #weekID, #ppData, #settings, and 72 more.",
+    "message": "Type '{ calendar: string; coachNames: string[]; }' is missing the following properties from type 'Team': #bvr, #weekID, #ppData, #settings, and 70 more.",
     "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
     "count": 1
   },
@@ -1190,38 +1190,10 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.js",
-    "code": 2339,
-    "message": "Property 'templateFile' does not exist on type 'Team'.",
-    "line": "return this.team.templateFile;",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/bvr/core/Sport.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
     "line": "return this.constructor.settingsFile;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Team.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "this.attendanceDraft = Draft.find(this.attendanceDraftID);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Team.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "const attendanceDraft = Draft.find(this.attendanceDraftID);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Team.ts",
-    "code": 2345,
-    "message": "Argument of type 'Draft | undefined' is not assignable to parameter of type 'Draft'.   Type 'undefined' is not assignable to type 'Draft'.",
-    "line": "DraftsRuntime.queueAction(\"Things Parser\", projectTemplate.draft);",
     "count": 1
   },
   {
