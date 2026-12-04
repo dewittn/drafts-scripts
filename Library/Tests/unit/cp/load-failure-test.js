@@ -102,6 +102,16 @@ test.assertDeepEqual(run.messages(), [["error", "Error: You must select a status
 test.assertEqual(next, "canceled", "returns \"canceled\", which ends the run as a dismissed menu does");
 test.assertDeepEqual(run.dbCalls, [], "and never queries the database");
 
+test.section("Select Other Content, database error");
+run = failingRun();
+run.context.statuses = { select: () => "Editing" };
+run.context.database.databaseError = true;
+run.context.database.stackTrace = { errorMessage: "NocoDB Error" };
+const afterError = new MenuOrchestrator(run.context).showDocumentsByStatus();
+test.assertDeepEqual(run.messages(), [["error", "Database Error!"]], "shows the database error once");
+test.assertEqual(run.menus(), 0, "and shows no content menu");
+test.assertEqual(afterError, undefined, "returns nothing, which ends the run");
+
 test.section("Get URL, database error");
 run = failingRun();
 const link = new NavigationManager(run.context).getPublishedPostURL(2026);

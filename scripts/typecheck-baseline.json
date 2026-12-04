@@ -1120,13 +1120,6 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/BVR.ts",
-    "code": 2531,
-    "message": "Object is possibly 'null'.",
-    "line": "const textToClean = text.match(regex)[0];",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/bvr/core/Game.js",
     "code": 2339,
     "message": "Property 'templateTags' does not exist on type 'TmplSettings'.",
@@ -1177,13 +1170,6 @@
   },
   {
     "file": "src/Scripts/modules/bvr/core/Team.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "return this.#bvr.globalTags;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Team.ts",
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const teamNotes = Draft.query(\"\", \"archive\", this.defaultDraftTags);",
@@ -1201,34 +1187,6 @@
     "code": 2339,
     "message": "Property 'submitPath' does not exist on type 'Function'.",
     "line": "return this.constructor.submitPath;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/ContentPipeline.ts",
-    "code": 7053,
-    "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'ContentPipeline'.   No index signature with a parameter of type 'string' was found on type 'ContentPipeline'.",
-    "line": "return this[route.action].apply(this, route.args || []);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/Statuses.ts",
-    "code": 2322,
-    "message": "Type 'string[]' is not assignable to type 'string'.",
-    "line": "str = str.toLowerCase().split(\" \");",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/Statuses.ts",
-    "code": 2339,
-    "message": "Property 'join' does not exist on type 'string'.",
-    "line": "return str.join(\" \");",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/Statuses.ts",
-    "code": 2542,
-    "message": "Index signature in type 'String' only permits reading.",
-    "line": "str[i] = str[i].charAt(0).toUpperCase() + str[i].slice(1);",
     "count": 1
   },
   {
@@ -1351,27 +1309,6 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/managers/DocumentManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.inPipeline = false;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/MenuOrchestrator.ts",
-    "code": 18048,
-    "message": "'records' is possibly 'undefined'.",
-    "line": "this.activeDoc = this.documentFactory.load(records[index]);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/NavigationManager.ts",
-    "code": 2322,
-    "message": "Type 'unknown' is not assignable to type 'unknown[]'.",
-    "line": "return { action: name, args: args };",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'uiSettings' does not exist on type 'Settings'.",
@@ -1460,20 +1397,6 @@
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const found = Draft.find(sourceDraftUUID) ?? Draft.query(\"\", \"all\", [sourceTag])[0];",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/shared/core/ServiceContainer.ts",
-    "code": 2339,
-    "message": "Property 'factory' does not exist on type 'ServiceRegistration | undefined'.",
-    "line": "const { factory, singleton } = this.#factories.get(name);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/shared/core/ServiceContainer.ts",
-    "code": 2339,
-    "message": "Property 'singleton' does not exist on type 'ServiceRegistration | undefined'.",
-    "line": "const { factory, singleton } = this.#factories.get(name);",
     "count": 1
   },
   {

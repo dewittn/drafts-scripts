@@ -6,7 +6,7 @@ class DocumentManager extends BaseManager {
     super(context);
   }
 
-  open(docID: string, docIDType: DocIDType): void {
+  open(docID?: string, docIDType?: DocIDType): void {
     const { docNotFound, recentDocsNotSaved } = this.settings.openDoc;
 
     if (this.activeDoc == undefined) {
@@ -53,7 +53,7 @@ class DocumentManager extends BaseManager {
     const level = menu.buttonPressed;
     if (level != "recent" && this.#confirmDelete(confirmSettings, level) == false) return false;
 
-    if (level != "recent" && this.#removeFromPipeline() == false) return false;
+    if (level != "recent" && this.#removeFromPipeline(this.activeDoc) == false) return false;
     if (level == "document") this.activeDoc.delete();
     this.recent.delete(this.activeDoc);
 
@@ -109,13 +109,13 @@ class DocumentManager extends BaseManager {
     return answer == "yes";
   }
 
-  #removeFromPipeline(): boolean {
-    if (this.db.deleteUsingDoc(this.activeDoc) == false) {
+  #removeFromPipeline(doc: PipelineDoc): boolean {
+    if (this.db.deleteUsingDoc(doc) == false) {
       this.throwDBError("DocumentManager.delete()");
       return false;
     }
 
-    this.activeDoc.inPipeline = false;
+    doc.inPipeline = false;
     return true;
   }
 

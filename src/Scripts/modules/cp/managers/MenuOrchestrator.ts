@@ -58,7 +58,7 @@ class MenuOrchestrator extends BaseManager {
     menuSettings.menuItems = menuSettings.menuItems.filter((item) => item.type != "picker");
 
     const records = this.db.retrieveRecordsByField("Status", status);
-    if (this.db.databaseError) {
+    if (records == undefined || this.db.databaseError) {
       return this.throwDBError("MenuOrchestrator.showDocumentsByStatus()");
     }
 

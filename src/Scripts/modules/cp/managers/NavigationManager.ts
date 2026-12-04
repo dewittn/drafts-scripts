@@ -41,7 +41,7 @@ class NavigationManager extends BaseManager {
     return records[index]?.Link;
   }
 
-  routeToFunction(name: string | undefined, args: unknown): Route | void {
+  routeToFunction(name: string | undefined): Route | void {
     const errorMessage = "Function name missing!";
 
     if (name == undefined) {
@@ -53,12 +53,8 @@ class NavigationManager extends BaseManager {
       });
     }
 
-    if (Array.isArray(args) == false) {
-      args = [args];
-    }
-
     this.ui.debugLog(`\n\n#######\nRouting to function: ${name}`);
-    return { action: name, args: args };
+    return { action: name };
   }
 
   #selectYear(): string | undefined {

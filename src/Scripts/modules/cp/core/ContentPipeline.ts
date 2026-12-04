@@ -21,6 +21,24 @@ class ContentPipeline {
   static basePath = "/Library/Data/cp/";
   static settingsFile = "cp/settings.json";
   declare ["constructor"]: typeof ContentPipeline;
+  static #stepCalls: Record<PipelineStep, (pipeline: ContentPipeline) => unknown> = {
+    welcome: (pipeline) => pipeline.welcome(),
+    openDoc: (pipeline) => pipeline.openDoc(),
+    modifyActiveDoc: (pipeline) => pipeline.modifyActiveDoc(),
+    deleteContent: (pipeline) => pipeline.deleteContent(),
+    useCurrentDraft: (pipeline) => pipeline.useCurrentDraft(),
+    addContent: (pipeline) => pipeline.addContent(),
+    selectDocByStatus: (pipeline) => pipeline.selectDocByStatus(),
+    createNewDoc: (pipeline) => pipeline.createNewDoc(),
+    addDocToPipeline: (pipeline) => pipeline.addDocToPipeline(),
+    updateStatusOfDoc: (pipeline) => pipeline.updateStatusOfDoc(),
+    convertDraft: (pipeline) => pipeline.convertDraft(),
+  };
+
+  static isMenuStep(name: string): name is PipelineStep {
+    return Object.hasOwn(ContentPipeline.#stepCalls, name);
+  }
+
   #fs: PipelineFileSystem | undefined;
   #ui: UIService | undefined;
   #db: PipelineDatabase | undefined;
@@ -321,7 +339,7 @@ class ContentPipeline {
   // **************
   // * openDoc()
   // **************
-  openDoc(docID: string, docIDType: DocIDType) {
+  openDoc(docID?: string, docIDType?: DocIDType) {
     return this.#documents.open(docID, docIDType);
   }
 
@@ -392,7 +410,7 @@ class ContentPipeline {
   // **************
   // * updateStatusOfDoc()
   // **************
-  updateStatusOfDoc(docID: string, docIDType: DocIDType): StatusUpdateResult {
+  updateStatusOfDoc(docID?: string, docIDType?: DocIDType): StatusUpdateResult {
     const result = this.#status.updateStatus(docID, docIDType);
 
     if (result && typeof result === "object" && result.action) {
@@ -434,13 +452,22 @@ class ContentPipeline {
   // **************
   // * Private Functions
   // **************
-  #functionToRunNext(name: string | void, args?: unknown) {
+  #functionToRunNext(name: string | void): void {
     if (name == "canceled" || name == undefined) return DraftsRuntime.cancel();
 
-    const route = this.#navigation.routeToFunction(name, args);
-    if (route && route.action) {
-      return this[route.action].apply(this, route.args || []);
-    }
+    const route = this.#navigation.routeToFunction(name);
+    if (route == undefined) return;
+    if (!ContentPipeline.isMenuStep(route.action)) return this.#reportUnknownStep(route.action);
+    ContentPipeline.#stepCalls[route.action](this);
+  }
+
+  #reportUnknownStep(name: string): void {
+    this.ui.displayErrorMessage(`The menu settings name a step that does not exist: "${name}".`, {
+      class: "ContentPipeline",
+      function: "#functionToRunNext()",
+      step: name,
+      settingsFile: this.settingsFile,
+    });
   }
 
   #loadWorkspace() {

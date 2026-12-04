@@ -6,7 +6,7 @@ class StatusManager extends BaseManager {
     super(context);
   }
 
-  updateStatus(docID: string, docIDType: DocIDType): StatusUpdateResult {
+  updateStatus(docID?: string, docIDType?: DocIDType): StatusUpdateResult {
     const { errorMessage, errorMessage2, successMessage, menuSettings } =
       this.settings.updateStatusOfDoc;
 

@@ -215,7 +215,7 @@ class Team {
   }
 
   get globalTemplateTags(): TemplateTags {
-    return this.#bvr.globalTags;
+    return this.bvr.globalTags;
   }
 
   get gblTmplSettings(): GlobalTemplateSettings {

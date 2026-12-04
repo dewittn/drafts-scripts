@@ -1,0 +1,12 @@
+run: Welcome
+workspace: Content Pipeline
+credential: NocoDB
+prompt: Welcome to the Content Pipeline
+    message: What content would you like to work with?
+    fields: recent (picker)
+    buttons: Open Selected Content, Update Selected Content, Delete Selected Content, Use Current Draft, Create or Add Content, Select Other Content
+prompt: Add Document to Pipeline
+    message: Select the kind of document would you like to add:
+    buttons: Create New Draft, Add from Ulysses Sheet ID
+context: cancel
+script end: Welcome

@@ -206,7 +206,7 @@ class BVR {
   cleanUpName(text: string): string {
     const regex = /(?<=\]).*?(?=\(|$)/;
 
-    const textToClean = text.match(regex)[0];
+    const [textToClean] = text.match(regex) ?? [""];
     return textToClean.replace(/\*/g, "").trim();
   }
 

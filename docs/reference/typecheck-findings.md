@@ -93,11 +93,20 @@ entries, and the database error report is copied instead of written into. The re
 `#restorePipelineTags` cleared one checker limitation, and the deletions cleared two
 test-only errors. One test entry changed wording only, because `MockDatabase` lost members.
 
+Updated 2026-12-04 (menu steps round, `feature/core-types`): 230 errors in 210 entries. All
+11 checker limitations from the Content Pipeline and BVR conversions were rewritten, each
+behavior-neutral on every reachable path. The Content Pipeline's menu dispatch now goes
+through a table of the eleven steps the owner confirmed (`PipelineStep` in `cp.d.ts`), and a
+settings file naming any other step shows an error and ends the run. The checker cannot see
+the YAML, so a misspelled step in `cp/settings.yaml.tpl` or `cp/ui.yaml` is caught by
+`scripts/lib/cp-menu-steps.test.ts` (in `bun run test:scripts`) and, failing that, by the
+runtime error. A misspelled step written in code fails `bun run typecheck`.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 3 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 3 left came with the strict types of 2026-12-04 and wait on the owner's answers |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 64 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 53 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
 
@@ -170,34 +179,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
-| Content Pipeline conversion (2026-12-04) | 9 | Checker limitation. Runtime is fine; each needs a rewrite, which a conversion round may not make. The rewrites are listed below the table. |
-| BVR conversion (2026-12-04) | 2 | Checker limitation, rewrites below the table. `Team.globalTemplateTags` reads the private `#bvr`, which the constructor always sets through `teamsData`. `BVR.cleanUpName` indexes a regex match, and every caller passes a task line, which always matches. |
-
-Rewrites that clear the Content Pipeline checker limitations. All but the last are
-behavior-neutral; the equivalence gate will not pass them, so verify with `bun run test`
-and the flow recordings instead.
-
-- `ServiceContainer.get` (2): replace the `has()` check and the destructuring with
-  `const registration = this.#factories.get(name); if (registration == undefined) throw new Error(...); const { factory, singleton } = registration;`.
-- `Statuses.#titleCase` (3):
-  `return str.toLowerCase().split(" ").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");`.
-- `DocumentManager.#removeFromPipeline` (1): take the document as a parameter,
-  `#removeFromPipeline(doc: PipelineDoc)`, and call it from `delete()` as
-  `this.#removeFromPipeline(this.activeDoc)`, where `delete()` has already checked it.
-- `MenuOrchestrator.showDocumentsByStatus` (1): `if (records == undefined || this.db.databaseError)`.
-  `retrieveRecordsByField()` returns `undefined` only together with a database error.
-- `NavigationManager.routeToFunction` (1): `const routeArgs = Array.isArray(args) ? args : [args];`
-  and return `{ action: name, args: routeArgs }`.
-- `Team.globalTemplateTags` (1): `return this.bvr.globalTags;`. The getter returns the same object,
-  because the constructor reads `teamsData` through `this.bvr` before anything else.
-- `BVR.cleanUpName` (1): `const [textToClean] = text.match(regex) ?? [""];`. Every caller passes a
-  task line, which always matches, so only an input that cannot happen changes (from a script
-  error to an empty name).
-- `ContentPipeline.#functionToRunNext` (1): not neutral, and it waits on the owner's list
-  of menu steps. Keep the allowed names in one `as const` array, type `Route.action` as
-  its union, check the button value against it in `NavigationManager.routeToFunction`
-  (showing an error for an unknown name instead of the current script error), and call
-  through a table of those methods.
+| Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
 
 ## JSDoc does not match the code
 

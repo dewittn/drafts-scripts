@@ -47,11 +47,12 @@ class ServiceContainer {
       return this.#singletons.get(name);
     }
 
-    if (!this.#factories.has(name)) {
+    const registration = this.#factories.get(name);
+    if (registration == undefined) {
       throw new Error(`Service '${name}' is not registered`);
     }
 
-    const { factory, singleton } = this.#factories.get(name);
+    const { factory, singleton } = registration;
     const instance = factory(this);
 
     if (singleton) {

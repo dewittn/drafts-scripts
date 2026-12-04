@@ -121,6 +121,33 @@ interface DeleteSettings {
   successMessages: Record<string, string>;
 }
 
+type PipelineStep =
+  | "welcome"
+  | "openDoc"
+  | "modifyActiveDoc"
+  | "deleteContent"
+  | "useCurrentDraft"
+  | "addContent"
+  | "selectDocByStatus"
+  | "createNewDoc"
+  | "addDocToPipeline"
+  | "updateStatusOfDoc"
+  | "convertDraft";
+
+interface StepButton {
+  type: "button";
+  data: MenuItemData & { value: PipelineStep };
+}
+
+interface StepMenuSettings extends PromptText {
+  menuItems: (StepButton | (MenuItem & { type: "picker" }))[];
+}
+
+interface StepPickerMenuSettings {
+  menuSettings: StepMenuSettings;
+  menuPicker: MenuPicker;
+}
+
 interface PickerMenuSettings {
   menuSettings: MenuSettings;
   menuPicker: MenuPicker;
@@ -138,11 +165,11 @@ interface CPSettings {
   statuses: StatusSettings;
   nocodb: { defaultPriority: string; defaultFields: string[] };
   documentFactory: unknown;
-  welcome: PickerMenuSettings & { errorMessage: string };
+  welcome: StepPickerMenuSettings & { errorMessage: string };
   openDoc: { docNotFound: string; recentDocsNotSaved: string };
-  useCurrentDraft: { menuSettings: MenuSettings };
+  useCurrentDraft: { menuSettings: StepMenuSettings };
   delContent: DeleteSettings;
-  addContent: { menuSettings: MenuSettings };
+  addContent: { menuSettings: StepMenuSettings };
   addDocToPipeline: {
     successMessage: string;
     errorMessage: string;
@@ -151,10 +178,10 @@ interface CPSettings {
     menuSettings: YesNoSettings;
   };
   convertDraft: { recentDocsNotSaved: string };
-  modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: MenuSettings };
+  modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: StepMenuSettings };
   updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings };
   getPublishedPostURL: PickerMenuSettings;
-  selectDocByStatus: PickerMenuSettings;
+  selectDocByStatus: StepPickerMenuSettings;
   selectYear: { infoMessage: string; menuSettings: YearMenuSettings };
 }
 
@@ -178,14 +205,14 @@ interface ManagerContext {
 
 type StatusUpdateResult =
   | true
-  | { action: "addToPipeline"; docID: string; docIDType: DocIDType }
+  | { action: "addToPipeline"; docID: string | undefined; docIDType: DocIDType | undefined }
   | { action: "convertDoc"; newDocType: string | undefined }
   | { action: "back" }
   | void;
 
 type YearChange = { action: "changeYear"; year: string };
 
-type Route = { action: string; args: unknown[] };
+type Route = { action: string };
 
 type ActiveDoc = PipelineDoc | null | undefined;
 
