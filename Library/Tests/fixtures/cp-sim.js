@@ -23,10 +23,10 @@ const cpSimCredentials = {
 };
 
 /**
- * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies }} [options]
+ * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies, actions?: Record<string, { file: string }>, clipboard?: string }} [options]
  * @returns {DraftsSimulator}
  */
-function cpSimulation({ answers = {}, drafts = [], replies } = {}) {
+function cpSimulation({ answers = {}, drafts = [], replies, actions, clipboard } = {}) {
   return new DraftsSimulator({
     now: cpSimNow,
     files: cpSimFiles(),
@@ -35,5 +35,7 @@ function cpSimulation({ answers = {}, drafts = [], replies } = {}) {
     credentials: cpSimCredentials,
     answers,
     replies,
+    actions,
+    clipboard,
   });
 }

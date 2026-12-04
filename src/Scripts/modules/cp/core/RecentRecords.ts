@@ -1,8 +1,7 @@
-type RecentRecordsDependencies = Pick<DependencyProvider, "ui" | "database" | "fileSystem" | "tableName" | "settings">;
+type RecentRecordsDependencies = Pick<DependencyProvider, "ui" | "fileSystem" | "tableName" | "settings">;
 
 class RecentRecords {
   #ui: UIService;
-  #db: PipelineDatabase;
   #fs: PipelineFileSystem;
   #table: string;
   #recentDocsFile: string;
@@ -11,18 +10,17 @@ class RecentRecords {
 
   constructor(dependencyProvider: RecentRecordsDependencies) {
     this.#ui = dependencyProvider.ui;
-    this.#db = dependencyProvider.database;
     this.#fs = dependencyProvider.fileSystem;
     this.#table = dependencyProvider.tableName;
     this.#recentDocsFile = dependencyProvider.settings.recentDocsFile;
     this.#recentDocuments = this.loadRecent();
   }
 
-  get records(): (RecentRecordData | null)[] {
-    return this.#recentDocuments[this.#table];
+  get records(): RecentRecordData[] {
+    return this.#recentDocuments[this.#table].filter((record): record is RecentRecordData => record != null);
   }
 
-  set records(data: (RecentRecordData | null)[]) {
+  set records(data: RecentRecordData[]) {
     this.#recentDocuments[this.#table] = data;
   }
 
@@ -59,11 +57,8 @@ class RecentRecords {
       },
     };
 
-    this.records = this.records.filter((record) =>
-      record != null && this.#docIDOf(record) != activeDoc.docID
-    );
-    this.records.unshift(currentRecord);
-    this.records = this.records.slice(0, 15);
+    const others = this.records.filter((record) => this.#docIDOf(record) != activeDoc.docID);
+    this.records = [currentRecord, ...others].slice(0, 15);
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
   }
 
@@ -89,7 +84,7 @@ class RecentRecords {
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
   }
 
-  #docIDOf(record: RecentRecordData | null): string | undefined {
+  #docIDOf(record: RecentRecordData): string | undefined {
     return new RecentRecord(record).docID;
   }
 
@@ -104,18 +99,6 @@ class RecentRecords {
     return emptyStructure;
   }
 
-  retrieveRecentFromDatabase(): Record<string, ContentRecord[] | undefined> {
-    const records = this.#db
-      .fields(["Title", "Updated", "DraftsID", "UlyssesID"])
-      .maxRecords("10")
-      .sort("Updated", "desc")
-      .select();
-
-    const result: Record<string, ContentRecord[] | undefined> = {};
-    result[this.#table] = records;
-    return result;
-  }
-
   selectByIndex(index: number): RecentRecord | undefined {
     const recordData = this.records[index];
     if (recordData == undefined) return undefined;
@@ -125,10 +108,10 @@ class RecentRecords {
 }
 
 class RecentRecord {
-  declare recordData: RecentRecordData | null;
+  declare recordData: RecentRecordData;
   declare docData: { docID: string | undefined; docIDType: DocIDType | undefined } | undefined;
 
-  constructor(data: RecentRecordData | null) {
+  constructor(data: RecentRecordData) {
     this.recordData = data;
     this.docData = this.getDocData();
   }
@@ -153,7 +136,7 @@ class RecentRecord {
     return this.recordData.id;
   }
 
-  get fields(): RecentRecordData | null {
+  get fields(): RecentRecordData {
     return this.recordData;
   }
 

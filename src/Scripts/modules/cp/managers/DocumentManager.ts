@@ -33,8 +33,9 @@ class DocumentManager extends BaseManager {
     this.activeDoc.open();
   }
 
-  create(): ActiveDoc {
+  create(): PipelineDoc | undefined {
     this.activeDoc = this.documentFactory.create("draft");
+    if (this.activeDoc == undefined) return undefined;
     this.activeDoc.save();
     return this.activeDoc;
   }

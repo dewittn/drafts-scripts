@@ -1,4 +1,5 @@
 if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class PipelineManager extends BaseManager {
   constructor(context: ManagerContext) {
@@ -20,8 +21,9 @@ class PipelineManager extends BaseManager {
         docIDType: docIDType,
       });
     }
+    if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
-    if (this.#docIsInPipeline()) return this.#restorePipelineTags(docExistsMessage);
+    if (this.#docIsInPipeline()) return this.#restorePipelineTags(this.activeDoc, docExistsMessage);
 
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.addDocument()");
@@ -72,25 +74,6 @@ class PipelineManager extends BaseManager {
     return true;
   }
 
-  addDefaultNotes(targetId: string): void {
-    const {
-      infoMessage,
-      errorMessage1,
-      errorMessage2,
-      successMessage,
-      menuSettings,
-    } = this.settings.addSheetToPipeline;
-
-    if (this.activeDoc == undefined) {
-      this.activeDoc = this.documentFactory.load({
-        docID: targetId,
-        docIDType: "UlyssesID",
-      });
-    }
-
-    this.activeDoc.attachDefaultNotes();
-  }
-
   convertDraft(uuid: string = draft.uuid): void {
     const { recentDocsNotSaved } = this.settings.convertDraft;
 
@@ -100,6 +83,7 @@ class PipelineManager extends BaseManager {
         docIDType: "DraftsID",
       });
     }
+    if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
     const record = this.db.retrieveRecordByDocID(this.activeDoc);
     if (record == undefined) {
@@ -126,16 +110,16 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  #restorePipelineTags(docExistsMessage: string): boolean {
-    if (this.activeDoc.inPipeline) {
+  #restorePipelineTags(doc: PipelineDoc, docExistsMessage: string): boolean {
+    if (doc.inPipeline) {
       this.displayAppMessage("info", docExistsMessage);
       return true;
     }
 
     const record = this.db.currentRecord;
-    this.activeDoc.record = record;
-    if (this.activeDoc.statusIsNotSet) this.activeDoc.status = record.Status;
-    this.activeDoc.inPipeline = true;
+    doc.record = record;
+    if (doc.statusIsNotSet) doc.status = record?.Status;
+    doc.inPipeline = true;
     return true;
   }
 

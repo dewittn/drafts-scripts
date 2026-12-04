@@ -53,6 +53,7 @@ class MenuOrchestrator extends BaseManager {
     const { menuSettings, menuPicker } = this.settings.selectDocByStatus;
 
     const status = this.statuses.select();
+    if (status == undefined) return "canceled";
 
     menuSettings.menuItems = menuSettings.menuItems.filter((item) => item.type != "picker");
 

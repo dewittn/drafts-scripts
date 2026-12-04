@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot as root } from "./lib/drafts-paths";
-import { firstMismatch, originalPathFor, typeScriptSources } from "./lib/equivalence";
+import { firstMismatch, isConversionSince, originalPathFor, typeScriptSources } from "./lib/equivalence";
 
 const args = process.argv.slice(2);
 const baseFlag = args.indexOf("--base");
@@ -14,19 +14,15 @@ function git(...gitArgs: string[]): { ok: boolean; text: string } {
   return { ok: result.exitCode == 0, text: result.stdout.toString() };
 }
 
-function defaultBase(): string {
-  const mergeBase = git("merge-base", "HEAD", "dev");
-  if (!mergeBase.ok) throw new Error("No --base given and no dev branch to compare with.");
-  return mergeBase.text.trim();
-}
-
-const base = requestedBase ?? defaultBase();
+const base = requestedBase ?? "HEAD";
+const existsAtBase = (path: string) => git("cat-file", "-e", `${base}:${path}`).ok;
 const originalAtBase = (path: string) => {
   const shown = git("show", `${base}:${originalPathFor(path)}`);
   return shown.ok ? shown.text : undefined;
 };
 
-const candidates = requestedFiles.length > 0 ? requestedFiles : typeScriptSources(root);
+const converted = () => typeScriptSources(root).filter((path) => isConversionSince(path, existsAtBase));
+const candidates = requestedFiles.length > 0 ? requestedFiles : converted();
 const pairs = candidates.flatMap((path) => {
   const original = originalAtBase(path);
   return original == undefined ? [] : [{ path, original }];
@@ -44,11 +40,8 @@ for (const { path, mismatch } of failures) {
 }
 
 const skipped = candidates.length - pairs.length;
-console.log(
-  `Compared ${pairs.length} converted file(s) with their .js at ${base.slice(0, 7)}: ` +
-    `${failures.length} differ.` +
-    (requestedFiles.length == 0 && skipped > 0 ? ` ${skipped} .ts file(s) have no .js there and were skipped.` : ""),
-);
+const scope = requestedFiles.length > 0 ? "requested file(s) with their .js at" : "file(s) renamed from .js since";
+console.log(`Compared ${pairs.length} ${scope} ${base.slice(0, 7)}: ${failures.length} differ.`);
 if (requestedFiles.length > 0 && skipped > 0) {
   console.log(`${skipped} requested file(s) have no .js at ${base.slice(0, 7)}.`);
   process.exit(1);

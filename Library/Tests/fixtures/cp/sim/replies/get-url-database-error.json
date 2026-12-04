@@ -1,0 +1,11 @@
+{
+  "http": [
+    {
+      "method": "GET",
+      "pattern": "/records\\?.*Published 2026",
+      "status": 500,
+      "body": { "message": "Internal Server Error" },
+      "repeat": true
+    }
+  ]
+}

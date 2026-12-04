@@ -4,8 +4,11 @@ require("modules/cp/core/RecentRecords.js");
 
 const test = new TestAssertions("RecentRecords document ID matching");
 
+let written;
+
 function recentWith(entries) {
-  const fs = { read: () => ({ "Test Table": entries }), write: (name, data) => (fs.written = data) };
+  written = undefined;
+  const fs = { read: () => ({ "Test Table": entries }), write: (name, data) => (written = data) };
   return new RecentRecords({
     ui: createMockUI(),
     fileSystem: fs,
@@ -51,6 +54,35 @@ test.assertDeepEqual(
   titlesOf(recent),
   ["Saved again", "Current format", "Older Ulysses format", "No record ID"],
   "replaces the earlier entry for the same document and keeps the others"
+);
+
+test.section("empty entries");
+const withEmpty = () => [null, ...entries().slice(0, 2), null, entries()[2]];
+const writtenTitles = () => written["Test Table"].map((record) => record.fields.Title);
+
+recent = recentWith(withEmpty());
+test.assertDeepEqual(titlesOf(recent), ["Current format", "Older Drafts format", "Older Ulysses format"], "records skips empty entries");
+test.assertEqual(recent.selectByIndex(1)?.title, "Older Drafts format", "selectByIndex() counts as the picker does, without the empty entries");
+test.assertEqual(recent.selectByIndex(3), undefined, "and returns nothing past the last real entry");
+
+recent = recentWith(withEmpty());
+recent.delete({ docID: "sheet-3" });
+test.assertDeepEqual(writtenTitles(), ["Current format", "Older Drafts format"], "delete() writes the list without empty entries");
+
+recent = recentWith(withEmpty());
+recent.save({
+  title: "New",
+  scrubedTitle: "New",
+  recordID: 9,
+  docID: "draft-9",
+  docIDType: "DraftsID",
+  destination: "Inbox",
+  status: "Drafting",
+});
+test.assertDeepEqual(
+  writtenTitles(),
+  ["New", "Current format", "Older Drafts format", "Older Ulysses format"],
+  "save() writes the list without empty entries, newest first"
 );
 
 test.summary();

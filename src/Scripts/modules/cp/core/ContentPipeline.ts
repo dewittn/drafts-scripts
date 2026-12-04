@@ -354,6 +354,7 @@ class ContentPipeline {
   // **************
   createNewDoc() {
     this.#activeDoc = this.#documents.create();
+    if (this.#activeDoc == undefined) return DraftsRuntime.cancel();
     this.addDocToPipeline();
     this.#activeDoc.open();
   }
@@ -379,13 +380,6 @@ class ContentPipeline {
   // **************
   addDocToPipeline(docIDType?: DocIDType, docID: string | undefined = undefined) {
     return this.#pipeline.addDocument(docIDType, docID);
-  }
-
-  // **************
-  // * addDefaultNotesToSheet()
-  // **************
-  addDefaultNotesToSheet(targetId: string) {
-    return this.#pipeline.addDefaultNotes(targetId);
   }
 
   // **************
@@ -430,14 +424,9 @@ class ContentPipeline {
   // **************
   // * getPublishedPostURL()
   // **************
-  getPublishedPostURL(year: number | string = new Date().getFullYear()): string | YearChange | void {
+  getPublishedPostURL(year: number | string = new Date().getFullYear()): string | void {
     const result = this.#navigation.getPublishedPostURL(year);
-
-    if (
-      result && typeof result === "object" && result.action === "changeYear"
-    ) {
-      return this.getPublishedPostURL(result.year);
-    }
+    if (typeof result === "object") return this.getPublishedPostURL(result.year);
 
     return result;
   }
@@ -452,11 +441,6 @@ class ContentPipeline {
     if (route && route.action) {
       return this[route.action].apply(this, route.args || []);
     }
-  }
-
-  #throwDBError(parentFunction: string) {
-    this.db.stackTrace["parentFunction"] = parentFunction;
-    this.ui.displayAppMessage("error", "Database Error!", this.db.stackTrace);
   }
 
   #loadWorkspace() {

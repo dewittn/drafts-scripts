@@ -150,13 +150,6 @@ interface CPSettings {
     infoMessage: string;
     menuSettings: YesNoSettings;
   };
-  addSheetToPipeline?: {
-    infoMessage: string;
-    errorMessage1: string;
-    errorMessage2: string;
-    successMessage: string;
-    menuSettings: MenuSettings;
-  };
   convertDraft: { recentDocsNotSaved: string };
   modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: MenuSettings };
   updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings };

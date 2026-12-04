@@ -16,6 +16,9 @@ export function typeScriptSources(repo: string): string[] {
 
 export const originalPathFor = (typeScriptPath: string) => typeScriptPath.replace(/\.ts$/, ".js");
 
+export const isConversionSince = (path: string, existsAtBase: (path: string) => boolean) =>
+  isConvertedSource(path) && existsAtBase(originalPathFor(path)) && !existsAtBase(path);
+
 export type Mismatch = { line: number; original: string; converted: string };
 
 export function firstMismatch(originalSource: string, convertedSource: string): Mismatch | undefined {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { firstMismatch, originalPathFor } from "./equivalence";
+import { firstMismatch, isConversionSince, originalPathFor } from "./equivalence";
 
 const original = [
   "class Roster {",
@@ -58,4 +58,25 @@ describe("firstMismatch", () => {
 
 test("originalPathFor names the .js a .ts was renamed from", () => {
   expect(originalPathFor("src/Scripts/shared/core/ServiceContainer.ts")).toBe("src/Scripts/shared/core/ServiceContainer.js");
+});
+
+describe("isConversionSince", () => {
+  const atBase = (paths: string[]) => (path: string) => paths.includes(path);
+
+  test("a .ts whose .js is at the base and which is not there itself is a conversion", () => {
+    expect(isConversionSince("src/Scripts/a/Team.ts", atBase(["src/Scripts/a/Team.js"]))).toBe(true);
+  });
+
+  test("a .ts already at the base was converted earlier, so later edits are not compared", () => {
+    expect(isConversionSince("src/Scripts/a/Team.ts", atBase(["src/Scripts/a/Team.ts"]))).toBe(false);
+  });
+
+  test("a new .ts with no .js at the base is not a conversion", () => {
+    expect(isConversionSince("src/Scripts/a/New.ts", atBase([]))).toBe(false);
+  });
+
+  test("declarations and .js files are never conversions", () => {
+    expect(isConversionSince("src/Scripts/a/cp.d.ts", atBase(["src/Scripts/a/cp.d.js"]))).toBe(false);
+    expect(isConversionSince("src/Scripts/a/Team.js", atBase(["src/Scripts/a/Team.js"]))).toBe(false);
+  });
 });

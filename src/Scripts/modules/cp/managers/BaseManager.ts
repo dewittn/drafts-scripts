@@ -56,7 +56,6 @@ class BaseManager {
   }
 
   throwDBError(parentFunction: string): void {
-    this.db.stackTrace["parentFunction"] = parentFunction;
-    this.ui.displayAppMessage("error", "Database Error!", this.db.stackTrace);
+    this.ui.displayAppMessage("error", "Database Error!", { ...this.db.stackTrace, parentFunction });
   }
 }

@@ -17,6 +17,7 @@ class NavigationManager extends BaseManager {
         direction: "desc",
       }
     );
+    if (records == undefined) return DraftsRuntime.cancel();
 
     if (menuSettings.menuItems.length > 2) {
       menuSettings.menuItems.pop();

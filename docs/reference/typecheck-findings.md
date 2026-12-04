@@ -83,13 +83,23 @@ calls through `bvr` and `team` are checked. That fixed the `this.constructor` er
 behavior and 9 test-only errors, each under "BVR conversion" below. The three Content
 Pipeline mock casts changed wording only (`UIService` is now generic).
 
+Updated 2026-12-04 (fix round, `feature/core-types`): 241 errors in 221 entries. The owner
+answered the Content Pipeline questions, and every Content Pipeline real-bug candidate was
+fixed (33 errors): a failed load, a missing status pick or a NocoDB failure during Get URL
+now ends the run with `DraftsRuntime.cancel()` after its one error message, "add default
+notes" and `retrieveRecentFromDatabase` were deleted with the mock and `TestDB` methods only
+they used, a cancelled Get URL leaves the clipboard alone, recent records skip empty
+entries, and the database error report is copied instead of written into. The rewrite of
+`#restorePipelineTags` cleared one checker limitation, and the deletions cleared two
+test-only errors. One test entry changed wording only, because `MockDatabase` lost members.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 36 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 36 came with the strict types of 2026-12-04 and wait on the owner's answers |
+| Real-bug candidates | 3 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 3 left came with the strict types of 2026-12-04 and wait on the owner's answers |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 65 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 64 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
-| Test-only | 171 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -123,21 +133,7 @@ All fixed 2026-12-02.
 
 ### Content Pipeline conversion (2026-12-04)
 
-Known bugs exposed by the strict types of the converted files. Each goes wrong only on a
-path the code does not guard. Do not fix them in a conversion round; the question column
-names the owner question each one waits on.
-
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 19 | `PipelineManager` (`addDocument`, `addDefaultNotes`, `convertDraft`), `StatusManager.syncStatusFromDatabase`, `DocumentManager.create`, `ContentPipeline.createNewDoc` | A document that fails to load or be created is used anyway: the error banner shows, then the action stops with a script error | Should an action stop quietly after its error message? |
-| 1 | `MenuOrchestrator.showDocumentsByStatus` | A failed status pick (`undefined`) goes into the database query | Same |
-| 1 | `NavigationManager.getPublishedPostURL` | On a NocoDB error, Get URL reads `records[index]` of nothing and stops with a script error after the banner | Same |
-| 5 | `PipelineManager.addDefaultNotes` | Reads `settings.addSheetToPipeline`, which `cp/settings.yaml.tpl` does not have. No action calls it | Delete "add default notes to a sheet"? |
-| 1 | `PipelineManager.addDefaultNotes` | Calls `attachDefaultNotes()`, which only `UlyssesDoc` has | Same |
-| 1 | `RecentRecords.retrieveRecentFromDatabase` | Calls `fields()`, `maxRecords()` and `select()`, which `NocoController` lacks (only `MockDatabase` has them). No callers | Delete it? |
-| 1 | `src/Actions/cp/get-url.js` | Copies the result of `getPublishedPostURL()` to the clipboard even when the menu was cancelled and the result is `undefined` | Should a cancelled Get URL leave the clipboard alone? |
-| 2 | `RecentRecord` `title`, `id` | The constructor takes `null` (`RecentRecords.delete()` passes null entries) but these getters do not handle it | Can the recent-records file hold empty entries? |
-| 2 | `BaseManager.throwDBError`, `ContentPipeline.#throwDBError` (unused) | Write into `db.stackTrace`, which is `undefined` until the database records an error. `NocoController` sets it before every error it reports, so this is low risk | None. Default fix: `{ ...this.db.stackTrace, parentFunction }`, and delete the unused private copy |
+All fixed in the fix round of 2026-12-04. See the update note under Error counts.
 
 ### BVR conversion (2026-12-04)
 
@@ -174,7 +170,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
-| Content Pipeline conversion (2026-12-04) | 10 | Checker limitation. Runtime is fine; each needs a rewrite, which a conversion round may not make. The rewrites are listed below the table. |
+| Content Pipeline conversion (2026-12-04) | 9 | Checker limitation. Runtime is fine; each needs a rewrite, which a conversion round may not make. The rewrites are listed below the table. |
 | BVR conversion (2026-12-04) | 2 | Checker limitation, rewrites below the table. `Team.globalTemplateTags` reads the private `#bvr`, which the constructor always sets through `teamsData`. `BVR.cleanUpName` indexes a regex match, and every caller passes a task line, which always matches. |
 
 Rewrites that clear the Content Pipeline checker limitations. All but the last are
@@ -190,8 +186,6 @@ and the flow recordings instead.
   `this.#removeFromPipeline(this.activeDoc)`, where `delete()` has already checked it.
 - `MenuOrchestrator.showDocumentsByStatus` (1): `if (records == undefined || this.db.databaseError)`.
   `retrieveRecordsByField()` returns `undefined` only together with a database error.
-- `PipelineManager.#restorePipelineTags` (1): `record?.Status`. `docIsInPipeline()` returning
-  true means `currentRecord` is set, so every reachable path is unchanged.
 - `NavigationManager.routeToFunction` (1): `const routeArgs = Array.isArray(args) ? args : [args];`
   and return `{ action: name, args: routeArgs }`.
 - `Team.globalTemplateTags` (1): `return this.bvr.globalTags;`. The getter returns the same object,
@@ -225,8 +219,8 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 | Assigned inside a callback | 133 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. This happens even with `strictNullChecks` off. A JSDoc `/** @type {MockUI} */` on the `let` fixes it, as in `mockui-test.js` (was 190). |
 | Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
 | Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (4), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, and `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1). A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
-| Fakes and mocks against the typed Content Pipeline (2026-12-04) | 12 | Left after type-only annotations, because clearing them would change what the test does. Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Three partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches), `recent-records-match-test.js` (dependencies without `database`) |
-| Other | 8 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `mocks.js:401` passes a number to `parseInt`. `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
+| Fakes and mocks against the typed Content Pipeline (2026-12-04) | 11 | Left after type-only annotations, because clearing them would change what the test does. Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Two partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches). `recent-records-match-test.js` was cleared when `RecentRecords` stopped taking the database |
+| Other | 7 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 
 ## Fixed in the definitions
 

@@ -1,12 +1,5 @@
 [
   {
-    "file": "Library/Tests/fixtures/mocks.js",
-    "code": 2345,
-    "message": "Argument of type 'string | number' is not assignable to parameter of type 'string'.   Type 'number' is not assignable to type 'string'.",
-    "line": "this.#queryMaxRecords = parseInt(max);",
-    "count": 1
-  },
-  {
     "file": "Library/Tests/integration/cp/convert-draft-to-sheet-test.js",
     "code": 18048,
     "message": "'activeDoc' is possibly 'undefined'.",
@@ -618,7 +611,7 @@
   {
     "file": "Library/Tests/integration/cp/recent-records-test.js",
     "code": 2352,
-    "message": "Conversion of type 'PipelineDatabase' to type 'MockDatabase' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'PipelineDatabase' is missing the following properties from type 'MockDatabase': #queryFields, #querySort, #queryMaxRecords, records, and 12 more.",
+    "message": "Conversion of type 'PipelineDatabase' to type 'MockDatabase' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'PipelineDatabase' is missing the following properties from type 'MockDatabase': records, queries, shouldFail, createRecord, and 5 more.",
     "line": "const mockDB = /** @type {MockDatabase} */ (container.get('cpDatabase'));",
     "count": 1
   },
@@ -938,13 +931,6 @@
     "count": 1
   },
   {
-    "file": "Library/Tests/unit/cp/recent-records-match-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ ui: MockUI; fileSystem: { read: () => { \"Test Table\": any; }; write: (name: any, data: any) => any; }; tableName: string; settings: { recentDocsFile: string; }; }' is not assignable to parameter of type 'RecentRecordsDependencies'.   Property 'database' is missing in type '{ ui: MockUI; fileSystem: { read: () => { \"Test Table\": any; }; write: (name: any, data: any) => any; }; tableName: string; settings: { recentDocsFile: string; }; }' but required in type 'RecentRecordsDependencies'.",
-    "line": "return new RecentRecords({",
-    "count": 1
-  },
-  {
     "file": "Library/Tests/unit/cp/settings-test.js",
     "code": 2339,
     "message": "Property 'defaultTag' does not exist on type 'Settings'.",
@@ -1106,13 +1092,6 @@
     "count": 1
   },
   {
-    "file": "src/Actions/cp/get-url.js",
-    "code": 2345,
-    "message": "Argument of type 'string | void | YearChange' is not assignable to parameter of type 'string | object'.   Type 'void' is not assignable to type 'string | object'.",
-    "line": "app.setClipboard(link);",
-    "count": 1
-  },
-  {
     "file": "src/Actions/nr/author-update.js",
     "code": 2339,
     "message": "Property 'save' does not exist on type 'Draft'.",
@@ -1226,44 +1205,9 @@
   },
   {
     "file": "src/Scripts/modules/cp/core/ContentPipeline.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.db.stackTrace[\"parentFunction\"] = parentFunction;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/ContentPipeline.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.#activeDoc.open();",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/ContentPipeline.ts",
     "code": 7053,
     "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'ContentPipeline'.   No index signature with a parameter of type 'string' was found on type 'ContentPipeline'.",
     "line": "return this[route.action].apply(this, route.args || []);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/RecentRecords.ts",
-    "code": 2339,
-    "message": "Property 'fields' does not exist on type 'PipelineDatabase'.",
-    "line": ".fields([\"Title\", \"Updated\", \"DraftsID\", \"UlyssesID\"])",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/RecentRecords.ts",
-    "code": 2531,
-    "message": "Object is possibly 'null'.",
-    "line": "return this.recordData.fields.Title;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/core/RecentRecords.ts",
-    "code": 2531,
-    "message": "Object is possibly 'null'.",
-    "line": "return this.recordData.id;",
     "count": 1
   },
   {
@@ -1407,31 +1351,10 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/managers/BaseManager.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.db.stackTrace[\"parentFunction\"] = parentFunction;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/DocumentManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.save();",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/cp/managers/DocumentManager.ts",
     "code": 2533,
     "message": "Object is possibly 'null' or 'undefined'.",
     "line": "this.activeDoc.inPipeline = false;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/MenuOrchestrator.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | void' is not assignable to parameter of type 'string'.   Type 'void' is not assignable to type 'string'.",
-    "line": "const records = this.db.retrieveRecordsByField(\"Status\", status);",
     "count": 1
   },
   {
@@ -1446,153 +1369,6 @@
     "code": 2322,
     "message": "Type 'unknown' is not assignable to type 'unknown[]'.",
     "line": "return { action: name, args: args };",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/NavigationManager.ts",
-    "code": 18048,
-    "message": "'records' is possibly 'undefined'.",
-    "line": "return records[index]?.Link;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2339,
-    "message": "Property 'infoMessage' does not exist on type '{ infoMessage: string; errorMessage1: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings; } | undefined'.",
-    "line": "infoMessage,",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2339,
-    "message": "Property 'errorMessage1' does not exist on type '{ infoMessage: string; errorMessage1: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings; } | undefined'.",
-    "line": "errorMessage1,",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2339,
-    "message": "Property 'errorMessage2' does not exist on type '{ infoMessage: string; errorMessage1: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings; } | undefined'.",
-    "line": "errorMessage2,",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2339,
-    "message": "Property 'successMessage' does not exist on type '{ infoMessage: string; errorMessage1: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings; } | undefined'.",
-    "line": "successMessage,",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2339,
-    "message": "Property 'menuSettings' does not exist on type '{ infoMessage: string; errorMessage1: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings; } | undefined'.",
-    "line": "menuSettings,",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2339,
-    "message": "Property 'attachDefaultNotes' does not exist on type 'PipelineDoc'.   Property 'attachDefaultNotes' does not exist on type 'DraftsDoc'.",
-    "line": "this.activeDoc.attachDefaultNotes();",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "if (this.activeDoc.statusIsNotSet) {",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.status = this.statuses.select(this.activeDoc.title);",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "if (this.activeDoc.destinationIsNotSet) {",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.destination = this.destinations.select(",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.title",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.record = this.db.currentRecord;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.inPipeline = true;",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.attachDefaultNotes();",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.record = record;",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.destination",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "if (this.activeDoc.inPipeline) {",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "if (this.activeDoc.statusIsNotSet) this.activeDoc.status = record.Status;",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
-    "code": 18048,
-    "message": "'record' is possibly 'undefined'.",
-    "line": "if (this.activeDoc.statusIsNotSet) this.activeDoc.status = record.Status;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/managers/StatusManager.ts",
-    "code": 2533,
-    "message": "Object is possibly 'null' or 'undefined'.",
-    "line": "this.activeDoc.status = record.Status;",
     "count": 1
   },
   {

@@ -97,6 +97,7 @@ class StatusManager extends BaseManager {
     }
 
     this.activeDoc = this.documentFactory.load(docData);
+    if (this.activeDoc == undefined) return DraftsRuntime.cancel();
     this.activeDoc.status = record.Status;
 
     return true;
