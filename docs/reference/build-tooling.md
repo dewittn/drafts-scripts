@@ -6,20 +6,21 @@ Rules the Bun tooling under `scripts/` follows, and why, starting with every com
 
 The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` scripts.
 
-- `bun run sync` - Full pipeline: pull runtime JSON from iCloud, inject secrets, convert YAML to JSON, push `Library/` to iCloud, then delete the rendered `.yaml` files so secrets and contact details do not stay on disk. Always runs every step
-- `bun run watch` - Run `sync` once, then rebuild on every change under `Library/`
+- `bun run build` - Build `src/Scripts` and `src/Actions` into `Library/Scripts` and `Library/Actions`, with no push (see build below)
+- `bun run sync` - Full pipeline: pull runtime JSON from iCloud, inject secrets, convert YAML to JSON, build `src/`, push `Library/` to iCloud, then delete the rendered `.yaml` files so secrets and contact details do not stay on disk. Always runs every step
+- `bun run watch` - Run `sync` once, then rebuild on every change under `src/` and `Library/`
 - `bun run debug` - Display sync paths for debugging
 - `bun run test [filter] [--all] [--record]` - Run the tests in `Library/Tests/unit/` and `Library/Tests/flows/` locally under Bun with a Drafts-style `require()` shim (`--all` runs every folder). Covers loading and pure logic, plus whole actions run through the Drafts simulator, whose flow tests compare each run with a recording; `--record` writes those recordings instead (see Test runner). Other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
 - `bun run drafts <action> [--draft <file.md|uuid>] [--answers <file.json>] [--replies <file.json>] [--world <name>] [--plain]` - Run one action in the Drafts simulator, in a flow suite fixture world, printing each event as it happens and a summary at the end. In a terminal the output is laid out and colored; `--plain` prints the recording's plain lines instead, and `NO_COLOR=1` keeps the layout without color. Prompts with no answer in the file are asked in the terminal; with no terminal the run stops and prints the answers-file entry to add. `--list` shows the actions and what each world seeds. See Interactive mode under Drafts simulator
 - `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
-- `bun run lint` - Lint `Library/Scripts`, `Library/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
+- `bun run lint` - Lint `src/Scripts`, `src/Actions` and `Library/Tests` with the project rules in [Lint Rules](lint-rules.md). Fails only on violations not in `eslint-suppressions.json`; `bun run lint --prune-suppressions` drops baselined violations that no longer occur, after fixing one
 - `bun run inject [--force]` - Render `<name>.yaml.tpl` files to `<name>.yaml` with the 1Password CLI. Skips templates whose content has not changed since the last render and whose `.json` is still exactly what that render produced (both tracked by hash in `.build/inject-manifest.json`); `--force` renders all, e.g. after rotating a secret
 - `bun run data` - Copy runtime JSON from iCloud to local Library: only `.json` with no source in the repo (records, practice plans, team files, recent records). JSON built from a `.yaml` or `.yaml.tpl`, and committed JSON, is never pulled, so a stale iCloud copy cannot replace it
 - `bun run yaml2json` - Convert YAML config files to JSON (runs automatically during sync)
 - `bun run clean` - Delete the `.yaml` files rendered from `.yaml.tpl` files (`sync` already does this as its last step)
 - `bun run claude` - Run `clean`, then start Claude Code, so a session never opens with rendered secrets on disk
-- `bun scripts/build.ts push` - Run only the push step: rsync `Library/` to iCloud with `--delete`, never sending `.tpl`, `.yaml`, `Library/Data/bvr/teams/` or `formLinks.json`. Has no `package.json` script
+- `bun scripts/build.ts push` - Run only the push step: build `src/`, then rsync `Library/` to iCloud with `--delete`, never sending `.tpl`, `.yaml`, `Library/Data/bvr/teams/` or `formLinks.json`. Has no `package.json` script
 - `bun scripts/update-drafts-types.ts [path/to/drafts.d.ts]` - Refresh `types/drafts.d.ts` from upstream main and re-apply the project's patches; with a path, patch that local copy instead of downloading (see `types/README.md`)
 - `bun run checkpoint [promote]` - Report which dev commits have settled enough to move to main; `promote` fast-forwards main and tags it (see the `drafts-change-workflow` skill)
 - `bun run bvr:backup` - Copy every `.json` under the Drafts `Library/Data/bvr/` to `~/Backups/drafts-bvr/<YYYY-MM-DD_HHMMSS>/` and print the folder. Plain copy, contents never printed. `BVR_BACKUP_DIR` changes the backup root; `DRAFTS_DEST` changes the source
@@ -37,7 +38,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 1. **data** pulls runtime `.json` from iCloud.
 2. **inject** renders `<name>.yaml.tpl` to `<name>.yaml` with `op inject`.
 3. **yaml2json** converts every `.yaml` under `Library/Data/` to `.json`.
-4. **push** sends `Library/` to iCloud.
+4. **push** builds `src/` into `Library/`, then sends `Library/` to iCloud.
 5. **clean** deletes the rendered `.yaml` files.
 
 The order matters. `data` pulls `.json` from iCloud, so it runs before yaml2json, and generated files win over pulled copies. `clean` runs last, so the rendered `.yaml` exists for yaml2json but not afterwards. It runs even when an earlier step fails, so rendered secrets never stay on disk after a failed sync.
@@ -58,6 +59,20 @@ It writes two-space JSON with no trailing newline, the same as the old Gulp buil
 
 A file that fails to convert stops the sync before push, so Drafts never gets new code with stale settings. Every other file still converts, and the error lists each failed file with the reason and line. It leaves out js-yaml's code snippet, because a rendered `.yaml` holds secrets. The failed file keeps its previous `.json`. In `watch`, the same failure skips that rebuild's push and the watcher keeps running.
 
+### build
+
+`src/Scripts` and `src/Actions` are the source. The build mirrors them into `Library/Scripts` and `Library/Actions`, which git ignores and nobody edits. The logic is in `scripts/lib/source-tree.ts`. push runs it first, so nothing that pushes can send a stale tree, and `bun run build` runs it alone.
+
+- A `.ts` file is transpiled with `Bun.Transpiler` (loader `ts`, target `browser`) to a `.js` at the same path. It removes the types and nothing else: `require()` calls, `typeof X == "undefined"` guards, `#private` fields and `static` properties come through as written, and no module wrapper is added. Bun's own formatting applies (`new Map()` becomes `new Map`). Target `browser` matters: target `bun` rewrites `typeof X == "undefined"` as `typeof X > "u"`.
+- Every other file, `.js` and `vendor/` included, is copied byte for byte with its permissions. Files move to `.ts` one at a time, in the round that types them, so most of the tree is plain copies.
+- `.d.ts` files and `.DS_Store` are not built.
+- `x.ts` and `x.js` side by side is an error naming both, raised before anything is written.
+- An output with no source is deleted, with any folder it leaves empty, so a renamed or removed script does not linger in Drafts. A `.DS_Store` in the output is left alone.
+- A file is written only when its bytes or permissions differ, so a build with nothing new writes nothing.
+- `require()` paths do not change. Drafts resolves them from `Library/Scripts/`, and a `.ts` source still builds the `x.js` the path names.
+
+Tooling never reads the build output. The test runner, the simulator, `bun run drafts`, `bun run typecheck`, `bun run lint` and `bun run community` resolve a Drafts require path through `resolveDraftsRequire()`: `Scripts/` and `Actions/` from `src/`, anything else (`../Tests/...`) from `Library/`, and `x.ts` when `x.js` is asked for and only the `.ts` exists. They load a `.ts` through the same transpiler as the build.
+
 ### push
 
 `rsync -crRv --progress --delete`, with the options the old Gulp build used. There is no `-t`, so unchanged files are detected by checksum, not modification time.
@@ -68,9 +83,10 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 ## Watch
 
-`bun run watch` runs `sync` once, then rebuilds on changes under `Library/`.
+`bun run watch` runs `sync` once, then rebuilds on changes under `src/` and `Library/`.
 
-- It skips dotfiles, and under `Data/` every `.json` and every `.yaml` rendered from a `.yaml.tpl`, because rebuilds write and delete those themselves.
+- It skips dotfiles, `Library/Scripts` and `Library/Actions` (the build writes them, so watching them would retrigger it), and under `Data/` every `.json` and every `.yaml` rendered from a `.yaml.tpl`, because rebuilds write and delete those themselves.
+- A changed file under `src/` builds its one output and copies it. A removed file or folder, or a new folder, runs the whole build and then the full push, whose `--delete` removes what went. When the build changes nothing (an editor's temp file, a save with the same bytes) nothing is pushed.
 - `fs.watch` reports several events per save, so the watcher acts once a path has been quiet for 100 ms.
 - Rebuilds are serialized, so a burst of saves cannot interleave `op inject` with yaml2json or run two rsyncs at once.
 - Every rebuild that pushes pulls runtime `.json` from iCloud first, as `sync` does. Otherwise a `records.json` Drafts wrote since the last pull would be overwritten by the older local copy.
@@ -88,6 +104,7 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 `scripts/typecheck.ts` works around what plain `tsc` cannot model about Drafts loading. [Type Check Findings](typecheck-findings.md#fixed-in-the-definitions) explains the CommonJS rewrite and per-run scope. Details that page does not cover:
 
 - The rewrite is in memory and keeps lengths: `require(` becomes `Require(` and `module.exports` becomes `module.Exports` (both declared in `types/checker-shim.d.ts`), so line and column numbers match the file.
+- It checks `src/Scripts`, `src/Actions` and `Library/Tests` (`tsconfig.json`). `.ts` files get the same rewrite and are checked as classic scripts sharing one global scope, like the `.js`. TypeScript ignores JSDoc types in a `.ts` file, so a file's types move into the code when it is renamed.
 - Library files are checked in one program, and each action or test in its own program with only what it transitively requires.
 - Require check: "Cannot find name" errors (TS2304, TS2552) in library files within an action's program are reported once per file and position, naming the first action by path. The action is not part of the baseline key. Load order is not checked.
 - Vendor files are excluded from checking but still loaded, so the globals they define (`CryptoJS`, ...) resolve.
@@ -110,7 +127,7 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - Each test file runs in its own fresh context, so globals cannot leak between tests.
 - The only Drafts stub is a read-only `FileManager` over the local `Library/`. Writes are refused, so a test that needs them reports "needs Drafts" instead of passing. Any other Drafts global used without a stub also gives "needs Drafts", not a failure.
 - `loadRepoYAML(path)` parses a committed `Library/Data` YAML file as yaml2json would. It refuses a `.yaml` that has a `.yaml.tpl` beside it, because that file holds secrets.
-- Require paths resolve relative to `Library/Scripts/`, falling back to the requiring file's folder for older tests. `typecheck.ts` resolves the same way.
+- Require paths resolve relative to `Library/Scripts/`, read from `src/` (see build above), falling back to the requiring file's folder for older tests. `typecheck.ts` resolves the same way.
 - Contexts and `require` come from `scripts/lib/simulator/script-loader.ts`, which the Drafts simulator uses too, so both load scripts the same way.
 - Every test also gets `DraftsSimulator` and `assertRecordedFlow` (below). Their types are in `types/test-runner.d.ts`.
 
@@ -118,7 +135,7 @@ In `bun run test:scripts`, loading `TeamFileStore.js` needs `CloudFS.js` loaded 
 
 ### Drafts simulator
 
-Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `Library/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces. The third, the Flow suite, is under way (below).
+Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `src/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces. The third, the Flow suite, is under way (below).
 
 It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and `bun run drafts` (Interactive mode, below) imports it directly. Its own behavior is tested by the `*.test.ts` files beside it in `bun run test:scripts`, which share scratch actions through `test-kit.ts`.
 
@@ -180,7 +197,7 @@ test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in or
 
 Two deliberate changes to `DraftsUI` failed flows in more than one module on 2026-12-03, which is the suite's job: swapping a button's title and value in `buildMenu()` failed every BVR and CP flow, and showing success messages as info in `displayAppMessage()` failed attendance, both CP flows, Send to Fastmail and Send to Gmail.
 
-**Action registry.** `action-registry.ts` maps each Drafts action name to a file under `Library/Actions/` (`Record Attendance` to `bvr/record-attendance.js`, `Load Practice Plan` to `bvr/practice-plan-load.js`) or to a callback app (`Shortcut: Attendance Taken` to Shortcuts). It holds every action a flow runs or queues, by its exact name in Drafts (`Add Draft to Pipeline` is also the `nextAction` of CP templates). An action whose script file is in `Library/Actions/` runs that file, even when it is only queued (`Send To-do’s to things`, with the curly apostrophe). An app action stays a callback (`DayOne` to Day One). Names were checked against the Drafts action list on 2026-12-03. `New from selection` is not registered: it is a Drafts action with no script here, and Morning Pages only queues it when text is selected, which the simulator never has. The simulator runs only an action's script: a draft is left where it is afterwards, because After Success is the user's setting. `Action.find()` returns `undefined` for a name the registry lacks. A test can add or replace entries with the `actions` option. A callback action only records leaving Drafts and coming back. The simulator never calls Shortcuts or any other app.
+**Action registry.** `action-registry.ts` maps each Drafts action name to a file under `src/Actions/` (`Record Attendance` to `bvr/record-attendance.js`, `Load Practice Plan` to `bvr/practice-plan-load.js`) or to a callback app (`Shortcut: Attendance Taken` to Shortcuts). It holds every action a flow runs or queues, by its exact name in Drafts (`Add Draft to Pipeline` is also the `nextAction` of CP templates). An action whose script file is in `src/Actions/` runs that file, even when it is only queued (`Send To-do’s to things`, with the curly apostrophe). An app action stays a callback (`DayOne` to Day One). Names were checked against the Drafts action list on 2026-12-03. `New from selection` is not registered: it is a Drafts action with no script here, and Morning Pages only queues it when text is selected, which the simulator never has. The simulator runs only an action's script: a draft is left where it is afterwards, because After Success is the user's setting. `Action.find()` returns `undefined` for a name the registry lacks. A test can add or replace entries with the `actions` option. A callback action only records leaving Drafts and coming back. The simulator never calls Shortcuts or any other app.
 
 **Platform.** `platform` defaults to `"iOS"`, the only one simulated. It sets `device`. The callback behavior below is verified on iOS only, so the Mac is left out until it is checked.
 
@@ -233,8 +250,8 @@ bun run drafts <action> [--draft <file.md|uuid>] [--answers <file.json>] [--repl
 bun run drafts --list
 ```
 
-- **`<action>`** is a Drafts action name from the action registry (quote names with spaces), or the path of a file under `Library/Actions/`, which runs under its path (`nr/things-insert-area.js`). A callback action such as `DayOne` needs `--world`. An action file only runs if its world's fixtures seed what it reads. `bun run drafts Library/Actions/nr/things-insert-area.js` fails on `areas.map`, because the nr fixture settings (`Library/Tests/fixtures/nr/sim/nr-settings.json`) have no `things.areas`. Add the missing data to the world's `sim/` fixtures, and keep it fictional.
-- **Worlds.** A run never touches real settings, team files or services. It happens in the fictional world a flow test uses, built by `Library/Tests/fixtures/<world>-sim.js` (`bvrSimulation()`, `cpSimulation()`, `nrSimulation()`). Any `<world>-sim.js` there that defines `<world>Simulation()` is a world. The world is the action's folder under `Library/Actions/` (`bvr`, `cp`, `nr`), or `--world` for an action outside them. The builder runs unchanged in the same context as the tests. The command only swaps the `DraftsSimulator` class it calls for one that adds the answers, replies, the extra draft, the terminal and the event printer.
+- **`<action>`** is a Drafts action name from the action registry (quote names with spaces), or the path of a file under `src/Actions/`, which runs under its path (`nr/things-insert-area.js`, also for a `.ts`). A callback action such as `DayOne` needs `--world`. An action file only runs if its world's fixtures seed what it reads. `bun run drafts src/Actions/nr/things-insert-area.js` fails on `areas.map`, because the nr fixture settings (`Library/Tests/fixtures/nr/sim/nr-settings.json`) have no `things.areas`. Add the missing data to the world's `sim/` fixtures, and keep it fictional.
+- **Worlds.** A run never touches real settings, team files or services. It happens in the fictional world a flow test uses, built by `Library/Tests/fixtures/<world>-sim.js` (`bvrSimulation()`, `cpSimulation()`, `nrSimulation()`). Any `<world>-sim.js` there that defines `<world>Simulation()` is a world. The world is the action's folder under `src/Actions/` (`bvr`, `cp`, `nr`), or `--world` for an action outside them. The builder runs unchanged in the same context as the tests. The command only swaps the `DraftsSimulator` class it calls for one that adds the answers, replies, the extra draft, the terminal and the event printer.
 - **`--draft`** is a Markdown file, seeded as the draft `CLI-DRAFT` with the file as its content and no tags, or the uuid of a draft the world seeds (Record Attendance runs on `SIM-ATTENDANCE-FU`). With neither, the action runs on a new blank draft, as `run()` does.
 - **`--answers`** is a JSON file in the form a flow test's `answers` takes (see Answers above): keyed by prompt title, a string presses a button, an object gives `button`, `fields` and `cancel: true`, and a list answers each showing in turn. A date picker's value is text, `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"`, in local time. Flow tests may use the same text.
 - **The terminal.** When stdin is a terminal, a prompt the file does not answer is asked there, right after its `prompt:` event, which already shows its message, fields and buttons. So the questions only add what answering needs. Each field is asked in turn with its current value, below a select's values or a picker's rows numbered by index: Enter keeps the value. A switch takes y or n. A select takes indexes or values separated by commas, or `-` for none. A picker takes one row index per column. A date takes the text above, and `\n` in a text view starts a new line. Then a button: the buttons are listed by number, with `c) cancel` only when the prompt can be cancelled. Answer by number, title or value, Enter for the default, or `c`. Input that would fail as a scripted answer is explained and asked again. Input is read one line at a time with a blocking read, because `Prompt.show()` is synchronous.
@@ -278,7 +295,7 @@ Beyond what [BVR Team File](bvr-team-file.md#forward) covers:
 
 ## Community builds
 
-Actions shared on the Drafts Directory cannot `require()` files from this repo. `bun run community` inlines each `require("<path>")` line from `Library/Scripts/`, once per file even when several files require it. Rerun it after changing a module a community action uses; the built file does not update itself. See `community/README.md`.
+Actions shared on the Drafts Directory cannot `require()` files from this repo. `bun run community` inlines each `require("<path>")` line from `src/Scripts/` (a `.ts` transpiled), once per file even when several files require it. Rerun it after changing a module a community action uses; the built file does not update itself. See `community/README.md`.
 
 ## new-team
 

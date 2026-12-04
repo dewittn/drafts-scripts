@@ -26,6 +26,15 @@ describe("bundle", () => {
     expect(out.indexOf("class Base")).toBeLessThan(out.indexOf("class Child"));
   });
 
+  test("inlines a TypeScript source, transpiled, for a required .js", () => {
+    const dir = scriptsDir();
+    writeFileSync(join(dir, "modules/Typed.ts"), "class Typed {\n  label: string = \"x\";\n}\n");
+    const out = bundle('require("modules/Typed.js");', dir);
+    expect(out).toContain("class Typed {");
+    expect(out).toContain('label = "x";');
+    expect(out).not.toContain(": string");
+  });
+
   test("fails when a required file is missing", () => {
     expect(() => bundle('require("modules/Missing.js");', scriptsDir())).toThrow();
   });

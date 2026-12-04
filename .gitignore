@@ -9,7 +9,10 @@ staff.yaml
 **/Data/**/*.json
 /Library/Data/bvr/records.json
 /gform.html
-/Library/Scripts/bvr/tests
+
+# Build output of src/Scripts and src/Actions (bun run build)
+/Library/Scripts/
+/Library/Actions/
 
 # Per-machine Claude Code settings
 .claude/settings.local.json

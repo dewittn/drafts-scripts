@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { findSource, readScript } from "./source-tree";
 
 const requireLine = /^\s*require\(\s*["']([^"']+)["']\s*\);?\s*$/;
 
@@ -11,7 +11,9 @@ export function bundle(source: string, scriptsDir: string, seen = new Set<string
       if (!path) return line;
       if (seen.has(path)) return `// ${path} is included above`;
       seen.add(path);
-      const contents = readFileSync(join(scriptsDir, path), "utf8").trimEnd();
+      const file = findSource(join(scriptsDir, path));
+      if (file == undefined) throw new Error(`require("${path}"): no such file in ${scriptsDir}`);
+      const contents = readScript(file).trimEnd();
       return `// --- ${path} ---\n${bundle(contents, scriptsDir, seen)}\n// --- end ${path} ---`;
     })
     .join("\n");

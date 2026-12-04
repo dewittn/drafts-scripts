@@ -1,412 +1,412 @@
 [
   {
-    "file": "Library/Actions/bvr/record-attendance-dry-run.js",
+    "file": "src/Actions/bvr/record-attendance-dry-run.js",
     "code": 2362,
     "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
     "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
     "count": 1
   },
   {
-    "file": "Library/Actions/bvr/record-attendance-dry-run.js",
+    "file": "src/Actions/bvr/record-attendance-dry-run.js",
     "code": 2363,
     "message": "The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
     "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
     "count": 1
   },
   {
-    "file": "Library/Actions/bvr/record-attendance.js",
+    "file": "src/Actions/bvr/record-attendance.js",
     "code": 2362,
     "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
     "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
     "count": 1
   },
   {
-    "file": "Library/Actions/bvr/record-attendance.js",
+    "file": "src/Actions/bvr/record-attendance.js",
     "code": 2363,
     "message": "The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
     "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
     "count": 1
   },
   {
-    "file": "Library/Actions/cp/beyond-the-book.js",
+    "file": "src/Actions/cp/beyond-the-book.js",
     "code": 2339,
     "message": "Property 'save' does not exist on type 'Draft'.",
     "line": "draft.save().activate().addToPipeline();",
     "count": 1
   },
   {
-    "file": "Library/Actions/cp/beyond-the-book.js",
+    "file": "src/Actions/cp/beyond-the-book.js",
     "code": 2451,
     "message": "Cannot redeclare block-scoped variable 'draft'.",
     "line": "const draft = new BeyondTheBook();",
     "count": 1
   },
   {
-    "file": "Library/Actions/nr/author-update.js",
+    "file": "src/Actions/nr/author-update.js",
     "code": 2339,
     "message": "Property 'save' does not exist on type 'Draft'.",
     "line": "draft.save().activate().addToPipeline();",
     "count": 1
   },
   {
-    "file": "Library/Actions/nr/author-update.js",
+    "file": "src/Actions/nr/author-update.js",
     "code": 2451,
     "message": "Cannot redeclare block-scoped variable 'draft'.",
     "line": "const draft = new AuthorUpdate();",
     "count": 1
   },
   {
-    "file": "Library/Actions/nr/morning-pages.js",
+    "file": "src/Actions/nr/morning-pages.js",
     "code": 2339,
     "message": "Property 'isMorningPage' does not exist on type 'Draft'.",
     "line": "Draft.prototype.isMorningPage = (tagName = defaultTag) => draft.hasTag(tagName);",
     "count": 1
   },
   {
-    "file": "Library/Actions/nr/morning-pages.js",
+    "file": "src/Actions/nr/morning-pages.js",
     "code": 2339,
     "message": "Property 'isMorningPage' does not exist on type 'Draft'.",
     "line": "if (draft.isMorningPage()) {",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/core/BVR.js",
+    "file": "src/Scripts/modules/bvr/core/BVR.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
     "line": "return this.constructor.settingsFile;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/core/Game.js",
+    "file": "src/Scripts/modules/bvr/core/Game.js",
     "code": 2339,
     "message": "Property 'templateTags' does not exist on type 'TmplSettings'.",
     "line": "msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/core/Game.js",
+    "file": "src/Scripts/modules/bvr/core/Game.js",
     "code": 2554,
     "message": "Expected 2 arguments, but got 1.",
     "line": "const shortcut = Shortcut.create(\"Complete Game Day Tasks\");",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/core/Sport.js",
+    "file": "src/Scripts/modules/bvr/core/Sport.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
     "line": "return this.constructor.settingsFile;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/core/Team.js",
+    "file": "src/Scripts/modules/bvr/core/Team.js",
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const teamNotes = Draft.query(\"\", \"archive\", this.defaultDraftTags);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/services/GoogleForm.js",
+    "file": "src/Scripts/modules/bvr/services/GoogleForm.js",
     "code": 2339,
     "message": "Property 'viewPath' does not exist on type 'Function'.",
     "line": "return this.constructor.viewPath;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/bvr/services/GoogleForm.js",
+    "file": "src/Scripts/modules/bvr/services/GoogleForm.js",
     "code": 2339,
     "message": "Property 'submitPath' does not exist on type 'Function'.",
     "line": "return this.constructor.submitPath;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/core/ContentPipeline.js",
+    "file": "src/Scripts/modules/cp/core/ContentPipeline.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
     "line": "return this.constructor.settingsFile;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/core/ContentPipeline.js",
+    "file": "src/Scripts/modules/cp/core/ContentPipeline.js",
     "code": 2339,
     "message": "Property 'basePath' does not exist on type 'Function'.",
     "line": "return this.constructor.basePath;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/BearDocument.js",
+    "file": "src/Scripts/modules/cp/documents/BearDocument.js",
     "code": 2339,
     "message": "Property 'docIDType' does not exist on type 'Function'.",
     "line": "return this.constructor.docIDType;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/BearDocument.js",
+    "file": "src/Scripts/modules/cp/documents/BearDocument.js",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return this.#ui.displayAppMessage(\"error\", errorMessage, {",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/DocumentFactory.js",
+    "file": "src/Scripts/modules/cp/documents/DocumentFactory.js",
     "code": 2367,
     "message": "This comparison appears to be unintentional because the types 'BearDoc | DraftsDoc | UlyssesDoc | TestDoc' and 'boolean' have no overlap.",
     "line": "if (doc == undefined || doc == false) {",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/DraftsDocument.js",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.js",
     "code": 2339,
     "message": "Property 'docIDType' does not exist on type 'Function'.",
     "line": "return this.constructor.docIDType;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/DraftsDocument.js",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.js",
     "code": 2339,
     "message": "Property 'draft' does not exist on type 'void | Template | AuthorUpdate | BeyondTheBook'.   Property 'draft' does not exist on type 'void'.",
     "line": "return templateDraft.draft;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/DraftsDocument.js",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.js",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return this.#ui.displayAppMessage(",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/TestDocument.js",
+    "file": "src/Scripts/modules/cp/documents/TestDocument.js",
     "code": 2339,
     "message": "Property 'docIDType' does not exist on type 'Function'.",
     "line": "return this.constructor.docIDType;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/TestDocument.js",
+    "file": "src/Scripts/modules/cp/documents/TestDocument.js",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return newStatus;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/TestDocument.js",
+    "file": "src/Scripts/modules/cp/documents/TestDocument.js",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return newDest;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/UlyssesDocument.js",
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.js",
     "code": 2339,
     "message": "Property 'docIDType' does not exist on type 'Function'.",
     "line": "return this.constructor.docIDType;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/documents/UlyssesDocument.js",
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.js",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return this.#ui.displayAppMessage(\"error\", errorMessage, {",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
     "code": 2339,
     "message": "Property 'regEx' does not exist on type 'Function'.",
     "line": "return this.constructor.regEx;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
     "code": 2339,
     "message": "Property 'basePath' does not exist on type 'Function'.",
     "line": "return this.constructor.basePath;",
     "count": 2
   },
   {
-    "file": "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
     "code": 2339,
     "message": "Property 'uiSettingsFile' does not exist on type 'Settings'.",
     "line": "if (this.uiSettingsFile) {",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
     "code": 2339,
     "message": "Property 'dirPrefix' does not exist on type 'Settings'.",
     "line": "return DataFile.load(`${this.dirPrefix}${this.uiSettingsFile}`);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
     "code": 2339,
     "message": "Property 'uiSettingsFile' does not exist on type 'Settings'.",
     "line": "return DataFile.load(`${this.dirPrefix}${this.uiSettingsFile}`);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
     "code": 2339,
     "message": "Property 'uiSettings' does not exist on type 'Settings'.",
     "line": "return this.uiSettings;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'uiSettings' does not exist on type 'Settings'.",
     "line": "this.#ui = new DraftsUI(this.#settings.uiSettings);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
     "line": "return this.constructor.settingsFile;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'templateSettings' does not exist on type 'Settings'.",
     "line": "return this.#settings.templateSettings;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'dateFormat' does not exist on type 'Settings'.",
     "line": "return this.#settings.dateFormat;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'templateSettings' does not exist on type 'Settings'.",
     "line": "return this.#settings?.templateSettings?.templateTag;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'format' does not exist on type 'Date'.",
     "line": "const currentMonth = date.format(this.dateFormat);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
     "code": 2339,
     "message": "Property 'format' does not exist on type 'Date'.",
     "line": "const nextMonth = date.format(this.dateFormat);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/BeyondTheBook.js",
+    "file": "src/Scripts/modules/cp/templates/BeyondTheBook.js",
     "code": 2339,
     "message": "Property 'uiSettings' does not exist on type 'Settings'.",
     "line": "this.#ui = new DraftsUI(this.#settings.uiSettings);",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/BeyondTheBook.js",
+    "file": "src/Scripts/modules/cp/templates/BeyondTheBook.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
     "line": "return this.constructor.settingsFile;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/BeyondTheBook.js",
+    "file": "src/Scripts/modules/cp/templates/BeyondTheBook.js",
     "code": 2339,
     "message": "Property 'templateSettings' does not exist on type 'Settings'.",
     "line": "return this.#settings.templateSettings;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/BeyondTheBook.js",
+    "file": "src/Scripts/modules/cp/templates/BeyondTheBook.js",
     "code": 2339,
     "message": "Property 'templateSettings' does not exist on type 'Settings'.",
     "line": "return this.#settings?.templateSettings?.templateTag;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/cp/templates/Template.js",
+    "file": "src/Scripts/modules/cp/templates/Template.js",
     "code": 2339,
     "message": "Property 'basePath' does not exist on type 'Function'.",
     "line": "return this.constructor.basePath;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/modules/nr/QueryLetter.js",
+    "file": "src/Scripts/modules/nr/QueryLetter.js",
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const found = Draft.find(sourceDraftUUID) ?? Draft.query(\"\", \"all\", [sourceTag])[0];",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/bear.js",
+    "file": "src/Scripts/shared/libraries/bear.js",
     "code": 2339,
     "message": "Property 'callbackURL' does not exist on type 'Function'.",
     "line": "return this.constructor.callbackURL;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/fastmail.js",
+    "file": "src/Scripts/shared/libraries/fastmail.js",
     "code": 2339,
     "message": "Property 'hostname' does not exist on type 'Function'.",
     "line": "url: `https://${this.constructor.hostname}/jmap/session`,",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/fastmail.js",
+    "file": "src/Scripts/shared/libraries/fastmail.js",
     "code": 2339,
     "message": "Property 'capabilities' does not exist on type 'Function'.",
     "line": "data: { using: this.constructor.capabilities, methodCalls },",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
+    "file": "src/Scripts/shared/libraries/nocodb.js",
     "code": 2339,
     "message": "Property 'endPointDomain' does not exist on type 'Function'.",
     "line": "return this.constructor.endPointDomain;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
+    "file": "src/Scripts/shared/libraries/nocodb.js",
     "code": 2339,
     "message": "Property 'filesPath' does not exist on type 'Function'.",
     "line": "return this.constructor.filesPath;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
+    "file": "src/Scripts/shared/libraries/nocodb.js",
     "code": 2339,
     "message": "Property 'endPointDomain' does not exist on type 'Function'.",
     "line": "this.constructor.endPointDomain = customEndpoint.trim();",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/nocodb.js",
+    "file": "src/Scripts/shared/libraries/nocodb.js",
     "code": 2339,
     "message": "Property 'errorCodes' does not exist on type 'Function'.",
     "line": "return this.constructor.errorCodes;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/PushoverAlert.js",
+    "file": "src/Scripts/shared/libraries/PushoverAlert.js",
     "code": 2322,
     "message": "Type '{}' is not assignable to type '{ [x: string]: string; }'.   Index signature for type 'string' is missing in type '{}'.",
     "line": "parameters: this.#params,",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/PushoverAlert.js",
+    "file": "src/Scripts/shared/libraries/PushoverAlert.js",
     "code": 2339,
     "message": "Property 'apiURL' does not exist on type 'Function'.",
     "line": "return this.constructor.apiURL;",
     "count": 1
   },
   {
-    "file": "Library/Scripts/shared/libraries/ulysses-v2.js",
+    "file": "src/Scripts/shared/libraries/ulysses-v2.js",
     "code": 2339,
     "message": "Property 'callbackURL' does not exist on type 'Function'.",
     "line": "return this.constructor.callbackURL;",

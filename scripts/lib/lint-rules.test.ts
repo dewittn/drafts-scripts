@@ -1,6 +1,8 @@
-import { describe, expect, it, test } from "bun:test";
+import { afterAll, describe, expect, it, test } from "bun:test";
 import { ESLint, RuleTester } from "eslint";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { repoRoot as root } from "./drafts-paths";
 import { restrictions } from "./lint-config";
 import { noComments, requirePath } from "./lint-rules";
@@ -9,7 +11,6 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;
 
-const scriptsRoot = join(root, "Library", "Scripts");
 const ruleTester = new RuleTester({ languageOptions: { ecmaVersion: "latest", sourceType: "script" } });
 const comment = [{ messageId: "comment" }];
 
@@ -40,7 +41,7 @@ ruleTester.run("drafts/no-comments", noComments, {
 });
 
 const missing = [{ messageId: "missing" }];
-const requireOptions = [{ root: scriptsRoot }];
+const requireOptions = [{ repo: root }];
 
 ruleTester.run("drafts/require-path", requirePath, {
   valid: [
@@ -61,9 +62,28 @@ ruleTester.run("drafts/require-path", requirePath, {
   ],
 });
 
+const scratchRepo = mkdtempSync(join(tmpdir(), "require-path-"));
+afterAll(() => rmSync(scratchRepo, { recursive: true, force: true }));
+for (const file of ["src/Scripts/modules/Typed.ts", "src/Actions/nr/typed-action.ts", "Library/Scripts/modules/OnlyBuilt.js"]) {
+  mkdirSync(dirname(join(scratchRepo, file)), { recursive: true });
+  writeFileSync(join(scratchRepo, file), "");
+}
+const scratchOptions = [{ repo: scratchRepo }];
+
+ruleTester.run("drafts/require-path against src/", requirePath, {
+  valid: [
+    { code: 'require("modules/Typed.js");', options: scratchOptions },
+    { code: 'require("../Actions/nr/typed-action.js");', options: scratchOptions },
+  ],
+  invalid: [
+    { code: 'require("modules/OnlyBuilt.js");', options: scratchOptions, errors: missing },
+    { code: 'require("modules/Typed.ts");', options: scratchOptions, errors: missing },
+  ],
+});
+
 const eslint = new ESLint({ cwd: root });
 
-async function ruleIdsFor(code: string, file = "Library/Actions/lint-sample.js") {
+async function ruleIdsFor(code: string, file = "src/Actions/lint-sample.js") {
   const [result] = await eslint.lintText(code, { filePath: join(root, file) });
   return result.messages.map((message) => message.ruleId);
 }
@@ -72,12 +92,12 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
   "queue-action": {
     invalid: ["app.queueAction(action, draft);"],
     valid: ['DraftsRuntime.queueAction("Things Parser", draft);', "DraftsRuntime.queueFoundAction(action, draft);"],
-    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+    allowedIn: "src/Scripts/shared/libraries/DraftsRuntime.js",
   },
   "cancel-or-fail": {
     invalid: ["context.cancel();", 'context.fail("Things did not add the to-dos");', "const stop = context.cancel;"],
     valid: ["DraftsRuntime.cancel();", 'DraftsRuntime.fail("Things did not add the to-dos");'],
-    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+    allowedIn: "src/Scripts/shared/libraries/DraftsRuntime.js",
   },
   "no-structured-clone": {
     invalid: ["const copy = structuredClone(settings);", "globalThis.structuredClone(settings);"],
@@ -86,7 +106,7 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
   "load-workspace": {
     invalid: ["app.currentWindow.applyWorkspace(Workspace.find(name));"],
     valid: ['DraftsRuntime.loadWorkspace("default");'],
-    allowedIn: "Library/Scripts/shared/libraries/DraftsRuntime.js",
+    allowedIn: "src/Scripts/shared/libraries/DraftsRuntime.js",
   },
   "no-app-current-workspace": {
     invalid: ["const shown = app.currentWorkspace.name;"],
@@ -102,7 +122,7 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
       "class Cache {\n  #files;\n  save(data) {\n    return this.#files.writeJSON(path, data);\n  }\n}",
     ],
     valid: ['new CloudFS("/Library/Data").write("links.json", data);'],
-    allowedIn: "Library/Scripts/modules/cp/filesystems/CloudFS.js",
+    allowedIn: "src/Scripts/modules/cp/filesystems/CloudFS.js",
   },
   "no-date-only-string": {
     invalid: ['new Date("2026-09-07");', "new Date(`2026-09-07`);", 'Date.parse("2026-09-07");'],
@@ -120,7 +140,7 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
   "display-error": {
     invalid: ['app.displayErrorMessage("Failed");'],
     valid: ['DraftsUI.displayError("Failed");', 'ui.displayErrorMessage("Failed");'],
-    allowedIn: "Library/Scripts/shared/libraries/DraftsUI.js",
+    allowedIn: "src/Scripts/shared/libraries/DraftsUI.js",
   },
 };
 
@@ -134,7 +154,7 @@ describe("restricted syntax rules", () => {
 
     test(`${ruleId} flags each invalid case with its rule id in the message`, async () => {
       for (const code of cases.invalid) {
-        const [result] = await eslint.lintText(code, { filePath: join(root, "Library/Actions/lint-sample.js") });
+        const [result] = await eslint.lintText(code, { filePath: join(root, "src/Actions/lint-sample.js") });
         expect(result.messages.map((message) => message.ruleId)).toEqual([ruleId]);
         expect(result.messages[0].message).toEndWith(`(${ruleId}).`);
       }
@@ -158,7 +178,12 @@ describe("lint scope", () => {
   });
 
   test("vendor files are not linted", async () => {
-    expect(await eslint.isPathIgnored(join(root, "Library/Scripts/vendor/nr.js"))).toBe(true);
+    expect(await eslint.isPathIgnored(join(root, "src/Scripts/vendor/nr.js"))).toBe(true);
+  });
+
+  test("build output is not linted", async () => {
+    expect(await eslint.isPathIgnored(join(root, "Library/Scripts/shared/libraries/DraftsUI.js"))).toBe(true);
+    expect(await eslint.isPathIgnored(join(root, "Library/Actions/nr/send-to-fastmail.js"))).toBe(true);
   });
 
   test("inline eslint directives have no effect", async () => {

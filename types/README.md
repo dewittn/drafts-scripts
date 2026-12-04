@@ -43,7 +43,7 @@ If upstream fixed one of the problems it works around, delete that block.
 - `Context.cancel()` and `Context.fail()` with no message. Upstream marks the message
   required while documenting it as optional.
 - `FileManager.readJSON()` returning `any` instead of `object`.
-- Methods `Library/Scripts/vendor/nr.js` adds to `Draft.prototype`.
+- Methods `src/Scripts/vendor/nr.js` adds to `Draft.prototype`.
 - `MustacheTemplate.createWithTemplate()` and `createWithPath()` as statics. Upstream
   declares them as instance methods while documenting static use.
 - `birchoutline`, the global `vendor/birchoutline.js` defines. Its webpack bundle reads

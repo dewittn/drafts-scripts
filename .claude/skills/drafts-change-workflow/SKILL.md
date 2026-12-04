@@ -42,7 +42,7 @@ This repo has its own helpers for prompts, menus, settings, and messages, and th
 
 For anything beyond editing a few lines you have already read, spawn an Explore agent first:
 
-> Task: <what the change needs to do>. In /Users/dewittn/Programing/dewittn/Other/drafts-scripts, find existing code that already does any part of this. Search by each step the change performs (for example: building a slug, adding draft tags, prompting for a choice), not only by the feature's name. Check `Library/Scripts/shared/libraries/`, `Library/Scripts/vendor/nr.js`, `Library/Scripts/modules/*/utils/`, the module being changed, and sibling actions in `Library/Actions/<area>/`. For each match, return the function or class, its file:line, and one real call site showing how it is used. Say plainly if nothing fits.
+> Task: <what the change needs to do>. In /Users/dewittn/Programing/dewittn/Other/drafts-scripts, find existing code that already does any part of this. Search by each step the change performs (for example: building a slug, adding draft tags, prompting for a choice), not only by the feature's name. Check `src/Scripts/shared/libraries/`, `src/Scripts/vendor/nr.js`, `src/Scripts/modules/*/utils/`, the module being changed, and sibling actions in `src/Actions/<area>/`. For each match, return the function or class, its file:line, and one real call site showing how it is used. Say plainly if nothing fits.
 
 Where things usually live:
 
@@ -54,7 +54,7 @@ Where things usually live:
 | Service APIs | `shared/libraries/` (`nocodb.js`, `fastmail.js`, `gmail.js`, `bear.js`, `ulysses-v2.js`, `kutt.js`, `PushoverAlert.js`) |
 | Pickers built from records, action menus | `shared/libraries/UIUtilities.js`, `ActionMenu.js` |
 | Text and date helpers | `modules/cp/utils/TextUtilities.js`, `modules/bvr/utils/BVRUtilities.js` (`formatDateYMD`, `parseDateYMD`) |
-| How a similar action is put together | Sibling files in `Library/Actions/<area>/` |
+| How a similar action is put together | Sibling files in `src/Actions/<area>/` |
 | Test mocks | `Library/Tests/fixtures/mocks.js` |
 
 Whether you use the agent or search yourself, search by what the new code does. Reading the module you're changing shows its own patterns but misses helpers that live elsewhere. For example, a tag change should look for existing tag and slug code (`TextUtilities.convertTitleToSlug()`), not just grep for "query".
@@ -63,7 +63,7 @@ If a helper almost fits, extend it and say so, rather than working around it. If
 
 ### Check who calls what you change
 
-Before changing a method in `modules/` or `shared/`, list its callers (`grep -rn "methodName(" Library/`) and walk through each caller's flow, not just the action the request names. BVR module methods are usually reached through a `Team` wrapper (`Attendance` calls `team.loadPracticePlan()`, which calls `PracticePlan.load()`), so search for the wrapper's name too. Requests describe one path ("show todos when a practice plan loads"), but these methods are shared, and a change built for one caller lands in all of them. This matters most when the change adds a prompt, a message or anything else that interrupts. Look for what the caller does before and after the call, especially `app.queueAction()`, editor changes and pinning.
+Before changing a method in `modules/` or `shared/`, list its callers (`grep -rn "methodName(" src/ Library/Tests/`) and walk through each caller's flow, not just the action the request names. BVR module methods are usually reached through a `Team` wrapper (`Attendance` calls `team.loadPracticePlan()`, which calls `PracticePlan.load()`), so search for the wrapper's name too. Requests describe one path ("show todos when a practice plan loads"), but these methods are shared, and a change built for one caller lands in all of them. This matters most when the change adds a prompt, a message or anything else that interrupts. Look for what the caller does before and after the call, especially `app.queueAction()`, editor changes and pinning.
 
 A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Record Attendance also calls that method, right after it queues the Attendance Taken shortcut. A queued action runs only after the script ends, so the pop-up came up before the shortcut. The attendance test missed it because it stubbed out `loadPracticePlan`. When a test stubs a method you are changing, that caller's test can't see your change, so reason through that caller by hand.
 
@@ -71,7 +71,7 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 
 ## 3. Write it
 
-- **Thin actions.** A file in `Library/Actions/` requires its modules, reads settings, calls a module class, and reports the result. Logic lives in a class under `Library/Scripts/modules/<area>/` or `shared/`, where it can be tested and reused. `Library/Actions/nr/send-to-fastmail.js` with `modules/nr/FastmailSender.js` is a good model.
+- **Thin actions.** A file in `src/Actions/` requires its modules, reads settings, calls a module class, and reports the result. Logic lives in a class under `src/Scripts/modules/<area>/` or `shared/`, where it can be tested and reused. `src/Actions/nr/send-to-fastmail.js` with `modules/nr/FastmailSender.js` is a good model.
 - **Load the style rules before writing.** Load the `coding-guidelines` skill before the first line of code, so `agentic-docs/coding/style-guide.md` is in context while you write, not only at a later polish step. The rules most often missed here: no `if/else` where a guard clause or a config lookup works, and no comments.
 - **No comments.** Small functions with names that say what they do, guard clauses, and descriptive names carry the meaning. Don't write comments above functions or inside them, and don't put comments in the YAML settings either. A comment gets loaded into context as fact, and nothing keeps it true when the code changes. A Drafts runtime quirk goes in `docs/reference/drafts-runtime.md`, and the code gets a name that points at it.
 - **JSDoc tags on shared public methods.** Public methods of classes in `shared/` and `modules/<area>/` that other files call get a JSDoc block with `@param` and `@returns` types and no description line. `bun run typecheck` runs with `checkJs`, so these tags are how the checker learns what a function takes. Without them every parameter is `any`, and a call with the wrong arguments goes unnoticed. Actions, `#private` methods and tests get no JSDoc. Add tags to the files a change touches, not in a sweep. New types can expose errors at call sites: those are real findings, so fix them rather than baselining them. When an existing tag disagrees with the code, fix the tag, since the code is the source of truth. That clears a baselined error, so run `bun run typecheck --update-baseline` and update `docs/reference/typecheck-findings.md`.
@@ -88,7 +88,7 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
   Put these cases in the Drafts test checklist (section 5). These actions have been refined almost entirely by how they feel in use. Claude never uses them, so working through these cases is the closest substitute.
 
   <!-- dev-insights: 2026-11-25, drafts-scripts, CriticMarkup usability rounds (e3df5d1, d4b2002, 804b207, 053190f) -->
-- **New actions:** you can't create the action inside Drafts. Give the user the action name and its whole Script step as one line in a code block, ready to paste. The path is relative to `Library/Scripts/`, so a file in `Library/Actions/<area>/` starts with `../Actions/`:
+- **New actions:** you can't create the action inside Drafts. Give the user the action name and its whole Script step as one line in a code block, ready to paste. The path is relative to `Library/Scripts/`, so a file in `src/Actions/<area>/` starts with `../Actions/`:
 
   ```javascript
   require('../Actions/nr/things-format-help.js');
@@ -170,11 +170,11 @@ Main is where the user goes when dev is broken and they need a working script. T
 
 1. Stop `bun run watch` if it is running.
 2. If dev has uncommitted work, stash it (`git stash push -u -m "<what it is>"`) so it survives the switch, and say so.
-3. `git switch main`, then `bun run sync`.
+3. `git clean -fdX -- Library/Scripts Library/Actions`, then `git switch main`, then `bun run sync`. The clean deletes only the build output. Main may still track those folders, and the switch would leave built files for scripts main lacks behind as untracked files that sync sends to Drafts.
 4. Commit a fix on main the same way as on dev, push it, then merge main into dev right away (`git switch dev && git merge main`). This keeps main an ancestor of dev. Otherwise checkpoints can't fast-forward and the fix gets lost.
-5. Run `bun run sync` again after switching back to dev (and `git stash pop` if you stashed), so iCloud matches the checkout.
+5. Run `bun run sync` again after switching back to dev (and `git stash pop` if you stashed), so iCloud matches the checkout. It also rebuilds `Library/Scripts` and `Library/Actions`, which the switch back leaves incomplete.
 
-If main itself turns out to be broken, for example a seasonal script that settled months ago but had not run since, fall back further to an earlier checkpoint tag: `git switch --detach <tag>`, then `bun run sync`. `git tag --list '20*' --sort=-creatordate` lists them, newest first. Tags before 2026.10.003 build with Gulp, which was removed on 2026-12-01, so `bun run sync` fails there. Reinstalling it would bring back a pipeline that leaves rendered secrets on disk and pushes stale local team files over iCloud's, so don't fall back past 2026.10.003.
+If main itself turns out to be broken, for example a seasonal script that settled months ago but had not run since, fall back further to an earlier checkpoint tag: the same clean, then `git switch --detach <tag>`, then `bun run sync`. `git tag --list '20*' --sort=-creatordate` lists them, newest first. Tags before 2026.10.003 build with Gulp, which was removed on 2026-12-01, so `bun run sync` fails there. Reinstalling it would bring back a pipeline that leaves rendered secrets on disk and pushes stale local team files over iCloud's, so don't fall back past 2026.10.003.
 
 ## Delegating
 

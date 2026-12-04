@@ -387,7 +387,7 @@ Notes on estimate:
 | 1. Foundation | ~1 hr | ~2 hrs | Agent session. Most of it went to discovering that plain `tsc` cannot model Drafts' `require()` |
 | 2. Bun build | ~4-6 hrs | ~1.5 hrs | Agent session, same day. Parity validated against Gulp in scratch folders |
 | 3. Guardrails | ~5-8 hrs | | |
-| 4. `src/` restructure | ~1.5-3 hrs | | |
+| 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
 | 5. Core types | ~4-6 hrs | | |
 | 6. Remaining types | ~4-6 hrs | | |
 | 7. Test infra | ~1.5-3 hrs | | |
@@ -684,8 +684,8 @@ Stages:
   the attendance dry run and the Things insert actions. That covered what the simulator could
   not: the two files loading in either order under Drafts' own `require`, and Get URL's skip,
   which needs a text selection. The legacy `ulysses.js` and `audibleScrapper.js` were not run.
-- [ ] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
-  compare the event logs, alongside the transpiled-output diff
+- [x] Use it for Phase 4's gate: replay the same actions before and after the `src/` move and
+  compare the event logs, alongside the build-output diff (2026-12-04, see Phase 4)
 
 **Decided (user, 2026-12-03): what counts as tested.** Once the flow suite exists, a round
 may be committed after a simulator run when it changes only logic and flow covered by
@@ -715,16 +715,42 @@ changes were reverted.
 
 Create the `src/` tree, rename `.js` -> `.ts`, verify transpiled output matches originals.
 
-- [ ] Create `src/` directory mirroring `Library/` structure
-- [ ] Move `.js` source files to `src/` unchanged. They become `.ts` when typed (see "Decided on
-  2026-12-04")
-- [ ] Configure Bun build to transpile `src/ -> Library/`
-- [ ] Copy non-JS assets (Data, Templates, Themes, vendor) into `Library/`
-- [ ] **Diff transpiled output against original committed JS** (see Validation Strategy)
-- [ ] `.gitignore` generated files in `Library/Scripts/` and `Library/Actions/`
+- [x] Create `src/Scripts/` and `src/Actions/`. `Library/Tests/`, `Data/`, `Templates/` and
+  `Themes/` stay where they are, tracked. Tests move in Phase 7
+- [x] Move `.js` source files to `src/` unchanged, `vendor/` included. They become `.ts` when
+  typed (see "Decided on 2026-12-04")
+- [x] Build `src/` into `Library/` (`bun run build`, and inside every push): `.ts` is transpiled
+  with `Bun.Transpiler`, everything else is copied byte for byte, and output with no source is
+  deleted. The logic is in `scripts/lib/source-tree.ts`
+- [x] Tooling (tests, simulator, typecheck, lint, `bun run drafts`, community) reads `src/`,
+  never the build output, and loads `x.ts` for a required `x.js`
+- [x] **Diff the build output against the committed JS**
+- [x] `.gitignore` `Library/Scripts/` and `Library/Actions/`
+- [ ] Sync to Drafts and run the attendance dry run and a few everyday actions
 
-**Gate**: Diff shows transpiled JS is functionally identical to hand-written JS.
-Can stop here and use scripts normally — they're still plain JS at runtime.
+**Gate**: the build output is identical to the hand-written JS.
+
+**Gate result (2026-12-04): passed, before any sync to Drafts.** `diff -r` between the tree
+committed at 2606013 and the built `Library/Scripts` and `Library/Actions` is empty: 191
+files, same bytes, same permissions. A changed character in a source file showed up in the
+diff. `bun run test` gave the same output as before the move and no flow recording changed,
+which is the replay item from 3b. Typecheck stayed at 210 baselined errors and lint passed.
+Two scratch clones, one from before the move and one after, synced to scratch destinations
+that came out identical (371 files). Those clones had no `.tpl` files, so `inject` was not
+exercised; the move does not touch it. Watch mode followed an edit, a new file, a `.ts`, a
+rename and a delete in a scratch destination.
+
+Falling back to `main` needs one extra step while `main` still tracks `Library/Scripts`:
+`git clean -fdX -- Library/Scripts Library/Actions` before `git switch main`. Without it, built
+files that `main` does not track stay behind and `main`'s sync pushes them. The workflow
+skill's "Working on main" section carries the step.
+
+What the first `.ts` file needs: a TypeScript parser for ESLint (`typescript-eslint`), a
+`.ts` entry in `scripts/lib/lint-config.ts`, and `\.[jt]s$` in `scripts/lint-hook.ts`. Until
+then a `.ts` file is silently not linted. Typecheck, the build, the simulator and
+`bun run drafts` already handle `.ts`. `Bun.Transpiler` needs target `browser`: target `bun`
+rewrites `typeof X == "undefined"` to `typeof X > "u"`. The gate for a converted file is
+functional, not byte equality, because Bun reformats (`new Map()` becomes `new Map`).
 
 Stopping here is safe, but it leaves an agent with nothing gained: the rename adds no types.
 Go straight on to the core of Phase 5 (see "How to judge what is left").

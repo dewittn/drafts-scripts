@@ -12,7 +12,6 @@
     "strict": false,
     "skipLibCheck": false
   },
-  "include": ["Library/Scripts", "Library/Actions", "Library/Tests", "types"],
-  // Library/Scripts/bvr/tests is gitignored local scratch, not part of the repo.
-  "exclude": ["Library/Scripts/vendor", "Library/Scripts/bvr/tests", "node_modules"]
+  "include": ["src/Scripts", "src/Actions", "Library/Tests", "types"],
+  "exclude": ["src/Scripts/vendor", "node_modules"]
 }

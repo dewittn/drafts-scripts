@@ -1,6 +1,5 @@
 import type { ESLint, Linter, Rule } from "eslint";
 import { builtinRules } from "eslint/use-at-your-own-risk";
-import { join } from "node:path";
 import { repoRoot } from "./drafts-paths";
 import { noComments, requirePath } from "./lint-rules";
 
@@ -8,9 +7,9 @@ type Restriction = { selectors: string[]; message: string; allowedIn?: string[] 
 
 const dateOnly = "/^\\d{4}-\\d{2}-\\d{2}$/";
 
-export const lintedFiles = ["Library/Scripts/**/*.js", "Library/Actions/**/*.js"];
+export const lintedFiles = ["src/Scripts/**/*.js", "src/Actions/**/*.js"];
 export const testFiles = ["Library/Tests/**/*.js"];
-export const ignoredFiles = ["Library/Scripts/vendor/", "Library/Scripts/bvr/tests/"];
+export const ignoredFiles = ["src/Scripts/vendor/", "Library/Scripts/", "Library/Actions/"];
 
 export const restrictions: Record<string, Restriction> = {
   "queue-action": {
@@ -19,7 +18,7 @@ export const restrictions: Record<string, Restriction> = {
       "app.queueAction(undefined) does nothing, so a renamed action fails without a word, and it ignores " +
       "a cancel earlier in the run. Use DraftsRuntime.queueAction(name, draft), which checks Action.find() and " +
       "reports a missing action, or DraftsRuntime.queueFoundAction(action, draft) for an Action you already hold",
-    allowedIn: ["Library/Scripts/shared/libraries/DraftsRuntime.js"],
+    allowedIn: ["src/Scripts/shared/libraries/DraftsRuntime.js"],
   },
   "cancel-or-fail": {
     selectors: ["MemberExpression[object.name='context'][property.name=/^(cancel|fail)$/]"],
@@ -27,7 +26,7 @@ export const restrictions: Record<string, Restriction> = {
       "context.cancel() and context.fail() let the script run on, and actions it queues afterwards still run. " +
       "Use DraftsRuntime.cancel(message) or DraftsRuntime.fail(message), which also stop " +
       "DraftsRuntime.queueAction() for the rest of the run",
-    allowedIn: ["Library/Scripts/shared/libraries/DraftsRuntime.js"],
+    allowedIn: ["src/Scripts/shared/libraries/DraftsRuntime.js"],
   },
   "no-structured-clone": {
     selectors: ["Identifier[name='structuredClone']"],
@@ -38,7 +37,7 @@ export const restrictions: Record<string, Restriction> = {
     message:
       "applyWorkspace() keeps about 1 MB of native memory per call. Use DraftsRuntime.loadWorkspace(name), " +
       "which skips the call when the workspace is already showing",
-    allowedIn: ["Library/Scripts/shared/libraries/DraftsRuntime.js"],
+    allowedIn: ["src/Scripts/shared/libraries/DraftsRuntime.js"],
   },
   "no-app-current-workspace": {
     selectors: ["MemberExpression[object.name='app'][property.name='currentWorkspace']"],
@@ -57,7 +56,7 @@ export const restrictions: Record<string, Restriction> = {
     message:
       "FileManager.writeJSON() can crash Drafts' native JSON serializer. Write through CloudFS " +
       "(modules/cp/filesystems/CloudFS.js), which round-trips the data through JSON first",
-    allowedIn: ["Library/Scripts/modules/cp/filesystems/CloudFS.js"],
+    allowedIn: ["src/Scripts/modules/cp/filesystems/CloudFS.js"],
   },
   "no-date-only-string": {
     selectors: [
@@ -80,7 +79,7 @@ export const restrictions: Record<string, Restriction> = {
     message:
       "Errors go through DraftsUI so they are logged and copied to the clipboard. Use DraftsUI.displayError(), " +
       'ui.displayErrorMessage() or ui.displayAppMessage("error", ...) instead of app.displayErrorMessage()',
-    allowedIn: ["Library/Scripts/shared/libraries/DraftsUI.js"],
+    allowedIn: ["src/Scripts/shared/libraries/DraftsUI.js"],
   },
 };
 
@@ -105,7 +104,7 @@ const allowances: Linter.Config[] = ruleIds
   .filter((id) => restrictions[id].allowedIn)
   .map((id) => ({ files: restrictions[id].allowedIn, rules: { [`drafts/${id}`]: "off" } }));
 
-const requirePathRule: Linter.RuleEntry = ["error", { root: join(repoRoot, "Library", "Scripts") }];
+const requirePathRule: Linter.RuleEntry = ["error", { repo: repoRoot }];
 
 export default [
   { ignores: ignoredFiles },

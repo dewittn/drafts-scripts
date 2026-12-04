@@ -269,7 +269,7 @@ arrays.
 
 ## Editing a season
 
-The Edit Season action (`Library/Actions/bvr/edit-season.js`) changes the
+The Edit Season action (`src/Actions/bvr/edit-season.js`) changes the
 current season of a team-file team in one prompt, prefilled from the file:
 
 - **Name** (`label`). A blank name keeps the old one. The season ID never

@@ -5,7 +5,7 @@ import { bundle } from "./lib/community";
 
 const root = resolve(import.meta.dir, "..");
 const communityDir = join(root, "community");
-const scriptsDir = join(root, "Library/Scripts");
+const scriptsDir = join(root, "src/Scripts");
 
 for (const name of readdirSync(communityDir)) {
   const entry = join(communityDir, name, "script.js");

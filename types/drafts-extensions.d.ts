@@ -37,7 +37,7 @@ interface FileManager {
 }
 
 /**
- * Methods Library/Scripts/vendor/nr.js adds to Draft.prototype. TypeScript does
+ * Methods src/Scripts/vendor/nr.js adds to Draft.prototype. TypeScript does
  * not pick up prototype assignments on an ambient class, so they are declared
  * here. They exist at runtime only after `require("vendor/nr.js")`.
  */
@@ -59,7 +59,7 @@ declare namespace MustacheTemplate {
 }
 
 /**
- * The global Library/Scripts/vendor/birchoutline.js defines. It is a webpack
+ * The global src/Scripts/vendor/birchoutline.js defines. It is a webpack
  * bundle whose `exports.x = ...` lines make TypeScript read the file as a
  * CommonJS module, so its top-level `var birchoutline` is not seen as global.
  * Only the part ThingsParser uses is typed.
@@ -70,7 +70,7 @@ declare var birchoutline: {
 
 /**
  * Set in a Drafts action's Script step before it requires a menu action such
- * as Library/Actions/nr/insert-md-characters.js: the names of the actions the
+ * as src/Actions/nr/insert-md-characters.js: the names of the actions the
  * menu offers, in order. Kept in Drafts so the menu can change without a sync.
  */
 declare var actionList: string[];

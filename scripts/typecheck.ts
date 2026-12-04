@@ -1,11 +1,13 @@
 #!/usr/bin/env bun
 import ts from "typescript";
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { findSource, resolveDraftsRequire, sourceDir } from "./lib/source-tree";
 
 const root = resolve(import.meta.dir, "..");
-const scriptsDir = join(root, "Library", "Scripts");
-const actionsDir = join(root, "Library", "Actions");
+const scriptsDir = join(sourceDir(root), "Scripts");
+const actionsDir = join(sourceDir(root), "Actions");
+const testsDir = join(root, "Library", "Tests");
 const vendorDir = join(scriptsDir, "vendor");
 
 function readConfig(path: string): ts.ParsedCommandLine {
@@ -25,7 +27,8 @@ const options = config.options;
 const typeFiles = config.fileNames.filter((file) => file.endsWith(".d.ts"));
 const sourceFiles = config.fileNames.filter((file) => !file.endsWith(".d.ts"));
 
-const isEntry = (file: string) => file.startsWith(`${actionsDir}/`) || file.endsWith("-test.js");
+const isTest = (file: string) => /-test\.[jt]s$/.test(file);
+const isEntry = (file: string) => file.startsWith(`${actionsDir}/`) || isTest(file);
 const entries = sourceFiles.filter(isEntry);
 const libraries = sourceFiles.filter((file) => !isEntry(file));
 
@@ -34,7 +37,8 @@ const vendorFiles = [...new Bun.Glob("**/*.js").scanSync({ cwd: vendorDir, absol
 const rewrite = (text: string) =>
   text.replace(/\brequire(\s*\()/g, "Require$1").replace(/\bmodule\.exports\b/g, "module.Exports");
 
-const isProjectScript = (file: string) => file.endsWith(".js") && file.startsWith(`${root}/Library/`);
+const isProjectScript = (file: string) =>
+  /\.[jt]s$/.test(file) && !file.endsWith(".d.ts") && [scriptsDir, actionsDir, testsDir].some((dir) => file.startsWith(`${dir}/`));
 
 const parsed = new Map<string, ts.SourceFile>();
 const host = ts.createCompilerHost(options);
@@ -53,8 +57,7 @@ function requiresOf(file: string): string[] {
   const text = ts.sys.readFile(file) ?? "";
   const found: string[] = [];
   for (const match of text.matchAll(/\brequire\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) {
-    const candidates = [join(scriptsDir, match[1]), join(dirname(file), match[1])];
-    const target = candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+    const target = resolveDraftsRequire(match[1], root) ?? findSource(join(dirname(file), match[1]));
     target && found.push(resolve(target));
   }
   return found;
@@ -87,7 +90,7 @@ diagnostics.push(...libraryProgram.getOptionsDiagnostics(), ...libraryProgram.ge
 for (const file of [...typeFiles, ...libraries]) diagnostics.push(...fileDiagnostics(libraryProgram, file));
 
 const nameNotFound = new Set([2304, 2552]);
-const isAction = (file: string) => file.startsWith(`${actionsDir}/`) && !file.endsWith("-test.js");
+const isAction = (file: string) => file.startsWith(`${actionsDir}/`) && !isTest(file);
 const isLibraryFile = (file: string) => file.startsWith(`${scriptsDir}/`) && !file.startsWith(`${vendorDir}/`);
 
 const positionOf = (diagnostic: ts.Diagnostic) => `${diagnostic.file!.fileName}:${diagnostic.start}`;
