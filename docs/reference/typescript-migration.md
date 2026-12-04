@@ -388,7 +388,7 @@ Notes on estimate:
 | 2. Bun build | ~4-6 hrs | ~1.5 hrs | Agent session, same day. Parity validated against Gulp in scratch folders |
 | 3. Guardrails | ~5-8 hrs | | |
 | 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
-| 5. Core types | ~4-6 hrs | | |
+| 5. Core types | ~4-6 hrs | ~1.5 hrs so far | Agent session, 2026-12-04. Typing done; owner questions and their fix rounds remain |
 | 6. Remaining types | ~4-6 hrs | | |
 | 7. Test infra | ~1.5-3 hrs | | |
 | **Total** | **~21-33 hrs** | | |
@@ -759,18 +759,32 @@ Go straight on to the core of Phase 5 (see "How to judge what is left").
 
 Add types to the dependency backbone. Transpiled output shouldn't change.
 
-- [ ] Convert `shared/core/` (ServiceContainer, DependencyProvider)
-- [ ] Define interfaces for all injectable services (UI, DB, FS, Ulysses)
-- [ ] Convert `modules/cp/core/` (ContentPipeline, Statuses, Destinations, RecentRecords)
-- [ ] Convert `modules/cp/managers/` (BaseManager + 5 subclasses)
-- [ ] Type BVR's dependencies: `BVR`, `Team`, and the `{ bvr, team }` objects that classes such as
-  `Attendance`, `PracticePlan` and `TeamEmail` receive. Moved up from Phase 6 (2026-12-02):
-  BVR is where most daily work happens, and while these are `any` the checker cannot see who
-  calls what (see "Add the LSP plugin")
-- [ ] Re-diff after each module to confirm output is unchanged
+- [x] Convert `shared/core/` (ServiceContainer, DependencyProvider) (2026-12-04)
+- [x] Define interfaces for the injectable services (UI, DB, FS, Ulysses): `services.d.ts`,
+  `cp.d.ts` and `bvr.d.ts`, beside the code in `src/Scripts/`
+- [x] Convert `modules/cp/core/` (ContentPipeline, Statuses, Destinations, RecentRecords)
+- [x] Convert `modules/cp/managers/` (BaseManager + 5 subclasses)
+- [x] Type BVR's dependencies: `BVR.ts`, `Team.ts`, and JSDoc types for the `{ bvr, team }`
+  objects in the twelve classes that receive them, which stay `.js` for now
+- [x] Check every converted file with `bun run equivalence`
+- [ ] The user answers the owner questions, and the fixes land as their own rounds
+- [ ] Sync to Drafts. Held until the questions are answered (user, 2026-12-04)
 
 **Gate**: Diff still clean. Type checker catches real issues (e.g., nullable access).
 This is where agent-assisted development starts to improve noticeably.
+
+**Result so far (2026-12-04), on `feature/core-types`, not synced.** 14 files are `.ts` and
+each transpiles to the same code as its `.js` did. `.ts` files are checked with `strict` on,
+`.js` files as loosely as before. Probes showed a wrong argument, a misspelled method and an
+unchecked missing value failing the check, from `.js` callers such as `Attendance` too. The
+baseline went from 210 to 277, on purpose: strict types exposed 36 unguarded paths, 12 patterns
+the checker cannot follow and 21 test errors where fakes fall short of the real classes, and a
+conversion round changes no behaviour. `typecheck-findings.md` lists each with its fix or the
+owner question it waits on. No flow recording changed.
+
+The files whose looseness still hides the most, for Phase 6 to take first: `DocumentFactory`
+and the three document classes, `NocoController`, `Settings` and `DataFile` in `CloudFS.js`
+(the reason for five `as` casts where files load), `TeamConfig` and `Season`.
 
 ### Add the LSP plugin (after Phase 5)
 
@@ -791,6 +805,15 @@ Why it waits (checked 2026-12-02 with the TypeScript language service):
   worse than text search. A missed caller of this kind put the todos pop-up ahead of the
   Attendance Taken shortcut (ae2dea7, fixed in 5181b1c).
 - **Per-edit diagnostics would be noise** while hundreds of baselined errors remain.
+
+**Checked 2026-12-04 with the TypeScript language service.** With the `require` rewrite that
+`scripts/typecheck.ts` applies, references to `BVR.pinDraft`, `Team.loadPracticePlan`,
+`PracticePlan.load` and `Team.takeAttendance` match `git grep` exactly. A stock language server
+still misses callers: it finds `pinDraft` in `Attendance` and `PracticePlan` but not in
+`SeasonEditor` and `SeasonSetup`, because every `.js` file that calls `require()` is a module to
+it, so a class such as `Season` named in a JSDoc type resolves to nothing. The gate below needs
+one of: the intermediate BVR classes converted to `.ts` (at least `Season`, `PracticePlan`,
+`Game`, `Attendance`), or a language-server plugin that applies the rewrite. Not decided.
 
 - [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`
 - [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`

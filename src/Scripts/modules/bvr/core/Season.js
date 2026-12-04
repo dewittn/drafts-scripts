@@ -1,12 +1,19 @@
 class Season {
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
+  /** @type {TeamTemplateSettings} */
   #tmplSettings;
   #store;
   #formLinks;
   #seasonFormLinks;
+  /** @type {BVRDependencies} */
   #dependencies;
 
+  /**
+   * @param {BVRDependencies} [dependencies]
+   */
   constructor(dependencies) {
     this.#dependencies = dependencies;
 

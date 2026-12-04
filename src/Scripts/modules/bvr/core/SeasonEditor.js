@@ -6,9 +6,15 @@ if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.
 if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
 
 class SeasonEditor {
+  /** @type {Season} */
   #season;
+  /** @type {SeasonSetup} */
   #setup;
 
+  /**
+   * @param {Season} season
+   * @param {SeasonSetup} setup
+   */
   constructor(season, setup) {
     this.#season = season;
     this.#setup = setup;

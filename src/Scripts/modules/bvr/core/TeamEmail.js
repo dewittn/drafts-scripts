@@ -4,10 +4,16 @@ if (typeof TeamEmailList == "undefined") require("modules/bvr/utils/TeamEmailLis
 if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 
 class TeamEmail {
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
+  /** @type {TeamTemplateSettings} */
   #tmplSettings;
 
+  /**
+   * @param {BVRDependencies} dependencies
+   */
   constructor({ bvr, team, tmplSettings }) {
     this.#bvr = bvr;
     this.#team = team;
@@ -28,7 +34,7 @@ class TeamEmail {
 
   /**
    * @param {Draft} target
-   * @param {DraftsUI} ui
+   * @param {UIService<BVRUISections>} ui
    * @returns {void}
    */
   static clean(target, ui) {

@@ -1,15 +1,22 @@
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class PracticePlan {
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
   #settings;
+  /** @type {TeamTemplateSettings} */
   #tmplSettings;
   #weekID;
   #monday;
   #ppData;
+  /** @type {BVRDependencies} */
   #dependencies;
 
+  /**
+   * @param {BVRDependencies} [dependencies]
+   */
   constructor(dependencies) {
     this.#dependencies = dependencies;
 
@@ -118,7 +125,7 @@ class PracticePlan {
 
   /**
    * @param {{ dryRun?: boolean }} [options]
-   * @returns {void}
+   * @returns {false | void}
    */
   create({ dryRun = false } = {}) {
     if (!this.team.season.ensureCurrentSeason() || !this.#hasStartDate()) return;
@@ -234,7 +241,7 @@ class PracticePlan {
     const menuItems = planIDs.map((planID) => {
       const plan = Draft.find(this.practicePlans[planID]);
       const name = plan == undefined ? `${planID} (draft not found)` : plan.displayTitle;
-      return { type: "button", data: { name, value: planID } };
+      return /** @type {MenuItem} */ ({ type: "button", data: { name, value: planID } });
     });
     const prompt = this.bvr.ui.buildMenu({ ...pickPlan, menuItems });
     if (prompt.show() == false) return undefined;

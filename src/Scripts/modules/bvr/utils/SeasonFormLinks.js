@@ -1,8 +1,12 @@
 if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
 
 class SeasonFormLinks {
+  /** @type {Season} */
   #season;
 
+  /**
+   * @param {Season} season
+   */
   constructor(season) {
     this.#season = season;
   }

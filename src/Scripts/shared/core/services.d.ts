@@ -39,6 +39,13 @@ interface MenuSettings extends PromptText {
   menuItems: MenuItem[];
 }
 
+interface MenuPrompt {
+  menuTitle?: string;
+  menuMessage?: string;
+  isCancellable?: boolean;
+  menuItems: MenuItem[];
+}
+
 type YesNoSettings = PromptText & { menuItems?: MenuItem[] };
 
 type YesNoAnswer = string | false;
@@ -62,13 +69,13 @@ interface UIUtilitiesService {
   getFieldValuesFromPrompt(menu: Prompt, field: string): unknown;
 }
 
-interface UIService {
+interface UIService<Sections = Record<string, unknown>> {
   debug: boolean;
   readonly draftLogUUID: string | undefined;
   utilities: UIUtilitiesService;
-  settings(fnName: string): unknown;
-  settingsCopy(fnName: string): unknown;
-  buildMenu(menuSettings: MenuSettings): Prompt;
+  settings<K extends keyof Sections & string>(fnName: K): Sections[K];
+  settingsCopy<K extends keyof Sections & string>(fnName: K): Sections[K];
+  buildMenu(menuSettings: MenuPrompt): Prompt;
   yesNoPrompt(menuSettings: YesNoSettings | undefined): YesNoAnswer;
   showPages(pages: PromptText[]): void;
   insertAtCursor(text: string): void;

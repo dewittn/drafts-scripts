@@ -75,13 +75,21 @@ conversion" below. The tests the stricter types reached got type-only JSDoc anno
 which cleared 37 of their 43 new errors; 12 test errors are baselined, six of them new
 casts that record where a mock does not match its service interface.
 
+Updated 2026-12-04 (Phase 5, stage 2, `feature/core-types`): 277 errors in 253 entries.
+`BVR` and `Team` became `.ts`, BVR's services joined the service map, and the classes that
+receive `{ bvr, team, tmplSettings }` got JSDoc types on their injected fields, so their
+calls through `bvr` and `team` are checked. That fixed the `this.constructor` error in
+`BVR` and exposed 3 real-bug candidates, 2 checker limitations, 1 ambiguous Drafts
+behavior and 9 test-only errors, each under "BVR conversion" below. The three Content
+Pipeline mock casts changed wording only (`UIService` is now generic).
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 33 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 33 came with the strict types of 2026-12-04 and wait on the owner's answers |
-| Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 64 | Valid JavaScript TypeScript cannot follow |
+| Real-bug candidates | 36 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The 36 came with the strict types of 2026-12-04 and wait on the owner's answers |
+| Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
+| Checker limitations in source | 65 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
-| Test-only | 162 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 171 | Test patterns TypeScript cannot follow (214 at baseline) |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -131,6 +139,14 @@ names the owner question each one waits on.
 | 2 | `RecentRecord` `title`, `id` | The constructor takes `null` (`RecentRecords.delete()` passes null entries) but these getters do not handle it | Can the recent-records file hold empty entries? |
 | 2 | `BaseManager.throwDBError`, `ContentPipeline.#throwDBError` (unused) | Write into `db.stackTrace`, which is `undefined` until the database records an error. `NocoController` sets it before every error it reports, so this is low risk | None. Default fix: `{ ...this.db.stackTrace, parentFunction }`, and delete the unused private copy |
 
+### BVR conversion (2026-12-04)
+
+| Errors | Where | What goes wrong | Owner question |
+|--------|-------|-----------------|----------------|
+| 1 | `Team.insertPlayerName` (`Team.ts:357`) | A team with no roster draft ID (none in teams.yaml and none in its season, as for MS Girls Basketball today) looks up `Draft.find(undefined)` and stops with a script error on `.tasks` | Should Insert Player Name say "no roster draft" instead, as Update Roster does? |
+| 1 | `Team.#queueThingsProject` (`Team.ts:432`) | If the game-day or end-of-season project template creates no draft, "Things Parser" is queued with no draft | None. Default fix: stop with an error when `projectTemplate.draft` is undefined |
+| 1 | `PracticePlan.templateFile` (`PracticePlan.js:110`) | When the old `practicePlans.json` has a `practicePlanFile` key, the template name comes from `team.templateFile`, which `Team` does not have, so it becomes `bvr/undefined` | Is `practicePlanFile` still set anywhere? If not, delete the branch |
+
 ## Ambiguous, verify in Drafts
 
 These depend on runtime behavior the definitions do not capture. Each can be checked with
@@ -138,10 +154,11 @@ the "Eval Draft" action.
 
 | Location | Error | Question |
 |----------|-------|----------|
-| `src/Scripts/modules/bvr/core/Team.js:254`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
+| `src/Scripts/modules/bvr/core/Team.ts:338`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
 | `src/Scripts/modules/bvr/core/Game.js:539` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
 | `src/Scripts/modules/cp/templates/AuthorUpdate.js:82,85` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
 | `src/Scripts/modules/bvr/core/Game.js:568` | `templateTags` does not exist on `TmplSettings` | `TmplSettings` builds its fields dynamically, so this is likely fine. |
+| `src/Scripts/modules/bvr/core/Team.ts:381` | `Draft.find()` gets `string \| undefined` | Update Roster on a team with no roster draft ID calls `Draft.find(undefined)`, then shows "has no roster draft" if the result is undefined. Check that `Draft.find(undefined)` returns undefined rather than throwing. If it does, the code is fine and a guard before the call would only make that explicit. |
 
 ## Checker limitations in source
 
@@ -150,7 +167,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| `this.constructor.X` | 23 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline` does, 2026-12-04). One instance hides a real gap. `Settings.basePath` at `src/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
+| `this.constructor.X` | 22 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline` and `BVR` do, 2026-12-04). One instance hides a real gap. `Settings.basePath` at `src/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
 | `Settings` fields | 11 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. A typed settings interface fixes this in Phase 4. |
 | Setters that return a value | 5 | `BearDocument.js:66`, `DraftsDocument.js:63`, `TestDocument.js:24,40`, `UlyssesDocument.js:67`. The return value is discarded. Harmless. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. |
@@ -158,6 +175,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
 | Content Pipeline conversion (2026-12-04) | 10 | Checker limitation. Runtime is fine; each needs a rewrite, which a conversion round may not make. The rewrites are listed below the table. |
+| BVR conversion (2026-12-04) | 2 | Checker limitation, rewrites below the table. `Team.globalTemplateTags` reads the private `#bvr`, which the constructor always sets through `teamsData`. `BVR.cleanUpName` indexes a regex match, and every caller passes a task line, which always matches. |
 
 Rewrites that clear the Content Pipeline checker limitations. All but the last are
 behavior-neutral; the equivalence gate will not pass them, so verify with `bun run test`
@@ -176,6 +194,11 @@ and the flow recordings instead.
   true means `currentRecord` is set, so every reachable path is unchanged.
 - `NavigationManager.routeToFunction` (1): `const routeArgs = Array.isArray(args) ? args : [args];`
   and return `{ action: name, args: routeArgs }`.
+- `Team.globalTemplateTags` (1): `return this.bvr.globalTags;`. The getter returns the same object,
+  because the constructor reads `teamsData` through `this.bvr` before anything else.
+- `BVR.cleanUpName` (1): `const [textToClean] = text.match(regex) ?? [""];`. Every caller passes a
+  task line, which always matches, so only an input that cannot happen changes (from a script
+  error to an empty name).
 - `ContentPipeline.#functionToRunNext` (1): not neutral, and it waits on the owner's list
   of menu steps. Keep the allowed names in one `as const` array, type `Route.action` as
   its union, check the button value against it in `NavigationManager.routeToFunction`
@@ -201,6 +224,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 |---------|--------|--------|
 | Assigned inside a callback | 133 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. This happens even with `strictNullChecks` off. A JSDoc `/** @type {MockUI} */` on the `let` fixes it, as in `mockui-test.js` (was 190). |
 | Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
+| Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (4), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, and `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1). A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
 | Fakes and mocks against the typed Content Pipeline (2026-12-04) | 12 | Left after type-only annotations, because clearing them would change what the test does. Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Three partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches), `recent-records-match-test.js` (dependencies without `database`) |
 | Other | 8 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `mocks.js:401` passes a number to `parseInt`. `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 

@@ -10,11 +10,18 @@ class WeeklySchedule {
   static monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   static schoolDays = 5;
 
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
+  /** @type {TeamTemplateSettings} */
   #tmplSettings;
+  /** @type {BVRDependencies} */
   #dependencies;
 
+  /**
+   * @param {BVRDependencies} dependencies
+   */
   constructor(dependencies) {
     const { bvr, team, tmplSettings } = dependencies;
     this.#dependencies = dependencies;

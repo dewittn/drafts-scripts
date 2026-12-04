@@ -17,25 +17,26 @@ require("modules/bvr/messages/message_factory.js");
 
 class BVR {
   static settingsFile = "bvr/settings.json";
-  #settings;
-  #ui;
-  #services;
-  #staff;
-  #forms;
-  #globalTags;
+  declare ["constructor"]: typeof BVR;
+  #settings: BVRSettingsFile | undefined;
+  #ui: UIService<BVRUISections> | undefined;
+  #services: ServiceContainer;
+  #staff: Staff | undefined;
+  #forms: FormsFile | undefined;
+  #globalTags: TemplateTags | undefined;
 
   constructor() {
     this.#services = ServiceContainer.getInstance();
 
     if (!this.#services.has('bvrSettings')) {
-      this.#services.register('bvrSettings', () => {
+      this.#services.register('bvrSettings', (): BVRSettingsFile => {
         if (typeof Settings == "undefined") require("modules/cp/filesystems/CloudFS.js");
-        return new Settings(this.settingsFile);
+        return new Settings(this.settingsFile) as BVRSettingsFile;
       }, true);
     }
 
     if (!this.#services.has('bvrUI')) {
-      this.#services.register('bvrUI', (c) => {
+      this.#services.register('bvrUI', (c): UIService<BVRUISections> => {
         if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
         const settings = c.get('bvrSettings');
         return new DraftsUI(settings.ui);
@@ -45,14 +46,14 @@ class BVR {
     this.#loadWorkspace();
   }
 
-  get settings() {
+  get settings(): BVRSettingsFile {
     if (!this.#settings) {
       this.#settings = this.#services.get('bvrSettings');
     }
     return this.#settings;
   }
 
-  get ui() {
+  get ui(): UIService<BVRUISections> {
     if (!this.#ui) {
       this.#ui = this.#services.get('bvrUI');
       this.#ui.debug = true;
@@ -60,49 +61,49 @@ class BVR {
     return this.#ui;
   }
 
-  set ui(value) {
+  set ui(value: UIService<BVRUISections>) {
     this.#ui = value;
   }
 
-  get settingsFile() {
+  get settingsFile(): string {
     return this.constructor.settingsFile;
   }
 
-  get uiSettings() {
+  get uiSettings(): unknown {
     return this.settings.ui;
   }
 
-  get dirPrefix() {
+  get dirPrefix(): string {
     return this.settings.dirPrefix != undefined
       ? this.settings.dirPrefix
       : "";
   }
 
-  get teamSettingsFile() {
+  get teamSettingsFile(): string {
     return `${this.dirPrefix}${this.settings.teamSettingsFile}`;
   }
 
-  get ppSettingsFile() {
+  get ppSettingsFile(): string {
     return `${this.dirPrefix}${this.settings.ppSettingsFile}`;
   }
 
-  get defaultTemplateFile() {
+  get defaultTemplateFile(): string {
     return this.settings.defaultTemplateFile;
   }
 
-  get msgTeamNameTag() {
+  get msgTeamNameTag(): string {
     return this.settings.msgTeamNameTag;
   }
 
-  get weekIDTemplateTag() {
+  get weekIDTemplateTag(): string {
     return this.settings.weekIDTemplateTag;
   }
 
-  get workspace() {
+  get workspace(): string {
     return this.settings.workspace;
   }
 
-  get ppDataFile() {
+  get ppDataFile(): string {
     const dataFile = this.settings.ppDataFile == undefined
       ? `practicePlans.json`
       : this.settings.ppDataFile;
@@ -110,57 +111,57 @@ class BVR {
     return `${this.dirPrefix}${dataFile}`;
   }
 
-  get ppData() {
+  get ppData(): DataFile {
     if (this.settings.ppData != undefined) return this.settings.ppData;
 
     return new DataFile(this.ppDataFile);
   }
 
-  get coachingDraftID() {
+  get coachingDraftID(): string {
     return this.settings.coachingDraftID;
   }
 
-  get recordsFile() {
+  get recordsFile(): string {
     return `${this.dirPrefix}${this.settings.recordsFile}`;
   }
 
-  get teamFilesDir() {
+  get teamFilesDir(): string {
     const dir = this.settings.teamFilesDir == undefined
       ? "teams/"
       : this.settings.teamFilesDir;
     return `${this.dirPrefix}${dir}`;
   }
 
-  get formLinksFile() {
+  get formLinksFile(): string {
     const file = this.settings.formLinksFile == undefined ? "formLinks.json" : this.settings.formLinksFile;
     return `${this.dirPrefix}${file}`;
   }
 
-  teamFilePath(teamID) {
+  teamFilePath(teamID: string): string {
     return `${this.teamFilesDir}${teamID}.json`;
   }
 
-  get staff() {
+  get staff(): Staff {
     if (!this.#staff) this.#staff = Staff.load(`${this.dirPrefix}${this.settings.staffFile}`);
     return this.#staff;
   }
 
-  get forms() {
+  get forms(): FormsFile | undefined {
     if (!this.#forms) this.#forms = DataFile.load(`${this.dirPrefix}${this.settings.formsFile}`);
     return this.#forms;
   }
 
-  get attendanceOffice() {
+  get attendanceOffice(): string {
     return this.settings.attendanceOffice;
   }
 
-  levelSettings(level) {
+  levelSettings(level: TeamLevel): LevelSettings {
     const data = DataFile.load(`${this.dirPrefix}${this.settings.levelsDir}${level}.json`);
     if (data == undefined) throw new Error(`No settings for level "${level}" (levels/${level}.yaml)`);
     return data;
   }
 
-  get globalTags() {
+  get globalTags(): TemplateTags {
     if (!this.#globalTags) {
       const headCoach = this.settings.headCoach;
       this.#globalTags = { ...this.settings.globalTemplateTags };
@@ -172,60 +173,60 @@ class BVR {
     return this.#globalTags;
   }
 
-  createDraftFromTemplate(settings) {
+  createDraftFromTemplate(settings: ConstructorParameters<typeof Template>[0]): Template {
     const template = new Template(settings);
     template.archive().save().activate();
     return template;
   }
 
-  pinDraft(workingDraft) {
+  pinDraft(workingDraft: Draft): void {
     editor.load(workingDraft);
     editor.pinningEnabled = true;
     this.ui.displayAppMessage("info", "Attendance draft loaded.");
   }
 
-  unpinDraft(workingDraft) {
+  unpinDraft(workingDraft: Draft): void {
     editor.load(workingDraft);
     app.stopLiveActivity(workingDraft);
     editor.pinningEnabled = false;
   }
 
-  formatDateYMD(date) {
+  formatDateYMD(date: Date): string {
     const { day, month, year } = this.#deconstructDate(date);
 
     return `${year}-${month}-${day}`;
   }
 
-  formatDateMDY(date) {
+  formatDateMDY(date: Date): string {
     const { day, month, year } = this.#deconstructDate(date);
 
     return `${month}-${day}-${year}`;
   }
 
-  cleanUpName(text) {
+  cleanUpName(text: string): string {
     const regex = /(?<=\]).*?(?=\(|$)/;
 
     const textToClean = text.match(regex)[0];
     return textToClean.replace(/\*/g, "").trim();
   }
 
-  getMonth(d = new Date()) {
+  getMonth(d: Date = new Date()): string | number {
     const month = d.getMonth() + 1;
     if (month < 10) return `0${month}`;
     return month;
   }
 
-  getDay(d = new Date()) {
+  getDay(d: Date = new Date()): string | number {
     const day = d.getDate();
     if (day < 10) return `0${day}`;
     return day;
   }
 
-  getYear(d = new Date()) {
+  getYear(d: Date = new Date()): number {
     return d.getFullYear();
   }
 
-  #deconstructDate(date) {
+  #deconstructDate(date: Date): { day: string | number; month: string | number; year: number } {
     return {
       day: this.getDay(date),
       month: this.getMonth(date),
@@ -233,7 +234,7 @@ class BVR {
     };
   }
 
-  #loadWorkspace() {
+  #loadWorkspace(): void {
     if (DraftsRuntime.loadWorkspace(this.workspace)) return;
     this.ui.displayAppMessage("info", "Workspace is already loaded.");
   }

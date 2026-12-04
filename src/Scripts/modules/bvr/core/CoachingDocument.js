@@ -2,8 +2,12 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
 
 class CoachingDocument {
+  /** @type {BVR} */
   #bvr;
 
+  /**
+   * @param {BVR} bvr
+   */
   constructor(bvr) {
     this.#bvr = bvr;
   }

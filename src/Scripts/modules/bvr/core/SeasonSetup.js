@@ -3,9 +3,15 @@ if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkSt
 if (typeof TeamConfig == "undefined") require("modules/bvr/utils/TeamConfig.js");
 
 class SeasonSetup {
+  /** @type {Season} */
   #season;
+  /** @type {TeamTemplateSettings} */
   #tmplSettings;
 
+  /**
+   * @param {Season} season
+   * @param {TeamTemplateSettings} tmplSettings
+   */
   constructor(season, tmplSettings) {
     this.#season = season;
     this.#tmplSettings = tmplSettings;

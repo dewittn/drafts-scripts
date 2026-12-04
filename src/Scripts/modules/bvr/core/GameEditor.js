@@ -3,8 +3,12 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
 
 class GameEditor {
+  /** @type {Game} */
   #game;
 
+  /**
+   * @param {Game} game
+   */
   constructor(game) {
     this.#game = game;
   }

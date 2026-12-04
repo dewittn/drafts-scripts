@@ -443,7 +443,7 @@
   {
     "file": "Library/Tests/integration/cp/drafts-document-lifecycle-test.js",
     "code": 2352,
-    "message": "Conversion of type 'UIService' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
+    "message": "Conversion of type 'UIService<Record<string, unknown>>' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService<Record<string, unknown>>' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
     "line": "const mockUI = /** @type {MockUI} */ (container.get('cpUI'));",
     "count": 1
   },
@@ -541,7 +541,7 @@
   {
     "file": "Library/Tests/integration/cp/pipeline-workflow-test.js",
     "code": 2352,
-    "message": "Conversion of type 'UIService' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
+    "message": "Conversion of type 'UIService<Record<string, unknown>>' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService<Record<string, unknown>>' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
     "line": "const mockUI = /** @type {MockUI} */ (container.get('cpUI'));",
     "count": 1
   },
@@ -854,6 +854,69 @@
     "count": 1
   },
   {
+    "file": "Library/Tests/unit/bvr/attendance-form-test.js",
+    "code": 2740,
+    "message": "Type '{ uuid: any; content: any; updates: number; readonly lines: any; append(text: any): void; update(): void; }' is missing the following properties from type 'Draft': title, displayTitle, linesWithPrefix, urls, and 45 more.",
+    "line": "attendance.attendanceDraft = rosterDraft;",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
+    "code": 2740,
+    "message": "Type '{ ui: any; }' is missing the following properties from type 'BVR': #settings, #ui, #services, #staff, and 35 more.",
+    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
+    "code": 2740,
+    "message": "Type '{ calendar: string; coachNames: string[]; }' is missing the following properties from type 'Team': #bvr, #weekID, #ppData, #settings, and 72 more.",
+    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
+    "code": 2740,
+    "message": "Type '{}' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 6 more.",
+    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/season-storage-test.js",
+    "code": 2740,
+    "message": "Type '{ currentSeasonData: { attendanceDraftID: string; }; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "line": "realTeam.season = { currentSeasonData: { attendanceDraftID: \"ROSTER-FROM-SEASON\" } };",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/season-storage-test.js",
+    "code": 2740,
+    "message": "Type '{ currentSeasonData: { attendanceDraftID: null; }; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "line": "realTeam.season = { currentSeasonData: { attendanceDraftID: null } };",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/season-storage-test.js",
+    "code": 2740,
+    "message": "Type '{ currentSeasonData: undefined; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "line": "realTeam.season = { currentSeasonData: undefined };",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/team-actions-test.js",
+    "code": 2740,
+    "message": "Type '{ currentSeasonID: string; currentSeasonLabel: string; currentSeasonData: { attendanceDraftID: string; }; currentSeasonRecord: any[]; ensureCurrentSeason: () => boolean; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 39 more.",
+    "line": "team.season = stubSeason();",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/team-email-test.js",
+    "code": 2740,
+    "message": "Type '{ teamEmail: { templateFile: string; draftTags: string[]; }; teamEmailList: { templateFile: string; }; }' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 4 more.",
+    "line": "new TeamEmail({ bvr: { ui, staff }, team, tmplSettings }).create(message);",
+    "count": 1
+  },
+  {
     "file": "Library/Tests/unit/cp/document-delete-test.js",
     "code": 2345,
     "message": "Argument of type '{ dependencyProvider: { ui: MockUI; settings: { delContent: any; }; }; database: MockDatabase; recentRecords: { delete: () => number; }; readonly activeDoc: { docID: string; title: string; inPipeline: any; delete(): void; }; setActiveDoc(): void; }' is not assignable to parameter of type 'ManagerContext'.   Type '{ dependencyProvider: { ui: MockUI; settings: { delContent: any; }; }; database: MockDatabase; recentRecords: { delete: () => number; }; readonly activeDoc: { docID: string; title: string; inPipeline: any; delete(): void; }; setActiveDoc(): void; }' is missing the following properties from type 'ManagerContext': services, statuses, destinations, documentFactory",
@@ -863,7 +926,7 @@
   {
     "file": "Library/Tests/unit/cp/document-factory-test.js",
     "code": 2352,
-    "message": "Conversion of type 'UIService' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
+    "message": "Conversion of type 'UIService<Record<string, unknown>>' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService<Record<string, unknown>>' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
     "line": "const mockUI = /** @type {MockUI} */ (container.get('cpUI'));",
     "count": 1
   },
@@ -1078,10 +1141,10 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/BVR.js",
-    "code": 2339,
-    "message": "Property 'settingsFile' does not exist on type 'Function'.",
-    "line": "return this.constructor.settingsFile;",
+    "file": "src/Scripts/modules/bvr/core/BVR.ts",
+    "code": 2531,
+    "message": "Object is possibly 'null'.",
+    "line": "const textToClean = text.match(regex)[0];",
     "count": 1
   },
   {
@@ -1099,6 +1162,13 @@
     "count": 1
   },
   {
+    "file": "src/Scripts/modules/bvr/core/PracticePlan.js",
+    "code": 2339,
+    "message": "Property 'templateFile' does not exist on type 'Team'.",
+    "line": "return this.team.templateFile;",
+    "count": 1
+  },
+  {
     "file": "src/Scripts/modules/bvr/core/Sport.js",
     "code": 2339,
     "message": "Property 'settingsFile' does not exist on type 'Function'.",
@@ -1106,7 +1176,35 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/Team.js",
+    "file": "src/Scripts/modules/bvr/core/Team.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.attendanceDraft = Draft.find(this.attendanceDraftID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/bvr/core/Team.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "const attendanceDraft = Draft.find(this.attendanceDraftID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/bvr/core/Team.ts",
+    "code": 2345,
+    "message": "Argument of type 'Draft | undefined' is not assignable to parameter of type 'Draft'.   Type 'undefined' is not assignable to type 'Draft'.",
+    "line": "DraftsRuntime.queueAction(\"Things Parser\", projectTemplate.draft);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/bvr/core/Team.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "return this.#bvr.globalTags;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/bvr/core/Team.ts",
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const teamNotes = Draft.query(\"\", \"archive\", this.defaultDraftTags);",

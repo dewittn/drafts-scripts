@@ -1,10 +1,16 @@
 class Attendance {
+  /** @type {BVR} */
   #bvr;
+  /** @type {Team} */
   #team;
   #settings;
   #displayMsgs;
+  /** @type {BVRDependencies} */
   #dependencies;
 
+  /**
+   * @param {BVRDependencies} [dependencies]
+   */
   constructor(dependencies) {
     this.#dependencies = dependencies;
 
