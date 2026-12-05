@@ -8,6 +8,36 @@ const ymd = (date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDa
 
 const event = (title, [year, month, day], { hour = 14, notes = "" } = {}) => calendarEvent(title, new Date(year, month - 1, day, hour), { notes });
 
+test.section("isoMonday");
+
+test.assertEqual(PracticePlan.isoMonday(new Date(2026, 2, 2)), Date.UTC(2026, 2, 2), "Monday returns itself (Mar 2, 2026)");
+test.assertEqual(PracticePlan.isoMonday(new Date(2026, 2, 19)), Date.UTC(2026, 2, 16), "Thursday Mar 19 → Monday Mar 16");
+test.assertEqual(PracticePlan.isoMonday(new Date(2026, 2, 21)), Date.UTC(2026, 2, 16), "Saturday Mar 21 → Monday Mar 16");
+test.assertEqual(PracticePlan.isoMonday(new Date(2026, 2, 22)), Date.UTC(2026, 2, 16), "Sunday Mar 22 → Monday Mar 16");
+
+test.section("weekNumber");
+
+/** @type {[string, [number, number, number], number, string][]} */
+const seasonWeeks = [
+  ["2026-03-02", [2026, 3, 2], 1, "Mar 2 (Mon, start day) → week 1"],
+  ["2026-03-02", [2026, 3, 6], 1, "Mar 6 (Fri, same week) → week 1"],
+  ["2026-03-02", [2026, 3, 8], 1, "Mar 8 (Sun, same week) → week 1"],
+  ["2026-03-02", [2026, 3, 9], 2, "Mar 9 (Mon, next week) → week 2"],
+  ["2026-03-02", [2026, 3, 16], 3, "Mar 16 (Mon) → week 3"],
+  ["2026-03-02", [2026, 3, 19], 3, "Mar 19 (Thu) → week 3"],
+  ["2026-03-02", [2026, 3, 23], 4, "Mar 23 (Mon) → week 4"],
+  ["2026-03-02", [2026, 3, 25], 4, "Mar 25 (Wed) → week 4"],
+  ["2026-03-04", [2026, 3, 4], 1, "Start Wed Mar 4, current Wed Mar 4 → week 1"],
+  ["2026-03-04", [2026, 3, 8], 1, "Start Wed Mar 4, current Sun Mar 8 → week 1 (same ISO week)"],
+  ["2026-03-04", [2026, 3, 9], 2, "Start Wed Mar 4, current Mon Mar 9 → week 2"],
+  ["2025-12-29", [2026, 1, 5], 2, "Start Dec 29 2025, current Jan 5 2026 → week 2"],
+  ["2026-11-16", [2026, 11, 9], 0, "the week before the start is week 0"],
+];
+seasonWeeks.forEach(([start, [year, month, day], expected, message]) => {
+  test.assertEqual(PracticePlan.weekNumber(start, new Date(year, month - 1, day)), expected, message);
+});
+test.assertThrows(() => PracticePlan.weekNumber("", new Date(2026, 8, 7)), "an empty start date is refused by name", "not a start date");
+
 test.section("planMonday");
 
 test.assertEqual(ymd(PracticePlan.planMonday(new Date(2026, 10, 15, 9))), "2026-11-16", "Sunday plans the coming week");

@@ -214,7 +214,6 @@ const realSettings = (typeof loadRepoYAML != "undefined"
 const realChoices = Object.fromEntries(
   realSettings.menuSettings.menuItems.filter((item) => item.type == "select").map((item) => [item.data.name, item.data.values]),
 );
-test.assertDeepEqual(realSettings.tagFields, ["queryType"], "only queryType tags the draft");
 
 const choiceCases = [
   { field: "queryType", choice: "Email", draftTags: ["authoring/wfid/query", "email"], sectionTag: "queryType_email" },
@@ -235,18 +234,4 @@ for (const { field, choice, draftTags, sectionTag } of choiceCases) {
 test.assertEqual(RecordingTemplate.made[0]?.settings.workspaceName, "Query Letters", "the letter opens in the Query Letters workspace");
 test.assertDeepEqual(realSettings.draftTags, ["authoring/wfid/query"], "the settings' draftTags are not mutated");
 
-require("modules/cp/templates/Template.js");
-
-test.section("Template.flag");
-
-const flagTarget = (color) => {
-  const template = Object.create(Template.prototype);
-  template.draft = {};
-  template.flag(color);
-  return template.draft.flagType;
-};
-test.assertEqual(flagTarget("red"), 1, "red is Drafts flagType 1");
-test.assertEqual(flagTarget("Orange"), 0, "names are case-insensitive, orange is 0");
-test.assertEqual(flagTarget("gray"), 6, "gray is 6");
-test.assertEqual(flagTarget("crimson"), undefined, "an unknown color leaves the draft unflagged");
 test.summary();

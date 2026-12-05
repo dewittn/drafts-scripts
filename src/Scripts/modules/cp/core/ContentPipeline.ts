@@ -94,7 +94,7 @@ class ContentPipeline {
           require("modules/cp/filesystems/CloudFS.js");
         }
         return new Settings(this.settingsFile) as CPSettingsFile;
-      }, true);
+      });
     }
 
     if (!this.#services.has("cpFileSystem")) {
@@ -103,7 +103,7 @@ class ContentPipeline {
           require("modules/cp/filesystems/CloudFS.js");
         }
         return new CloudFS(this.basePath);
-      }, true);
+      });
     }
 
     if (!this.#services.has("cpUI")) {
@@ -113,7 +113,7 @@ class ContentPipeline {
         }
         const settings = c.get("cpSettings");
         return new DraftsUI(settings.ui);
-      }, true);
+      });
     }
 
     if (!this.#services.has("textUtilities")) {
@@ -122,7 +122,7 @@ class ContentPipeline {
           require("modules/cp/utils/TextUtilities.js");
         }
         return new TextUtilities();
-      }, true);
+      });
     }
 
     if (!this.#services.has("ulysses")) {
@@ -131,7 +131,7 @@ class ContentPipeline {
           require("shared/libraries/ulysses-v2.js");
         }
         return new Ulysses();
-      }, true);
+      });
     }
   }
 

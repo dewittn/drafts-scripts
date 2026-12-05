@@ -10,7 +10,7 @@ into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `ven
 The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
 `.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done. Of the two small real-bug
 candidates left in `typecheck-findings.md`, `UlyssesDoc.save()` was fixed on 2026-12-05 and the
-`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its rounds 1 to 4 are done on `dev` and its round 5 is next (see
+`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its rounds 1 to 6 are done on `dev` and its round 7, the coverage gaps, is next (see
 "Next steps", items 4 to 6, for everything left open). Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -127,10 +127,10 @@ Three limits to keep in view:
 - 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
   `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
-  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 31 errors
-  on `dev` after test audit round 4 (`typecheck-findings.md` groups them): 7 in tests, 16
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 26 errors
+  on `dev` after test audit round 6 (`typecheck-findings.md` groups them): 2 in tests, 16
   checker limitations, 1 real-bug candidate left on purpose and 7 that depend on Drafts
-  behaviour. It was 90 after the BVR builder of round 4, 108 after its UI fake, 166 after test audit round 3, 200 after round 2, 215 after round 1, 321 after the Ulysses save round, 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  behaviour. It was 31 after test audit round 4, 90 after its BVR builder, 108 after its UI fake, 166 after test audit round 3, 200 after round 2, 215 after round 1, 321 after the Ulysses save round, 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -175,8 +175,15 @@ Three limits to keep in view:
    the test runner. The BVR team builder (`bvrTeam()`, a real `Team` and `Season` over a
    fixture team file) and one `RecordingTemplate` followed the same day (test errors to 66).
    Round 4 finished the same day with typed fakes for the editor, the Drafts service globals,
-   Things and calendars (test errors to 7). **Round 5 is next.** The live LSP diagnostics the
-   plan held back until the baseline shrank can be reconsidered now: 31 errors are left. The
+   Things and calendars (test errors to 7). Rounds 5 and 6 followed (2026-12-05): the shared
+   tests are trimmed and moved to where their subject lives, `ServiceContainer` is down to the
+   four methods production calls, the hollow tests can fail, and the tests that pinned the
+   owner's settings are deleted or moved into the settings check (test errors to 2).
+   **Round 7, the gaps in section 4 of the audit, is next and needs no owner input:** the
+   Convert Draft flow first, then Delete Practice Plan, then the simulator work (`Mail`,
+   `Message`, `Shortcut`, a `#sleep` the simulator can advance) that the Submit Game Report and
+   Ulysses status flows need. Use a fresh builder per flow. The live LSP diagnostics the
+   plan held back until the baseline shrank can be reconsidered now: 26 errors are left. The
    `ManagerContext` builder waits on the owner: the type names concrete classes with
    `#private` fields, so a fake needs either a types-only change to `cp.d.ts` or one cast.
    Round 2 also found slug and title behaviour that looks wrong; it is in `bug-backlog.md`. The owner still removes the Drafts test actions for the three deleted integration
@@ -217,7 +224,7 @@ Three limits to keep in view:
 
 None of these blocks test audit rounds 5 to 7. Each has a default; say "defaults" to take them all.
 
-1. **The `ManagerContext` test builder** (2 of the 7 test errors left). The type names concrete
+1. **The `ManagerContext` test builder** (the 2 test errors left). The type names concrete
    classes with `#private` fields, so no fake can match it. Default: a types-only change in
    `cp.d.ts` that declares `ManagerContext` over what the managers read, so tests pass a
    checked fake. The other way is one cast in a fixture.
@@ -236,9 +243,14 @@ None of these blocks test audit rounds 5 to 7. Each has a default; say "defaults
    `implement-singleton-pattern.md` are prompts for a refactor that was reverted. Default:
    delete all three.
 6. **Live type errors in the editor.** The plan held the LSP's live diagnostics back until the
-   baseline shrank. It is at 31. Default: switch them on. Separately, the `BVR.pinDraft`
+   baseline shrank. It is at 26. Default: switch them on. Separately, the `BVR.pinDraft`
    references check in item 5 below still has not run: the session of 2026-12-05 had no `LSP`
    tool.
+
+7. **A `null` override in `teams.yaml`** now keeps the level's default (`TeamConfig.merge`, its
+   own commit on 2026-12-05). The audit said that was already the behaviour when you chose it;
+   in fact a `null` used to clear the default. No team has a `null` override today. Default:
+   keep the change. Revert that one commit if you want `null` to clear.
 
 By hand, when convenient:
 

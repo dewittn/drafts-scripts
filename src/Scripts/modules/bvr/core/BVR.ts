@@ -32,7 +32,7 @@ class BVR {
       this.#services.register('bvrSettings', (): BVRSettingsFile => {
         if (typeof Settings == "undefined") require("modules/cp/filesystems/CloudFS.js");
         return new Settings(this.settingsFile) as BVRSettingsFile;
-      }, true);
+      });
     }
 
     if (!this.#services.has('bvrUI')) {
@@ -40,7 +40,7 @@ class BVR {
         if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
         const settings = c.get('bvrSettings');
         return new DraftsUI(settings.ui as BVRUISections);
-      }, true);
+      });
     }
 
     this.#loadWorkspace();

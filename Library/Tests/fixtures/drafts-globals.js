@@ -107,12 +107,43 @@ function useEditor(text, range) {
   return fake;
 }
 
+/** @implements {Pick<Window, "applyWorkspace">} */
+class RecordingWindow {
+  /** @param {string | undefined} showing */
+  constructor(showing) {
+    this.currentWorkspace = { name: showing };
+    /** @type {(string | undefined)[]} */
+    this.applied = [];
+  }
+
+  /** @param {Workspace} [workspace] */
+  applyWorkspace(workspace) {
+    this.applied.push(workspace?.name);
+    return true;
+  }
+}
+
+/**
+ * @param {string[]} saved
+ * @param {string | undefined} showing
+ */
+function useWorkspaces(saved, showing) {
+  const shown = new RecordingWindow(showing);
+  const app = new RecordingApp();
+  app.currentWindow = shown;
+  const find = (name) => (saved.includes(name) ? { name } : undefined);
+  setDraftsGlobals({ app, Workspace: { find } });
+  return shown;
+}
+
 /** @typedef {"openURL" | "queueAction" | "getClipboard" | "setClipboard" | "displayErrorMessage" | "displayWarningMessage" | "displayInfoMessage" | "displaySuccessMessage"} FakedAppMember */
 
 /** @implements {Pick<App, FakedAppMember>} */
 class RecordingApp {
   /** @param {string} [clipboard] */
   constructor(clipboard = "") {
+    /** @type {RecordingWindow | undefined} */
+    this.currentWindow = undefined;
     this.clipboard = clipboard;
     /** @type {string[]} */
     this.copied = [];

@@ -18,7 +18,7 @@ Each top-level class registers its own default services, but **only if nothing h
 this.#services = ServiceContainer.getInstance();
 
 if (!this.#services.has("cpUI")) {
-  this.#services.register("cpUI", (c) => new DraftsUI(c.get("cpSettings").ui), true);
+  this.#services.register("cpUI", (c) => new DraftsUI(c.get("cpSettings").ui));
 }
 
 get ui() {
@@ -55,24 +55,23 @@ team.createPracticePlan();
 
 ## Testing with mocks
 
-Reset the container, register the mocks, then construct the class. Its constructor skips any service that is already registered, so the mocks win:
+Register the mocks, then construct the class. Its constructor skips any service that is already registered, so the mocks win. Each test file runs in its own context, so the container starts empty:
 
 ```javascript
 require("shared/core/ServiceContainer.js");
 require("modules/cp/core/ContentPipeline.js");
 
 const container = ServiceContainer.getInstance();
-container.reset();
 
-container.register('cpUI', () => createMockUI(), true);
-container.register('cpDatabase', () => createMockDatabase(records), true);
+container.register('cpUI', () => createMockUI());
+container.register('cpDatabase', () => createMockDatabase(records));
 
 const contentPipeline = new ContentPipeline();
 ```
 
 The constructor also loads a workspace through `app`, so such a test fakes `app` as well (`unit/shared/workspace-guard-test.js`). Most unit tests skip the container and build the class they test directly. See [Testing](reference/testing.md).
 
-`container.resetSingletons()` drops cached instances but keeps the registrations. Use it when a test re-registers a service and wants a fresh object.
+The container has four methods: `getInstance()`, `register()`, `has()` and `get()`. Every service is built once, on first `get()`, and registering a name again drops its cached instance. The methods only tests called (`registerInstance`, `unregister`, `reset`, `resetSingletons`, `getRegisteredServices`) and the non-singleton mode were deleted on 2026-12-05.
 
 ## History
 

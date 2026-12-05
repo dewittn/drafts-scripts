@@ -41,17 +41,6 @@ const [tagged] = new ThingsParser().parse(`- Take out the trash ${ThingsTags.tag
 test.assertEqual(tagged.title, "Take out the trash", "keeps the title clean after @tags");
 test.assertDeepEqual(tagged.tags, ["Chore", "Easy"], "sends each picked tag to Things");
 
-test.section("prompt settings");
-
-const { dateMenu } = loadRepoYAML("nr-settings.yaml").things;
-const fields = Object.fromEntries(dateMenu.menuItems.map((item) => [item.data.value ?? item.data.name, item]));
-test.assertEqual(fields.date.type, "datePicker", "asks for the date with a date picker");
-test.assertEqual(fields.date.data.options.mode, "dateAndTime", "lets the time be picked too");
-test.assertEqual(fields.reminder.type, "switch", "asks about the reminder with a switch");
-test.assertEqual(fields.reminder.data.initialValue, false, "starts with the reminder off");
-test.assertEqual(dateMenu.menuItems.find((item) => item.data.isDefault)?.data.value, "when", "makes Create when the default button");
-test.assertEqual(fields.due?.type, "button", "offers a Create due button");
-
 test.section("projects");
 
 let opened = [];
@@ -104,9 +93,5 @@ test.assertDeepEqual(
 );
 /** @type {any} */ (globalThis).openCallback = () => undefined;
 test.assertEqual(ThingsProjects.fetch("Get Things Projects"), null, "returns null when the shortcut fails");
-
-const settings = loadRepoYAML("nr-settings.yaml").things;
-test.assertEqual(settings.projectsShortcut, "Get Things Projects", "names the shortcut in settings");
-test.assertEqual(new Set(settings.tags).size, settings.tags.length, "lists each common tag once");
 
 test.summary();

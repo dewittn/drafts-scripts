@@ -368,4 +368,92 @@ const cleared = Attendance.uncheckPlayers(attendanceTaken("2026-10-21")).split("
 test.assertDeepEqual(cleared.slice(2, 5), attendanceTaken("2026-10-21").split("\n").slice(2, 5), "Clear Attendance leaves the date, Recorded, and Submitted lines");
 test.assertDeepEqual(cleared.slice(-2), ["- [ ] Here Player (7)", "- [ ] Absent Player (8)"], "Clear Attendance unchecks every player");
 
+test.section("Team.attendanceDraftID");
+
+const rosterOf = (season) => bvrTeam("fixture-team", { bvr: { teamSettingsFile: "../Tests/fixtures/bvr/teams.json" }, season }).attendanceDraftID;
+test.assertEqual(rosterOf({ attendanceDraftID: "ROSTER-FROM-SEASON" }), "ROSTER-FROM-SEASON", "the current season's roster draft comes first");
+test.assertEqual(rosterOf({ attendanceDraftID: null }), "ROSTER-FROM-TEAMS-YAML", "else the one in teams.yaml");
+test.assertEqual(rosterOf(null), "ROSTER-FROM-TEAMS-YAML", "also when there is no current season");
+
+test.section("Team.promoteRoster");
+
+const keptRoster = [
+  "# Attendance: TT 2026 Fall",
+  "[[BVR Coaching]]",
+  "_For: 2026-11-20_",
+  "- [x] Recorded",
+  "---",
+  "- [ ] Synthetic Player (7)",
+  "- [ ] Another Player (8)",
+  "- [ ] No Grade",
+].join("\n");
+const fall2027 = "# Attendance: TT 2027 Fall";
+const promoted = Team.promoteRoster(keptRoster, fall2027);
+test.assertEqual(promoted?.split("\n")[0], fall2027, "the title becomes the current season's");
+test.assertDeepEqual(
+  promoted?.split("\n").slice(5),
+  ["- [ ] Synthetic Player (8)", "- [ ] Another Player (9)", "- [ ] No Grade"],
+  "every grade moves up one, other lines stay",
+);
+test.assertEqual(promoted?.split("\n")[2], "_For: 2026-11-20_", "the date line is left alone");
+test.assertEqual(Team.promoteRoster(promoted, fall2027), undefined, "a roster titled for this season is already updated");
+test.assertEqual(
+  Team.promoteRoster(keptRoster.replace("2026 Fall", "2026 Winter"), "# Attendance: TT 2026 Winter")?.split("\n")[0],
+  undefined,
+  "the same season in the new year (January) is still already updated",
+);
+
+test.section("choosing a team");
+
+const realLoad = TeamFileStore.load;
+/** @type {Record<string, string>} */
+let teamStates = {};
+TeamFileStore.load = (path) => {
+  const state = teamStates[path];
+  if (state == "broken") throw new Error(`${path} cannot be used`);
+  if (state == undefined || state == "none") return undefined;
+  const endDate = state == "ended" ? "2000-01-01" : null;
+  return new TeamFileStore(savable({ schemaVersion: 1, teamID: path, currentSeason: "s", seasons: { s: { endDate } } }));
+};
+
+/** @param {Record<string, string>} states @param {{ pick?: string, allTeams?: boolean, tag?: string }} [options] */
+function chooseTeam(states, { pick, allTeams = false, tag } = {}) {
+  teamStates = states;
+  /** @type {any} */ (globalThis).draft = { hasTag: (t) => t == tag };
+  const ui = mockBVRUI(pick ? { "Select Team": { button: pick, fieldValues: {} } } : {});
+  const pickerBVR = { ...teamBVR, ui, teamSettingsFile: "../Tests/fixtures/bvr/teams-picker.json", teamFilePath: (id) => id };
+  ServiceContainer.getInstance().register("bvr", () => pickerBVR);
+  const chosen = new Team("", { allTeams });
+  const menu = ui.menus.find((menu) => menu.menuTitle == "Select Team");
+  const offered = menu ? menu.menuItems.map((item) => item.data.value) : undefined;
+  return { id: chosen.id, offered, message: menu?.menuMessage, infos: ui.messages("info") };
+}
+
+let chosen = chooseTeam({ "team-a": "active", "team-b": "ended", "team-c": "none" });
+test.assertEqual(chosen.id, "team-a", "the only active team is used");
+test.assertEqual(chosen.offered, undefined, "without a prompt");
+test.assert(chosen.infos.includes("Using Team A."), "and says which team");
+
+chosen = chooseTeam({ "team-a": "active", "team-b": "ended", "team-c": "active" }, { pick: "team-c" });
+test.assertDeepEqual(chosen.offered, ["team-a", "team-c"], "two active teams are offered, and only those");
+test.assertEqual(chosen.id, "team-c", "the picked team is used");
+
+chosen = chooseTeam({ "team-a": "ended", "team-b": "none", "team-c": "broken" }, { pick: "team-b" });
+test.assertDeepEqual(chosen.offered, ["team-a", "team-b", "team-c"], "with no active team, every team is offered");
+test.assertEqual(chosen.message, "No team is in season. Which team would you like to use?", "saying none is in season (ui.yaml's noneActiveMessage)");
+
+chosen = chooseTeam({ "team-a": "active", "team-b": "broken", "team-c": "active" }, { pick: "team-a" });
+test.assertDeepEqual(chosen.offered, ["team-a", "team-c"], "an unreadable team file counts as inactive");
+
+chosen = chooseTeam({ "team-a": "active", "team-b": "ended", "team-c": "none" }, { allTeams: true, pick: "team-b" });
+test.assertDeepEqual(chosen.offered, ["team-a", "team-b", "team-c"], "allTeams (Start New Season) offers every team");
+test.assertEqual(chosen.id, "team-b", "including one between seasons");
+
+chosen = chooseTeam({ "team-a": "active", "team-b": "ended", "team-c": "none" }, { tag: "bvr/b" });
+test.assertEqual(chosen.id, "team-b", "a tagged draft picks its team even between seasons");
+test.assertEqual(chosen.offered, undefined, "without a prompt");
+
+TeamFileStore.load = realLoad;
+
+
 test.summary();

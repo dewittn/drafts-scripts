@@ -393,6 +393,12 @@ assign Drafts globals through `setDraftsGlobals()`, the Things union is narrowed
 throw on the wrong kind, and settings literals are typed. 70 `any` casts on global assignments
 went with them. The "Test-only" table below was rewritten for what is left.
 
+Updated 2026-12-05 (test audit rounds 5 and 6, `dev`): 26 errors, 2 in tests and 24 in source.
+`servicecontainer-test.js` (3) cleared when it was cut to the four methods production calls, and
+`workspace-guard-test.js` (2) when it built `DraftsDoc` from real dependencies. The settings
+check gained a shape: `ThingsSettings.dateMenu` is a `ThingsDateMenu` tuple, so a renamed field
+or an unknown button in `nr-settings.yaml` fails the check.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
@@ -400,7 +406,7 @@ went with them. The "Test-only" table below was rewritten for what is left.
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 7 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and round 4's typed fakes another 135) |
+| Test-only | 2 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and round 4's typed fakes another 135) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -574,14 +580,12 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 
 ## Test-only
 
-Seven are left after test audit round 4 (2026-12-05). The 294 of that morning went by deleting
+Two are left after test audit rounds 4 to 6 (2026-12-05). The 294 of that morning went by deleting
 tests that repeated a flow or tested a fake (152) and by typed shared fakes (135).
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
 | A partial `ManagerContext` | 2 | `document-delete-test.js` and `pipeline-add-test.js` pass a context with only what the method touches. `ManagerContext` names concrete classes with `#private` fields, so a fake cannot match it. Clearing them needs a types-only change to `cp.d.ts` or one cast in a fixture; the owner decides. |
-| `servicecontainer-test.js` | 3 | Adds an undeclared `dependency` field (2) and passes a string as a factory to test the guard (1). Test audit round 5 trims this file. |
-| `workspace-guard-test.js` | 2 | Builds a `DraftsDoc` from partial dependencies (`settings: {}`, `textUtilities: {}`). Test audit round 5 rewrites this file. |
 
 ## Fixed in the definitions
 

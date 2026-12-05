@@ -300,8 +300,21 @@ while unit tests queue replies in order and assert on whole requests. Test files
 remove 250; a typed fake costs a type tag per member. Test errors went from 142 to 7, where the
 audit expected about 45. The
 `ManagerContext` builder waits on the owner, because the type names concrete classes with
-`#private` fields: a fake needs a types-only change to `cp.d.ts` or one cast. Rounds 5 to 7 have
-not started.
+`#private` fields: a fake needs a types-only change to `cp.d.ts` or one cast.
+
+**Rounds 5 and 6 are done (2026-12-05).** Round 5 as planned, with these differences.
+`ServiceContainer.reset()` went too, since nothing called it once `workspace-guard-test.js` was
+rewritten, and dropping the non-singleton mode removed a `true` argument at eight production
+call sites. `workspace-guard-test.js` also lost its `Draft.prototype.activate` section, which
+only forwarded to `loadWorkspace`. Round 6 as planned, each new case proven by breaking its
+source line. One correction: a `null` override did not keep the level's default, it cleared it.
+`TeamConfig.merge` was changed to match the owner's decision, in its own commit. The tests that
+pinned the owner's settings were all value copies and were deleted, except the Things date
+menu, whose shape the code needs: it is now the `ThingsDateMenu` type, enforced by the settings
+check. `destinations-test.js` uses a fixture object, so editing `destinations.yaml` cannot fail
+it. Still pinning real settings, outside the lines the audit listed: the choice-tag loop in
+`query-letter-test.js`, `todoHeading` in `things-parser-test.js`, and the attendance flow and BVR
+simulator, which read the real `forms.yaml` entry IDs. Round 7 has not started.
 
 1. **Tests that pin your real settings.** `attendance-form-test.js` 40-86 (form entry IDs, recipients, team IDs), `drafts-ui-test.js` 46-54 (your Things areas), `gmail-sender-test.js` 118-122, `whats-for-lunch-test.js` 44-46, `things-tags-test.js` 52-61 and 116-118, and `query-letter-test.js` 257 fail whenever you edit those YAML files, not when code breaks. Default: move the ones that guard a shape the code needs into `scripts/lib/settings-check.ts`, and delete the ones that only copy a value.
 2. **The Drafts "Tests" action groups.** The Content Pipeline group's four Unit and five Integration actions run files this plan deletes or rewrites. Default: remove them by hand after round 3, and keep "Welcome" (`cp/test-pipeline.js`) and the "Other" actions. The BVR group's "Test: Create Practice Plan" is run by a flow and stays. "Addendance Dry Run" (`bvr/record-attendance-dry-run.js`, 2 baselined errors, no test) stays unless you no longer use it.

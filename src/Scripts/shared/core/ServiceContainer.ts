@@ -1,9 +1,7 @@
-type ServiceRegistration = { factory: ServiceFactory<unknown>; singleton: boolean };
-
 class ServiceContainer {
   static #instance: ServiceContainer | null = null;
   #singletons = new Map<string, unknown>();
-  #factories = new Map<string, ServiceRegistration>();
+  #factories = new Map<string, ServiceFactory<unknown>>();
 
   constructor() {
     if (ServiceContainer.#instance) {
@@ -19,25 +17,15 @@ class ServiceContainer {
     return ServiceContainer.#instance;
   }
 
-  register<K extends ServiceName>(name: K, factory: ServiceFactory<ServiceMap[K]>, singleton?: boolean): void;
-  register(name: string, factory: ServiceFactory<unknown>, singleton?: boolean): void;
-  register(name: string, factory: ServiceFactory<unknown>, singleton = true) {
+  register<K extends ServiceName>(name: K, factory: ServiceFactory<ServiceMap[K]>): void;
+  register(name: string, factory: ServiceFactory<unknown>): void;
+  register(name: string, factory: ServiceFactory<unknown>) {
     if (typeof factory !== 'function') {
       throw new Error(`Factory for service '${name}' must be a function`);
     }
 
-    this.#factories.set(name, { factory, singleton });
-
-    if (this.#singletons.has(name)) {
-      this.#singletons.delete(name);
-    }
-  }
-
-  registerInstance<K extends ServiceName>(name: K, instance: ServiceMap[K]): void;
-  registerInstance(name: string, instance: unknown): void;
-  registerInstance(name: string, instance: unknown) {
-    this.#singletons.set(name, instance);
-    this.#factories.set(name, { factory: () => instance, singleton: true });
+    this.#factories.set(name, factory);
+    this.#singletons.delete(name);
   }
 
   get<K extends ServiceName>(name: K): ServiceMap[K];
@@ -47,41 +35,18 @@ class ServiceContainer {
       return this.#singletons.get(name);
     }
 
-    const registration = this.#factories.get(name);
-    if (registration == undefined) {
+    const factory = this.#factories.get(name);
+    if (factory == undefined) {
       throw new Error(`Service '${name}' is not registered`);
     }
 
-    const { factory, singleton } = registration;
     const instance = factory(this);
-
-    if (singleton) {
-      this.#singletons.set(name, instance);
-    }
-
+    this.#singletons.set(name, instance);
     return instance;
   }
 
   has(name: string): boolean {
     return this.#factories.has(name);
-  }
-
-  unregister(name: string) {
-    this.#factories.delete(name);
-    this.#singletons.delete(name);
-  }
-
-  reset() {
-    this.#singletons.clear();
-    this.#factories.clear();
-  }
-
-  resetSingletons() {
-    this.#singletons.clear();
-  }
-
-  getRegisteredServices(): string[] {
-    return Array.from(this.#factories.keys());
   }
 }
 

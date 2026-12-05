@@ -40,6 +40,20 @@ describe("DraftsRuntime in a run", () => {
     });
   });
 
+  test("a cancel with no message notes the skipped action without one", () => {
+    const sim = simulate({
+      ...action("Cancel quietly", `
+        ${runtime}
+        DraftsRuntime.cancel();
+        DraftsRuntime.queueAction("Skipped", draft);
+      `),
+      ...action("Skipped", `app.displayInfoMessage("Skipped ran");`),
+    });
+    sim.run("Cancel quietly");
+    expect(sim.events).not.toContain("run: Skipped");
+    expect(sim.actionLog).toEqual(['Skipped queueing "Skipped": the run was cancelled.']);
+  });
+
   test("an error shown through a DraftsUI instance cancels, so a later queue is skipped", () => {
     const sim = simulate({
       ...action("Error then queue", `

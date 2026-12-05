@@ -70,6 +70,27 @@ describe("destinations", () => {
   });
 });
 
+describe("Things date menu", () => {
+  const nrTypes = ["src/Scripts/shared/core/services.d.ts", "src/Scripts/modules/nr/nr.d.ts"]
+    .map((file) => readFileSync(join(repoRoot, file), "utf8"))
+    .join("\n");
+  const dateMenu = (buttonValue: string) => ({
+    menuTitle: "Things Date",
+    menuMessage: "Pick a date",
+    menuItems: [
+      { type: "datePicker", data: { name: "date", options: { mode: "dateAndTime" } } },
+      { type: "switch", data: { name: "reminder", initialValue: false } },
+      { type: "button", data: { name: "Create", value: buttonValue } },
+    ],
+  });
+
+  test("Insert Things Date needs a date and time picker named date, a reminder switch, and when or due buttons", () => {
+    expect(findingsFor(dateMenu("when"), nrTypes, "ThingsDateMenu")).toEqual([]);
+    const [finding] = findingsFor(dateMenu("deadline"), nrTypes, "ThingsDateMenu");
+    expect(finding?.message).toContain("'\"deadline\"' is not assignable to type 'ThingsDateButton'");
+  });
+});
+
 describe("settingsSources", () => {
   const sources = settingsSources(repoRoot);
 

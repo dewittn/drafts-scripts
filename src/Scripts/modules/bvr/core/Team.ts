@@ -21,7 +21,7 @@ class Team {
       this.#services.register('bvr', (): BVR => {
         if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
         return new BVR();
-      }, true);
+      });
     }
 
     this.#teamData = this.#getTeamData(teamID, { allTeams, alwaysAsk });

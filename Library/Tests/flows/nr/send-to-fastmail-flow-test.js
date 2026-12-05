@@ -30,6 +30,14 @@ test.assertDeepEqual(
   "the Fastmail draft has the draft's sender, recipients and subject",
 );
 test.assert(created.bodyValues.text.value.endsWith("---\nFixture Writer\n[writer.example.com](https://writer.example.com/)"), "and the signature");
+test.assert(created.bodyValues.text.value.startsWith("Hi Pat,"), "the body leaves out the title and the email fields");
+test.assertDeepEqual(
+  sim.events.filter((event) => event.startsWith("prompt:")),
+  ["prompt: Send to Fastmail"],
+  "nothing is missing, so the only prompt is the signature question",
+);
+test.assertIncludes(sim.events, "message(success): Fastmail draft created for Pat Example", "success names the recipient");
+test.assertEqual(sim.events.some((event) => event.startsWith("context:")), false, "the action neither fails nor cancels");
 test.assertEqual(sim.findDraft("SIM-EMAIL").isTrashed, false, "the script leaves the draft where it is; After Success is the user's setting");
 
 test.section("Fastmail refuses the request");

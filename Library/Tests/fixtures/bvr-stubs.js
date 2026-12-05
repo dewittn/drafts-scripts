@@ -100,7 +100,7 @@ function bvrTeam(teamID, { ui = mockBVRUI(), bvr = {}, season = {}, file = teamF
     levelSettings: () => ({}),
     ...bvr,
   };
-  ServiceContainer.getInstance().register("bvr", () => fakeBVR, true);
+  ServiceContainer.getInstance().register("bvr", () => fakeBVR);
   /** @type {any} */ (globalThis).draft = openDraft;
   const team = new Team(teamID);
   team.season.store = new TeamFileStore(file);

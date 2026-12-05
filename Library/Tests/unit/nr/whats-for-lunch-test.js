@@ -18,7 +18,12 @@ const menuDraft = {
 - Roasted Chicken Wings
 
 **Sides**
-- Steamed Rice`,
+- Steamed Rice
+
+----
+## Saturday, November 21
+**Main Entree**
+- Weekend Pancakes`,
 };
 
 let fakeEditor = editorWith();
@@ -31,10 +36,6 @@ function run(now, button = "ok") {
   new WhatsForLunch(settings, ui, menuDraft).show(now);
   return ui;
 }
-
-test.section("settings");
-
-test.assertEqual(settings.menuTag, "bvr/menu", "shares the menu tag with Lunch Reminders");
 
 test.section("show()");
 

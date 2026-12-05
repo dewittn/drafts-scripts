@@ -3,9 +3,17 @@ require("../Tests/fixtures/mocks.js");
 require("modules/cp/core/Destinations.js");
 require("modules/cp/utils/TextUtilities.js");
 
-const test = new TestAssertions("Destinations read from cp/destinations.yaml");
+const test = new TestAssertions("Destinations");
 
-const destinationsFile = loadRepoYAML("cp/destinations.yaml");
+/** @type {DestinationsFile} */
+const destinationsFile = {
+  Content: {
+    "essay site": { groupID: "GROUP-ESSAY", statusWhenToConvert: "writing", convertTo: "sheet" },
+    "newsletter.com": { groupID: "GROUP-NEWS", destinationName: "Newsletter.com", statusWhenToConvert: "writing", convertTo: "sheet" },
+    "book notes": { groupID: "GROUP-NOTES", convertTo: "note" },
+    "fixture.studio": { groupID: "GROUP-STUDIO" },
+  },
+};
 const contentKeys = Object.keys(destinationsFile.Content);
 
 function destinationsWith(ui = createMockUI()) {
@@ -29,10 +37,10 @@ test.section("Converting on a status change");
 
 const destinations = destinationsWith();
 const conversions = [
-  { destination: "author update", status: "Writing", expected: { covertDoc: true, newDocType: "sheet" }, label: "a capitalized status matches the YAML's lowercase one" },
-  { destination: "author update", status: "WRITING", expected: { covertDoc: true, newDocType: "sheet" }, label: "in any case" },
-  { destination: "author update", status: "Editing", expected: { covertDoc: false, newDocType: "sheet" }, label: "another status does not convert" },
-  { destination: "book review", status: "Writing", expected: { covertDoc: false, newDocType: "note" }, label: "a destination with no conversion status never converts on a status" },
+  { destination: "essay site", status: "Writing", expected: { covertDoc: true, newDocType: "sheet" }, label: "a capitalized status matches the settings' lowercase one" },
+  { destination: "essay site", status: "WRITING", expected: { covertDoc: true, newDocType: "sheet" }, label: "in any case" },
+  { destination: "essay site", status: "Editing", expected: { covertDoc: false, newDocType: "sheet" }, label: "another status does not convert" },
+  { destination: "book notes", status: "Writing", expected: { covertDoc: false, newDocType: "note" }, label: "a destination with no conversion status never converts on a status" },
   { destination: "substack", status: "Writing", expected: { covertDoc: false, newDocType: undefined }, label: "an unknown destination does not convert" },
 ];
 for (const { destination, status, expected, label } of conversions) {
@@ -42,9 +50,9 @@ for (const { destination, status, expected, label } of conversions) {
 test.section("Destination names");
 
 const names = [
-  { destination: "NR.com", expected: "NR.com", label: "a capitalized key finds the lowercase entry and its destinationName" },
-  { destination: "Author Update", expected: "Author Update", label: "an entry with no destinationName is title-cased" },
-  { destination: "coto.studio", expected: "Coto.Studio", label: "title-casing capitalizes after a dot" },
+  { destination: "Newsletter.com", expected: "Newsletter.com", label: "a capitalized key finds the lowercase entry and its destinationName" },
+  { destination: "Essay Site", expected: "Essay Site", label: "an entry with no destinationName is title-cased" },
+  { destination: "fixture.studio", expected: "Fixture.Studio", label: "title-casing capitalizes after a dot" },
 ];
 for (const { destination, expected, label } of names) {
   test.assertEqual(destinations.lookupDestinationName(destination), expected, label);
@@ -59,7 +67,7 @@ test.section("select()");
 const pickUI = createMockUI({ answersByTitle: { "Chose destination:": { fieldValues: { destination: [3] } } } });
 test.assertEqual(destinationsWith(pickUI).select("Essay"), contentKeys[3], "returns the key at the picked row");
 const [menuSettings] = pickUI.menus;
-test.assertDeepEqual(menuSettings.menuItems.at(-1).data.columns, [contentKeys], "from a picker listing the YAML's keys in order");
+test.assertDeepEqual(menuSettings.menuItems.at(-1).data.columns, [contentKeys], "from a picker listing the destinations in order");
 test.assertEqual(menuSettings.menuMessage, "Please select a destination for: Essay", "and names the piece being placed");
 
 test.assertEqual(destinationsWith(createMockUI()).select("Essay"), undefined, "cancelling the picker returns nothing");

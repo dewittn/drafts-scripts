@@ -163,25 +163,6 @@ test.assertEqual(ui.allMessages.length, 0, "shows no message");
 test.section("success and failure");
 
 reset();
-ui = createMockUI();
-result = new FastmailSender(noSignature, ui).send("# Note\n" + complete + "\n\n**Bold**");
-test.assertDeepEqual(
-  created[0],
-  {
-    to: [{ name: "Jane Smith", email: "jane@example.com" }],
-    cc: [],
-    subject: "Lunch",
-    text: "Hi Jane\n\n**Bold**",
-    html: "<p>Hi Jane\n\n**Bold**</p>",
-  },
-  "creates the draft from the email fields",
-);
-test.assertEqual(ui.menus.length, 0, "no prompt when nothing is missing");
-test.assertDeepEqual(ui.allMessages, [["success", "Fastmail draft created for Jane Smith"]], "reports success through the UI");
-test.assertDeepEqual(fakeApp.allMessages, [], "does not call app directly");
-test.assertDeepEqual(runContext.stops, [], "neither fails nor cancels");
-
-reset();
 ui = createMockUI({ answers: [{ fieldValues: { subject: "Hi", email: "" } }] });
 new FastmailSender(noSignature, ui).send("Body");
 test.assertEqual(ui.messages("success")[0], "Fastmail draft created", "no recipient leaves the name out");

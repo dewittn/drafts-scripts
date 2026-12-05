@@ -104,8 +104,18 @@ interface ThingsSettings {
   tagMenu: PromptText;
   projectsShortcut: string;
   projectMenu: PromptText;
-  dateMenu: MenuSettings;
+  dateMenu: ThingsDateMenu;
   help: PromptText[];
+}
+
+type ThingsDateButton = "when" | "due";
+
+interface ThingsDateMenu extends PromptText {
+  menuItems: [
+    { type: "datePicker"; data: MenuItemData & { name: "date"; options: { mode: "dateAndTime" } } },
+    { type: "switch"; data: MenuItemData & { name: "reminder" } },
+    ...{ type: "button"; data: MenuItemData & { value: ThingsDateButton } }[],
+  ];
 }
 
 interface LunchMenuSettings {

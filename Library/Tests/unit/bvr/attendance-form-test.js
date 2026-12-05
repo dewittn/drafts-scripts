@@ -37,8 +37,6 @@ test.assertDeepEqual(
   "everyone marked leaves the excused list blank",
 );
 
-test.section("real settings");
-
 const staff = new Staff({
   AG: { name: "Head Coach", cell: "555-0101", email: "ag@example.com" },
   AH: { cell: "555-0102", email: "ah@example.com" },
@@ -52,38 +50,6 @@ const staff = new Staff({
 });
 const levels = { ms: loadRepoYAML("bvr/levels/ms.yaml"), us: loadRepoYAML("bvr/levels/us.yaml") };
 const forms = loadRepoYAML("bvr/forms.yaml");
-const teamsData = loadRepoYAML("bvr/teams.yaml").teamsData;
-const realConfig = (teamID) => {
-  const team = teamsData.find((entry) => entry.id == teamID);
-  return new TeamConfig({ team, level: levels[team.level], forms, staff, attendanceOffice: "ATT" });
-};
-
-const usSettings = realConfig("us-ultimate").attendanceSettings;
-test.assertEqual(usSettings.formSettings?.name, "us-attendance", "US attendance resolves to the attendance form");
-test.assertEqual(usSettings.formSettings?.postData, false, "which is opened to review, not posted");
-test.assertEqual(usSettings.formTeam, "Varsity Ultimate", "us-ultimate's Team dropdown value comes from teams.yaml");
-test.assertEqual(usSettings.absencesMsgConfig, undefined, "and the US absences email is off");
-test.assertEqual(usSettings.noAbsencesMsgConfig, undefined, "with no no-absences message either");
-test.assertDeepEqual(realConfig("us-ultimate").defaultRecipients.attendance, [], "so Start New Season shows no attendance recipients");
-test.assertDeepEqual(
-  usSettings.formSettings?.fields.map((field) => [field.key, field.entryID]),
-  [["hcName", 59639440], ["teamName", 151743401], ["allPresent", 307654852], ["excused", 1275473467], ["unexcused", 1652526151]],
-  "the form's entry IDs, as scraped 2026-11-07",
-);
-test.assertDeepEqual(usSettings.formSettings?.fields[2].options, [allPresent], "the all-present box has its one exact option");
-
-const msSettings = realConfig("msg-basketball").attendanceSettings;
-test.assertEqual(msSettings.formSettings, undefined, "MS attendance has no form");
-test.assertDeepEqual(
-  msSettings.absencesMsgConfig,
-  { type: "text", recipients: ["555-0101", "555-0103", "555-0104", "555-0105"], bodyText: "These students are absent from [[team_name]] today: " },
-  "MS absences still text the level's recipients",
-);
-test.assertDeepEqual(
-  msSettings.noAbsencesMsgConfig,
-  { type: "text", recipients: ["555-0101", "555-0103", "555-0104", "555-0105"], bodyText: "No one is absent from [[team_name]] today." },
-  "and so does the no-absences text",
-);
 
 test.section("Record Attendance flow");
 
@@ -148,7 +114,7 @@ function recordAttendance(teamID, { names, answersByTitle = {}, yesNo = {}, seas
     levelSettings: (level) => levels[level],
     unpinDraft: () => {},
   };
-  ServiceContainer.getInstance().register("bvr", () => bvr, true);
+  ServiceContainer.getInstance().register("bvr", () => bvr);
   const team = new Team(teamID);
   team.season = /** @type {any} */ ({
     currentSeasonData: { attendanceDraftID: "ROSTER" },

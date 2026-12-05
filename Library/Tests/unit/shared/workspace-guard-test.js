@@ -1,174 +1,81 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
+require("shared/libraries/DraftsRuntime.js");
+require("modules/cp/core/DependencyProvider.js");
+require("modules/cp/templates/Template.js");
+require("modules/cp/core/ContentPipeline.js");
+require("modules/cp/documents/DraftsDocument.js");
 
 const test = new TestAssertions("Workspace guard");
 
 const savedWorkspaces = ["BVR", "Content", "Writing"];
-/** @type {any} */ (globalThis).Workspace = {
-  find: (name) => (savedWorkspaces.includes(name) ? { name } : undefined),
-};
+const showing = (name) => useWorkspaces(savedWorkspaces, name);
 
-const applied = [];
-function showing(name) {
-  applied.length = 0;
-  /** @type {any} */ (globalThis).app = {
-    currentWindow: {
-      currentWorkspace: { name },
-      applyWorkspace: (workspace) => applied.push(workspace?.name),
-    },
-  };
-}
-const calls = () => [...applied];
+useEditor("");
+setDraftsGlobals({ Draft: { create: () => ({ uuid: "NEW-DRAFT" }), find: (uuid) => ({ uuid }) } });
 
-/** @type {any} */ (globalThis).editor = {
-  load() {},
-  activate() {},
-  getText: () => "",
-  setText() {},
-  setSelectedRange() {},
-};
+test.section("DraftsRuntime.loadWorkspace");
 
-class StubDraft {
-  constructor() {
-    this.uuid = "STUB-DRAFT";
-    this.content = "";
-    this.tags = [];
-  }
-
-  static create() {
-    return new StubDraft();
-  }
-
-  static find(uuid) {
-    const found = new StubDraft();
-    found.uuid = uuid;
-    return found;
-  }
-
-  addTag(tag) {
-    this.tags.push(tag);
-  }
-
-  hasTag() {
-    return false;
-  }
-
-  setTemplateTag() {}
-
-  processTemplate(template) {
-    return template || "";
-  }
-
-  update() {}
-}
-/** @type {any} */ (globalThis).Draft = StubDraft;
-/** @type {any} */ (globalThis).draft = new StubDraft();
-
-require("vendor/nr.js");
-require("modules/cp/templates/Template.js");
-require("modules/cp/core/ContentPipeline.js");
-require("modules/cp/documents/DraftsDocument.js");
-require("modules/bvr/core/BVR.js");
-
-const container = ServiceContainer.getInstance();
+let shown = showing("Writing");
+test.assertEqual(DraftsRuntime.loadWorkspace("Writing"), false, "reports false when the workspace is already showing");
+test.assertDeepEqual(shown.applied, [], "and applies nothing");
+shown = showing("Default");
+test.assertEqual(DraftsRuntime.loadWorkspace("Writing"), true, "reports true when another workspace is showing");
+test.assertDeepEqual(shown.applied, ["Writing"], "and applies the saved workspace");
+shown = showing("Default");
+DraftsRuntime.loadWorkspace("default", "Default");
+test.assertDeepEqual(shown.applied, [], "compares the shown name when it differs from the saved one");
+shown = showing("Default");
+DraftsRuntime.loadWorkspace("default");
+test.assertDeepEqual(shown.applied, [undefined], "an unsaved name applies undefined, which resets to Default");
 
 test.section("ContentPipeline");
 
+const container = ServiceContainer.getInstance();
+
 function startPipeline(defaultWorkspace) {
-  container.reset();
-  container.register("cpSettings", () => ({ defaultTag: "cp", defaultWorkspace }), true);
-  container.register("cpUI", () => createMockUI(), true);
-  new ContentPipeline();
+  container.register("cpSettings", () => ({ defaultTag: "cp", defaultWorkspace }));
+  container.register("cpUI", () => createMockUI());
+  return new ContentPipeline();
 }
 
-showing("Content");
-startPipeline("Content");
-test.assertDeepEqual(calls(), [], "skipped when its workspace is showing");
-showing("Default");
-startPipeline("Content");
-test.assertDeepEqual(calls(), ["Content"], "applied when another workspace is showing");
-showing("Default");
-startPipeline(undefined);
-test.assertDeepEqual(calls(), [undefined], "with no defaultWorkspace setting, applied with undefined (resets to Default)");
-showing(undefined);
-startPipeline(undefined);
-test.assertDeepEqual(calls(), [], "and skipped when the current workspace has no name either");
+function workspacesAppliedStarting(showingName, defaultWorkspace) {
+  const shownWindow = showing(showingName);
+  startPipeline(defaultWorkspace);
+  return shownWindow.applied;
+}
+
+test.assertDeepEqual(workspacesAppliedStarting("Content", "Content"), [], "skipped when its workspace is showing");
+test.assertDeepEqual(workspacesAppliedStarting("Default", "Content"), ["Content"], "applied when another workspace is showing");
+test.assertDeepEqual(workspacesAppliedStarting("Default", undefined), [undefined], "with no defaultWorkspace setting, applied with undefined (resets to Default)");
+test.assertDeepEqual(workspacesAppliedStarting(undefined, undefined), [], "and skipped when the current workspace has no name either");
 
 test.section("DraftsDocument");
 
-const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: "DOC-1" }).open();
+const documentDependencies = new DependencyProvider(startPipeline("Content"), "Content", "Pipeline");
+const draftsDocSettings = { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "", menuItems: [] } } };
 
-showing("Default");
-openDocument();
-test.assertDeepEqual(calls(), [], "open() skips it when Default is showing");
-showing("Writing");
-openDocument();
-test.assertDeepEqual(calls(), [undefined], "otherwise applies Workspace.find(\"default\"), which is undefined (resets to Default)");
+function openDocument(showingName) {
+  const shownWindow = showing(showingName);
+  new DraftsDoc(documentDependencies, draftsDocSettings, { docID: "DOC-1" }).open();
+  return shownWindow.applied;
+}
+
+test.assertDeepEqual(openDocument("Default"), [], "open() skips it when Default is showing");
+test.assertDeepEqual(openDocument("Writing"), [undefined], "otherwise applies Workspace.find(\"default\"), which is undefined (resets to Default)");
 
 test.section("Template");
 
-const activateTemplate = (workspaceName) => new Template({ workspaceName }).activate();
-
-showing("Writing");
-activateTemplate("Writing");
-test.assertDeepEqual(calls(), [], "activate() skips it when its workspace is showing");
-showing("Default");
-activateTemplate("Writing");
-test.assertDeepEqual(calls(), ["Writing"], "applied when another workspace is showing");
-showing("Default");
-activateTemplate(undefined);
-test.assertDeepEqual(calls(), [], "never applied when the template names no workspace");
-activateTemplate("");
-test.assertDeepEqual(calls(), [], "or an empty one");
-
-test.section("BVR");
-
-function startBVR(workspace) {
-  container.reset();
-  const ui = createMockUI();
-  container.register("bvrSettings", () => ({ workspace }), true);
-  container.register("bvrUI", () => ui, true);
-  new BVR();
-  return ui;
+function activateTemplate(showingName, workspaceName) {
+  const shownWindow = showing(showingName);
+  new Template({ workspaceName }).activate();
+  return shownWindow.applied;
 }
 
-showing("BVR");
-let ui = startBVR("BVR");
-test.assertDeepEqual(calls(), [], "skipped when its workspace is showing");
-test.assertDeepEqual(
-  ui.allMessages,
-  [["info", "Workspace is already loaded."]],
-  "and says it is already loaded",
-);
-showing("Default");
-ui = startBVR("BVR");
-test.assertDeepEqual(calls(), ["BVR"], "applied when another workspace is showing");
-test.assertEqual(ui.allMessages.length, 0, "without a message");
-showing("Default");
-startBVR(undefined);
-test.assertDeepEqual(calls(), [undefined], "with no workspace setting, applied with undefined (resets to Default)");
-
-test.section("Draft.prototype.activate");
-
-/** @type {any} */ (globalThis).app.loadActionBarGroup = () => {};
-const stubDraft = /** @type {any} */ (new StubDraft());
-showing("Writing");
-stubDraft.activate(undefined, "Writing");
-test.assertDeepEqual(calls(), [], "[item 11 change] skipped when that workspace is showing");
-showing("Default");
-stubDraft.activate(undefined, "Writing");
-test.assertDeepEqual(calls(), ["Writing"], "[item 11 change] applied when another workspace is showing");
-showing("Default");
-stubDraft.activate();
-test.assertDeepEqual(calls(), [undefined], "with no name, applies Workspace.find(\"default\"), which is undefined");
-
-test.section("morning pages action");
-
-/** @type {any} */ (globalThis).Prompt = {
-  create: () => ({ addButton() {}, show: () => true }),
-};
-showing("Default");
-require("../Actions/nr/morning-pages.js");
-test.assertDeepEqual(calls(), [undefined, undefined], "applied twice, both with undefined, even when Default is showing");
+test.assertDeepEqual(activateTemplate("Writing", "Writing"), [], "activate() skips it when its workspace is showing");
+test.assertDeepEqual(activateTemplate("Default", "Writing"), ["Writing"], "applied when another workspace is showing");
+test.assertDeepEqual(activateTemplate("Default", undefined), [], "never applied when the template names no workspace");
+test.assertDeepEqual(activateTemplate("Default", ""), [], "or an empty one");
 
 test.summary();

@@ -95,9 +95,11 @@ RecordingTemplate.text = "template text";
 
 test.section("EmailDraft reads the result");
 
-const email = new EmailDraft(
-  "# Email to Jane Smith\n\nTo: Jane Smith\nEmail: jane@example.com\nSubject: \n\nHello Jane Smith,\n\n",
-);
+const template = FileManager.createCloud().readString(`/Library/Templates/${settings.templateFile}`);
+const janeTags = run([{ fieldValues: { name: "Jane Smith", email: "jane@example.com" } }]).made?.settings.templateTags ?? {};
+const renderedEmail = Object.entries(janeTags).reduce((text, [tag, value]) => text.replaceAll(`{{{${tag}}}}`, `${value}`), template);
+test.assertEqual(renderedEmail.includes("{{"), false, "the template uses only the tags NewEmail sets");
+const email = new EmailDraft(renderedEmail);
 test.assertEqual(email.subject, "", "blank subject, so Send to Fastmail asks for it");
 test.assertDeepEqual(email.recipients, [{ name: "Jane Smith", email: "jane@example.com" }], "reads the recipient");
 test.assertEqual(email.body, "Hello Jane Smith,", "the heading and fields stay out of the body");

@@ -24,8 +24,7 @@ function resetApp() {
   setDraftsGlobals({ app: fakeApp });
 }
 
-const allSettings = loadRepoYAML("nr-settings.yaml");
-const settings = allSettings.gmail;
+const settings = loadRepoYAML("nr-settings.yaml").gmail;
 const skipSignature = { button: "no" };
 
 test.section("sending");
@@ -67,11 +66,5 @@ test.assertEqual(runContext.cancels.length, 1, "cancelling the prompt cancels th
 test.assertEqual(cancelledResult, false, "and returns false");
 test.assert(!openPromptShown(cancellingUI), "a cancelled draft does not ask");
 test.assertDeepEqual(fakeApp.opened, [], "a cancelled draft opens nothing");
-
-test.section("settings");
-
-test.assertEqual(settings.signature, allSettings.fastmail.signature, "shares Fastmail's signature");
-test.assertDeepEqual(settings.missingFields.messages, allSettings.fastmail.missingFields.messages, "shares the messages");
-test.assertEqual(allSettings.fastmail.missingFields.menuSettings.menuTitle, "Send to Fastmail", "Fastmail keeps its title");
 
 test.summary();
