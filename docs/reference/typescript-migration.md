@@ -5,12 +5,10 @@ The in-between BVR classes are typed and merged into `dev` (2026-12-05, PR #18),
 language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
 plugin install, which the user does per machine, and the rest of Phase 6. The Content Pipeline
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
-The shared libraries the converted classes call are typed on `feature/shared-library-types`
-(2026-12-05, 262c83d), with a fix round on top waiting for the owner's test in Drafts. The rest of
-`modules/bvr/` is typed on the same branch (2026-12-05), so every BVR file is now `.ts`, with a fix
-round on top for the findings that needed no owner answer. The last 28 `.js` files under
-`src/Scripts/` are typed on the same branch (2026-12-05), so only `vendor/` and the actions are
-still `.js`. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+The shared libraries, the rest of `modules/bvr/` and the last 28 scripts are typed and merged
+into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `vendor/` is `.ts`.
+Still open from that round: the owner's answers on BVR message types and the default fixes for
+the last 28 scripts (see "Next steps"). Then the actions, then Phase 7. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -115,16 +113,11 @@ Three limits to keep in view:
   BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). The second
   round, the Content Pipeline documents, `NocoController` and `CloudFS`, is synced,
   tested by the user in Drafts (the Ulysses conversion and cancelling the pickers) and merged
-  into `dev` (PR #19). The third round, the shared libraries (`DraftsUI`, `DraftsRuntime`,
-  `nocodb`, `ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`) and the
-  Content Pipeline's `Template`, `template_factory` and `TextUtilities`, is typed on
-  `feature/shared-library-types` (262c83d, synced). A fix round for its findings is on the same
-  branch, not yet synced. The fourth round, the rest of `modules/bvr/` (24 files: the season,
-  schedule, email, game edit and cancel classes, `Sport`, the two stores, `utils/`, `GoogleForm` and
-  `messages/`), is typed on the same branch and not yet synced. Its fix round is on the same branch
-  too, not yet synced. The fifth round, the last 28 `.js` files under `src/Scripts/` (ten shared
-  libraries, the 15 classes in `modules/nr/`, `AuthorUpdate`, `BeyondTheBook` and
-  `TestRecentRecords`), is typed on the same branch and not yet synced.
+  into `dev` (PR #19). The third round is merged into `dev` (PR #20): the shared
+  libraries, the rest of `modules/bvr/` (24 files) and the last 28 scripts (`modules/nr/`, ten
+  shared libraries, `AuthorUpdate`, `BeyondTheBook`, `TestRecentRecords`), with fix rounds for
+  the first two. The user ran Update Status against NocoDB in Drafts. Nothing is open on a
+  branch.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
@@ -151,7 +144,16 @@ Three limits to keep in view:
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7. The Content Pipeline
    documents, `NocoController` and `CloudFS` are typed (2026-12-05, PR #19);
    the findings that needed no owner answer were fixed the same day, and the rest after the
-   owner's answers (see "Decided on 2026-12-05").
+   owner's answers (see "Decided on 2026-12-05"). Everything else under `src/Scripts/` followed
+   the same day (PR #20). Open from it, in order:
+   - **BVR message types** (owner, 2026-12-05): delete the `system` type and `SystemMessage`,
+     which was a way to test attendance before the dry run existed, and name an unknown type in
+     the error; make email work for game reports as text does; require a subject on every email.
+     A message preview inside the Attendance Dry Run was offered and not taken up.
+   - **Default fixes and neutral rewrites for the last 28 scripts**, listed in
+     `typecheck-findings.md`, plus two owner questions: whether `AuthorUpdate.save()` should
+     activate the draft a second time, and the unread `workspaceName` in `QueryLetter`.
+   - **The actions** (`src/Actions/`, 83 files).
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -997,7 +999,7 @@ one error before any Ulysses call, Convert Draft stops when the draft was not ad
 `UlyssesDoc` skips each call until the sheet has an ID. One Ulysses entry is left, `newSheet()`
 with no content or group ID.
 
-**Result (2026-12-05), on `feature/shared-library-types`.** `DraftsUI`, `DraftsRuntime`, `nocodb`,
+**Result (2026-12-05), merged into `dev` (PR #20).** `DraftsUI`, `DraftsRuntime`, `nocodb`,
 `ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`, `Template`,
 `template_factory` and `TextUtilities` are `.ts` and transpile to the same code as their `.js`
 did. `DraftsUI` (generic over its settings sections), `UIUtilities`, `TextUtilities` and `Ulysses`
@@ -1023,7 +1025,7 @@ the filter, constructor, two-step object and caller-guard rewrites listed in
 type (why is in `typecheck-findings.md`), the two prompt entries to verify in Drafts, and a
 NocoDB reply record with no `fields`.
 
-**Result (2026-12-05), on `feature/shared-library-types`, the rest of `modules/bvr/`.**
+**Result (2026-12-05), merged into `dev` (PR #20), the rest of `modules/bvr/`.**
 `SeasonSetup`, `SeasonEditor`, `WeeklySchedule`, `TeamEmail`, `GameEditor`, `GameCancellation`,
 `CoachingDocument`, `PracticePlanTodos`, `Sport`, `TeamFileStore`, `FormLinkStore`, `TeamConfig`,
 `GameCalendar`, `SeasonFormLinks`, `SeasonRecordTable`, `TeamEmailList`, `TmplSettings`, `Staff`,
@@ -1042,7 +1044,7 @@ real-bug candidates, 8 in code nothing calls, 50 checker limitations, 16 test fa
 `typecheck-findings.md` with an owner question or default fix. The four real-bug candidates are
 email and `system` messages, which no settings source uses yet.
 
-**Result (2026-12-05), the BVR module fix round, on `feature/shared-library-types`.** The findings
+**Result (2026-12-05), the BVR module fix round, merged into `dev` (PR #20).** The findings
 that needed no owner answer are fixed, and the baseline went from 290 to 228 with none added. The
 8 in code nothing calls are deleted: the message getters nothing read, `EmailMessage`'s unused
 `#bodyText`, and `BVRUtilities`' instance methods, which leaves it the statics `parseDateYMD()`,
@@ -1056,7 +1058,7 @@ field, which cleared 4 test fakes. New tests: `messages-test.js` and the missing
 `season-storage-test.js`. No flow recording moved. Left: the four message real-bug candidates,
 which wait on the owner, and 12 BVR test fakes for the Phase 7 audit.
 
-**Result (2026-12-05), on `feature/shared-library-types`, the remaining scripts.** The last 28
+**Result (2026-12-05), merged into `dev` (PR #20), the remaining scripts.** The last 28
 `.js` files under `src/Scripts/` outside `vendor/` are `.ts` and transpile to the same code as their
 `.js` did: `kutt`, `fastmail`, `gmail`, `LanguageModel`, `MustachePrompt`, `CriticMarkup`,
 `MarkdownEmphasis`, `LineMover`, `SelectAround` and `PushoverAlert` in `shared/libraries/`, the 15
