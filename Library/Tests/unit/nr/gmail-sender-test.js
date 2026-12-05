@@ -1,9 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 
-let created = [];
 /** @type {any} */ (globalThis).Gmail = class {
-  createDraft(fields) {
-    created.push(fields);
+  createDraft() {
     return { success: true, id: "draft1" };
   }
 };
@@ -18,12 +16,7 @@ const test = new TestAssertions("GmailSender");
 let openedURLs = [];
 /** @type {any} */ (globalThis).app = { openURL: (url) => openedURLs.push(url) };
 
-let systemName = "macOS";
-/** @type {any} */ (globalThis).device = {
-  get systemName() {
-    return systemName;
-  },
-};
+/** @type {any} */ (globalThis).device = { systemName: "macOS" };
 
 let openAnswer = "no";
 
@@ -54,20 +47,7 @@ const settings = allSettings.gmail;
 
 test.section("sending");
 
-let ui = makeUI();
-const result = new GmailSender(settings, ui).send(
-  "# Email to Jane\n\nTo: Jane Smith\nEmail: jane@example.com\nSubject: Lunch\n\nHi Jane",
-);
-test.assertEqual(result?.success, true, "returns the client's result");
-test.assertDeepEqual(created[0]?.to, [{ name: "Jane Smith", email: "jane@example.com" }], "passes the recipient");
-test.assertEqual(created[0]?.subject, "Lunch", "passes the subject");
-test.assertEqual(created[0]?.text, "Hi Jane", "passes only the body as text");
-test.assertEqual(created[0]?.html, "<p>Hi Jane</p>", "passes only the body as HTML");
-test.assertEqual(ui.messages[0]?.message, "Gmail draft created for Jane Smith", "names Gmail in the success message");
-test.assertEqual(ui.yesNoMenus[0]?.menuTitle, "Send to Gmail", "asks about the signature under Gmail's title");
-
-created = [];
-ui = makeUI({ subject: "Lunch", to: "", email: "jane@example.com" });
+let ui = makeUI({ subject: "Lunch", to: "", email: "jane@example.com" });
 new GmailSender(settings, ui).send("Hi Jane");
 test.assertEqual(ui.menus[0]?.menuTitle, "Send to Gmail", "asks for missing fields under Gmail's title");
 test.assertEqual(ui.menus[0]?.menuItems.length, 4, "keeps Fastmail's fields and button");
@@ -90,12 +70,6 @@ openedURLs = [];
 openAnswer = "yes";
 new GmailSender(settings, makeUI()).send(complete);
 test.assertDeepEqual(openedURLs, [settings.draftsURL], "yes on a Mac opens the web Drafts folder");
-
-openedURLs = [];
-systemName = "iOS";
-new GmailSender(settings, makeUI()).send(complete);
-test.assertDeepEqual(openedURLs, [settings.draftsAppURL], "yes on iPhone or iPad opens the Gmail app");
-systemName = "macOS";
 
 openedURLs = [];
 ui = makeUI();

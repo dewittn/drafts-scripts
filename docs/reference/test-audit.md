@@ -252,7 +252,16 @@ Rounds 1 to 3 also update `docs/reference/testing.md` and retire `docs/Testing-G
 the settings check when they guard a shape the code needs and are deleted otherwise; the owner
 removes the Content Pipeline Unit and Integration test actions by hand after round 3; a `null`
 override in `teams.yaml` keeps the level's default, with a test that says so; the dead production
-code goes in the round that deletes its tests. Nothing in section 5 has started.
+code goes in the round that deletes its tests.
+
+**Round 1 is done (2026-12-05).** It followed the tables in section 2 with two exceptions. In
+`team-actions-test.js` the calendar setup at 174-178 stays, because the kept "Game Day Tasks does
+not list games without a score" check needs a scored game on the calendar. In `fastmail-test.js`
+the two "omits" checks at 80-83 stay, as the "Keep as is" table already says. Left for later
+rounds: the `documentConversion` scenario in `cp-test-data.yaml` and four fixture helpers nothing
+calls (`getCPTestSettings`, `getCPTestDestinations`, `getCPTestMockRecords`,
+`createMockFileSystem`), which go with `testData.js` and the mocks in round 3. Rounds 2 to 7 have
+not started.
 
 1. **Tests that pin your real settings.** `attendance-form-test.js` 40-86 (form entry IDs, recipients, team IDs), `drafts-ui-test.js` 46-54 (your Things areas), `gmail-sender-test.js` 118-122, `whats-for-lunch-test.js` 44-46, `things-tags-test.js` 52-61 and 116-118, and `query-letter-test.js` 257 fail whenever you edit those YAML files, not when code breaks. Default: move the ones that guard a shape the code needs into `scripts/lib/settings-check.ts`, and delete the ones that only copy a value.
 2. **The Drafts "Tests" action groups.** The Content Pipeline group's four Unit and five Integration actions run files this plan deletes or rewrites. Default: remove them by hand after round 3, and keep "Welcome" (`cp/test-pipeline.js`) and the "Other" actions. The BVR group's "Test: Create Practice Plan" is run by a flow and stays. "Addendance Dry Run" (`bvr/record-attendance-dry-run.js`, 2 baselined errors, no test) stays unless you no longer use it.

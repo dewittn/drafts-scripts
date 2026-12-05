@@ -69,15 +69,6 @@ test.assertEqual(created.length, 0, "creates no draft");
 test.section("signature");
 
 reset();
-ui = makeUI({ yesNo: "yes" });
-new FastmailSender(settings, ui).send(complete);
-test.assertEqual(ui.yesNoMenus[0]?.menuTitle, "Send to Fastmail", "asks with the Send to Fastmail title");
-test.assertEqual(ui.yesNoMenus[0]?.menuMessage, "Attach your signature?", "asks to attach the signature");
-test.assertEqual(settings.signaturePrompt.menuItems, undefined, "the signature prompt settings are not changed");
-test.assert(created[0]?.text.endsWith(settings.signature.trim().replace(/\\/g, "")), "yes appends the signature to the text");
-test.assert(created[0]?.html.includes("Nelson/Roberto"), "yes appends the signature to the HTML");
-
-reset();
 ui = makeUI({ yesNo: "no" });
 new FastmailSender(settings, ui).send(complete);
 test.assertEqual(created[0]?.text, "Hi Jane", "no leaves the body alone");

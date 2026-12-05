@@ -48,17 +48,4 @@ test.assertDeepEqual(
 test.assertDeepEqual(PracticePlanTodos.outstanding("# Plan\n- [ ] Something"), [], "no Todos section, nothing outstanding");
 test.assertDeepEqual(PracticePlanTodos.outstanding(undefined), [], "no content, nothing outstanding");
 
-test.section("message");
-
-test.assertEqual(
-  PracticePlanTodos.message(PracticePlanTodos.outstanding(plan)),
-  "Alex\n- Confirm bus for Thursday\n\nAnnouncements\n- Picture day Wednesday\n- Bring forms",
-  "each group under its label, blank line between groups",
-);
-test.assertEqual(
-  PracticePlanTodos.message([{ label: "", items: ["Call the AD"] }]),
-  "- Call the AD",
-  "an unlabeled group has no label line",
-);
-
 test.summary();

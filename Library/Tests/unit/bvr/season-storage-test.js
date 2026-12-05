@@ -246,10 +246,6 @@ test.assert(
 
 test.section("PracticePlan");
 
-test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 8, 7)), 1, "start day is week 1");
-test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 8, 13)), 1, "the Sunday after is still week 1");
-test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 9, 18)), 6, "Oct 18 is week 6");
-test.assertEqual(PracticePlan.weekNumber("2026-11-16", new Date(2027, 0, 4)), 8, "weeks keep counting into January");
 test.assertEqual(PracticePlan.weekNumber("2026-11-16", new Date(2026, 10, 9)), 0, "the week before the start is week 0");
 test.assertThrows(() => PracticePlan.weekNumber("", new Date(2026, 8, 7)), "an empty start date is refused by name", "not a start date");
 

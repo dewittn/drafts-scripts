@@ -72,27 +72,8 @@ const messages = (ui, type) =>
 
 test.section("creating the email");
 
-let run = setup();
-let email = StubTemplate.created[0];
-test.assertEqual(StubTemplate.created.length, 1, "creates one draft");
-test.assertEqual(email.settings.templateFile, "bvr/team-email.mustache", "from the team email template");
-test.assertEqual(email.settings.templateTags.to, "ana@school.org, rosa@example.com", "To holds players and parents once each");
-test.assertEqual(email.settings.templateTags.cc, "Amy Coach <amy@example.com>, Athletic Director <ad@example.com>", "CC holds the season's staff");
-test.assertEqual(email.settings.templateTags.subject, "Practice moved", "with the typed subject");
-test.assertEqual(email.settings.templateTags.team_abbr, "MSG", "and the team tags");
-test.assertDeepEqual(email.settings.draftTags, ["bvr/msg", "bvr/msg/team-email"], "tagged for the team");
-test.assertDeepEqual(email.steps, ["archive", "save", "activate"], "archived like the weekly email and opened");
-
-run = setup({ season: { ccStaff: null } });
+let run = setup({ season: { ccStaff: null } });
 test.assertEqual(StubTemplate.created[0].settings.templateTags.cc, undefined, "no CC staff leaves out the CC line");
-
-test.assertEqual(email.settings.templateTags.body, undefined, "with no body for the coach to write");
-
-run = setup({ message: { subject: "Game Canceled (Wednesday 12/2)", body: "Hello,\n\nNo game." } });
-email = StubTemplate.created[0];
-test.assertEqual(run.ui.getInteractionsByType("buildMenu").length, 0, "a given subject skips the prompt");
-test.assertEqual(email.settings.templateTags.subject, "Game Canceled (Wednesday 12/2)", "and is used");
-test.assertEqual(email.settings.templateTags.body, "Hello,\n\nNo game.", "a given body fills the email");
 
 test.section("problems stop it");
 

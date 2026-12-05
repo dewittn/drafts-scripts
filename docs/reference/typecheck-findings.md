@@ -352,6 +352,15 @@ record and reporting success. New tests, each failing on `4a5300f`: the missing 
 cases in `document-failures-test.js` and "Convert Draft, sheet not saved" in
 `load-failure-test.js`. The `NocoRecord` candidate is left on purpose. No flow recording moved.
 
+Updated 2026-12-05 (test audit round 1, `dev`): 215 errors in 198 entries. Round 1 of
+`test-audit.md` deleted five test files and the sections that repeat a flow, which removed 106
+test errors and added none: `drafts-document-lifecycle-test.js` (52),
+`convert-draft-to-sheet-test.js` (27), `pipeline-workflow-test.js` (23),
+`gmail-sender-test.js` (8 to 5) and `fastmail-sender-test.js` (15 to 14). Source errors are
+unchanged at 27. The pattern counts under "Test-only" still include the 102 errors of the three
+deleted integration files, mostly in "Assigned inside a callback"; recount them after audit
+round 3, when the last integration tests are rewritten.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
@@ -359,7 +368,7 @@ cases in `document-failures-test.js` and "Convert Draft, sheet not saved" in
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 19 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 294 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05) |
+| Test-only | 188 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; 106 removed by test audit round 1 the same day) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.

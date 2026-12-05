@@ -182,34 +182,7 @@ const isSubmitted = (rosterDraft) => rosterDraft.content.includes("- [x] Submitt
 const fillWith = (unexcused) => ({ "Unexcused Absences": { button: "fill", fieldValues: { unexcused } } });
 const saidYes = { "Attendance Form Submitted?": "yes" };
 
-let run = recordAttendance("fixture-us", {
-  names: ["Alex Smith", "Jordan Lee"],
-  promptResponses: fillWith(["Jordan Lee"]),
-  yesNo: saidYes,
-});
-test.assertDeepEqual(run.linksAsked, ["us-attendance"], "the form link comes from the season (asked once per term)");
-test.assertEqual(opened.length, 1, "the form is opened once");
-test.assert(opened[0]?.startsWith(`${formLink}/viewform?usp=pp_url&`), "as the prefilled viewform link");
-test.assert(!opened[0]?.includes("formResponse") && !opened[0]?.includes("submit="), "and never posted");
-test.assertDeepEqual(
-  formEntries(opened[0]),
-  { 59639440: "Head Coach", 151743401: "Fixture Varsity", 1275473467: "Alex Smith", 1652526151: "Jordan Lee" },
-  "name, team, and the absences split by the coach's picks; the all-present box blank",
-);
-const unexcusedPrompt = run.ui.getInteractionsByType("buildMenu").find((i) => i.menuSettings.menuTitle == "Unexcused Absences");
-test.assertDeepEqual(unexcusedPrompt?.menuSettings.menuItems.slice(-1)[0]?.data?.values, ["Alex Smith", "Jordan Lee"], "the prompt lists only the absent players");
-test.assert(isSubmitted(run.rosterDraft), "a yes marks the draft submitted");
-test.assertDeepEqual(
-  queued,
-  [
-    { action: "Shortcut: Attendance Taken", content: "FU", tags: [] },
-    { action: "Load Practice Plan", content: undefined, tags: ["bvr/fixture/us"] },
-  ],
-  "and queues the completion shortcut, then loads the team's practice plan",
-);
-test.assertDeepEqual(sent, [], "and no email is sent for US");
-
-run = recordAttendance("fixture-us", { names: [], yesNo: saidYes });
+let run = recordAttendance("fixture-us", { names: [], yesNo: saidYes });
 test.assertDeepEqual(
   formEntries(opened[0]),
   { 59639440: "Head Coach", 151743401: "Fixture Varsity", 307654852: allPresent },

@@ -5,9 +5,7 @@ require("modules/cp/filesystems/CloudFS.js");
 require("modules/bvr/utils/Staff.js");
 require("modules/bvr/utils/TeamConfig.js");
 require("modules/bvr/utils/TmplSettings.js");
-require("modules/bvr/core/Game.js");
 require("modules/bvr/core/Attendance.js");
-require("modules/bvr/core/PracticePlan.js");
 require("modules/bvr/core/Team.js");
 
 const test = new TestAssertions("Team actions");
@@ -83,8 +81,6 @@ let { team, ui } = makeTeam("fixture-ms");
 team.createEndOfSeasonTasks();
 let made = RecordingTemplate.made[0]?.settings;
 let tags = splitLevelTags(made?.templateTags || {});
-test.assertEqual(tags.level_ms, true, "an ms team gets level_ms");
-test.assertFalsy(tags.level_us, "and not level_us");
 test.assertDeepEqual(
   Object.keys(tags.rest).sort(),
   [
@@ -108,13 +104,6 @@ test.assertDeepEqual(
   "with these values (the game tags are undefined without a game)",
 );
 test.assertDeepEqual(made?.draftTags, ["bvr/fixture/ms"], "tagged with the team's default tag");
-
-({ team, ui } = makeTeam("fixture-us"));
-RecordingTemplate.made = [];
-team.createEndOfSeasonTasks();
-tags = splitLevelTags(RecordingTemplate.made[0]?.settings?.templateTags || {});
-test.assertEqual(tags.level_us, true, "a us team gets level_us");
-test.assertFalsy(tags.level_ms, "and not level_ms");
 
 test.section("Things projects");
 
@@ -163,7 +152,6 @@ test.assertDeepEqual(
   }),
   "with the game's date, opponent, and location from the prompts",
 );
-test.assertEqual(tags.level_ms, true, "and the level tag");
 test.assertDeepEqual(
   ui.getInteractionsByType("buildMenu").map((i) => i.menuSettings.menuTitle),
   ["Day of Game", "Name of Opponent", "Location of Game"],
@@ -176,18 +164,6 @@ scoredDay.setDate(scoredDay.getDate() - 2);
 /** @type {any} */ (globalThis).Calendar = {
   find: () => ({ events: () => [{ title: "Game: Away vs Applewild", startDate: scoredDay }] }),
 };
-({ team, ui } = makeTeam("fixture-ms", { "Day of Game": { button: "game-0", fieldValues: {} } }));
-let game = new Game(team.dependencies);
-test.assert(game.recordDate([{ date: scoredDay, opponent: "Applewild", location: "Away" }]), "Record Score accepts a listed game");
-test.assertEqual(game.date, scoredDay, "taking its date");
-test.assertEqual(game.calOpponent, "Applewild", "and opponent");
-test.assertEqual(game.calLocation, "Away", "and location from the calendar");
-test.assertDeepEqual(
-  ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.value),
-  ["game-0", "today", "other"],
-  "listing the game before Today and Another Day",
-);
-
 ({ team, ui } = makeTeam("fixture-ms", {
   "Day of Game": { button: "today", fieldValues: {} },
   "Name of Opponent": { button: "ok", fieldValues: { opponent: "Old Rivals" } },
@@ -315,26 +291,6 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(queued, [], "and queues nothing");
 /** @type {any} */ (globalThis).Template = RecordingTemplate;
-
-test.section("Practice plan template");
-
-({ team } = makeTeam("fixture-ms"));
-test.assertEqual(
-  new PracticePlan(team.dependencies).templateFile,
-  "fixture-ms-practice-plan.md",
-  "is always <team id>-practice-plan.md, whatever practicePlans.json holds",
-);
-
-test.section("Attendance open-draft lookup");
-
-const openRoster = fakeDraft("ROSTER", "# open");
-const foundRoster = fakeDraft("ROSTER", "# found");
-/** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "ROSTER" ? foundRoster : undefined) };
-({ team } = makeTeam("fixture-ms"));
-/** @type {any} */ (globalThis).draft = openRoster;
-test.assertEqual(new Attendance(team.dependencies).loadDraft(team.attendanceDraftID), openRoster, "the open draft is used when it is the roster");
-/** @type {any} */ (globalThis).draft = fakeDraft("OTHER", "# other");
-test.assertEqual(new Attendance(team.dependencies).loadDraft(team.attendanceDraftID), foundRoster, "otherwise the roster comes from Draft.find");
 
 test.section("Bus Ride Home");
 

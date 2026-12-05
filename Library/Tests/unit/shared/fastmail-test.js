@@ -48,48 +48,14 @@ function reset(...queued) {
 test.section("createDraft");
 
 reset(sessionReply, lookupReply, createdReply);
-let result = new Fastmail().createDraft({
-  to: [{ name: "Jane", email: "jane@example.com" }],
-  subject: "Hi",
-  text: "**Hello**",
-  html: "<p><strong>Hello</strong></p>",
-});
-
-test.assertDeepEqual(result, { success: true, email: { id: "email1" } }, "returns the created email");
-test.assertEqual(requests.length, 3, "session, lookup, and create requests");
-test.assertEqual(requests[0].url, "https://api.fastmail.com/jmap/session", "fetches the session");
-test.assertEqual(requests[1].headers.Authorization, "Bearer secret", "sends the token");
-test.assertEqual(requests[1].url, "https://api.example.com/jmap/api/", "posts to the session apiUrl");
-test.assertDeepEqual(requests[1].data.methodCalls[0][1].filter, { role: "drafts" }, "finds the mailbox by role");
-
-const [method, args] = requests[2].data.methodCalls[0];
-const email = args.create.draft;
-test.assertEqual(method, "Email/set", "creates with Email/set");
-test.assertEqual(args.accountId, "acc1", "uses the primary mail account");
-test.assertDeepEqual(email.mailboxIds, { "mbox-drafts": true }, "files into the Drafts mailbox");
-test.assertDeepEqual(email.keywords, { $draft: true, $seen: true }, "marks as draft");
-test.assertDeepEqual(email.from, [{ email: "me@example.com" }], "sends from the credential address");
-test.assertFalsy(requests[1].data.using.includes("urn:ietf:params:jmap:submission"), "does not request the send scope");
-test.assertDeepEqual(email.bodyValues.html, { value: "<p><strong>Hello</strong></p>" }, "includes the HTML part");
-test.assertDeepEqual(email.textBody, [{ partId: "text", type: "text/plain" }], "includes the text part");
-test.assertFalsy(
-  requests.some((request) => request.data?.methodCalls.some(([name]) => name == "EmailSubmission/set")),
-  "never submits the email",
-);
-
-reset(sessionReply, lookupReply, createdReply);
 new Fastmail().createDraft({ subject: "Plain", text: "Body" });
 test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.htmlBody, "omits htmlBody when no HTML is given");
 test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.cc, "omits cc when no one is copied");
 
-reset(sessionReply, lookupReply, createdReply);
-new Fastmail().createDraft({ subject: "Copy", text: "Body", cc: [{ name: "Amy", email: "amy@example.com" }] });
-test.assertDeepEqual(requests[2].data.methodCalls[0][1].create.draft.cc, [{ name: "Amy", email: "amy@example.com" }], "sends CC recipients");
-
 test.section("errors");
 
 reset({ status: 401, body: "Unauthorized" });
-result = new Fastmail().createDraft({ subject: "Hi", text: "" });
+let result = new Fastmail().createDraft({ subject: "Hi", text: "" });
 test.assertFalsy(result.success, "fails on a bad token");
 test.assert(result.error?.includes("401"), "error includes the status code");
 

@@ -368,16 +368,6 @@ run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score:
 run.game.editGame();
 test.assertEqual(run.sent.length + run.opened.length, 0, "on no, nothing is sent or opened");
 
-test.section("Record Game Score");
-
-run = setUp({ games: twoGames(), edits: undefined });
-const newGame = run.renderGame(gameEntry("GAME-3", "Synthetic C", "Home", ["2", "2"], "Draw", "10/15/2026", { appended: false }));
-run.team.season.updateWith(newGame);
-test.assertEqual(run.recordDraft.lines[0], "# Season Record: TT 2026 Fall (1-1-1)", "the title counts the new game");
-test.assertEqual(run.recordDraft.lines.slice(-1)[0], "| 10/15/2026 | Synthetic C | Home | Draw | 2 | 2 |", "and its row is appended");
-test.assertEqual(run.recordDraft.updates, 1, "in one save");
-test.assertEqual(seasonGames(run.file).length, 3, "the game is saved");
-
 test.section("report highlights and comments");
 
 /** @type {any} */ (globalThis).Shortcut = { create: () => ({ run() {} }) };
@@ -448,16 +438,6 @@ test.assertEqual(run.recordDraft.updates, 1, "the season record rebuild uses the
 test.assertEqual(run.recordDraft.lines[5], "| 10/1/2026 | Old Rivals | Home | Loss | 1 | 2 |", "and writes the rebuilt table to it");
 test.assertEqual(foundRecord.updates, 0, "not to a Draft.find copy");
 test.assertEqual(run.reportDraft.updates, 1, "the report, not open, is found with Draft.find");
-
-run = setUp({ games: twoGames(), edits: undefined });
-foundRecord = fakeDraft("REC", run.recordDraft.content);
-/** @type {any} */ (globalThis).draft = run.recordDraft;
-/** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "REC" ? foundRecord : undefined) };
-run.team.season.updateWith(run.renderGame(gameEntry("GAME-3", "Synthetic C", "Home", ["2", "2"], "Draw", "10/15/2026", { appended: false })));
-test.assertEqual(run.recordDraft.updates, 1, "[item 10 change] Record Game Score appends to the open draft when it is the record draft");
-test.assertEqual(run.recordDraft.lines.slice(-1)[0], "| 10/15/2026 | Synthetic C | Home | Draw | 2 | 2 |", "[item 10 change] with the new row");
-test.assertEqual(foundRecord.updates, 0, "[item 10 change] not to a Draft.find copy");
-
 
 test.section("game report messages");
 

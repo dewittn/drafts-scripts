@@ -62,26 +62,6 @@ test.assertEqual(
 test.section("createDraft");
 
 reset();
-let result = new Gmail().createDraft(fields);
-test.assertDeepEqual(result, { success: true, id: "draft1" }, "returns the new draft's id");
-test.assertEqual(requests.length, 1, "makes one request");
-test.assertEqual(requests[0].url, "https://script.example.com/exec", "posts to the web app URL");
-test.assertEqual(requests[0].method, "POST", "uses POST");
-test.assertEqual(requests[0].encoding, "json", "encodes the body as JSON");
-test.assertDeepEqual(
-  requests[0].data,
-  {
-    secret: "key",
-    to: '"Jane Smith" <jane@example.com>',
-    cc: "",
-    subject: "Lunch",
-    text: "Hi Jane",
-    html: "<p>Hi Jane</p>",
-  },
-  "sends the fields the web app reads",
-);
-
-reset();
 new Gmail().createDraft({
   ...fields,
   to: [
@@ -93,7 +73,7 @@ test.assertEqual(requests[0].data.to, 'a@b.com, "Jane" <jane@example.com>', "joi
 
 const ccFields = { ...fields, cc: [{ name: "Amy Coach", email: "amy@example.com" }, { name: null, email: "ad@example.com" }] };
 reset(200, JSON.stringify({ success: true, id: "draft1", cc: '"Amy Coach" <amy@example.com>, ad@example.com' }));
-result = new Gmail().createDraft(ccFields);
+let result = new Gmail().createDraft(ccFields);
 test.assertEqual(requests[0].data.cc, '"Amy Coach" <amy@example.com>, ad@example.com', "joins CC recipients the same way");
 test.assertDeepEqual(result, { success: true, id: "draft1" }, "succeeds when the web app confirms the CC");
 

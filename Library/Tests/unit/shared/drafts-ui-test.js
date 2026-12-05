@@ -18,7 +18,6 @@ let shown = [];
   },
 };
 
-const things = loadRepoYAML("nr-settings.yaml").things;
 const pages = [
   { menuTitle: "One", menuMessage: "first" },
   { menuTitle: "Two", menuMessage: "second" },
@@ -42,16 +41,6 @@ new DraftsUI().showPages(pages);
 test.assertEqual(shown.length, 1, "stops at Done");
 
 test.assert(shown.every((prompt) => prompt.isCancellable === false), "shows no Cancel button");
-
-test.assert(
-  things.help.length > 1 && things.help.every((page) => page.menuTitle && page.menuMessage),
-  "every Things help page has a title and a message"
-);
-test.assertDeepEqual(
-  things.areas,
-  ["Sanity", "Personal", "Authoring", "BVR Coaching", "Cabin 23", "Coto.Studio"],
-  "lists the Things areas"
-);
 
 test.section("insertAtCursor");
 
@@ -107,8 +96,6 @@ stub = makeEditor("- Call Sam", 10);
 new DraftsUI().insertAtLineEnd("\n\t");
 test.assertEqual(stub.text, "- Call Sam\n\t", "works on the last line");
 
-test.section("debugLog and logError");
-
 const captureConsole = (fn) => {
   const consoleLog = console.log;
   const lines = [];
@@ -121,29 +108,15 @@ const captureConsole = (fn) => {
   return lines;
 };
 
-const debugUI = new DraftsUI();
-test.assertEqual(captureConsole(() => debugUI.debugLog("routing")).length, 0, "debugLog is silent while debug is off");
-
-debugUI.debug = true;
-test.assertDeepEqual(captureConsole(() => debugUI.debugLog("routing")), ["routing"], "debugLog writes to the console once debug is on");
-
-test.assertDeepEqual(
-  captureConsole(() => new DraftsUI().logError("Cannot save", { action: "save" })),
-  ['Cannot save {"action":"save"}'],
-  "logError records the error even with debug off"
-);
-
 test.section("displayDebugMessage");
 
 const clipboard = [];
-const errorsShown = [];
-let cancelled;
 /** @type {any} */ (globalThis).app = {
   setClipboard: (text) => clipboard.push(text),
-  displayErrorMessage: (message) => errorsShown.push(message),
+  displayErrorMessage: () => {},
   displayWarningMessage: () => {},
 };
-/** @type {any} */ (globalThis).context = { cancel: (message) => (cancelled = message) };
+/** @type {any} */ (globalThis).context = { cancel: () => {} };
 
 shown = [];
 presses = ["ok"];
@@ -167,18 +140,6 @@ captureConsole(() => loudUI.displayDebugMessage("plain text"));
 test.assertEqual(shown[0]?.message, "plain text", "shows a string as is");
 
 test.section("error messages copy to the clipboard");
-
-clipboard.length = 0;
-let errorResult;
-captureConsole(() => (errorResult = new DraftsUI().displayErrorMessage("Cannot save", { class: "Season", function: "save()" })));
-test.assertDeepEqual(errorsShown, ["Cannot save"], "displayErrorMessage shows the message");
-test.assertDeepEqual(clipboard, ['Cannot save\n- class: "Season"\n- function: "save()"'], "and copies it with its details");
-test.assertEqual(cancelled, "Cannot save", "and cancels the action");
-test.assertEqual(errorResult, false, "and returns false");
-
-clipboard.length = 0;
-captureConsole(() => new DraftsUI().displayAppMessage("error", "No link"));
-test.assertDeepEqual(clipboard, ["No link"], 'displayAppMessage("error") copies the message');
 
 clipboard.length = 0;
 captureConsole(() => new DraftsUI().displayAppMessage("warning", "Careful"));
