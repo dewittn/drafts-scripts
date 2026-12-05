@@ -142,6 +142,7 @@ if (newDraft && newDraft.workingDraft) {
 test.section('Load Existing Draft');
 
 if (newDraft && newDraft.docID) {
+  /** @type {DocRecord} */
   const recordToLoad = {
     docID: newDraft.docID,
     docIDType: 'DraftsID'
@@ -257,6 +258,7 @@ if (newDraft && newDraft.workingDraft) {
 
 test.section('Error Handling - Undefined Working Draft');
 
+/** @type {DocRecord} */
 const invalidRecord = {
   docID: 'NONEXISTENT-UUID-99999',
   docIDType: 'DraftsID'

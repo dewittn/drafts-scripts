@@ -5,17 +5,17 @@ require("modules/cp/documents/TestDocument.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentFactory {
-  #ui;
-  #settings;
-  #dependencyProvider;
+  #ui: UIService;
+  #settings: DocumentFactorySettings;
+  #dependencyProvider: DependencyProvider;
 
-  constructor(dependencyProvider) {
+  constructor(dependencyProvider: DependencyProvider) {
     this.#dependencyProvider = dependencyProvider;
     this.#ui = dependencyProvider.ui;
     this.#settings = dependencyProvider.settings.documentFactory;
   }
 
-  load(record) {
+  load(record: DocRecord): PipelineDoc | undefined {
     const errorMessage = "Record is missing docIDType!!";
     const errorMessage2 = "Document could not be loaded!";
     if (record.docIDType == undefined) {
@@ -31,7 +31,7 @@ class DocumentFactory {
       record.docID = this.#promptForDocID(record.docIDType);
     }
 
-    let doc = undefined;
+    let doc: PipelineDoc | undefined = undefined;
     switch (record.docIDType) {
       case "DraftsID":
         doc = new DraftsDoc(this.#dependencyProvider, this.#settings.draftsDoc, record);
@@ -60,7 +60,11 @@ class DocumentFactory {
     return doc;
   }
 
-  create(type) {
+  create(type: "draft"): DraftsDoc;
+  create(type: "sheet"): UlyssesDoc;
+  create(type: "note"): BearDoc;
+  create(type: string): PipelineDoc | false;
+  create(type: string): PipelineDoc | false {
     switch (type.toLowerCase()) {
       case "draft":
         return new DraftsDoc(this.#dependencyProvider, this.#settings.draftsDoc);
@@ -81,7 +85,7 @@ class DocumentFactory {
     }
   }
 
-  #promptForDocID(docIDType) {
+  #promptForDocID(docIDType: DocIDType): string | void {
     const { menuSettings } = this.#settings.promptForDocID;
 
     menuSettings.menuTitle = `${menuSettings.menuTitle} ${docIDType}`;
@@ -98,7 +102,7 @@ class DocumentFactory {
     return this.#ui.utilities.getTextFieldValueFromMenu(menu);
   }
 
-  #checkForDocIDType(record) {
+  #checkForDocIDType(record: DocRecord & { fields?: Partial<Record<DocIDType, string>> }): DocIDType | undefined {
     if (record.docIDType != undefined) return record.docIDType;
     if (record.fields?.DraftsID != undefined) return "DraftsID";
     if (record.fields?.UlyssesID != undefined) return "UlyssesID";

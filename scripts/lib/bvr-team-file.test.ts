@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { repoRoot } from "./drafts-paths";
+import { transpileScript } from "./source-tree";
 import {
   canonicalJSON,
   chooseCurrentSeason,
@@ -459,7 +460,7 @@ describe("teamFileProblem and isSafeTeamID", () => {
 describe("schema helpers stay in step with TeamFileStore.js", () => {
   const cases = JSON.parse(readFileSync(join(repoRoot, "Library/Tests/fixtures/bvr/schema-cases.json"), "utf8"));
   const storeSource = readFileSync(join(repoRoot, "src/Scripts/modules/bvr/storage/TeamFileStore.js"), "utf8");
-  const cloudFSSource = readFileSync(join(repoRoot, "src/Scripts/modules/cp/filesystems/CloudFS.js"), "utf8");
+  const cloudFSSource = transpileScript(readFileSync(join(repoRoot, "src/Scripts/modules/cp/filesystems/CloudFS.ts"), "utf8"));
   const TeamFileStore = vm.runInNewContext(`${cloudFSSource}\n${storeSource}\nTeamFileStore`);
 
   test("labels", () => {

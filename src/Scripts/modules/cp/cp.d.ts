@@ -16,6 +16,41 @@ interface DocLocator {
   docIDType?: DocIDType;
 }
 
+interface DocRecord extends DocLocator {
+  id?: RecordID | null;
+  Title?: string;
+  Destination?: string;
+  Status?: string;
+}
+
+interface DocumentText {
+  scrubedTitle?: string;
+  slug?: string;
+}
+
+interface ExternalDocData extends DocumentText {
+  record?: DocRecord;
+  docID?: string;
+  content?: string;
+}
+
+interface DraftsDocSettings {
+  createNewDraft: { menuSettings: MenuSettings };
+}
+
+interface UlyssesDocSettings {
+  excerptText?: string;
+  darftsCallbackData: { baseURL: string; runActionParams: string; uuidParams: string };
+  piplineLinks?: { linkText: string; actionName: string }[];
+}
+
+interface DocumentFactorySettings {
+  promptForDocID: { menuSettings: MenuSettings };
+  draftsDoc: DraftsDocSettings;
+  ulyssesDoc: UlyssesDocSettings;
+  bearDoc?: unknown;
+}
+
 interface ContentRecordFields {
   Title: string;
   Status?: string;
@@ -164,7 +199,7 @@ interface CPSettings {
   destinations: DestinationSettings;
   statuses: StatusSettings;
   nocodb: { defaultPriority: string; defaultFields: string[] };
-  documentFactory: unknown;
+  documentFactory: DocumentFactorySettings;
   welcome: StepPickerMenuSettings & { errorMessage: string };
   openDoc: { docNotFound: string; recentDocsNotSaved: string };
   useCurrentDraft: { menuSettings: StepMenuSettings };

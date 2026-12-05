@@ -447,6 +447,9 @@ class NocoRecord {
     return new NocoRecord(record.id, record.fields);
   }
 
+  /**
+   * @returns {Partial<ContentRecordFields>}
+   */
   get fields() {
     return this.data;
   }

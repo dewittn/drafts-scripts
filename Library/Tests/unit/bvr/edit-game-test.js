@@ -158,7 +158,7 @@ test.section("Edit Game flow");
 
 class RenderingTemplate {
   constructor(settings) {
-    const text = new CloudFS("/Library/Templates").read(settings.templateFile);
+    const text = /** @type {string} */ (new CloudFS("/Library/Templates").read(settings.templateFile));
     const tags = settings.templateTags || {};
     const content = text.replace(/\[\[(\w+)\]\]/g, (match, tag) => (tags[tag] == undefined ? "" : `${tags[tag]}`));
     this.draft = { uuid: "UNSAVED", content };

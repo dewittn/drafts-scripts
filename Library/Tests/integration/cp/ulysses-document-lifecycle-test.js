@@ -107,6 +107,7 @@ test.section('Load Existing Sheet');
 
 const sheetIDToLoad = newSheet.docID;
 
+/** @type {DocRecord} */
 const recordToLoad = {
   docID: sheetIDToLoad,
   docIDType: 'UlyssesID',
@@ -300,6 +301,7 @@ mockUlysses.error = true;
 mockUlysses.errorCode = 1;
 mockUlysses.errorMessage = 'Test error';
 
+/** @type {DocRecord} */
 const errorRecord = {
   docID: 'ERROR-SHEET-ID',
   docIDType: 'UlyssesID'

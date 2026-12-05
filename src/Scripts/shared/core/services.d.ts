@@ -88,7 +88,7 @@ interface UIService<Sections = Record<string, unknown>> {
   debugLog(message: string): void;
   logError(message: string, details?: ErrorDetails): void;
   displayDebugMessage(value: unknown, label?: string): void;
-  displayAppMessage(type: AppMessageType, message: string, stackTrace?: ErrorDetails): void;
+  displayAppMessage(type: AppMessageType, message: string, stackTrace?: ErrorDetails): undefined;
 }
 
 interface TextService {
@@ -116,3 +116,5 @@ interface UlyssesService {
   open(id: string): boolean;
   trash(id: string): UlyssesReply | undefined;
 }
+
+type DataFileCheck = (file: DataFile) => string | undefined;

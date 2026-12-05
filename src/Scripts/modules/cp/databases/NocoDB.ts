@@ -1,16 +1,16 @@
 require("shared/libraries/nocodb.js");
 
-class NocoController {
-  #ui;
-  #text;
-  #settings;
-  #database;
-  #tableName;
-  #stackTrace;
-  #defaultFields;
+class NocoController implements PipelineDatabase {
+  #ui: UIService;
+  #text: TextService;
+  #settings: CPSettings["nocodb"];
+  #database: NocoTable;
+  #tableName: string;
+  #stackTrace: ErrorDetails | undefined;
+  #defaultFields: string[];
   #databaseError = false;
 
-  constructor(dependencyProvider) {
+  constructor(dependencyProvider: DependencyProvider) {
     this.#ui = dependencyProvider.ui;
     this.#tableName = dependencyProvider.tableName;
     this.#settings = dependencyProvider.settings.nocodb;
@@ -19,31 +19,31 @@ class NocoController {
     this.#database = new NocoDB().base().table(this.#tableName);
   }
 
-  get debug() {
+  get debug(): boolean {
     return this.#database.debug;
   }
 
-  set debug(value) {
+  set debug(value: boolean) {
     this.#database.debug = value;
   }
 
-  get databaseError() {
+  get databaseError(): boolean {
     return this.#database.error;
   }
 
-  get stackTrace() {
+  get stackTrace(): ErrorDetails | undefined {
     return this.#stackTrace;
   }
 
-  get currentRecord() {
+  get currentRecord(): ContentRecord | undefined {
     return this.#database.firstRecord;
   }
 
-  docIsInPipeline(doc) {
+  docIsInPipeline(doc: DocLocator | null | undefined): boolean {
     return this.retrieveRecordByDocID(doc) != undefined;
   }
 
-  updateUsingDoc(doc) {
+  updateUsingDoc(doc: ActiveDoc): ContentRecord | false {
     if (doc?.docID == undefined || doc?.docIDType == undefined) {
       return this.#throwError({
         errorMessage: "doc is missing docID or docIDType!",
@@ -92,7 +92,7 @@ class NocoController {
     return savedRecord;
   }
 
-  deleteUsingDoc(doc) {
+  deleteUsingDoc(doc: DocLocator | null | undefined): boolean {
     const record = this.retrieveRecordByDocID(doc);
     if (this.databaseError) return false;
     if (record == undefined) return true;
@@ -114,7 +114,7 @@ class NocoController {
     return true;
   }
 
-  retrieveRecordById(recordId) {
+  retrieveRecordById(recordId: RecordID): ContentRecord | undefined {
     const success = this.#database.findById(recordId);
     if (this.databaseError) {
       this.#throwError({
@@ -132,12 +132,12 @@ class NocoController {
     return this.currentRecord;
   }
 
-  retrieveRecordByField(field, value) {
+  retrieveRecordByField(field: string, value: string): ContentRecord | undefined {
     this.retrieveRecordsByField(field, value);
     return this.currentRecord;
   }
 
-  retrieveRecordsByField(field, value, sort) {
+  retrieveRecordsByField(field: string, value: string, sort?: RecordSort): ContentRecord[] | undefined {
     if (sort != undefined) this.#database.sort(sort);
     this.#database.fields(this.#settings.defaultFields);
 
@@ -160,7 +160,7 @@ class NocoController {
     return this.#database.records;
   }
 
-  retrieveRecordByDocID(doc) {
+  retrieveRecordByDocID(doc: DocLocator | null | undefined): ContentRecord | undefined {
     if (doc?.docID == undefined) {
       this.#databaseError = true;
       this.#stackTrace = {
@@ -223,18 +223,18 @@ class NocoController {
     return this.currentRecord;
   }
 
-  #createRecord(fields) {
+  #createRecord(fields: Record<string, unknown>): NocoRecord {
     return NocoRecord.create({ id: null, fields: fields });
   }
 
-  #throwError(errorData) {
+  #throwError(errorData: ErrorDetails): false {
     this.#stackTrace = errorData;
     return false;
   }
 }
 
 Object.defineProperty(NocoRecord.prototype, "docID", {
-  get: function docID() {
+  get: function docID(this: NocoRecord) {
     if (this.fields?.docID != undefined) return this.fields.docID;
     if (this.fields?.DraftsID != undefined) return this.fields.DraftsID;
     if (this.fields?.UlyssesID != undefined) return this.fields.UlyssesID;
@@ -243,7 +243,7 @@ Object.defineProperty(NocoRecord.prototype, "docID", {
   },
 });
 Object.defineProperty(NocoRecord.prototype, "docIDType", {
-  get: function docIDType() {
+  get: function docIDType(this: NocoRecord) {
     if (this.fields?.docID != undefined) return this.fields.docIDType;
     if (this.fields?.DraftsID != undefined) return "DraftsID";
     if (this.fields?.UlyssesID != undefined) return "UlyssesID";

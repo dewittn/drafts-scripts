@@ -121,7 +121,7 @@ const text = MustacheTemplate.createWithTemplate(template).render(data);
 
 ### `drafts/write-json`
 
-**Catches:** any `.writeJSON(...)` call outside `modules/cp/filesystems/CloudFS.js`.
+**Catches:** any `.writeJSON(...)` call outside `modules/cp/filesystems/CloudFS.ts`.
 
 **Why:** `FileManager.writeJSON()` can crash Drafts' native JSON serializer on some objects. `CloudFS.write()` round-trips the data through `JSON.parse(JSON.stringify())` before it calls `writeJSON`.
 
@@ -130,7 +130,7 @@ FileManager.createCloud().writeJSON("/Library/Data/itj.json", showDict);
 new CloudFS("/Library/Data").write("itj.json", showDict);
 ```
 
-**Allowed in:** `modules/cp/filesystems/CloudFS.js`.
+**Allowed in:** `modules/cp/filesystems/CloudFS.ts` (configured as `CloudFS.js`; an exemption follows its file's rename to `.ts`).
 
 **Baselined:** `src/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.js`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
 

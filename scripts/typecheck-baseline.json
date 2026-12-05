@@ -1,5 +1,19 @@
 [
   {
+    "file": "Library/Data/cp/settings.yaml.tpl",
+    "code": 2353,
+    "message": "documentFactory.draftsDoc.createNewDraft.infoMessage: Object literal may only specify known properties, and '\"infoMessage\"' does not exist in type '{ menuSettings: MenuSettings; }'.",
+    "line": "documentFactory.draftsDoc.createNewDraft.infoMessage",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/fixtures/cp/sim/settings.json",
+    "code": 2353,
+    "message": "documentFactory.draftsDoc.createNewDraft.infoMessage: Object literal may only specify known properties, and '\"infoMessage\"' does not exist in type '{ menuSettings: MenuSettings; }'.",
+    "line": "documentFactory.draftsDoc.createNewDraft.infoMessage",
+    "count": 1
+  },
+  {
     "file": "Library/Tests/integration/cp/convert-draft-to-sheet-test.js",
     "code": 18048,
     "message": "'activeDoc' is possibly 'undefined'.",
@@ -918,6 +932,20 @@
   },
   {
     "file": "Library/Tests/unit/cp/document-factory-test.js",
+    "code": 2345,
+    "message": "Argument of type '{ docID: string; docIDType: string; }' is not assignable to parameter of type 'DocRecord'.   Types of property 'docIDType' are incompatible.     Type 'string' is not assignable to type 'DocIDType'.",
+    "line": "const invalidDoc = documentFactory.load(invalidRecord);",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/cp/document-factory-test.js",
+    "code": 2345,
+    "message": "Argument of type '{ docID: string; docIDType: string; Title: string; Status: string; Destination: string; ExtraField1: string; ExtraField2: string; }' is not assignable to parameter of type 'DocRecord'.   Types of property 'docIDType' are incompatible.     Type 'string' is not assignable to type 'DocIDType'.",
+    "line": "const doc = documentFactory.load(extraFieldsRecord);",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/cp/document-factory-test.js",
     "code": 2352,
     "message": "Conversion of type 'UIService<Record<string, unknown>>' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService<Record<string, unknown>>' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
     "line": "const mockUI = /** @type {MockUI} */ (container.get('cpUI'));",
@@ -1050,6 +1078,27 @@
     "count": 1
   },
   {
+    "file": "Library/Tests/unit/shared/workspace-guard-test.js",
+    "code": 2322,
+    "message": "Type '{}' is not assignable to type 'CPSettingsFile'.   Type '{}' is missing the following properties from type 'Settings': #source, load, basePath, ui",
+    "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/shared/workspace-guard-test.js",
+    "code": 2740,
+    "message": "Type 'MockUI' is missing the following properties from type 'UIService<Record<string, unknown>>': draftLogUUID, settings, showPages, insertAtCursor, and 3 more.",
+    "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/shared/workspace-guard-test.js",
+    "code": 2740,
+    "message": "Type '{}' is missing the following properties from type 'TextService': titleCase, convertTitleToSlug, scrubTitle, capitalize, and 2 more.",
+    "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
+    "count": 1
+  },
+  {
     "file": "src/Actions/bvr/record-attendance-dry-run.js",
     "code": 2362,
     "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
@@ -1169,129 +1218,486 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/BearDocument.js",
-    "code": 2339,
-    "message": "Property 'docIDType' does not exist on type 'Function'.",
-    "line": "return this.constructor.docIDType;",
+    "file": "src/Scripts/modules/cp/core/RecentRecords.ts",
+    "code": 18048,
+    "message": "'activeDoc.destination' is possibly 'undefined'.",
+    "line": "Destination: activeDoc.destination.toLowerCase(),",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/BearDocument.js",
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2322,
+    "message": "Type 'boolean | { [x: string]: any; } | BearNote | undefined' is not assignable to type 'BearNote | undefined'.   Type 'boolean' is not assignable to type 'BearNote'.",
+    "line": "this.note = this.#bear.create(this.title, this.content, tags);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2322,
+    "message": "Type 'boolean | { [x: string]: any; } | BearNote | undefined' is not assignable to type 'BearNote | undefined'.   Type 'boolean' is not assignable to type 'BearNote'.",
+    "line": "this.note = this.#bear.readNote(this.docID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.title,",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#destinations.getScrubText(this.destination),",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "return this.#destinations.lookupDestinationName(this.destination);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return this.#ui.displayAppMessage(\"error\", errorMessage, {",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/DocumentFactory.js",
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "return this.record.id;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "this.#data.docID = this.note.identifier;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/BearDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "return this.#data.record.docID;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DocumentFactory.ts",
+    "code": 2322,
+    "message": "Type 'string | void' is not assignable to type 'string | undefined'.   Type 'void' is not assignable to type 'string | undefined'.",
+    "line": "record.docID = this.#promptForDocID(record.docIDType);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DocumentFactory.ts",
+    "code": 2322,
+    "message": "Type 'TestDoc' is not assignable to type 'PipelineDoc | undefined'.   Type 'TestDoc' is missing the following properties from type 'BearDoc': #dependencyProvider, #ui, #text, #bear, and 34 more.",
+    "line": "doc = new TestDoc(record);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DocumentFactory.ts",
+    "code": 2345,
+    "message": "Argument of type '{ errorMessage: string; class: string; function: string; type: string; }' is not assignable to parameter of type 'string'.",
+    "line": "return this.#ui.displayErrorMessage({",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DocumentFactory.ts",
     "code": 2367,
-    "message": "This comparison appears to be unintentional because the types 'BearDoc | DraftsDoc | UlyssesDoc | TestDoc' and 'boolean' have no overlap.",
+    "message": "This comparison appears to be unintentional because the types 'PipelineDoc' and 'boolean' have no overlap.",
     "line": "if (doc == undefined || doc == false) {",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/DraftsDocument.js",
-    "code": 2339,
-    "message": "Property 'docIDType' does not exist on type 'Function'.",
-    "line": "return this.constructor.docIDType;",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | void' is not assignable to parameter of type 'string'.   Type 'void' is not assignable to type 'string'.",
+    "line": "return this.#destinations.lookupDestinationName(this.destination);",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/DraftsDocument.js",
-    "code": 2339,
-    "message": "Property 'draft' does not exist on type 'void | Template | AuthorUpdate | BeyondTheBook'.   Property 'draft' does not exist on type 'void'.",
-    "line": "return templateDraft.draft;",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.workingDraft.removeTag(this.status);",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/DraftsDocument.js",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | void' is not assignable to parameter of type 'string'.   Type 'void' is not assignable to type 'string'.",
+    "line": "templateName: this.#destinations.lookupTemplate(this.destination),",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | void' is not assignable to parameter of type 'string'.   Type 'void' is not assignable to type 'string'.",
+    "line": "const scrubText = this.#destinations.getScrubText(this.destination);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "return this.#text.scrubTitle(this.title, scrubText);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return this.#ui.displayAppMessage(",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/TestDocument.js",
-    "code": 2339,
-    "message": "Property 'docIDType' does not exist on type 'Function'.",
-    "line": "return this.constructor.docIDType;",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "this.workingDraft.tags.filter(isPipelineTag).forEach((tag) => this.workingDraft.removeTag(tag));",
+    "count": 2
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "this.workingDraft.isArchived = false;",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/TestDocument.js",
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "this.workingDraft.update();",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 18048,
+    "message": "'record' is possibly 'undefined'.",
+    "line": "type: record.constructor.name,",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/DraftsDocument.ts",
+    "code": 18048,
+    "message": "'record' is possibly 'undefined'.",
+    "line": "docID: record.docID,",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/TestDocument.ts",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return newStatus;",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/TestDocument.js",
+    "file": "src/Scripts/modules/cp/documents/TestDocument.ts",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return newDest;",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.js",
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
     "code": 2339,
-    "message": "Property 'docIDType' does not exist on type 'Function'.",
-    "line": "return this.constructor.docIDType;",
+    "message": "Property 'errorCode' does not exist on type 'UlyssesSheet'.",
+    "line": "if (this.sheet?.errorCode == 1) {",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.js",
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.title,",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#destinations.getScrubText(this.destination),",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "return this.#destinations.lookupDestinationName(this.destination);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "if (value) this.#ulysses.attachKeywords(this.docID, this.#defaultTag);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "return this.#ulysses.open(this.docID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "const groupID = this.#destinations.lookupGroupID(this.#currentDest);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.sheet = this.#ulysses.newSheet(this.content, groupID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'undefined' is not assignable to parameter of type 'string'.",
+    "line": "this.docID,",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#ulysses.trash(this.docID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#ulysses.removeNote(this.docID, 0);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#ulysses.attachNote(this.docID, note);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.sheet = this.#ulysses.readSheet(this.docID);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'UlyssesReply | UlyssesSheet' is not assignable to parameter of type 'UlyssesSheet'.   Type 'UlyssesReply' is missing the following properties from type 'UlyssesSheet': #data, notes, title, isMaterial, and 6 more.",
+    "line": "const hasDest = checkDestFunction(this.sheet);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'UlyssesReply | UlyssesSheet' is not assignable to parameter of type 'UlyssesSheet'.   Type 'UlyssesReply' is missing the following properties from type 'UlyssesSheet': #data, notes, title, isMaterial, and 6 more.",
+    "line": "const hasStatus = checkStatusFunction(this.sheet);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#ulysses.removeKeywords(this.docID, keywordToRemove);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#ulysses.attachKeywords(this.docID, keywordToAdd);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.#ulysses.removeKeywords(this.docID, keywords.join(\",\"));",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
     "code": 2408,
     "message": "Setters cannot return a value.",
     "line": "return this.#ui.displayAppMessage(\"error\", errorMessage, {",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
-    "code": 2339,
-    "message": "Property 'regEx' does not exist on type 'Function'.",
-    "line": "return this.constructor.regEx;",
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "return this.record.id;",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "this.sheet.notes.forEach((note: unknown) => {",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "return this.#data.record.docID;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/documents/UlyssesDocument.ts",
+    "code": 2532,
+    "message": "Object is possibly 'undefined'.",
+    "line": "return this.sheet.keywords.includes(this.#defaultTag);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.ts",
     "code": 2339,
-    "message": "Property 'basePath' does not exist on type 'Function'.",
+    "message": "Property 'basePath' does not exist on type 'typeof Settings'.",
     "line": "return this.constructor.basePath;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.ts",
+    "code": 2345,
+    "message": "Argument of type 'unknown' is not assignable to parameter of type 'string'.",
+    "line": "return this.#fmCloud.writeString(filePath, data);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.ts",
+    "code": 2531,
+    "message": "Object is possibly 'null'.",
+    "line": "const extention = this.regEx.exec(fileName)[1];",
     "count": 2
   },
   {
-    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
-    "code": 2339,
-    "message": "Property 'uiSettingsFile' does not exist on type 'Settings'.",
-    "line": "if (this.uiSettingsFile) {",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.ts",
+    "code": 7053,
+    "message": "Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Settings'.   No index signature with a parameter of type 'string' was found on type 'Settings'.",
+    "line": "return this[key];",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
-    "code": 2339,
-    "message": "Property 'dirPrefix' does not exist on type 'Settings'.",
-    "line": "return DataFile.load(`${this.dirPrefix}${this.uiSettingsFile}`);",
+    "file": "src/Scripts/modules/cp/filesystems/CloudFS.ts",
+    "code": 18046,
+    "message": "'data' is of type 'unknown'.",
+    "line": "const keys = section == undefined ? data : data[section];",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
-    "code": 2339,
-    "message": "Property 'uiSettingsFile' does not exist on type 'Settings'.",
-    "line": "return DataFile.load(`${this.dirPrefix}${this.uiSettingsFile}`);",
+    "file": "src/Scripts/modules/cp/managers/DocumentManager.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "menuMessage: menuSettings.menuMessage.concat(this.activeDoc.title),",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/filesystems/CloudFS.js",
-    "code": 2339,
-    "message": "Property 'uiSettings' does not exist on type 'Settings'.",
-    "line": "return this.uiSettings;",
+    "file": "src/Scripts/modules/cp/managers/DocumentManager.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.activeDoc.title",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/cp/templates/AuthorUpdate.js",
+    "file": "src/Scripts/modules/cp/managers/MenuOrchestrator.ts",
+    "code": 2345,
+    "message": "Argument of type 'RecentRecord | undefined' is not assignable to parameter of type 'DocRecord'.   Type 'undefined' is not assignable to type 'DocRecord'.",
+    "line": "this.activeDoc = this.documentFactory.load(record);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2322,
+    "message": "Type 'string | void' is not assignable to type 'string'.   Type 'void' is not assignable to type 'string'.",
+    "line": "this.activeDoc.status = this.statuses.select(this.activeDoc.title);",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2322,
+    "message": "Type 'string | void' is not assignable to type 'string'.   Type 'void' is not assignable to type 'string'.",
+    "line": "this.activeDoc.destination = this.destinations.select(",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2322,
+    "message": "Type 'string | undefined' is not assignable to type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "if (doc.statusIsNotSet) doc.status = record?.Status;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2322,
+    "message": "Type 'string | undefined' is not assignable to type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "newDoc.status = this.activeDoc.status;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2322,
+    "message": "Type 'string | void | undefined' is not assignable to type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "newDoc.destination = this.activeDoc.destination;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
     "code": 2339,
-    "message": "Property 'uiSettings' does not exist on type 'Settings'.",
-    "line": "this.#ui = new DraftsUI(this.#settings.uiSettings);",
+    "message": "Property 'stackTrace' does not exist on type 'PipelineDoc'.   Property 'stackTrace' does not exist on type 'DraftsDoc'.",
+    "line": "stackTrace: newDoc?.stackTrace,",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | void | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.activeDoc.destination",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/PipelineManager.ts",
+    "code": 2540,
+    "message": "Cannot assign to 'content' because it is a read-only property.",
+    "line": "newDoc.content = this.activeDoc.content;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/StatusManager.ts",
+    "code": 2322,
+    "message": "Type 'string | undefined' is not assignable to type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.activeDoc.status = record.Status;",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/StatusManager.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.activeDoc.status",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/cp/managers/StatusManager.ts",
+    "code": 2345,
+    "message": "Argument of type 'string | void | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
+    "line": "this.activeDoc.destination,",
     "count": 1
   },
   {
@@ -1334,13 +1740,6 @@
     "code": 2339,
     "message": "Property 'format' does not exist on type 'Date'.",
     "line": "const nextMonth = date.format(this.dateFormat);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/templates/BeyondTheBook.js",
-    "code": 2339,
-    "message": "Property 'uiSettings' does not exist on type 'Settings'.",
-    "line": "this.#ui = new DraftsUI(this.#settings.uiSettings);",
     "count": 1
   },
   {

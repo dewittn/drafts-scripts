@@ -1,22 +1,24 @@
 require("shared/libraries/ulysses-v2.js");
 
 class UlyssesDoc {
-  static docIDType = "UlyssesID";
-  #dependencyProvider;
-  #ui;
-  #text;
-  #ulysses;
-  #settings;
+  static docIDType: DocIDType = "UlyssesID";
+  declare ["constructor"]: typeof UlyssesDoc;
+  #dependencyProvider: DependencyProvider;
+  #ui: UIService;
+  #text: TextService;
+  #ulysses: UlyssesService;
+  #settings: UlyssesDocSettings;
 
-  #data = {};
-  #content;
-  #stackTrace;
-  #inPipeline;
-  #currentDest;
-  #currentStatus;
-  #currentTitle;
+  #data: ExternalDocData = {};
+  #content: unknown;
+  #stackTrace: ErrorDetails | undefined;
+  #inPipeline: boolean | undefined;
+  #currentDest: string | undefined;
+  #currentStatus: string | undefined;
+  #currentTitle: string | undefined;
+  declare sheet: UlyssesSheet | UlyssesReply | undefined;
 
-  constructor(dependencyProvider, settings, record = {}) {
+  constructor(dependencyProvider: DependencyProvider, settings: UlyssesDocSettings, record: DocRecord = {}) {
     this.#dependencyProvider = dependencyProvider;
     this.#ui = dependencyProvider.ui;
     this.#text = dependencyProvider.textUtilities;
@@ -27,39 +29,39 @@ class UlyssesDoc {
     this.#data.docID = this.#getIdOfSheet();
   }
 
-  get #statuses() {
+  get #statuses(): Statuses {
     return this.#dependencyProvider.statuses;
   }
 
-  get #destinations() {
+  get #destinations(): Destinations {
     return this.#dependencyProvider.destinations;
   }
 
-  get #defaultTag() {
+  get #defaultTag(): string {
     return this.#dependencyProvider.defaultTag;
   }
 
-  get stackTrace() {
+  get stackTrace(): ErrorDetails | undefined {
     return this.#stackTrace;
   }
 
-  get id() {
+  get id(): string | undefined {
     return this.#data.docID;
   }
 
-  get docID() {
+  get docID(): string | undefined {
     return this.#data.docID;
   }
 
-  get docIDType() {
+  get docIDType(): DocIDType {
     return this.constructor.docIDType;
   }
 
-  get record() {
+  get record(): DocRecord | undefined {
     return this.#data.record;
   }
 
-  set record(record) {
+  set record(record: DocRecord | undefined) {
     const errorMessage = "Record does not have an id!";
     if (record?.docID == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage, {
@@ -78,11 +80,11 @@ class UlyssesDoc {
     this.#data.record = record;
   }
 
-  get recordID() {
+  get recordID(): RecordID | null | undefined {
     return this.record.id;
   }
 
-  get title() {
+  get title(): string | undefined {
     if (this.#currentTitle == undefined) {
       this.#currentTitle = this.#getTitleOfSheet();
     }
@@ -90,11 +92,11 @@ class UlyssesDoc {
     return this.#currentTitle;
   }
 
-  get Title() {
+  get Title(): string | undefined {
     return this.title;
   }
 
-  get scrubedTitle() {
+  get scrubedTitle(): string {
     if (this.#data?.scrubedTitle == undefined) {
       this.#data.scrubedTitle = this.#text.scrubTitle(
         this.title,
@@ -105,7 +107,7 @@ class UlyssesDoc {
     return this.#data.scrubedTitle;
   }
 
-  get slug() {
+  get slug(): string {
     if (this.#data.slug == undefined) {
       this.#data.slug = this.#text.convertTitleToSlug(this.scrubedTitle);
     }
@@ -113,19 +115,19 @@ class UlyssesDoc {
     return this.#data.slug;
   }
 
-  get UlyssesID() {
+  get UlyssesID(): string | undefined {
     return this.#data.docID;
   }
 
-  get content() {
+  get content(): string | undefined {
     return this.#data.content;
   }
 
-  set content(newContent) {
+  set content(newContent: string) {
     this.#data.content = this.#text.convertMarkdown(newContent);
   }
 
-  get status() {
+  get status(): string | undefined {
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfSheet();
     }
@@ -133,7 +135,7 @@ class UlyssesDoc {
     return this.#currentStatus;
   }
 
-  set status(newStatus) {
+  set status(newStatus: string) {
     if (newStatus == undefined) return;
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfSheet();
@@ -146,11 +148,11 @@ class UlyssesDoc {
     this.#currentStatus = newStatus;
   }
 
-  get statusIsNotSet() {
+  get statusIsNotSet(): boolean {
     return this.status == "";
   }
 
-  get destination() {
+  get destination(): string | undefined {
     if (this.#currentDest == undefined) {
       this.#currentDest = this.#getDestinationOfSheet();
     }
@@ -158,7 +160,7 @@ class UlyssesDoc {
     return this.#currentDest;
   }
 
-  set destination(newDest) {
+  set destination(newDest: string) {
     if (this.#destinations.isValidKey(newDest) == false) return;
     if (this.#currentDest == undefined) this.#currentDest = this.#getDestinationOfSheet();
     if (this.#currentDest == newDest) return;
@@ -169,15 +171,15 @@ class UlyssesDoc {
     this.#currentDest = newDest;
   }
 
-  get destinationIsNotSet() {
+  get destinationIsNotSet(): boolean {
     return this.destination == "";
   }
 
-  get destinationName() {
+  get destinationName(): string | void {
     return this.#destinations.lookupDestinationName(this.destination);
   }
 
-  get inPipeline() {
+  get inPipeline(): boolean {
     if (this.#inPipeline == undefined) {
       this.#inPipeline = this.#sheetIsInPipeline();
     }
@@ -185,7 +187,7 @@ class UlyssesDoc {
     return this.#inPipeline;
   }
 
-  set inPipeline(value) {
+  set inPipeline(value: boolean) {
     if (typeof value !== "boolean") return;
 
     if (value) this.#ulysses.attachKeywords(this.docID, this.#defaultTag);
@@ -193,11 +195,11 @@ class UlyssesDoc {
     this.#inPipeline = value;
   }
 
-  open() {
+  open(): boolean {
     return this.#ulysses.open(this.docID);
   }
 
-  save() {
+  save(): boolean {
     if (this.docID != undefined) return false;
     const groupID = this.#destinations.lookupGroupID(this.#currentDest);
 
@@ -223,11 +225,11 @@ class UlyssesDoc {
     return true;
   }
 
-  delete() {
+  delete(): void {
     this.#ulysses.trash(this.docID);
   }
 
-  attachDefaultNotes() {
+  attachDefaultNotes(): void {
     const {
       excerptText,
       darftsCallbackData: cbData,
@@ -235,7 +237,7 @@ class UlyssesDoc {
     } = this.#settings;
     if (this.docID == undefined) return;
 
-    this.sheet.notes.forEach((note) => {
+    this.sheet.notes.forEach((note: unknown) => {
       this.#ulysses.removeNote(this.docID, 0);
       this.#sleep(1);
     });
@@ -254,7 +256,7 @@ class UlyssesDoc {
       this.#ulysses.attachNote(this.docID, markdownNote);
     }
 
-    this.sheet?.notes.forEach((note) => {
+    this.sheet?.notes.forEach((note: unknown) => {
       this.#ulysses.attachNote(this.docID, note);
       this.#sleep(1);
     });
@@ -263,7 +265,7 @@ class UlyssesDoc {
   // **************
   // * Private Functions
   // **************
-  #loadSheet() {
+  #loadSheet(): void {
     if (this.sheet == undefined) {
       this.sheet = this.#ulysses.readSheet(this.docID);
     }
@@ -276,11 +278,11 @@ class UlyssesDoc {
     }
   }
 
-  #getIdOfSheet() {
+  #getIdOfSheet(): string | undefined {
     return this.#data.record.docID;
   }
 
-  #getTitleOfSheet() {
+  #getTitleOfSheet(): string | undefined {
     if (this.record?.Title != undefined) return this.record.Title;
 
     this.#loadSheet();
@@ -288,14 +290,14 @@ class UlyssesDoc {
     return this.sheet?.title;
   }
 
-  #getDestinationOfSheet() {
+  #getDestinationOfSheet(): string {
     if (this.record?.Destination != undefined) return this.record.Destination;
     if (this.docID == undefined) return "";
 
     this.#loadSheet();
     if (this.sheet == undefined) return "";
 
-    const checkDestFunction = (testSheet) => (dest) => {
+    const checkDestFunction = (testSheet: UlyssesSheet) => (dest: string) => {
       return testSheet.hasKeyword(dest);
     };
 
@@ -304,13 +306,13 @@ class UlyssesDoc {
     return this.#destinations.getCurrentDestination(hasDest);
   }
 
-  #getStatusOfSheet() {
+  #getStatusOfSheet(): string {
     if (this.record?.Status != undefined) return this.record.Status;
     if (this.docID == undefined) return "";
 
     this.#loadSheet();
     if (this.sheet == undefined) return "";
-    const checkStatusFunction = (testSheet) => (status) => {
+    const checkStatusFunction = (testSheet: UlyssesSheet) => (status: string) => {
       return testSheet.hasKeyword(status);
     };
     const hasStatus = checkStatusFunction(this.sheet);
@@ -318,13 +320,13 @@ class UlyssesDoc {
     return this.#statuses.getCurrentStatus(hasStatus);
   }
 
-  #updateKeywords(keywordToRemove, keywordToAdd) {
+  #updateKeywords(keywordToRemove: string, keywordToAdd: string): void {
     this.#ulysses.removeKeywords(this.docID, keywordToRemove);
     this.#sleep(1);
     this.#ulysses.attachKeywords(this.docID, keywordToAdd);
   }
 
-  #sleep(seconds) {
+  #sleep(seconds: number): void {
     const delay = seconds * 1000;
     let dtCurrent = new Date().getTime();
     const dtEnd = dtCurrent + delay;
@@ -333,13 +335,13 @@ class UlyssesDoc {
     }
   }
 
-  #leavePipeline() {
+  #leavePipeline(): void {
     const keywords = [this.#defaultTag, this.status].filter((keyword) => keyword);
     this.#ulysses.removeKeywords(this.docID, keywords.join(","));
     this.#currentStatus = "";
   }
 
-  #sheetIsInPipeline() {
+  #sheetIsInPipeline(): boolean {
     this.#loadSheet();
 
     return this.sheet.keywords.includes(this.#defaultTag);
