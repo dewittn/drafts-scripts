@@ -156,7 +156,7 @@ A file that moves from `.js` to `.ts` to gain types must not change what Drafts 
 - Contexts and `require` come from `scripts/lib/simulator/script-loader.ts`, which the Drafts simulator uses too, so both load scripts the same way.
 - Every test also gets `DraftsSimulator` and `assertRecordedFlow` (below). Their types are in `types/test-runner.d.ts`.
 
-In `bun run test:scripts`, loading `TeamFileStore.js` needs `CloudFS.ts` loaded first, transpiled with `transpileScript()`, because `validate` uses `DataFile.isObject`.
+In `bun run test:scripts`, loading `TeamFileStore.ts` needs `CloudFS.ts` loaded first, both transpiled with `transpileScript()`, because `validate` uses `DataFile.isObject`.
 
 ### Drafts simulator
 

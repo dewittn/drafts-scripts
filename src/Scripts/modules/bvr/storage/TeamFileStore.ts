@@ -2,23 +2,19 @@ if (typeof DataFile == "undefined") require("modules/cp/filesystems/CloudFS.js")
 
 class TeamFileStore {
   static schemaVersion = 1;
-  #file;
+  #file: TeamFile;
   #hasFile = true;
 
-  constructor(file) {
+  constructor(file: TeamFile) {
     this.#file = file;
   }
 
-  /**
-   * @param {string} path
-   * @returns {TeamFileStore | undefined}
-   */
-  static load(path) {
-    const file = DataFile.loadValidated(path, (data) => this.validate(data));
+  static load(path: string): TeamFileStore | undefined {
+    const file = DataFile.loadValidated(path, (data) => this.validate(data)) as TeamFile | undefined;
     return file == undefined ? undefined : new TeamFileStore(file);
   }
 
-  static validate(data) {
+  static validate(data: unknown): string | undefined {
     const isObject = DataFile.isObject;
     if (!isObject(data)) return "the file is empty or not a JSON object";
     if (data.schemaVersion !== this.schemaVersion) return `unknown schemaVersion ${JSON.stringify(data.schemaVersion)}`;
@@ -28,7 +24,7 @@ class TeamFileStore {
     return undefined;
   }
 
-  static activeTeams(teamsData, teamFilePath, today) {
+  static activeTeams(teamsData: TeamData[], teamFilePath: (teamID: string) => string, today: string): ActiveTeam[] {
     return teamsData.flatMap((team) => {
       try {
         const store = this.load(teamFilePath(team.id));
@@ -39,29 +35,29 @@ class TeamFileStore {
     });
   }
 
-  static isValidSeasonID(seasonID) {
+  static isValidSeasonID(seasonID: string): boolean {
     return /^\d{4}-[A-Za-z0-9][A-Za-z0-9-]*$/.test(`${seasonID}`);
   }
 
-  static create(path, teamID) {
+  static create(path: string, teamID: string): TeamFileStore {
     const file = DataFile.create(path, {
       schemaVersion: this.schemaVersion,
       teamID: teamID,
       currentSeason: null,
       seasons: {},
-    });
+    }) as TeamFile;
     const store = new TeamFileStore(file);
     store.#hasFile = false;
     return store;
   }
 
-  static seasonLabel(seasonID) {
+  static seasonLabel(seasonID: string): string {
     const match = /^(\d{4})-([a-z]+)$/i.exec(`${seasonID}`);
     if (match == null) return `${seasonID}`;
     return `${match[1]} ${match[2].charAt(0).toUpperCase()}${match[2].slice(1)}`;
   }
 
-  static emptySeason(seasonID) {
+  static emptySeason(seasonID: string): SeasonData {
     return {
       label: this.seasonLabel(seasonID),
       startDate: null,
@@ -78,135 +74,87 @@ class TeamFileStore {
     };
   }
 
-  /**
-   * @returns {boolean}
-   */
-  get hasFile() {
+  get hasFile(): boolean {
     return this.#hasFile;
   }
 
-  /**
-   * @returns {string | null}
-   */
-  get seasonID() {
+  get seasonID(): string | null {
     return this.#file.currentSeason;
   }
 
-  /**
-   * @returns {string | null}
-   */
-  get label() {
+  get label(): string | null {
     return this.season?.label != undefined ? this.season.label : this.seasonID;
   }
 
-  /**
-   * @returns {SeasonData | undefined}
-   */
-  get season() {
+  get season(): SeasonData | undefined {
     return this.#file.seasons?.[this.seasonID];
   }
 
-  /**
-   * @returns {GameRecord[]}
-   */
-  get games() {
+  get games(): GameRecord[] {
     return this.season?.games != undefined ? this.season.games : [];
   }
 
-  /**
-   * @param {GameRecord[]} list
-   */
-  set games(list) {
+  set games(list: GameRecord[]) {
     this.season.games = list;
   }
 
-  /**
-   * @returns {string | undefined}
-   */
-  get seasonRecordDraftID() {
+  get seasonRecordDraftID(): string | undefined {
     const draftID = this.season?.seasonRecordDraftID;
     return draftID ? draftID : undefined;
   }
 
-  set seasonRecordDraftID(draftID) {
+  set seasonRecordDraftID(draftID: string) {
     this.season.seasonRecordDraftID = draftID;
   }
 
-  /**
-   * @returns {string | undefined}
-   */
-  get startDate() {
+  get startDate(): string | undefined {
     return this.season?.startDate ? this.season.startDate : undefined;
   }
 
-  isActiveOn(today) {
+  isActiveOn(today: string): boolean {
     if (this.season == undefined) return false;
     const endDate = this.season.endDate;
     return endDate == undefined || endDate >= today;
   }
 
-  /**
-   * @returns {PracticePlanIDs | undefined}
-   */
-  get practicePlans() {
+  get practicePlans(): PracticePlanIDs | undefined {
     return this.season?.practicePlans;
   }
 
-  /**
-   * @returns {FormURLs}
-   */
-  get formURLs() {
+  get formURLs(): FormURLs {
     return this.season?.formURLs ? this.season.formURLs : {};
   }
 
-  /**
-   * @param {string} formName
-   * @param {string} url
-   * @returns {void}
-   */
-  saveFormURL(formName, url) {
+  saveFormURL(formName: string, url: string): void {
     this.updateSeason(this.seasonID, { formURLs: { ...this.formURLs, [formName]: url } });
     this.save();
   }
 
-  /**
-   * @param {string} weekID
-   * @returns {string}
-   */
-  practicePlanKey(weekID) {
+  practicePlanKey(weekID: string): string {
     return weekID;
   }
 
-  /**
-   * @param {string} key
-   * @param {string} draftID
-   * @returns {void}
-   */
-  savePracticePlan(key, draftID) {
+  savePracticePlan(key: string, draftID: string): void {
     if (this.season.practicePlans == undefined) this.season.practicePlans = {};
     this.season.practicePlans[key] = draftID;
     this.save();
   }
 
-  /**
-   * @param {string} key
-   * @returns {void}
-   */
-  deletePracticePlan(key) {
+  deletePracticePlan(key: string): void {
     if (this.practicePlans?.[key] == undefined) return;
     delete this.season.practicePlans[key];
     this.save();
   }
 
-  hasSeason(seasonID) {
+  hasSeason(seasonID: string): boolean {
     return this.#file.seasons?.[seasonID] != undefined;
   }
 
-  seasonFor(seasonID) {
+  seasonFor(seasonID: string | null): SeasonData | undefined {
     return this.#file.seasons?.[seasonID];
   }
 
-  addSeason(seasonID, details = {}) {
+  addSeason(seasonID: string, details: Partial<SeasonData> = {}): void {
     if (this.#file.seasons == undefined) this.#file.seasons = {};
     this.#file.seasons[seasonID] = {
       ...TeamFileStore.emptySeason(seasonID),
@@ -214,20 +162,17 @@ class TeamFileStore {
     };
   }
 
-  setCurrentSeason(seasonID) {
+  setCurrentSeason(seasonID: string): void {
     this.#file.currentSeason = seasonID;
   }
 
-  updateSeason(seasonID, fields) {
+  updateSeason(seasonID: string | null, fields: Partial<SeasonData>): void {
     const entry = this.seasonFor(seasonID);
     Object.assign(entry, fields);
     if ("formURLs" in fields && entry.formURL === null) delete entry.formURL;
   }
 
-  /**
-   * @returns {boolean}
-   */
-  save() {
+  save(): boolean {
     const saved = DataFile.saveValidated(this.#file, (data) => TeamFileStore.validate(data), "Team file");
     if (saved) this.#hasFile = true;
     return saved;

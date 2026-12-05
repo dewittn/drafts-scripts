@@ -1,28 +1,30 @@
 class Sport {
   static settingsFile = "bvr/sports.json";
-  #settings;
+  declare ["constructor"]: typeof Sport;
+  #settings: SportsFile;
+  declare type: string;
 
-  constructor(type) {
-    this.#settings = Settings.load(this.settingsFile);
+  constructor(type: string) {
+    this.#settings = Settings.load(this.settingsFile) as SportsFile;
     this.type = type;
   }
 
-  get settingsFile() {
+  get settingsFile(): string {
     return this.constructor.settingsFile;
   }
 
-  get settings() {
+  get settings(): SportSettings | undefined {
     return this.#settings[this.type];
   }
 
-  get maxScore() {
+  get maxScore(): number {
     const maxScore = this.#settings[this.type]?.maxScore;
     if (maxScore == undefined) return 17;
 
     return maxScore;
   }
 
-  get selectedValue() {
+  get selectedValue(): number {
     const selectedValue = this.#settings[this.type].selectedValue;
     if (selectedValue == undefined) return 6;
 

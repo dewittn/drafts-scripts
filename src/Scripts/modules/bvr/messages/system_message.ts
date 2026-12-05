@@ -1,18 +1,21 @@
 class SystemMessage {
-  constructor(messageDetails) {
+  declare messageDetails: MessageConfig;
+  declare messageText: string | undefined;
+
+  constructor(messageDetails: MessageConfig) {
     this.messageDetails = messageDetails;
     this.messageText;
   }
 
-  get successMsg() {
+  get successMsg(): string | undefined {
     return this.messageDetails.successMsg;
   }
 
-  get failureMsg() {
+  get failureMsg(): string | undefined {
     return this.messageDetails.failureMsg;
   }
 
-  compose(names) {
+  compose(names: string[]): void {
     switch (names.length) {
       case 1:
         this.messageText = `${this.messageDetails.bodyText} ${names[0]}`;
@@ -26,7 +29,7 @@ class SystemMessage {
     }
   }
 
-  send() {
+  send(): boolean {
     const prompt = Prompt.create();
     prompt.title = "Message Preview";
     prompt.message = this.messageText;

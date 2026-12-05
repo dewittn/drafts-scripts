@@ -1,5 +1,9 @@
 class TmplSettings {
-  constructor(gblTmplSettings, settings, game = {}) {
+  declare templateFile?: string;
+  declare draftTags?: string[];
+  declare templateTags: TemplateTags;
+
+  constructor(gblTmplSettings: GlobalTemplateSettings, settings: TmplSettingsSource | undefined, game: TemplateGame = {}) {
     const templateSettings = {
       ...settings,
       templateTags: {
@@ -33,7 +37,7 @@ class TmplSettings {
     return templateSettings;
   }
 
-  static #levelTag(teamLevel) {
+  static #levelTag(teamLevel: TeamLevel | undefined): Record<string, boolean> {
     return teamLevel == undefined ? {} : { [`level_${teamLevel}`]: true };
   }
 }

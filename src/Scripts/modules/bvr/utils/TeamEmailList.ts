@@ -4,39 +4,27 @@ if (typeof EmailDraft == "undefined") require("modules/nr/EmailDraft.js");
 class TeamEmailList {
   static headings = { players: "## Player Emails", parents: "## Parent Emails" };
 
-  #lines;
+  #lines: string[];
 
-  constructor(content = "") {
+  constructor(content: string = "") {
     this.#lines = content.split("\n");
   }
 
-  /**
-   * @returns {boolean}
-   */
-  get hasSections() {
+  get hasSections(): boolean {
     return this.#presentHeadings.length > 0;
   }
 
-  /**
-   * @returns {string[]}
-   */
-  get recipients() {
+  get recipients(): string[] {
     const all = this.#presentHeadings.flatMap((heading) => this.#section(heading).addresses);
     return [...new Set(all)];
   }
 
-  /**
-   * @returns {string[]}
-   */
-  get invalid() {
+  get invalid(): string[] {
     const all = this.#presentHeadings.flatMap((heading) => this.#section(heading).invalid);
     return [...new Set(all)];
   }
 
-  /**
-   * @returns {string}
-   */
-  get cleanedContent() {
+  get cleanedContent(): string {
     const lines = this.#presentHeadings.reduce(
       (updated, heading) => MarkdownSections.replaceBody(updated, heading, this.#cleanBody(heading)),
       this.#lines,
@@ -44,18 +32,18 @@ class TeamEmailList {
     return lines.join("\n");
   }
 
-  get #presentHeadings() {
+  get #presentHeadings(): string[] {
     return Object.values(TeamEmailList.headings).filter(
       (heading) => MarkdownSections.headingIndex(this.#lines, heading) != -1,
     );
   }
 
-  #section(heading) {
+  #section(heading: string): ReturnType<typeof EmailDraft.extractAddresses> {
     const body = MarkdownSections.body(this.#lines, heading) || [];
     return EmailDraft.extractAddresses(body.join("\n"));
   }
 
-  #cleanBody(heading) {
+  #cleanBody(heading: string): string[] {
     const { addresses, invalid } = this.#section(heading);
     const lines = [addresses.join(", "), invalid.join(", ")].filter((line) => line != "");
     return [...lines, ""];

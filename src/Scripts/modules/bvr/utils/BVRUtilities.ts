@@ -1,19 +1,19 @@
 class BVRUtilities {
   constructor() {}
 
-  formatDateYMD(date) {
+  formatDateYMD(date: Date): string {
     const { day, month, year } = this.#deconstructDate(date);
 
     return `${year}-${month}-${day}`;
   }
 
-  static parseDateYMD(value) {
+  static parseDateYMD(value: string | null | undefined): Date | undefined {
     if (!value) return undefined;
     const [year, month, day] = `${value}`.split("-").map(Number);
     return new Date(year, month - 1, day);
   }
 
-  static yearCount(startDate, today = new Date()) {
+  static yearCount(startDate: string | undefined, today: Date = new Date()): number | undefined {
     const start = BVRUtilities.parseDateYMD(startDate);
     if (start == undefined) return undefined;
     const beforeAnniversary =
@@ -23,52 +23,47 @@ class BVRUtilities {
     return fullYears < 0 ? undefined : fullYears + 1;
   }
 
-  /**
-   * @param {string} text
-   * @param {Record<string, any>} values
-   * @returns {string}
-   */
-  static fill(text, values) {
+  static fill(text: string, values: FillValues): string {
     return `${text}`.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
   }
 
-  static ordinal(number) {
+  static ordinal(number: number): string {
     const lastTwo = number % 100;
     if (lastTwo >= 11 && lastTwo <= 13) return `${number}th`;
-    const suffixes = { 1: "st", 2: "nd", 3: "rd" };
+    const suffixes: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
     return `${number}${suffixes[number % 10] || "th"}`;
   }
 
-  formatDateMDY(date) {
+  formatDateMDY(date: Date): string {
     const { day, month, year } = this.#deconstructDate(date);
 
     return `${month}-${day}-${year}`;
   }
 
-  cleanUpName(text) {
+  cleanUpName(text: string): string {
     const regex = /(?<=\]).*?(?=\(|$)/;
 
     const textToClean = text.match(regex)[0];
     return textToClean.replace(/\*/g, "").trim();
   }
 
-  getMonth(d = new Date()) {
+  getMonth(d: Date = new Date()): string | number {
     const month = d.getMonth() + 1;
     if (month < 10) return `0${month}`;
     return month;
   }
 
-  getDay(d = new Date()) {
+  getDay(d: Date = new Date()): string | number {
     const day = d.getDate();
     if (day < 10) return `0${day}`;
     return day;
   }
 
-  getYear(d = new Date()) {
+  getYear(d: Date = new Date()): number {
     return d.getFullYear();
   }
 
-  #deconstructDate(date) {
+  #deconstructDate(date: Date): { day: string | number; month: string | number; year: number } {
     return { day: this.getDay(date), month: this.getMonth(date), year: this.getYear(date) };
   }
 }

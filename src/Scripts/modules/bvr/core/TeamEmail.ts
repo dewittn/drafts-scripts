@@ -4,40 +4,29 @@ if (typeof TeamEmailList == "undefined") require("modules/bvr/utils/TeamEmailLis
 if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 
 class TeamEmail {
-  /** @type {BVR} */
-  #bvr;
-  /** @type {Team} */
-  #team;
-  /** @type {TeamTemplateSettings} */
-  #tmplSettings;
+  #bvr: BVR;
+  #team: Team;
+  #tmplSettings: TeamTemplateSettings;
 
-  /**
-   * @param {BVRDependencies} dependencies
-   */
-  constructor({ bvr, team, tmplSettings }) {
+  constructor({ bvr, team, tmplSettings }: BVRDependencies) {
     this.#bvr = bvr;
     this.#team = team;
     this.#tmplSettings = tmplSettings;
   }
 
-  get #ui() {
+  get #ui(): UIService<BVRUISections> {
     return this.#bvr.ui;
   }
 
-  get #season() {
+  get #season(): Season {
     return this.#team.season;
   }
 
-  get #messages() {
+  get #messages(): Record<string, string> {
     return this.#ui.settings("teamEmail").messages;
   }
 
-  /**
-   * @param {Draft} target
-   * @param {UIService<BVRUISections>} ui
-   * @returns {void}
-   */
-  static clean(target, ui) {
+  static clean(target: Draft, ui: UIService<BVRUISections>): void {
     const { messages } = ui.settings("teamEmail");
     const list = new TeamEmailList(target.content);
     if (!list.hasSections) return ui.displayAppMessage("error", messages.noSections);
@@ -51,11 +40,7 @@ class TeamEmail {
     ui.displayAppMessage("warning", BVRUtilities.fill(messages.cleanedWithInvalid, { count, addresses }));
   }
 
-  /**
-   * @param {{ subject?: string, body?: string }} [message]
-   * @returns {void}
-   */
-  create({ subject, body } = {}) {
+  create({ subject, body }: Partial<TeamEmailMessage> = {}): void {
     const season = this.#season;
     if (!season.ensureCurrentSeason()) return;
 
@@ -75,14 +60,14 @@ class TeamEmail {
     email.archive().save().activate();
   }
 
-  #listDraft() {
+  #listDraft(): Draft | undefined {
     const draftID = this.#season.currentSeasonData.teamEmailsDraftID;
     if (!draftID) return undefined;
     const found = Draft.find(draftID);
     return found == undefined || found.isTrashed ? undefined : found;
   }
 
-  #startList() {
+  #startList(): void {
     const season = this.#season;
     const headings = TeamEmailList.headings;
     const tags = { player_heading: headings.players, parent_heading: headings.parents };
@@ -94,7 +79,7 @@ class TeamEmail {
     this.#ui.displayAppMessage("info", BVRUtilities.fill(this.#messages.listCreated, { title: listDraft.displayTitle }));
   }
 
-  #recipientsFrom(listDraft) {
+  #recipientsFrom(listDraft: Draft): string[] | undefined {
     const list = new TeamEmailList(listDraft.content);
     const title = listDraft.displayTitle;
     if (list.invalid.length > 0) {
@@ -105,7 +90,7 @@ class TeamEmail {
     return list.recipients;
   }
 
-  #ccRecipients() {
+  #ccRecipients(): string[] | undefined {
     const staff = this.#bvr.staff;
     const initials = this.#season.currentSeasonData.ccStaff || [];
     const unknown = staff.unknown(initials);
@@ -116,11 +101,11 @@ class TeamEmail {
     return initials.map((person, index) => TeamEmail.#formatAddress(staff.detail(person, "name"), emails[index]));
   }
 
-  static #formatAddress(name, email) {
+  static #formatAddress(name: string | undefined, email: string): string {
     return name ? `${name} <${email}>` : email;
   }
 
-  #askSubject() {
+  #askSubject(): string | undefined {
     const { subjectPrompt } = this.#ui.settingsCopy("teamEmail");
     const prompt = this.#ui.buildMenu(subjectPrompt);
     if (prompt.show() == false) return undefined;
@@ -130,24 +115,24 @@ class TeamEmail {
     return subject;
   }
 
-  #emailSettings({ subject, body }, recipients, cc) {
-    const tags = { subject, to: recipients.join(", ") };
+  #emailSettings({ subject, body }: { subject: string; body: string | undefined }, recipients: string[], cc: string[]): TmplSettings {
+    const tags: Record<string, string> = { subject, to: recipients.join(", ") };
     if (body) tags.body = body;
     if (cc.length > 0) tags.cc = cc.join(", ");
     return this.#templateSettings("teamEmail", tags);
   }
 
-  #templateSettings(key, tags) {
-    const settings = /** @type {any} */ (new TmplSettings(this.#team.gblTmplSettings, this.#tmplSettings[key]));
+  #templateSettings(key: "teamEmail" | "teamEmailList", tags: Record<string, string>): TmplSettings {
+    const settings = new TmplSettings(this.#team.gblTmplSettings, this.#tmplSettings[key]);
     return { ...settings, templateTags: { ...settings.templateTags, ...tags } };
   }
 
-  #error(message) {
+  #error(message: string): undefined {
     this.#ui.displayAppMessage("error", message);
     return undefined;
   }
 
-  #info(message) {
+  #info(message: string): undefined {
     this.#ui.displayAppMessage("info", message);
     return undefined;
   }

@@ -3,21 +3,17 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
 
 class GameEditor {
-  /** @type {Game} */
-  #game;
+  #game: Game;
 
-  /**
-   * @param {Game} game
-   */
-  constructor(game) {
+  constructor(game: Game) {
     this.#game = game;
   }
 
-  get #ui() {
+  get #ui(): UIService<BVRUISections> {
     return this.#game.ui;
   }
 
-  get #season() {
+  get #season(): Season {
     return this.#game.team.season;
   }
 
@@ -25,7 +21,7 @@ class GameEditor {
   // Public Functions
   // **********************
 
-  edit() {
+  edit(): void {
     const game = this.#game;
     if (!this.#season.ensureCurrentSeason() || !this.#season.ensureDatedGames()) return;
 
@@ -57,7 +53,7 @@ class GameEditor {
   // Prompt
   // **********************
 
-  #askGameEdits(settings) {
+  #askGameEdits(settings: BVRUISections["editGame"]): GameEdits | undefined {
     const game = this.#game;
     const { menuSettings, opponentField, locationField, scorePicker } = settings;
     const columns = Game.scoreColumns(game.sport.maxScore);
@@ -76,11 +72,11 @@ class GameEditor {
     return {
       opponent: opponent == "" ? game.opponent : opponent,
       location: location || game.location,
-      score: values[scorePicker.data.name].map((row, i) => columns[i][row]),
+      score: values[scorePicker.data.name].map((row: number, i: number) => columns[i][row]),
     };
   }
 
-  #recordedScoreRows(maxScore) {
+  #recordedScoreRows(maxScore: number): number[] {
     const game = this.#game;
     if (game.score == undefined) return game.selectedRows;
     return game.score.map((value) => Math.min(Math.max(Number(value) || 0, 0), maxScore));
@@ -90,9 +86,9 @@ class GameEditor {
   // Changes
   // **********************
 
-  #describeGameEdits({ opponent, location, score }) {
+  #describeGameEdits({ opponent, location, score }: GameEdits): string[] {
     const game = this.#game;
-    const changes = [];
+    const changes: string[] = [];
     if (opponent != game.opponent) changes.push(`Opponent ${game.opponent} → ${opponent}.`);
     if (location != game.location) changes.push(`Location ${game.location} → ${location}.`);
 
@@ -105,7 +101,7 @@ class GameEditor {
     return changes;
   }
 
-  #applyGameEdits({ opponent, location, score }) {
+  #applyGameEdits({ opponent, location, score }: GameEdits): void {
     const game = this.#game;
     game.opponent = opponent;
     game.location = location;
@@ -113,7 +109,7 @@ class GameEditor {
     game.result = Game.winLoseOrDraw(score);
   }
 
-  #rewriteReportDraft(reportDraft, headings) {
+  #rewriteReportDraft(reportDraft: Draft, headings: string[]): string[] {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const rendered = new Template(this.#game.tmplSettingsGameReport).content.split("\n");
     const { lines, missing } = MarkdownSections.transplant(reportDraft.content.split("\n"), rendered, headings);
@@ -129,8 +125,8 @@ class GameEditor {
   // Results
   // **********************
 
-  #recordNotes(outcome) {
-    const notes = {
+  #recordNotes(outcome: RecordRebuildOutcome | void): string[] {
+    const notes: Partial<Record<RecordRebuildOutcome, string>> = {
       declined: "The season record draft was not updated.",
       missing: "The season record draft could not be found, so it was not updated.",
       noTable: "The season record draft has no table, so it was not updated.",
@@ -138,13 +134,13 @@ class GameEditor {
     return notes[outcome] == undefined ? [] : [notes[outcome]];
   }
 
-  #editMessageType(recordOutcome, notes) {
+  #editMessageType(recordOutcome: RecordRebuildOutcome | void, notes: string[]): AppMessageType {
     if (recordOutcome == "missing" || recordOutcome == "noTable") return "error";
     if (notes.length > 0) return "warning";
     return "success";
   }
 
-  #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }) {
+  #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }: BVRUISections["editGame"]): void {
     const game = this.#game;
     if (game.msgSettings != undefined && this.#ui.yesNoPrompt({ ...resendTextsPrompt }) == "yes") {
       game.sendMessages();

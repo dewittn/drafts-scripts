@@ -1,23 +1,13 @@
 if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
 
 class SeasonFormLinks {
-  /** @type {Season} */
-  #season;
+  #season: Season;
 
-  /**
-   * @param {Season} season
-   */
-  constructor(season) {
+  constructor(season: Season) {
     this.#season = season;
   }
 
-  /**
-   * @param {string} formName
-   * @param {FormURLs | undefined} seasonURLs
-   * @param {string | undefined} term
-   * @returns {{ url: string | undefined, source: "season" | "term" | undefined }}
-   */
-  effective(formName, seasonURLs, term) {
+  effective(formName: string, seasonURLs: FormURLs | undefined, term: string | undefined): EffectiveFormLink {
     const own = (seasonURLs || {})[formName];
     if (own) return { url: own, source: "season" };
     const shared = term == undefined ? undefined : this.#season.formLinks.link(term, formName);
@@ -25,14 +15,8 @@ class SeasonFormLinks {
     return { url: undefined, source: undefined };
   }
 
-  /**
-   * @param {string | undefined} term
-   * @param {FormURLs | undefined} seasonURLs
-   * @param {FormURLs} links
-   * @returns {{ season: FormURLs, shared: string[] }}
-   */
-  place(term, seasonURLs, links) {
-    const placed = { season: {}, shared: [] };
+  place(term: string | undefined, seasonURLs: FormURLs | undefined, links: FormURLs): PlacedFormLinks {
+    const placed: PlacedFormLinks = { season: {}, shared: [] };
     for (const [formName, url] of Object.entries(links)) {
       if (term == undefined || (seasonURLs || {})[formName]) {
         placed.season[formName] = url;
@@ -44,11 +28,7 @@ class SeasonFormLinks {
     return placed;
   }
 
-  /**
-   * @param {string | null} seasonID
-   * @returns {void}
-   */
-  liftSeasonLinks(seasonID) {
+  liftSeasonLinks(seasonID: string | null): void {
     const term = FormLinkStore.termFor(seasonID);
     if (term == undefined) return;
     const store = this.#season.store;

@@ -10,19 +10,12 @@ class WeeklySchedule {
   static monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   static schoolDays = 5;
 
-  /** @type {BVR} */
-  #bvr;
-  /** @type {Team} */
-  #team;
-  /** @type {TeamTemplateSettings} */
-  #tmplSettings;
-  /** @type {BVRDependencies} */
-  #dependencies;
+  #bvr: BVR;
+  #team: Team;
+  #tmplSettings: TeamTemplateSettings;
+  #dependencies: BVRDependencies;
 
-  /**
-   * @param {BVRDependencies} dependencies
-   */
-  constructor(dependencies) {
+  constructor(dependencies: BVRDependencies) {
     const { bvr, team, tmplSettings } = dependencies;
     this.#dependencies = dependencies;
     this.#bvr = bvr;
@@ -30,16 +23,16 @@ class WeeklySchedule {
     this.#tmplSettings = tmplSettings;
   }
 
-  get ui() {
+  get ui(): UIService<BVRUISections> {
     return this.#bvr.ui;
   }
 
-  get wording() {
+  get wording(): ScheduleWording {
     const { wording } = this.ui.settings("weeklySchedule");
     return { ...wording, practiceTime: this.#team.weeklyScheduleSettings.practiceTime };
   }
 
-  create(date) {
+  create(date?: Date): void {
     if (!this.#team.season.ensureDatedGames()) return;
     const monday = date == undefined ? WeeklySchedule.pickWeek(this.ui, "weeklySchedule") : WeeklySchedule.scheduleMonday(date);
     if (monday == undefined) return;
@@ -62,21 +55,21 @@ class WeeklySchedule {
   // Static Functions
   // **********************
 
-  static scheduleMonday(date) {
+  static scheduleMonday(date: Date): Date {
     const day = date.getDay();
     const offset = day == 0 ? 1 : day == 6 ? 2 : 1 - day;
     return WeeklySchedule.addDays(date, offset);
   }
 
-  static addDays(date, days) {
+  static addDays(date: Date, days: number): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
   }
 
-  static shortDate(date) {
+  static shortDate(date: Date): string {
     return `${WeeklySchedule.monthNames[date.getMonth()]} ${date.getDate()}`;
   }
 
-  static buildDays(events, monday, wording) {
+  static buildDays(events: ScheduleEvent[], monday: Date, wording: ScheduleWording): ScheduleDay[] {
     return WeeklySchedule.dayNames
       .map((day, index) => {
         const dayEvents = WeeklySchedule.eventsOn(events, WeeklySchedule.addDays(monday, index));
@@ -91,15 +84,15 @@ class WeeklySchedule {
       .filter((line) => line != undefined);
   }
 
-  static eventsOn(events, date) {
+  static eventsOn(events: ScheduleEvent[], date: Date): ScheduleEvent[] {
     const dayStart = WeeklySchedule.addDays(date, 0);
     const dayEnd = WeeklySchedule.addDays(date, 1);
-    const covers = (event) =>
+    const covers = (event: ScheduleEvent) =>
       WeeklySchedule.sameDay(event.startDate, date) || (event.startDate < dayEnd && event.endDate > dayStart);
     return events.filter(covers).sort((a, b) => a.startDate - b.startDate);
   }
 
-  static describeEvent(event, wording) {
+  static describeEvent(event: ScheduleEvent, wording: ScheduleWording): string {
     const title = `${event.title || ""}`.trim();
     const notes = `${event.notes || ""}`.trim();
 
@@ -123,15 +116,15 @@ class WeeklySchedule {
     return event.isAllDay ? title : `${title}, ${WeeklySchedule.timeRange(event)}`;
   }
 
-  static timeRange(event) {
-    const clock = (date) => {
+  static timeRange(event: Pick<ScheduleEvent, "startDate" | "endDate">): string {
+    const clock = (date: Date) => {
       const hours = date.getHours() % 12 || 12;
       return `${hours}:${`${date.getMinutes()}`.padStart(2, "0")}`;
     };
     return `${clock(event.startDate)} - ${clock(event.endDate)}`;
   }
 
-  static lastWeek(games, monday, wording) {
+  static lastWeek(games: Game[], monday: Date, wording: ScheduleWording): LastWeekSummary | undefined {
     const played = games.filter((game) => game.recorded && game.date < monday);
     if (played.length == 0) return undefined;
 
@@ -148,30 +141,30 @@ class WeeklySchedule {
     };
   }
 
-  static dayName(date) {
+  static dayName(date: Date): string {
     return WeeklySchedule.dayNames[(date.getDay() + 6) % 7];
   }
 
-  static describeGame(game, wording) {
+  static describeGame(game: Game, wording: ScheduleWording): string {
     const day = WeeklySchedule.dayName(game.date);
     const { result, opponent, fullScore: score } = game;
     return BVRUtilities.fill(wording.lastWeekGame, { day, result, opponent, score });
   }
 
-  static record(games) {
+  static record(games: TalliedGame[]): string {
     const tally = SeasonRecordTable.tally(games);
     return tally.endsWith("-0") ? tally.slice(0, -2) : tally;
   }
 
-  static recordWords(games) {
+  static recordWords(games: TalliedGame[]): string {
     const [wins, losses, draws] = SeasonRecordTable.tally(games).split("-").map(Number);
-    const count = (number, word) => `${number} ${word}${number == 1 ? "" : word.endsWith("s") ? "es" : "s"}`;
+    const count = (number: number, word: string) => `${number} ${word}${number == 1 ? "" : word.endsWith("s") ? "es" : "s"}`;
     const words = [count(wins, "win"), count(losses, "loss")];
     if (draws > 0) words.push(count(draws, "draw"));
     return words.join(", ");
   }
 
-  static seasonProgress(startDate, endDate, monday) {
+  static seasonProgress(startDate: string | undefined, endDate: string | null | undefined, monday: Date): string | undefined {
     if (startDate == undefined || endDate == undefined) return undefined;
 
     const week = PracticePlan.weekNumber(startDate, monday);
@@ -183,22 +176,17 @@ class WeeklySchedule {
     return `This is week ${week} of ${totalWeeks}, with ${left} more week${left == 1 ? "" : "s"} after this one.`;
   }
 
-  static lastWeekText(lastWeek) {
+  static lastWeekText(lastWeek: LastWeekSummary): string {
     const lines = lastWeek.games.map((game) => `- ${game.line}`);
     return ["Last Week:", ...lines, `- Season Record: ${lastWeek.record}`].join("\n");
   }
 
-  static signOff(names) {
+  static signOff(names: string[]): string {
     if (names.length <= 1) return names.join("");
     return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   }
 
-  /**
-   * @param {any} ui
-   * @param {string} copyKey
-   * @returns {Date | undefined}
-   */
-  static pickWeek(ui, copyKey) {
+  static pickWeek(ui: UIService<BVRUISections>, copyKey: "weeklySchedule" | "practicePlanWeek"): Date | undefined {
     const { weekMenu, datePrompt } = ui.settingsCopy(copyKey);
     const weekPrompt = ui.buildMenu(weekMenu);
     if (weekPrompt.show() == false) return undefined;
@@ -213,7 +201,7 @@ class WeeklySchedule {
     return WeeklySchedule.scheduleMonday(picker.fieldValues[fieldName]);
   }
 
-  static sameDay(a, b) {
+  static sameDay(a: Date, b: Date): boolean {
     return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate();
   }
 
@@ -221,7 +209,7 @@ class WeeklySchedule {
   // Private Functions
   // **********************
 
-  #weekTags(monday, events) {
+  #weekTags(monday: Date, events: ScheduleEvent[]): WeekTags {
     const { startDate } = this.#team.season;
     const endDate = this.#team.season.currentSeasonData?.endDate;
     return {
@@ -232,7 +220,7 @@ class WeeklySchedule {
     };
   }
 
-  #templateSettings(monday, weekTags, summary) {
+  #templateSettings(monday: Date, weekTags: WeekTags, summary: string | undefined): TmplSettings {
     const gblTmplSettings = this.#team.gblTmplSettings;
     const teamTemplateTags = {
       ...gblTmplSettings.teamTemplateTags,
@@ -245,12 +233,12 @@ class WeeklySchedule {
     return new TmplSettings({ ...gblTmplSettings, teamTemplateTags }, this.#tmplSettings.weeklySchedule);
   }
 
-  #showLastWeek(lastWeek) {
+  #showLastWeek(lastWeek: LastWeekSummary): void {
     const { lastWeekPage } = this.ui.settings("weeklySchedule");
     this.ui.showPages([{ ...lastWeekPage, menuMessage: WeeklySchedule.lastWeekText(lastWeek) }]);
   }
 
-  #summarize(weekTags) {
+  #summarize(weekTags: WeekTags): string | undefined {
     const modelSettings = this.#bvr.settings.languageModel;
     if (modelSettings == undefined || weekTags.last_week == undefined) return undefined;
 
@@ -268,13 +256,13 @@ class WeeklySchedule {
     return summary;
   }
 
-  static renderPrompt(templateFile, tags) {
+  static renderPrompt(templateFile: string, tags: WeekTags): string {
     const mustache = MustacheTemplate.createWithTemplate(Template.load(templateFile));
     mustache.contentType = "text";
     return mustache.render(tags);
   }
 
-  get #seasonGames() {
+  get #seasonGames(): Game[] {
     const entries = this.#team.season.currentSeasonRecord || [];
     return entries.map((entry) => Game.fromJSON(this.#dependencies, entry));
   }

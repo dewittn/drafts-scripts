@@ -4,37 +4,25 @@ if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
 if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 
 class GameCancellation {
-  /** @type {BVR} */
-  #bvr;
-  /** @type {Team} */
-  #team;
-  /** @type {TeamEmail} */
-  #teamEmail;
+  #bvr: BVR;
+  #team: Team;
+  #teamEmail: TeamEmail;
 
-  /**
-   * @param {BVRDependencies} dependencies
-   * @param {TeamEmail} [teamEmail]
-   */
-  constructor(dependencies, teamEmail = new TeamEmail(dependencies)) {
+  constructor(dependencies: BVRDependencies, teamEmail: TeamEmail = new TeamEmail(dependencies)) {
     this.#bvr = dependencies.bvr;
     this.#team = dependencies.team;
     this.#teamEmail = teamEmail;
   }
 
-  get #ui() {
+  get #ui(): UIService<BVRUISections> {
     return this.#bvr.ui;
   }
 
-  get #settings() {
+  get #settings(): BVRUISections["cancelGame"] {
     return this.#ui.settingsCopy("cancelGame");
   }
 
-  /**
-   * @param {Date} date
-   * @param {Date} today
-   * @returns {"today" | "tomorrow" | "later"}
-   */
-  static when(date, today) {
+  static when(date: Date, today: Date): "today" | "tomorrow" | "later" {
     const daysAway = Math.round(
       (GameCalendar.startOfDay(date).getTime() - GameCalendar.startOfDay(today).getTime()) / 86400000,
     );
@@ -43,24 +31,14 @@ class GameCancellation {
     return "later";
   }
 
-  /**
-   * @param {{ date: Date, opponent: string, location: string }} game
-   * @param {Record<string, string>} wording
-   * @param {{ today: Date, signOff: string }} context
-   * @returns {{ subject: string, body: string }}
-   */
-  static message(game, wording, { today, signOff }) {
+  static message(game: CalendarGame, wording: Record<string, string>, { today, signOff }: { today: Date; signOff: string }): TeamEmailMessage {
     const day = GameCalendar.dayLabel(game.date);
     const when = BVRUtilities.fill(wording[GameCancellation.when(game.date, today)], { day });
     const values = { day, when, opponent: game.opponent, location: game.location.toLowerCase(), sign_off: signOff };
     return { subject: BVRUtilities.fill(wording.subject, values), body: BVRUtilities.fill(wording.body, values).trim() };
   }
 
-  /**
-   * @param {Date} [now]
-   * @returns {void}
-   */
-  create(now = new Date()) {
+  create(now: Date = new Date()): void {
     const calendar = GameCalendar.find(this.#team.calendar);
     if (calendar == undefined) {
       return this.#ui.displayAppMessage(
@@ -76,7 +54,7 @@ class GameCancellation {
     this.#teamEmail.create(GameCancellation.message(game, this.#settings.wording, { today: now, signOff }));
   }
 
-  #pickGame(calendar, now) {
+  #pickGame(calendar: GameCalendar, now: Date): CalendarGame | undefined {
     const { pickGame, wording, count, daysAhead } = this.#settings;
     const games = calendar.upcoming(now, { count, daysAhead });
     const picked = GameCalendar.pick(this.#ui, games, { menuSettings: pickGame, button: wording.button });
@@ -84,7 +62,7 @@ class GameCancellation {
     return picked.game ?? this.#gameOnPickedDate(calendar);
   }
 
-  #gameOnPickedDate(calendar) {
+  #gameOnPickedDate(calendar: GameCalendar): CalendarGame | undefined {
     const { datePrompt, pickGame, wording, messages } = this.#settings;
     const prompt = this.#ui.buildMenu(datePrompt);
     if (prompt.show() == false) return undefined;

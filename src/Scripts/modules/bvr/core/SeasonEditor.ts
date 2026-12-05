@@ -6,33 +6,27 @@ if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.
 if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
 
 class SeasonEditor {
-  /** @type {Season} */
-  #season;
-  /** @type {SeasonSetup} */
-  #setup;
+  #season: Season;
+  #setup: SeasonSetup;
 
-  /**
-   * @param {Season} season
-   * @param {SeasonSetup} setup
-   */
-  constructor(season, setup) {
+  constructor(season: Season, setup: SeasonSetup) {
     this.#season = season;
     this.#setup = setup;
   }
 
-  get #ui() {
+  get #ui(): UIService<BVRUISections> {
     return this.#season.ui;
   }
 
-  get #team() {
+  get #team(): Team {
     return this.#season.team;
   }
 
-  get #store() {
+  get #store(): TeamFileStore {
     return this.#season.store;
   }
 
-  get #links() {
+  get #links(): SeasonFormLinks {
     return this.#season.seasonFormLinks;
   }
 
@@ -40,7 +34,7 @@ class SeasonEditor {
   // Public Functions
   // **********************
 
-  edit() {
+  edit(): void {
     const season = this.#season;
     if (!season.ensureCurrentSeason()) return;
 
@@ -76,10 +70,10 @@ class SeasonEditor {
   // Prompt
   // **********************
 
-  #askSeasonEdits(entry) {
+  #askSeasonEdits(entry: SeasonData): SeasonEditAnswers | undefined {
     const defaults = this.#team.defaultRecipients;
     const coachDefaults = this.#team.defaultCoaches;
-    return SeasonSetup.askUpToThreeTimes(
+    return SeasonSetup.askUpToThreeTimes<SeasonEditAnswers>(
       (previous) => this.#showEditSeasonPrompt(entry, previous),
       (answers) => !this.#setup.reportUnknownInitials(
         TeamConfig.typedRecipients(answers, defaults),
@@ -89,14 +83,14 @@ class SeasonEditor {
     );
   }
 
-  #showEditSeasonPrompt(entry, previous) {
+  #showEditSeasonPrompt(entry: SeasonData, previous: SeasonEditAnswers | undefined): SeasonEditAnswers | undefined {
     const section = this.#ui.settingsCopy("editSeason");
     const {
       menuSettings, labelField, startDateField, hasEndDateField, endDateField, formField,
       attendanceField, gameReportField, headCoachField, assistantCoachesField, ccStaffField, rosterLabel, newRosterField,
     } = section;
     const startDate = BVRUtilities.parseDateYMD(entry.startDate) || new Date();
-    const overrides = entry.recipients || {};
+    const overrides: SeasonRecipients = entry.recipients || {};
     const defaults = this.#team.defaultRecipients;
     const term = this.#season.term;
 
@@ -114,14 +108,14 @@ class SeasonEditor {
         data: { ...formField.data, name: `form:${formName}`, label, initialText: previous ? typed : effective.url || "" },
       };
     });
-    const recipientField = (field, key) => {
+    const recipientField = (field: MenuItem, key: keyof RecipientLists) => {
       if (!overrides[key]) field.data.label = `${field.data.label} (team default)`;
       field.data.initialText = previous ? previous[key] : (overrides[key] || defaults[key]).join(", ");
       return field;
     };
-    const coachOverrides = entry.coaches || {};
+    const coachOverrides: SeasonCoaches = entry.coaches || {};
     const coachDefaults = this.#team.defaultCoaches;
-    const coachField = (field, key, name) => {
+    const coachField = (field: MenuItem, key: keyof CoachLists, name: keyof CoachFields) => {
       if (!coachOverrides[key]) field.data.label = `${field.data.label} (team default)`;
       const initials = [coachOverrides[key] || coachDefaults[key] || []].flat();
       field.data.initialText = previous ? previous[name] : initials.join(", ");
@@ -141,21 +135,21 @@ class SeasonEditor {
 
     const seasonPrompt = this.#ui.buildMenu(menuSettings);
     if (seasonPrompt.show() == false) return undefined;
-    return seasonPrompt.fieldValues;
+    return seasonPrompt.fieldValues as SeasonEditAnswers;
   }
 
-  #confirmStartDateChange() {
+  #confirmStartDateChange(): boolean {
     const { startDateWarning } = this.#ui.settings("editSeason");
     return this.#ui.yesNoPrompt({ ...startDateWarning }) == "yes";
   }
 
-  #confirmClearLinks(formNames) {
+  #confirmClearLinks(formNames: string[]): boolean {
     const { clearLinksPrompt } = this.#ui.settings("editSeason");
     const titles = formNames.map((formName) => this.#season.formTitle(formName)).join(", ");
     return this.#ui.yesNoPrompt({ ...clearLinksPrompt, menuMessage: `${clearLinksPrompt.menuMessage}\n\n${titles}` }) == "yes";
   }
 
-  #termLabel(term) {
+  #termLabel(term: string): string {
     return TeamFileStore.seasonLabel(term);
   }
 
@@ -163,8 +157,8 @@ class SeasonEditor {
   // Changes
   // **********************
 
-  #seasonEdits(entry, answers) {
-    const edits = { links: {}, clearedForms: [] };
+  #seasonEdits(entry: SeasonData, answers: SeasonEditAnswers): SeasonEdits {
+    const edits: SeasonEdits = { links: {}, clearedForms: [] };
 
     const label = `${answers.label || ""}`.trim();
     if (label != "" && label != entry.label) edits.label = label;
@@ -208,9 +202,9 @@ class SeasonEditor {
     return edits;
   }
 
-  #applySeasonEdits(entry, edits) {
-    const changed = [];
-    const fields = {};
+  #applySeasonEdits(entry: SeasonData, edits: SeasonEdits): AppliedSeasonEdits {
+    const changed: string[] = [];
+    const fields: Partial<SeasonData> = {};
     if (edits.label != undefined) {
       fields.label = edits.label;
       changed.push("name");

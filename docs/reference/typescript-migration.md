@@ -6,8 +6,9 @@ language service now finds every caller in `src/` (see "Add the LSP plugin"). Ne
 plugin install, which the user does per machine, and the rest of Phase 6. The Content Pipeline
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
 The shared libraries the converted classes call are typed on `feature/shared-library-types`
-(2026-12-05, 262c83d), with a fix round on top waiting for the owner's test in Drafts. Decisions are under "Decided on 2026-12-04" and "Decided on
-2026-12-05".
+(2026-12-05, 262c83d), with a fix round on top waiting for the owner's test in Drafts. The rest of
+`modules/bvr/` is typed on the same branch (2026-12-05), so every BVR file is now `.ts`. Decisions
+are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -116,17 +117,21 @@ Three limits to keep in view:
   `nocodb`, `ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`) and the
   Content Pipeline's `Template`, `template_factory` and `TextUtilities`, is typed on
   `feature/shared-library-types` (262c83d, synced). A fix round for its findings is on the same
-  branch, not yet synced.
+  branch, not yet synced. The fourth round, the rest of `modules/bvr/` (24 files: the season,
+  schedule, email, game edit and cancel classes, `Sport`, the two stores, `utils/`, `GoogleForm` and
+  `messages/`), is typed on the same branch and not yet synced.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 37 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
-  `NocoController`, `CloudFS`, `TestFS`, `Template`, `template_factory`, `TextUtilities`, `BVR`,
-  `Team`, `Season`, `PracticePlan`, `Game`, `Attendance`, and the eight shared libraries above. Every other file is still `.js` and becomes `.ts` in the round that types it.
+- 61 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
+  `NocoController`, `CloudFS`, `TestFS`, `Template`, `template_factory`, `TextUtilities`, every file
+  in `modules/bvr/`, and the eight shared libraries above. Every other file is still `.js` and
+  becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 216 errors on the shared libraries branch after its fix
-  round (`typecheck-findings.md` groups them): 175 in tests, 31 checker limitations, 2 real-bug
-  candidates and 8 that depend on Drafts behaviour. It was 233 after the conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 290 errors on the shared libraries branch after the BVR
+  module round (`typecheck-findings.md` groups them): 191 in tests, 78 checker limitations, 6
+  real-bug candidates, 8 in code nothing calls and 7 that depend on Drafts behaviour. It was 216
+  after the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -932,8 +937,8 @@ Then `DocumentFactory` and the document classes, `NocoController`, and `Settings
 - [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
   `filesystems/` done 2026-12-05, and `Template` and `template_factory` the same day (with
   `utils/TextUtilities`)
-- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
-  `PracticePlan`, `Game` and `Attendance` done 2026-12-05
+- [x] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
+  `PracticePlan`, `Game` and `Attendance` done 2026-12-05, and the other 24 files the same day
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
@@ -1010,6 +1015,25 @@ the filter, constructor, two-step object and caller-guard rewrites listed in
 `typecheck-findings.md`. No flow recording moved. Left: the menu item union and `cpUI`'s section
 type (why is in `typecheck-findings.md`), the two prompt entries to verify in Drafts, and a
 NocoDB reply record with no `fields`.
+
+**Result (2026-12-05), on `feature/shared-library-types`, the rest of `modules/bvr/`.**
+`SeasonSetup`, `SeasonEditor`, `WeeklySchedule`, `TeamEmail`, `GameEditor`, `GameCancellation`,
+`CoachingDocument`, `PracticePlanTodos`, `Sport`, `TeamFileStore`, `FormLinkStore`, `TeamConfig`,
+`GameCalendar`, `SeasonFormLinks`, `SeasonRecordTable`, `TeamEmailList`, `TmplSettings`, `Staff`,
+`BVRUtilities`, `GoogleForm` and the four `messages/` files are `.ts` and transpile to the same code
+as their `.js` did, so every file in `modules/bvr/` is `.ts`. `bvr.d.ts` gained the team file and
+form links file shapes, the recipient, coach and staff shapes, the weekly schedule, season edit and
+game pick shapes, and `BVRMessage`. Where a type disagreed with the code, the type changed: a
+message's `recipients` and `bodyText` are required, the roster prompt's settings are
+`MenuSettings`, `BVR.globalTags` is `CoachTags`, teams and levels have typed `weeklySchedule`
+settings, and a schedule event may carry `isAllDay`. `TmplSettings` declares the fields of the
+plain object its constructor returns, which cleared the `templateTags` entry that waited on a
+Drafts check. Eight `as` casts name a file's shape where it is read or created, or a prompt's
+reply. `bun run test:scripts` reads `TeamFileStore.ts` through `transpileScript()`. No behaviour
+changed and no flow recording moved. The baseline went from 216 to 290: 4 cleared and 78 new (4
+real-bug candidates, 8 in code nothing calls, 50 checker limitations, 16 test fakes), each in
+`typecheck-findings.md` with an owner question or default fix. The four real-bug candidates are
+email and `system` messages, which no settings source uses yet.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

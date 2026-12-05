@@ -1,44 +1,45 @@
 class TextMessage {
-  #msgConfig;
+  #msgConfig: MessageConfig;
+  declare messageText: string | undefined;
 
-  constructor(msgConfig) {
+  constructor(msgConfig: MessageConfig) {
     this.#msgConfig = msgConfig;
     this.messageText;
   }
 
-  get successMsg() {
+  get successMsg(): string | undefined {
     return this.#msgConfig.successMsg;
   }
 
-  get failureMsg() {
+  get failureMsg(): string | undefined {
     return this.#msgConfig.failureMsg;
   }
 
-  get bodyText() {
+  get bodyText(): string {
     return this.#msgConfig.bodyText;
   }
 
-  get recipients() {
+  get recipients(): string[] {
     return this.#msgConfig.recipients;
   }
 
-  get templateTags() {
+  get templateTags(): [string, unknown][] {
     if (this.#msgConfig.templateTags == undefined) return [];
     return Object.entries(this.#msgConfig.templateTags);
   }
 
-  compose(names) {
+  compose(names?: string[]): void {
     this.messageText = `${this.#processBodyText()}${this.#processNames(names)}`;
   }
 
-  send() {
+  send(): boolean {
     const message = Message.create();
     message.toRecipients = this.recipients;
     message.body = this.messageText;
     return message.send();
   }
 
-  #processNames(names) {
+  #processNames(names: string[] | undefined): string {
     if (names == undefined) return "";
 
     switch (names.length) {
@@ -56,7 +57,7 @@ class TextMessage {
     }
   }
 
-  #processBodyText() {
+  #processBodyText(): string {
     const tempDraft = Draft.create();
     this.templateTags
       .filter(([_key, value]) => typeof value == "string")

@@ -5,26 +5,18 @@ if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.
 class GameCalendar {
   static gameValuePrefix = "game-";
 
-  #calendar;
+  #calendar: Calendar;
 
-  constructor(calendar) {
+  constructor(calendar: Calendar) {
     this.#calendar = calendar;
   }
 
-  /**
-   * @param {string} name
-   * @returns {GameCalendar | undefined}
-   */
-  static find(name) {
+  static find(name: string): GameCalendar | undefined {
     const calendar = Calendar.find(name);
     return calendar == undefined ? undefined : new GameCalendar(calendar);
   }
 
-  /**
-   * @param {{ title: string, startDate: Date }[]} events
-   * @returns {CalendarGame[]}
-   */
-  static gamesIn(events) {
+  static gamesIn(events: Pick<Event, "title" | "startDate">[]): CalendarGame[] {
     return events.flatMap((event) => {
       const game = Game.parseCalendarTitle(event.title);
       if (game?.opponent == undefined) return [];
@@ -32,28 +24,15 @@ class GameCalendar {
     });
   }
 
-  /**
-   * @param {Date} date
-   * @returns {string}
-   */
-  static dayLabel(date) {
+  static dayLabel(date: Date): string {
     return `${WeeklySchedule.dayName(date)} ${date.getMonth() + 1}/${date.getDate()}`;
   }
 
-  /**
-   * @param {Date} date
-   * @returns {Date}
-   */
-  static startOfDay(date) {
+  static startOfDay(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   }
 
-  /**
-   * @param {{ date: Date, opponent: string }} game
-   * @param {GameRecord[]} recordedGames
-   * @returns {boolean}
-   */
-  static isRecorded(game, recordedGames) {
+  static isRecorded(game: Pick<CalendarGame, "date" | "opponent">, recordedGames: GameRecord[]): boolean {
     const day = GameCalendar.startOfDay(game.date).getTime();
     const opponent = game.opponent.trim().toLowerCase();
     return recordedGames.some(
@@ -63,14 +42,8 @@ class GameCalendar {
     );
   }
 
-  /**
-   * @param {any} ui
-   * @param {CalendarGame[]} games
-   * @param {{ menuSettings: any, button: string }} menu
-   * @returns {{ game?: CalendarGame, choice?: string } | undefined}
-   */
-  static pick(ui, games, { menuSettings, button }) {
-    const gameButtons = games.map((game, index) => {
+  static pick(ui: UIService<BVRUISections>, games: CalendarGame[], { menuSettings, button }: GamePickMenu): GamePick | undefined {
+    const gameButtons = games.map((game, index): MenuItem => {
       const name = BVRUtilities.fill(button, { day: GameCalendar.dayLabel(game.date), opponent: game.opponent });
       return { type: "button", data: { name, value: `${GameCalendar.gameValuePrefix}${index}` } };
     });
@@ -82,21 +55,12 @@ class GameCalendar {
     return { game: games[Number(choice.slice(GameCalendar.gameValuePrefix.length))] };
   }
 
-  /**
-   * @param {Date} date
-   * @returns {CalendarGame[]}
-   */
-  gamesOn(date) {
+  gamesOn(date: Date): CalendarGame[] {
     const start = GameCalendar.startOfDay(date);
     return GameCalendar.gamesIn(this.#calendar.events(start, WeeklySchedule.addDays(start, 1)));
   }
 
-  /**
-   * @param {Date} now
-   * @param {{ count: number, daysAhead: number }} limits
-   * @returns {CalendarGame[]}
-   */
-  upcoming(now, { count, daysAhead }) {
+  upcoming(now: Date, { count, daysAhead }: { count: number; daysAhead: number }): CalendarGame[] {
     const start = GameCalendar.startOfDay(now);
     const events = this.#calendar.events(start, WeeklySchedule.addDays(start, daysAhead));
     return GameCalendar.gamesIn(events)
@@ -105,13 +69,7 @@ class GameCalendar {
       .slice(0, count);
   }
 
-  /**
-   * @param {Date} now
-   * @param {GameRecord[]} recordedGames
-   * @param {{ count: number, daysBack: number }} limits
-   * @returns {CalendarGame[]}
-   */
-  unreported(now, recordedGames, { count, daysBack }) {
+  unreported(now: Date, recordedGames: GameRecord[], { count, daysBack }: { count: number; daysBack: number }): CalendarGame[] {
     const start = WeeklySchedule.addDays(GameCalendar.startOfDay(now), -daysBack);
     return GameCalendar.gamesIn(this.#calendar.events(start, now))
       .filter((game) => game.date <= now && !GameCalendar.isRecorded(game, recordedGames))

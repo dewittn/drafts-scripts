@@ -1,54 +1,57 @@
 class EmailMessage {
-  #bodyText;
+  #bodyText: unknown;
+  declare msgConfig: MessageConfig;
+  declare messageText: string | undefined;
+  declare subjectLine: string | undefined;
 
-  constructor(msgConfig) {
+  constructor(msgConfig: MessageConfig) {
     this.msgConfig = msgConfig;
     this.messageText;
     this.subjectLine;
   }
 
-  get attendanceDraft() {
+  get attendanceDraft(): Draft | undefined {
     return this.msgConfig.attendanceDraft;
   }
 
-  get subjectLineTemplate() {
+  get subjectLineTemplate(): string | undefined {
     return this.msgConfig.subjectLine;
   }
 
-  get bodyText() {
+  get bodyText(): string {
     return this.msgConfig.bodyText;
   }
 
-  get toRecipients() {
+  get toRecipients(): string[] {
     return this.msgConfig.recipients;
   }
 
-  get ccRecipients() {
+  get ccRecipients(): string[] | undefined {
     return this.msgConfig?.ccRecipients;
   }
 
-  get successMsg() {
+  get successMsg(): string | undefined {
     return this.msgConfig.successMsg;
   }
 
-  get failureMsg() {
+  get failureMsg(): string | undefined {
     return this.msgConfig.failureMsg;
   }
 
-  get templateTags() {
+  get templateTags(): [string, unknown][] {
     if (this.msgConfig.templateTags == undefined) return [];
     return Object.entries(this.msgConfig.templateTags);
   }
 
-  get templateTag() {
+  get templateTag(): string | undefined {
     return this.msgConfig.msgTemplateTag;
   }
 
-  get teamName() {
+  get teamName(): string | undefined {
     return this.msgConfig.teamName;
   }
 
-  compose(names) {
+  compose(names?: string[]): void {
     if (names == undefined || names.length == 0) return;
 
     const { bodyText, subjectLine } = this.#processTemplateText();
@@ -56,7 +59,7 @@ class EmailMessage {
     this.subjectLine = subjectLine;
   }
 
-  send() {
+  send(): boolean {
     const mail = Mail.create();
     mail.toRecipients = this.toRecipients;
     if (this.ccRecipients != undefined) mail.ccRecipients = this.ccRecipients;
@@ -66,12 +69,12 @@ class EmailMessage {
     return mail.send();
   }
 
-  #flattenNames(names) {
+  #flattenNames(names: string[] | undefined): string {
     if (names == undefined) return "";
     return names.map((name) => `- ${name}\n`).join("");
   }
 
-  #processTemplateText() {
+  #processTemplateText(): { bodyText: string; subjectLine: string } {
     const tempDraft = Draft.create();
     this.templateTags
       .filter(([_key, value]) => typeof value == "string")

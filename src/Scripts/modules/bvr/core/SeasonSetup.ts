@@ -3,22 +3,16 @@ if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkSt
 if (typeof TeamConfig == "undefined") require("modules/bvr/utils/TeamConfig.js");
 
 class SeasonSetup {
-  /** @type {Season} */
-  #season;
-  /** @type {TeamTemplateSettings} */
-  #tmplSettings;
+  #season: Season;
+  #tmplSettings: TeamTemplateSettings;
 
-  /**
-   * @param {Season} season
-   * @param {TeamTemplateSettings} tmplSettings
-   */
-  constructor(season, tmplSettings) {
+  constructor(season: Season, tmplSettings: TeamTemplateSettings) {
     this.#season = season;
     this.#tmplSettings = tmplSettings;
   }
 
-  static askUpToThreeTimes(ask, isAccepted) {
-    let previous;
+  static askUpToThreeTimes<Answer>(ask: (previous: Answer | undefined) => Answer | undefined, isAccepted: (answer: Answer) => boolean): Answer | undefined {
+    let previous: Answer | undefined;
     for (let attempt = 1; attempt <= 3; attempt++) {
       const answer = ask(previous);
       if (answer == undefined) return undefined;
@@ -28,23 +22,23 @@ class SeasonSetup {
     return undefined;
   }
 
-  get #ui() {
+  get #ui(): UIService<BVRUISections> {
     return this.#season.ui;
   }
 
-  get #bvr() {
+  get #bvr(): BVR {
     return this.#season.bvr;
   }
 
-  get #team() {
+  get #team(): Team {
     return this.#season.team;
   }
 
-  get #store() {
+  get #store(): TeamFileStore {
     return this.#season.store;
   }
 
-  get #links() {
+  get #links(): SeasonFormLinks {
     return this.#season.seasonFormLinks;
   }
 
@@ -52,7 +46,7 @@ class SeasonSetup {
   // Public Functions
   // **********************
 
-  start() {
+  start(): void {
     const details = this.#promptForNewSeason();
     if (details == undefined) return;
 
@@ -71,7 +65,7 @@ class SeasonSetup {
     this.#settleAttendanceDraft(details.seasonID, rosterBefore, label);
   }
 
-  createAttendanceDraft(seasonLabel) {
+  createAttendanceDraft(seasonLabel: string | null): Template {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const { templateFile } = this.#tmplSettings.attendance;
     const roster = new Template({
@@ -83,12 +77,12 @@ class SeasonSetup {
     return roster;
   }
 
-  draftTitle(draftID) {
+  draftTitle(draftID: string): string {
     const found = typeof Draft == "undefined" ? undefined : Draft.find(draftID);
     return found?.displayTitle || "the current roster draft";
   }
 
-  reportUnknownInitials(...lists) {
+  reportUnknownInitials(...lists: InitialsLists[]): boolean {
     const initials = lists.flatMap((list) => Object.values(list)).flat().filter((value) => value != undefined);
     const unknown = this.#bvr.staff.unknown([...new Set(initials)]);
     if (unknown.length == 0) return false;
@@ -100,7 +94,7 @@ class SeasonSetup {
   // Starting a season
   // **********************
 
-  #completeExistingSeason({ seasonID, startDate }) {
+  #completeExistingSeason({ seasonID, startDate }: NewSeasonDetails): void {
     const entry = this.#store.seasonFor(seasonID);
     const wasCurrent = this.#season.currentSeasonID == seasonID;
     const hadDraft = Boolean(entry.seasonRecordDraftID);
@@ -110,7 +104,7 @@ class SeasonSetup {
     const newURLs = this.#promptForMissingLinks(seasonID, savedURLs, entry.label || seasonID);
     const addedURLs = Object.keys(newURLs).length > 0;
 
-    const fields = {};
+    const fields: Partial<SeasonData> = {};
     if (filledStartDate) fields.startDate = startDate;
     if (addedURLs) fields.formURLs = { ...savedURLs, ...newURLs };
     this.#store.updateSeason(seasonID, fields);
@@ -128,7 +122,7 @@ class SeasonSetup {
     return this.#ui.displayAppMessage("info", message);
   }
 
-  #createSeasonRecordDraft() {
+  #createSeasonRecordDraft(): void {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const seasonRecordDraft = new Template(this.#season.tmplSettingsSeasonRecord);
     seasonRecordDraft.archive().save();
@@ -143,14 +137,14 @@ class SeasonSetup {
   // Season prompt
   // **********************
 
-  #promptForNewSeason() {
-    return SeasonSetup.askUpToThreeTimes(
+  #promptForNewSeason(): NewSeasonDetails | undefined {
+    return SeasonSetup.askUpToThreeTimes<NewSeasonDetails>(
       (previous) => this.#showNewSeasonPrompt(previous ? previous.seasonID : this.#defaultNewSeasonID()),
       (answer) => this.#isSeasonName(answer.seasonID),
     );
   }
 
-  #isSeasonName(seasonID) {
+  #isSeasonName(seasonID: string): boolean {
     if (TeamFileStore.isValidSeasonID(seasonID)) return true;
     this.#ui.displayAppMessage(
       "info",
@@ -159,7 +153,7 @@ class SeasonSetup {
     return false;
   }
 
-  #showNewSeasonPrompt(initialSeasonID) {
+  #showNewSeasonPrompt(initialSeasonID: string): NewSeasonDetails | undefined {
     const section = this.#ui.settingsCopy("startNewSeason");
     const { menuSettings, seasonIDField, startDateField } = section;
     seasonIDField.data.initialText = initialSeasonID;
@@ -174,13 +168,13 @@ class SeasonSetup {
     return { seasonID, startDate: this.#bvr.formatDateYMD(startDate) };
   }
 
-  #defaultNewSeasonID() {
+  #defaultNewSeasonID(): string {
     const year = new Date().getFullYear();
     const seasonName = this.#team.seasonName;
     return seasonName ? `${year}-${seasonName}` : `${year}`;
   }
 
-  #comingMonday(today = new Date()) {
+  #comingMonday(today: Date = new Date()): Date {
     const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const daysAhead = (8 - monday.getDay()) % 7;
     monday.setDate(monday.getDate() + daysAhead);
@@ -191,7 +185,7 @@ class SeasonSetup {
   // Form links and recipients
   // **********************
 
-  #promptForMissingLinks(seasonID, seasonURLs, seasonLabel) {
+  #promptForMissingLinks(seasonID: string, seasonURLs: FormURLs, seasonLabel: string): FormURLs {
     const term = FormLinkStore.termFor(seasonID);
     const missing = this.#team.formNames.filter((formName) => !this.#links.effective(formName, seasonURLs, term).url);
     const given = this.#promptForFormURLs(missing, seasonLabel);
@@ -200,9 +194,8 @@ class SeasonSetup {
     return placed.season;
   }
 
-  #promptForFormURLs(formNames, seasonLabel) {
-    /** @type {FormURLs} */
-    const formURLs = {};
+  #promptForFormURLs(formNames: string[], seasonLabel: string): FormURLs {
+    const formURLs: FormURLs = {};
     for (const formName of formNames) {
       const url = this.#season.promptForFormURL(formName, seasonLabel);
       if (url != undefined) formURLs[formName] = url;
@@ -210,16 +203,16 @@ class SeasonSetup {
     return formURLs;
   }
 
-  #promptForRecipients(current) {
+  #promptForRecipients(current: RecipientLists): SeasonRecipients | null | undefined {
     const defaults = this.#team.defaultRecipients;
-    const lists = SeasonSetup.askUpToThreeTimes(
+    const lists = SeasonSetup.askUpToThreeTimes<RecipientLists>(
       (previous) => this.#showRecipientsPrompt(previous || current, defaults),
       (typed) => !this.reportUnknownInitials(typed),
     );
     return lists == undefined ? undefined : TeamConfig.recipientOverrides(lists, defaults);
   }
 
-  #showRecipientsPrompt(lists, defaults) {
+  #showRecipientsPrompt(lists: RecipientLists, defaults: RecipientLists): RecipientLists | undefined {
     const section = this.#ui.settingsCopy("recipientsPrompt");
     const { menuSettings, attendanceField, gameReportField } = section;
     attendanceField.data.initialText = lists.attendance.join(", ");
@@ -235,7 +228,7 @@ class SeasonSetup {
   // Roster draft
   // **********************
 
-  #settleAttendanceDraft(seasonID, rosterBefore, seasonLabel) {
+  #settleAttendanceDraft(seasonID: string, rosterBefore: string | undefined, seasonLabel: string): void {
     if (rosterBefore && this.#askKeepRoster(rosterBefore, seasonLabel)) {
       this.#store.updateSeason(seasonID, { attendanceDraftID: rosterBefore });
       this.#store.save();
@@ -252,7 +245,7 @@ class SeasonSetup {
     );
   }
 
-  #askKeepRoster(draftID, seasonLabel) {
+  #askKeepRoster(draftID: string, seasonLabel: string): boolean {
     const section = this.#ui.settingsCopy("attendanceDraftPrompt");
     const { menuSettings } = section;
     menuSettings.menuMessage = menuSettings.menuMessage

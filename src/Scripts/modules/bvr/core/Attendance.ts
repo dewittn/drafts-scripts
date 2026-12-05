@@ -125,7 +125,7 @@ class Attendance {
     return this.displayMsgs.alreadySubmitted;
   }
 
-  get globalTemplateTags(): TemplateTags {
+  get globalTemplateTags(): CoachTags {
     return { ...this.bvr.globalTags, ...this.team.coachTags };
   }
 

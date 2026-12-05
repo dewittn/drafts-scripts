@@ -2,32 +2,28 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
 
 class CoachingDocument {
-  /** @type {BVR} */
-  #bvr;
+  #bvr: BVR;
 
-  /**
-   * @param {BVR} bvr
-   */
-  constructor(bvr) {
+  constructor(bvr: BVR) {
     this.#bvr = bvr;
   }
 
-  get draft() {
+  get draft(): Draft {
     return DraftsRuntime.findDraft(this.#bvr.coachingDraftID);
   }
 
-  addPlanLink(teamName, title) {
+  addPlanLink(teamName: string, title: string): void {
     const link = CoachingDocument.link(title);
     this.#edit((content) => CoachingDocument.addLink(content, teamName, link));
   }
 
-  removePlanLink(title) {
+  removePlanLink(title: string): void {
     const link = CoachingDocument.link(title);
     this.#edit((content) => CoachingDocument.removeLink(content, link));
   }
 
-  cleanUp() {
-    let result;
+  cleanUp(): void {
+    let result: PlanLinkPlacement | undefined;
     this.#edit((content) => {
       result = CoachingDocument.placeLinks(content, this.#activePlanLinks());
       return result.content;
@@ -35,7 +31,7 @@ class CoachingDocument {
     if (result != undefined) this.#reportCleanUp(result);
   }
 
-  #edit(change) {
+  #edit(change: (content: string) => string): void {
     const coachingDraft = this.draft;
     if (coachingDraft == undefined) {
       return this.#bvr.ui.displayAppMessage("error", "The BVR Coaching draft was not found. Check coachingDraftID in bvr/settings.");
@@ -47,12 +43,12 @@ class CoachingDocument {
     coachingDraft.update();
   }
 
-  #activePlanLinks() {
+  #activePlanLinks(): PlanLink[] {
     if (typeof Settings == "undefined") require("modules/cp/filesystems/CloudFS.js");
     if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
     if (typeof PracticePlan == "undefined") require("modules/bvr/core/PracticePlan.js");
 
-    const teamsData = new Settings(this.#bvr.teamSettingsFile).load("teamsData");
+    const teamsData = new Settings(this.#bvr.teamSettingsFile).load("teamsData") as TeamData[];
     const today = this.#bvr.formatDateYMD(new Date());
     const activeTeams = TeamFileStore.activeTeams(teamsData, (id) => this.#bvr.teamFilePath(id), today);
 
@@ -66,7 +62,7 @@ class CoachingDocument {
     });
   }
 
-  #reportCleanUp({ moved, ambiguous }) {
+  #reportCleanUp({ moved, ambiguous }: PlanLinkPlacement): void {
     const ui = this.#bvr.ui;
     if (ambiguous.length > 0) {
       ui.displayAppMessage("warning", `Left in place, more than one team has a plan named: ${ambiguous.join(", ")}`);
@@ -83,15 +79,15 @@ class CoachingDocument {
   // Static Functions
   // **********************
 
-  static link(title) {
+  static link(title: string): string {
     return `[[${title}]]`;
   }
 
-  static heading(teamName) {
+  static heading(teamName: string): string {
     return `## ${teamName}`;
   }
 
-  static addLink(content, teamName, link) {
+  static addLink(content: string, teamName: string, link: string): string {
     const heading = CoachingDocument.heading(teamName);
     const lines = CoachingDocument.#withSection(`${content}`.split("\n"), heading);
     const body = MarkdownSections.body(lines, heading);
@@ -102,21 +98,21 @@ class CoachingDocument {
     return MarkdownSections.replaceBody(lines, heading, newBody).join("\n");
   }
 
-  static removeLink(content, link) {
+  static removeLink(content: string, link: string): string {
     return `${content}`
       .split("\n")
       .filter((line) => line.trim() != link)
       .join("\n");
   }
 
-  static placeLinks(content, plans) {
-    const teamsByLink = new Map();
+  static placeLinks(content: string, plans: PlanLink[]): PlanLinkPlacement {
+    const teamsByLink = new Map<string, Set<string>>();
     plans.forEach(({ teamName, link }) => {
       teamsByLink.set(link, new Set([...(teamsByLink.get(link) || []), teamName]));
     });
 
-    const moved = [];
-    const ambiguous = [];
+    const moved: string[] = [];
+    const ambiguous: string[] = [];
     let text = `${content}`;
     plans.forEach(({ teamName, link }) => {
       if (teamsByLink.get(link).size > 1) {
@@ -132,9 +128,9 @@ class CoachingDocument {
     return { content: text, moved, ambiguous };
   }
 
-  static #placeLink(content, teamName, link) {
+  static #placeLink(content: string, teamName: string, link: string): string {
     const heading = CoachingDocument.heading(teamName);
-    const isLink = (line) => line.trim() == link;
+    const isLink = (line: string) => line.trim() == link;
     const lines = `${content}`.split("\n");
     const body = MarkdownSections.body(lines, heading) || [];
 
@@ -147,7 +143,7 @@ class CoachingDocument {
     return MarkdownSections.replaceBody(withoutLink.split("\n"), heading, body).join("\n");
   }
 
-  static #withSection(lines, heading) {
+  static #withSection(lines: string[], heading: string): string[] {
     if (MarkdownSections.headingIndex(lines, heading) != -1) return lines;
 
     const kept = [...lines];

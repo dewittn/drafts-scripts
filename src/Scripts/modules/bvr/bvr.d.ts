@@ -33,9 +33,9 @@ type TemplateTags = Record<string, unknown>;
 
 interface MessageSettings {
   type: string;
-  recipients?: string[];
+  recipients: string[];
   ccRecipients?: string[];
-  bodyText?: string;
+  bodyText: string;
   subjectLine?: string;
 }
 
@@ -44,6 +44,8 @@ interface MessageConfig extends MessageSettings {
   msgTemplateTag?: string;
   attendanceDraft?: Draft;
 }
+
+type BVRMessage = SystemMessage | TextMessage | EmailMessage;
 
 interface TeamData {
   id: string;
@@ -65,7 +67,8 @@ interface TeamData {
     absences?: Partial<MessageSettings>;
     noAbsences?: Partial<MessageSettings>;
   };
-  gameReport?: { messages?: MessageSettings[]; forms?: string[] };
+  gameReport?: GameReportConfig;
+  weeklySchedule?: WeeklyScheduleSettings;
   practicePlan?: { draftTags?: string[] };
   templates?: Record<string, string>;
   templateTags?: TemplateTags;
@@ -103,6 +106,11 @@ interface GoogleFormSubmission extends NamedFormSettings {
   url: string;
 }
 
+interface GoogleFormDependencies {
+  settings: GoogleFormSubmission;
+  formData: GoogleFormAnswers;
+}
+
 type GoogleFormAnswers = Record<string, string | undefined>;
 
 interface AbsenceAnswers {
@@ -123,17 +131,100 @@ interface GameReportSettings {
   googleFormSettings: NamedFormSettings[];
 }
 
+interface LevelAttendanceSettings {
+  absences?: MessageSettings;
+  noAbsences?: MessageSettings;
+  form?: string;
+  formTeam?: string;
+}
+
+interface GameReportConfig {
+  messages?: MessageSettings[];
+  forms?: string[];
+}
+
+interface WeeklyScheduleSettings {
+  practiceTime?: string;
+}
+
 interface LevelSettings {
-  attendance?: { absences?: MessageSettings; noAbsences?: MessageSettings; form?: string; formTeam?: string };
-  gameReport?: { messages?: MessageSettings[]; forms?: string[] };
-  weeklySchedule?: Record<string, unknown>;
+  attendance?: LevelAttendanceSettings;
+  gameReport?: GameReportConfig;
+  weeklySchedule?: WeeklyScheduleSettings;
   templates?: Record<string, string>;
+}
+
+interface TeamConfigOptions {
+  team: TeamData;
+  level?: LevelSettings;
+  forms?: FormsFile;
+  staff: Staff;
+  attendanceOffice: string;
+  templateExists?: (file: string) => boolean;
+  seasonRecipients?: SeasonRecipients | null;
+  seasonCoaches?: SeasonCoaches | null;
+  headCoach?: string;
+}
+
+type RecipientLists = { attendance: string[]; gameReport: string[] };
+
+type CoachLists = { head: string | undefined; assistants: string[] };
+
+type InitialsLists = Record<string, string | string[] | undefined>;
+
+interface RecipientFields {
+  attendance?: string;
+  gameReport?: string;
+}
+
+interface CoachFields {
+  headCoach?: string;
+  assistantCoaches?: string;
+}
+
+interface CoachTags {
+  [tag: string]: unknown;
+  hc_name?: string;
+  hc_email?: string;
+  hc_coach_name?: string;
+  hc_years_coaching?: string;
+  hc_year?: string;
+  ac_name?: string;
+  ac_email?: string;
+  ac_names?: string;
+  assistants?: { name: string; email: string }[];
+  ac_many?: boolean;
 }
 
 interface TemplateFileSettings {
   templateFile: string;
   draftTags?: string[];
 }
+
+interface TmplSettingsSource {
+  templateFile?: string;
+  draftTags?: string[];
+  templateTags?: TemplateTags;
+}
+
+type TemplateGame = Partial<
+  Pick<
+    Game,
+    | "formattedDate"
+    | "reportDueDate"
+    | "location"
+    | "isHome"
+    | "opponent"
+    | "result"
+    | "fullScore"
+    | "scoreUs"
+    | "scoreThem"
+    | "description"
+    | "summary"
+    | "highlights"
+    | "comments"
+  >
+>;
 
 interface TeamTemplateSettings {
   teamTemplateTags: TemplateTags;
@@ -241,7 +332,7 @@ interface BVRUISections {
     clearLinksPrompt: PromptText;
   };
   recipientsPrompt: { attendanceField: MenuItem; gameReportField: MenuItem; menuSettings: MenuPrompt };
-  attendanceDraftPrompt: { menuSettings: MenuPrompt };
+  attendanceDraftPrompt: { menuSettings: MenuSettings };
   formURLPrompt: { urlField: MenuItem; menuSettings: MenuPrompt };
   recordOpponent: { textField: MenuItem; menuSettings: MenuPrompt };
   getLocationFromPrompt: { menuSettings: MenuPrompt };
@@ -270,7 +361,35 @@ interface BVRUISections {
   };
 }
 
-type SportsFile = Record<string, { maxScore?: number; selectedValue?: number }>;
+interface SportSettings {
+  maxScore?: number;
+  selectedValue?: number;
+}
+
+type SportsFile = Record<string, SportSettings>;
+
+type FillValues = Record<string, string | number | undefined>;
+
+interface TodoGroup {
+  label: string;
+  items: string[];
+}
+
+interface PlanLink {
+  teamName: string;
+  link: string;
+}
+
+interface PlanLinkPlacement {
+  content: string;
+  moved: string[];
+  ambiguous: string[];
+}
+
+interface TeamEmailMessage {
+  subject: string;
+  body: string;
+}
 
 interface StaffMember {
   name?: string;
@@ -284,6 +403,8 @@ interface StaffMember {
 interface StaffFile {
   people: Record<string, StaffMember>;
 }
+
+type StaffContactField = "name" | "email" | "cell" | "coachName" | "coachingSince";
 
 type GameResult = "Win" | "Loss" | "Draw";
 
@@ -319,13 +440,73 @@ interface CalendarGame {
   location: string;
 }
 
+interface GamePickMenu {
+  menuSettings: MenuPrompt;
+  button: string;
+}
+
+interface GamePick {
+  game?: CalendarGame;
+  choice?: string;
+}
+
+interface GameEdits {
+  opponent: string | undefined;
+  location: string | undefined;
+  score: string[];
+}
+
+type TalliedGame = Pick<GameRecord, "recorded" | "result">;
+
+interface RebuiltRecord {
+  lines: string[];
+  vanished: string[];
+}
+
 type ScheduleTags = Record<string, string>;
 
-type ScheduleEvent = Pick<Event, "title" | "notes" | "startDate" | "endDate">;
+type ScheduleEvent = Pick<Event, "title" | "notes" | "startDate" | "endDate"> & Partial<Pick<Event, "isAllDay">>;
+
+type ScheduleWording = BVRUISections["weeklySchedule"]["wording"];
+
+interface ScheduleDay {
+  day: string;
+  description: string;
+}
+
+interface LastWeekSummary {
+  games: { line: string }[];
+  record: string;
+  record_words: string;
+}
+
+interface WeekTags {
+  team_name: string;
+  schedule_days: ScheduleDay[];
+  last_week: LastWeekSummary | undefined;
+  season_progress: string | undefined;
+}
 
 type RecordRebuildOutcome ="missing" | "noTable" | "declined" | "rebuilt";
 
 type FormURLs = Record<string, string>;
+
+interface FormLinksData {
+  schemaVersion: number;
+  terms: Record<string, FormURLs>;
+}
+
+type FormLinksFile = DataFile & FormLinksData;
+
+interface EffectiveFormLink {
+  url: string | undefined;
+  source: "season" | "term" | undefined;
+}
+
+interface PlacedFormLinks {
+  season: FormURLs;
+  shared: string[];
+}
 
 type PracticePlanIDs = Record<string, string>;
 
@@ -355,3 +536,48 @@ interface SeasonData {
   practicePlans?: PracticePlanIDs;
 }
 
+interface TeamFileData {
+  schemaVersion: number;
+  teamID: string;
+  currentSeason: string | null;
+  seasons: Record<string, SeasonData>;
+}
+
+type TeamFile = DataFile & TeamFileData;
+
+interface ActiveTeam {
+  team: TeamData;
+  store: TeamFileStore;
+}
+
+interface NewSeasonDetails {
+  seasonID: string;
+  startDate: string;
+}
+
+interface SeasonEditAnswers extends RecipientFields, CoachFields {
+  [formField: `form:${string}`]: string | undefined;
+  label?: string;
+  startDate: Date;
+  hasEndDate: boolean;
+  endDate: Date;
+  ccStaff?: string;
+  newRoster: boolean;
+}
+
+interface SeasonEdits {
+  links: FormURLs;
+  clearedForms: string[];
+  label?: string;
+  startDate?: string;
+  endDate?: string | null;
+  recipients?: SeasonRecipients | null;
+  coaches?: SeasonCoaches | null;
+  ccStaff?: string[] | null;
+}
+
+interface AppliedSeasonEdits {
+  changed: string[];
+  seasonChanged: boolean;
+  sharedChanged: boolean;
+}

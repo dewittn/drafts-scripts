@@ -1,56 +1,57 @@
 class GoogleForm {
   static viewPath = "viewform";
   static submitPath = "formResponse";
-  #settings;
-  #formData;
+  declare ["constructor"]: typeof GoogleForm;
+  #settings: GoogleFormSubmission;
+  #formData: GoogleFormAnswers;
 
-  constructor(dependencies) {
+  constructor(dependencies: GoogleFormDependencies) {
     this.#settings = dependencies.settings;
     this.#formData = dependencies.formData;
   }
 
-  static baseURL(pasted) {
+  static baseURL(pasted: string | undefined): string | undefined {
     const url = `${pasted || ""}`.trim().split(/[?#]/)[0];
     if (!/^https?:\/\/\S+$/.test(url)) return undefined;
     const pagePath = new RegExp(`/(${GoogleForm.viewPath}|${GoogleForm.submitPath}|edit)/?$`);
     return url.replace(pagePath, "").replace(/\/+$/, "");
   }
 
-  get fields() {
+  get fields(): FormField[] {
     return this.#settings.fields;
   }
 
-  get formURL() {
+  get formURL(): string {
     return this.#settings.url;
   }
 
-  get postData() {
+  get postData(): boolean | undefined {
     return this.#settings?.postData;
   }
 
-  get viewPath() {
+  get viewPath(): string {
     return this.constructor.viewPath;
   }
 
-  get submitPath() {
+  get submitPath(): string {
     return this.constructor.submitPath;
   }
 
-  get urlPath() {
+  get urlPath(): string {
     if (this.postForm) return this.submitPath;
     return this.viewPath;
   }
 
-  get postForm() {
+  get postForm(): boolean {
     return this.postData != undefined && this.postData == true;
   }
 
-  get submitString() {
+  get submitString(): string {
     if (this.postForm == false) return "";
     return "submit=Submit&";
   }
 
-  submit() {
+  submit(): void {
     const queryString = this.fields
       .map((feild) => {
         const fieldData = this.#formData[feild.key];

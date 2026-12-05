@@ -14,18 +14,18 @@ class TeamConfig {
     teamEmailList: "bvr/team-emails.mustache",
   };
 
-  #team;
-  #level;
-  #forms;
-  #staff;
-  #attendanceOffice;
-  #templateExists;
-  #seasonRecipients;
-  #seasonCoaches;
-  #headCoach;
-  #options;
+  #team: TeamData;
+  #level: LevelSettings;
+  #forms: FormsFile;
+  #staff: Staff;
+  #attendanceOffice: string;
+  #templateExists: (file: string) => boolean;
+  #seasonRecipients: SeasonRecipients;
+  #seasonCoaches: SeasonCoaches;
+  #headCoach: string | undefined;
+  #options: TeamConfigOptions;
 
-  constructor(options) {
+  constructor(options: TeamConfigOptions) {
     const {
       team, level, forms, staff, attendanceOffice, templateExists = (_file) => false,
       seasonRecipients, seasonCoaches, headCoach,
@@ -42,7 +42,7 @@ class TeamConfig {
     this.#templateExists = templateExists;
   }
 
-  static merge(base, override) {
+  static merge<Value>(base: Value, override: unknown): Value {
     if (!DataFile.isObject(base) || !DataFile.isObject(override)) {
       return override === undefined ? base : override;
     }
@@ -54,15 +54,15 @@ class TeamConfig {
     return merged;
   }
 
-  withSeasonRecipients(seasonRecipients) {
+  withSeasonRecipients(seasonRecipients: SeasonRecipients | null | undefined): TeamConfig {
     return new TeamConfig({ ...this.#options, seasonRecipients });
   }
 
-  withSeason(seasonData) {
+  withSeason(seasonData: SeasonData | undefined): TeamConfig {
     return new TeamConfig({ ...this.#options, seasonRecipients: seasonData?.recipients, seasonCoaches: seasonData?.coaches });
   }
 
-  static typedCoaches(fieldValues, defaults) {
+  static typedCoaches(fieldValues: CoachFields, defaults: CoachLists): CoachLists {
     if (typeof Staff == "undefined") require("modules/bvr/utils/Staff.js");
     const head = Staff.parseInitials(fieldValues.headCoach)[0];
     const assistants = Staff.parseInitials(fieldValues.assistantCoaches);
@@ -72,17 +72,17 @@ class TeamConfig {
     };
   }
 
-  static coachOverrides(coaches, defaults) {
-    const sameList = (a, b) => a.join(",") == b.join(",");
-    const overrides = {};
+  static coachOverrides(coaches: CoachLists, defaults: CoachLists): SeasonCoaches | null {
+    const sameList = (a: string[], b: string[]) => a.join(",") == b.join(",");
+    const overrides: SeasonCoaches = {};
     if (coaches.head != defaults.head) overrides.head = coaches.head;
     if (!sameList(coaches.assistants, defaults.assistants)) overrides.assistants = coaches.assistants;
     return Object.keys(overrides).length > 0 ? overrides : null;
   }
 
-  static typedRecipients(fieldValues, defaults) {
+  static typedRecipients(fieldValues: RecipientFields, defaults: RecipientLists): RecipientLists {
     if (typeof Staff == "undefined") require("modules/bvr/utils/Staff.js");
-    const parse = (text, fallback) => {
+    const parse = (text: string | undefined, fallback: string[]) => {
       const initials = Staff.parseInitials(text);
       return initials.length > 0 ? initials : fallback;
     };
@@ -92,19 +92,19 @@ class TeamConfig {
     };
   }
 
-  static recipientOverrides(lists, defaults) {
-    const same = (a, b) => a.length == b.length && a.every((initials) => b.includes(initials));
-    const overrides = {};
+  static recipientOverrides(lists: RecipientLists, defaults: RecipientLists): SeasonRecipients | null {
+    const same = (a: string[], b: string[]) => a.length == b.length && a.every((initials) => b.includes(initials));
+    const overrides: SeasonRecipients = {};
     if (!same(lists.attendance, defaults.attendance)) overrides.attendance = lists.attendance;
     if (!same(lists.gameReport, defaults.gameReport)) overrides.gameReport = lists.gameReport;
     return Object.keys(overrides).length > 0 ? overrides : null;
   }
 
-  get teamID() {
+  get teamID(): string {
     return this.#team.id;
   }
 
-  get defaultRecipients() {
+  get defaultRecipients(): RecipientLists {
     const { absences, noAbsences } = this.attendance;
     const firstMessage = (this.gameReport.messages || [])[0];
     return {
@@ -113,7 +113,7 @@ class TeamConfig {
     };
   }
 
-  get recipients() {
+  get recipients(): RecipientLists {
     const defaults = this.defaultRecipients;
     return {
       attendance: this.#seasonRecipients.attendance || defaults.attendance,
@@ -121,32 +121,32 @@ class TeamConfig {
     };
   }
 
-  get formNames() {
+  get formNames(): string[] {
     if (this.#team.forms != undefined) return [...this.#team.forms];
     const levelForms = this.#level.gameReport?.forms;
     return levelForms != undefined ? [...levelForms] : [];
   }
 
-  get attendance() {
+  get attendance(): LevelAttendanceSettings {
     return TeamConfig.merge(this.#level.attendance || {}, this.#team.attendance || {});
   }
 
-  get gameReport() {
+  get gameReport(): GameReportConfig {
     return TeamConfig.merge(this.#level.gameReport || {}, this.#team.gameReport || {});
   }
 
-  get weeklySchedule() {
+  get weeklySchedule(): WeeklyScheduleSettings {
     return TeamConfig.merge(this.#level.weeklySchedule || {}, this.#team.weeklySchedule || {});
   }
 
-  get defaultCoaches() {
+  get defaultCoaches(): CoachLists {
     return {
       head: this.#team.headCoach || this.#headCoach,
       assistants: [...(this.#team.assistantCoaches || [])],
     };
   }
 
-  get coaches() {
+  get coaches(): CoachLists {
     const defaults = this.defaultCoaches;
     return {
       head: this.#seasonCoaches.head || defaults.head,
@@ -154,14 +154,11 @@ class TeamConfig {
     };
   }
 
-  get assistantCoaches() {
+  get assistantCoaches(): string[] {
     return [...this.coaches.assistants];
   }
 
-  /**
-   * @returns {AttendanceSettings}
-   */
-  get attendanceSettings() {
+  get attendanceSettings(): AttendanceSettings {
     const { absences, noAbsences, form, formTeam } = this.attendance;
     const seasonList = this.#seasonRecipients.attendance;
     const settings = {
@@ -172,10 +169,7 @@ class TeamConfig {
     return { ...settings, formSettings: this.form(form), formTeam };
   }
 
-  /**
-   * @returns {GameReportSettings}
-   */
-  get gameReportSettings() {
+  get gameReportSettings(): GameReportSettings {
     const messages = this.gameReport.messages || [];
     return {
       messageSettings: messages.map((message) => this.#resolveMessage(message, this.#seasonRecipients.gameReport)),
@@ -183,11 +177,7 @@ class TeamConfig {
     };
   }
 
-  /**
-   * @param {string} name
-   * @returns {NamedFormSettings}
-   */
-  form(name) {
+  form(name: string): NamedFormSettings {
     const form = this.#forms[name];
     if (form == undefined) {
       throw new Error(`forms.yaml has no form named ${name} (listed for ${this.teamID})`);
@@ -195,12 +185,12 @@ class TeamConfig {
     return { name, ...JSON.parse(JSON.stringify(form)) };
   }
 
-  get templateSettings() {
+  get templateSettings(): TeamTemplateSettings {
     const team = this.#team;
     const templates = TeamConfig.merge(this.#level.templates || {}, team.templates || {});
     const defaults = TeamConfig.defaultTemplates;
 
-    const settings = {
+    const settings: TeamTemplateSettings = {
       teamTemplateTags: this.teamTemplateTags,
       gameReport: {
         templateFile: templates.gameReport || defaults.gameReport,
@@ -229,7 +219,7 @@ class TeamConfig {
     return settings;
   }
 
-  get teamTemplateTags() {
+  get teamTemplateTags(): TemplateTags {
     const tags = { ...(this.#team.templateTags || {}), ...this.coachTags };
     if (this.#staff.has(this.#attendanceOffice)) {
       tags.attendance_email = this.#staff.contact(this.#attendanceOffice, "email");
@@ -237,10 +227,10 @@ class TeamConfig {
     return tags;
   }
 
-  get coachTags() {
+  get coachTags(): CoachTags {
     const { head, assistants } = this.coaches;
-    const detail = (initials, field) => this.#staff.detail(initials, field) || "";
-    const tags = {};
+    const detail = (initials: string, field: "name" | "email") => this.#staff.detail(initials, field) || "";
+    const tags: CoachTags = {};
     if (head != undefined) {
       tags.hc_name = detail(head, "name");
       tags.hc_email = detail(head, "email");
@@ -260,17 +250,19 @@ class TeamConfig {
     return tags;
   }
 
-  static joinNames(names) {
+  static joinNames(names: string[]): string {
     if (names.length <= 2) return names.join(" and ");
     return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
   }
 
-  #yearTag(startDate) {
+  #yearTag(startDate: string | undefined): string | undefined {
     const count = BVRUtilities.yearCount(startDate);
     return count == undefined ? undefined : BVRUtilities.ordinal(count);
   }
 
-  #resolveMessage(message, seasonList) {
+  #resolveMessage(message: MessageSettings, seasonList: string[] | undefined): MessageSettings;
+  #resolveMessage(message: MessageSettings | undefined, seasonList: string[] | undefined): MessageSettings | undefined;
+  #resolveMessage(message: MessageSettings | undefined, seasonList: string[] | undefined): MessageSettings | undefined {
     if (message == undefined) return undefined;
 
     const field = `${message.type}`.toLowerCase() == "email" ? "email" : "cell";
@@ -282,7 +274,7 @@ class TeamConfig {
     return resolved;
   }
 
-  #derivedThingsProject() {
+  #derivedThingsProject(): string | undefined {
     const file = `bvr/${this.teamID}-game-day-project.mustache`;
     return this.#templateExists(file) ? file : undefined;
   }

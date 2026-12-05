@@ -457,9 +457,9 @@ describe("teamFileProblem and isSafeTeamID", () => {
   });
 });
 
-describe("schema helpers stay in step with TeamFileStore.js", () => {
+describe("schema helpers stay in step with TeamFileStore.ts", () => {
   const cases = JSON.parse(readFileSync(join(repoRoot, "Library/Tests/fixtures/bvr/schema-cases.json"), "utf8"));
-  const storeSource = readFileSync(join(repoRoot, "src/Scripts/modules/bvr/storage/TeamFileStore.js"), "utf8");
+  const storeSource = transpileScript(readFileSync(join(repoRoot, "src/Scripts/modules/bvr/storage/TeamFileStore.ts"), "utf8"));
   const cloudFSSource = transpileScript(readFileSync(join(repoRoot, "src/Scripts/modules/cp/filesystems/CloudFS.ts"), "utf8"));
   const TeamFileStore = vm.runInNewContext(`${cloudFSSource}\n${storeSource}\nTeamFileStore`);
 
