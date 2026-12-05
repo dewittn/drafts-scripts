@@ -122,8 +122,7 @@ Three limits to keep in view:
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
 - 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
-  `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` are still `.js` and become `.ts` in the round that types
-  them.
+  `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
   against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 326 errors
   on `feature/phase6-fixes` after the fix round for the last 28 scripts (`typecheck-findings.md`
@@ -159,7 +158,7 @@ Three limits to keep in view:
      draft once. The owner set `workspaceName: Query Letters` for `QueryLetter` in
      `nr-settings.yaml` (`601bc2b`), so that setting is now used. It stays optional, because
      `Template`, where it goes, treats it so.
-   - **The actions** (`src/Actions/`, 83 files).
+   - [x] **The actions** (`src/Actions/`, 83 files): they stay `.js` (2026-12-05, see Phase 6).
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -927,12 +926,20 @@ which nothing can resolve. The gate passes.
   each machine and this one confirming call through the plugin
 - [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
   it and type the missing dependencies first
-- [ ] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
+- [x] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
   language server puts them in one, so their shared top-level names (`const team`) clash.
-  Exclude them or give them their own `tsconfig`. Checked 2026-12-05 against `src/Actions`: no
-  clashes, because every action but `cabin23/itj-generate-show-links.js` calls `require()`, so
-  the server treats each as its own module. Its only redeclaration errors were 76 in
-  `vendor/birchoutline.js`, which the server loads through `ThingsParser` despite the exclude
+  Checked 2026-12-05 against `src/Actions`: no clashes, because every action but
+  `cabin23/itj-generate-show-links.js` calls `require()`, so the server treats each as its own
+  module. **Decided 2026-12-05: the actions stay `.js`** (see Phase 6). With all 83 renamed to
+  `.ts` in a scratch copy, a stock `tsserver` on the repo's `tsconfig.json` reported 62
+  redeclaration errors in 46 actions, and the `const draft` in `author-update` and
+  `beyond-the-book` retyped the global `draft` for the whole program, adding 18 false errors in
+  13 library files. Excluding the actions put each in an inferred project that cannot see
+  `Team` or `draft`, and references to `Team.loadPracticePlan` came back empty. A nested
+  `src/Actions/tsconfig.json` clashed the same way, and with `moduleDetection: "force"` it turned
+  `src/Scripts` into modules, so `Team` did not resolve. Kept as `.js`, the actions appear in
+  references today (`Team.takeAttendance`, `ContentPipeline.addDocToPipeline`,
+  `EmailSender.send`)
 - [ ] Update `drafts-change-workflow` section 2 to use the `LSP` tool alongside `grep`
 
 **Gate**: references to a method reached through BVR dependencies come back complete.
@@ -954,7 +961,20 @@ Then `DocumentFactory` and the document classes, `NocoController`, and `Settings
 - [x] Convert `modules/nr/` (2026-12-05)
 - [x] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
   `PracticePlan`, `Game` and `Attendance` done 2026-12-05, and the other 24 files the same day
-- [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
+- [x] Convert `Library/Actions/` entry points (thin wrappers, lowest priority). **Not
+  converted; they stay `.js` (2026-12-05).** Every tool handles a `.ts` action: a four-file trial
+  passed typecheck, equivalence, build (the output is still `<name>.js`, so the Drafts `require`
+  lines hold), the 74 tests, lint, the lint hook and `bun run drafts`. Typing buys little.
+  `bun run typecheck` already checks the `.js` actions against the typed classes, 10 baseline
+  entries are in actions, and `strict` on all 83 adds 21 errors, all implicit `any` on local
+  helper parameters or a JSDoc `@type` that `.ts` ignores, and none of them a real-bug
+  candidate. What decides it is the language server (see "Add the LSP plugin"). The one clean
+  route found is a type-only `export type {};` line in each action, which Bun erases, so the
+  build output stays the same. To `tsserver` that makes each action a module, as it sees a `.js`
+  action today: 0 redeclarations, complete references, and 27 action diagnostics in place of
+  today's 159, 134 of which are "Cannot find module" on a `.js` `require`. It was not adopted:
+  it tells the checker an action is a module when Drafts runs it as a classic script, and a new
+  action without the line brings the clashes back unless a lint rule requires it
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
 
