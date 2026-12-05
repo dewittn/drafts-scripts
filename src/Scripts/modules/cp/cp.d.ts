@@ -7,6 +7,8 @@ interface ServiceMap {
   cpDatabase: PipelineDatabase;
 }
 
+type ConversionTarget = "sheet" | "note";
+
 type DocIDType = "DraftsID" | "UlyssesID" | "BearID" | "TestID";
 
 type PipelineDoc = DraftsDoc | UlyssesDoc | BearDoc;
@@ -78,6 +80,11 @@ interface ContentRecord extends TitledRecord {
   Link?: string;
 }
 
+interface PipelineRecord extends ContentRecord {
+  Status: string;
+  Destination: string;
+}
+
 interface RecordSort {
   field: string;
   direction: "asc" | "desc";
@@ -86,15 +93,16 @@ interface RecordSort {
 interface PipelineDatabase {
   debug: boolean;
   readonly databaseError: boolean;
+  readonly errorShown?: boolean;
   readonly stackTrace: ErrorDetails | undefined;
   readonly currentRecord: ContentRecord | undefined;
   docIsInPipeline(doc: DocLocator | null | undefined): boolean;
   updateUsingDoc(doc: ActiveDoc): ContentRecord | false;
   deleteUsingDoc(doc: DocLocator | null | undefined): boolean;
-  retrieveRecordById(recordId: RecordID): ContentRecord | undefined;
-  retrieveRecordByField(field: string, value: string): ContentRecord | undefined;
+  retrieveRecordById(recordId: RecordID): PipelineRecord | undefined;
+  retrieveRecordByField(field: string, value: string): PipelineRecord | undefined;
   retrieveRecordsByField(field: string, value: string, sort?: RecordSort): ContentRecord[] | undefined;
-  retrieveRecordByDocID(doc: DocLocator | null | undefined): ContentRecord | undefined;
+  retrieveRecordByDocID(doc: DocLocator | null | undefined): PipelineRecord | undefined;
 }
 
 interface PipelineFileSystem {
@@ -130,7 +138,7 @@ interface DestinationInfo {
   template?: string;
   scrubText?: string;
   statusWhenToConvert?: string;
-  convertTo?: string;
+  convertTo?: ConversionTarget;
   draftAction?: string;
 }
 
@@ -240,7 +248,7 @@ interface ManagerContext {
 type StatusUpdateResult =
   | true
   | { action: "addToPipeline"; docID: string | undefined; docIDType: DocIDType | undefined }
-  | { action: "convertDoc"; newDocType: string | undefined }
+  | { action: "convertDoc"; newDocType: ConversionTarget | undefined }
   | { action: "back" }
   | void;
 

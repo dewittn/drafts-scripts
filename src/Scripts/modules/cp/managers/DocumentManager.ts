@@ -46,7 +46,7 @@ class DocumentManager extends BaseManager {
 
     const menu = this.ui.buildMenu({
       ...menuSettings,
-      menuMessage: menuSettings.menuMessage.concat(this.activeDoc.title),
+      menuMessage: menuSettings.menuMessage.concat(this.activeDoc.title ?? ""),
     });
     if (menu.show() == false) return DraftsRuntime.cancel();
 
@@ -92,7 +92,7 @@ class DocumentManager extends BaseManager {
     }
 
     menuSettings.menuMessage = menuSettings.menuMessage.concat(
-      this.activeDoc.title
+      this.activeDoc.title ?? ""
     );
 
     const menu = this.ui.buildMenu(menuSettings);

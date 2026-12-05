@@ -26,7 +26,7 @@ class MenuOrchestrator extends BaseManager {
     );
     const record = this.recent.selectByIndex(index);
 
-    this.activeDoc = this.documentFactory.load(record);
+    this.activeDoc = record == undefined ? undefined : this.documentFactory.load(record);
 
     return nextFunction;
   }

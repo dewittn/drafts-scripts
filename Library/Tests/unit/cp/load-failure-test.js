@@ -95,6 +95,10 @@ for (const [label, unset, picker] of cancelledPickers) {
     },
   );
   run.context.setActiveDoc(doc);
+  run.context.database.retrieveRecordByDocID = () => {
+    run.dbCalls.push("retrieveRecordByDocID");
+    return undefined;
+  };
   run.context[picker] = { select: () => run.context.dependencyProvider.ui.displayAppMessage("error", `Error: You must select a ${label}!`) };
   const result = new PipelineManager(run.context).addDocument("DraftsID", "DRAFT-1");
   test.assertDeepEqual(run.messages(), [["error", `Error: You must select a ${label}!`]], `cancelling the ${label} picker shows its error once`);

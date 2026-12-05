@@ -48,7 +48,7 @@ class DocumentFactory {
         doc = new TestDoc(record);
     }
 
-    if (doc == undefined) {
+    if (doc == undefined || DocumentFactory.#draftNotFound(doc)) {
       return this.#ui.displayAppMessage("error", errorMessage2, {
         errorMessage: errorMessage2,
         class: "DocumentFactory",
@@ -65,6 +65,7 @@ class DocumentFactory {
   create(type: "draft"): DraftsDoc;
   create(type: "sheet"): UlyssesDoc;
   create(type: "note"): BearDoc;
+  create(type: ConversionTarget): UlyssesDoc | BearDoc;
   create(type: string): PipelineDoc | false;
   create(type: string): PipelineDoc | false {
     switch (type.toLowerCase()) {
@@ -84,6 +85,10 @@ class DocumentFactory {
           type: type,
         });
     }
+  }
+
+  static #draftNotFound(doc: PipelineDoc): boolean {
+    return doc instanceof DraftsDoc && doc.workingDraft == undefined;
   }
 
   #promptForDocID(docIDType: DocIDType): string | void {

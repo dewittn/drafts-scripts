@@ -108,7 +108,7 @@ class Destinations {
       : this.#text.titleCase(destination);
   }
 
-  lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: string | undefined } {
+  lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: ConversionTarget | undefined } {
     const destData = this.data[destination];
     return {
       covertDoc:

@@ -13,7 +13,7 @@ class DraftsDoc {
   #data: DocumentText = {};
   #docID: string | undefined;
   #record: DocRecord;
-  #currentDest: string | void | undefined;
+  #currentDest: string | undefined;
   #currentStatus: string | undefined;
   #currentTitle: string | undefined;
   #inPipeline: boolean | undefined;
@@ -119,7 +119,7 @@ class DraftsDoc {
     return this.workingDraft?.content;
   }
 
-  get status(): string | undefined {
+  get status(): string {
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfDraft();
     }
@@ -144,7 +144,7 @@ class DraftsDoc {
     return this.status == "";
   }
 
-  get destination(): string | void {
+  get destination(): string {
     if (this.#currentDest == undefined) {
       this.#currentDest = this.#getDestinationOfDraft();
     }
@@ -254,11 +254,11 @@ class DraftsDoc {
     if (this?.record?.docID != undefined) return DraftsRuntime.findDraft(this.record.docID);
 
     const destination = this.#destinations.select();
-    this.#currentDest = destination;
     if (destination == undefined) {
       DraftsRuntime.cancel();
       return undefined;
     }
+    this.#currentDest = destination;
     if (destination == "") return;
 
     const templateDraft = this.#template_factory.create({
@@ -281,8 +281,8 @@ class DraftsDoc {
       : this.workingDraft?.uuid;
   }
 
-  #getDestinationOfDraft(): string | undefined {
-    if (this.workingDraft == undefined) return undefined;
+  #getDestinationOfDraft(): string {
+    if (this.workingDraft == undefined) return "";
 
     const checkDestFunction = (testDraft: Draft) => (dest: string) => {
       return testDraft.hasTag(dest);
@@ -292,8 +292,8 @@ class DraftsDoc {
     return this.#destinations.getCurrentDestination(hasDest);
   }
 
-  #getStatusOfDraft(): string | undefined {
-    if (this.workingDraft == undefined) return undefined;
+  #getStatusOfDraft(): string {
+    if (this.workingDraft == undefined) return "";
 
     const defaultTag = this.#defaultTag;
     const checkStatusFunction = (testDraft: Draft) => (status: string) => {
@@ -316,7 +316,7 @@ class DraftsDoc {
 
   #getScrubedTitleOfDraft(): string {
     const scrubText = this.#destinations.getScrubText(this.destination);
-    return this.#text.scrubTitle(this.title, scrubText);
+    return this.#text.scrubTitle(this.title ?? "", scrubText);
   }
 
   #draftIsInPipeline(): boolean {

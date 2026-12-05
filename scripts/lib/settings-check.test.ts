@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { repoRoot } from "./drafts-paths";
@@ -14,10 +14,10 @@ interface SampleSettings {
 }
 `;
 
-function findingsFor(data: unknown): SettingsFinding[] {
+function findingsFor(data: unknown, types = declarations, typeName = "SampleSettings"): SettingsFinding[] {
   const files = new Map([
-    ["/virtual/types.d.ts", declarations],
-    ["/virtual/source.ts", virtualSettingsText(JSON.stringify(data, null, 2), "SampleSettings")],
+    ["/virtual/types.d.ts", types],
+    ["/virtual/source.ts", virtualSettingsText(JSON.stringify(data, null, 2), typeName)],
   ]);
   const options: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ["lib.es2022.d.ts"], types: [] };
   const host = ts.createCompilerHost(options);
@@ -56,6 +56,17 @@ describe("checking a settings source against its type", () => {
     const [finding] = findingsFor({ ...valid, menu: [{ value: "welcome" }, { value: "openDco" }] });
     expect(finding.path).toBe("menu[1].value");
     expect(finding.message).toContain("'\"openDco\"' is not assignable to type 'Step'");
+  });
+});
+
+describe("destinations", () => {
+  const cpTypes = readFileSync(join(repoRoot, "src/Scripts/modules/cp/cp.d.ts"), "utf8");
+
+  test("a destination converts only to a sheet or a note, never back into a draft", () => {
+    expect(findingsFor({ blog: { convertTo: "sheet" } }, cpTypes, "Record<string, DestinationInfo>")).toEqual([]);
+    const [finding] = findingsFor({ blog: { convertTo: "draft" } }, cpTypes, "Record<string, DestinationInfo>");
+    expect(finding?.path).toBe("blog.convertTo");
+    expect(finding?.message).toContain("'\"draft\"' is not assignable");
   });
 });
 

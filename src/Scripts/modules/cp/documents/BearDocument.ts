@@ -98,7 +98,7 @@ class BearDoc {
   get scrubedTitle(): string {
     if (this.#data?.scrubedTitle == undefined) {
       this.#data.scrubedTitle = this.#text.scrubTitle(
-        this.title,
+        this.title ?? "",
         this.#destinations.getScrubText(this.destination),
       );
     }
@@ -126,7 +126,7 @@ class BearDoc {
     this.#data.content = this.#text.convertMarkdown(newContent);
   }
 
-  get status(): string | undefined {
+  get status(): string {
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfNote();
     }
@@ -151,7 +151,7 @@ class BearDoc {
     return this.status == "";
   }
 
-  get destination(): string | undefined {
+  get destination(): string {
     if (this.#currentDest == undefined) {
       this.#currentDest = this.#getDestinationOfNote();
     }

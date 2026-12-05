@@ -1,0 +1,72 @@
+require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
+require("modules/cp/documents/DocumentFactory.js");
+require("modules/cp/managers/DocumentManager.js");
+
+const test = new TestAssertions("Pipeline status, destination and title");
+
+/** @type {any} */ (globalThis).context = { cancel: () => {}, fail: () => {} };
+/** @type {any} */ (globalThis).app = { getClipboard: () => "", setClipboard: () => {}, displayErrorMessage: () => {} };
+/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", content: "Some text" };
+/** @type {any} */ (globalThis).Draft = { find: () => undefined };
+
+const settings = loadRepoYAML("cp/ui.yaml");
+const messages = (ui) => ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]);
+
+function dependencies(ui) {
+  return /** @type {any} */ ({
+    ui,
+    defaultTag: "pipeline",
+    textUtilities: { scrubTitle: (title) => `${title}`, convertTitleToSlug: (title) => title, convertMarkdown: (text) => text },
+    statuses: { statusList: ["writing"], getCurrentStatus: () => "writing" },
+    destinations: { isValidKey: () => true, getCurrentDestination: () => "blog", getScrubText: () => "", lookupDestinationName: () => "Blog" },
+    ulysses: { error: false, readSheet: () => undefined },
+    settings: {
+      documentFactory: {
+        promptForDocID: { menuSettings: { menuTitle: "Enter", menuMessage: "", menuItems: [] } },
+        draftsDoc: { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "", menuItems: [] } } },
+        ulyssesDoc: { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } },
+      },
+    },
+  });
+}
+
+test.section("a draft that cannot be found");
+
+let ui = createMockUI();
+let loaded = new DocumentFactory(dependencies(ui)).load({ docID: "GONE", docIDType: "DraftsID" });
+test.assertEqual(loaded, undefined, "does not load, so its status and destination are never read as missing");
+test.assertDeepEqual(messages(ui), [["error", "Document could not be loaded!"]], "and says the document could not be loaded");
+
+test.section("a missing title");
+
+ui = createMockUI();
+const untitledSheet = new UlyssesDoc(dependencies(ui), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
+test.assertEqual(untitledSheet.scrubedTitle, "", "becomes empty text in the record's title, never \"undefined\"");
+
+function managerContext(doc) {
+  const managerUI = createMockUI();
+  return {
+    ui: managerUI,
+    context: /** @type {any} */ ({
+      dependencyProvider: { ui: managerUI, settings },
+      get activeDoc() {
+        return doc;
+      },
+      setActiveDoc() {},
+    }),
+  };
+}
+
+const untitledDoc = { title: undefined, docIDType: "UlyssesID" };
+let run = managerContext(untitledDoc);
+new DocumentManager(run.context).delete();
+let shown = run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuMessage;
+test.assertEqual(shown.includes("undefined"), false, "Delete Content leaves it out of its message");
+
+run = managerContext(untitledDoc);
+new DocumentManager(run.context).modify("UlyssesID", "SHEET-1");
+shown = run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuMessage;
+test.assertEqual(shown.includes("undefined"), false, "and so does Modify Content");
+
+test.summary();

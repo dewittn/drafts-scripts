@@ -1,6 +1,8 @@
 require("shared/libraries/nocodb.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class NocoController implements PipelineDatabase {
+  static requiredFields: ("Status" | "Destination")[] = ["Status", "Destination"];
   #ui: UIService;
   #text: TextService;
   #settings: CPSettings["nocodb"];
@@ -9,6 +11,7 @@ class NocoController implements PipelineDatabase {
   #stackTrace: ErrorDetails | undefined;
   #defaultFields: string[];
   #databaseError = false;
+  #incompleteRecord = false;
 
   constructor(dependencyProvider: DependencyProvider) {
     this.#ui = dependencyProvider.ui;
@@ -28,7 +31,11 @@ class NocoController implements PipelineDatabase {
   }
 
   get databaseError(): boolean {
-    return this.#database.error;
+    return this.#database.error || this.#incompleteRecord;
+  }
+
+  get errorShown(): boolean {
+    return this.#incompleteRecord;
   }
 
   get stackTrace(): ErrorDetails | undefined {
@@ -114,7 +121,7 @@ class NocoController implements PipelineDatabase {
     return true;
   }
 
-  retrieveRecordById(recordId: RecordID): ContentRecord | undefined {
+  retrieveRecordById(recordId: RecordID): PipelineRecord | undefined {
     const success = this.#database.findById(recordId);
     if (this.databaseError) {
       this.#throwError({
@@ -129,12 +136,12 @@ class NocoController implements PipelineDatabase {
       return undefined;
     }
 
-    return this.currentRecord;
+    return this.#pipelineRecord(this.currentRecord);
   }
 
-  retrieveRecordByField(field: string, value: string): ContentRecord | undefined {
+  retrieveRecordByField(field: string, value: string): PipelineRecord | undefined {
     this.retrieveRecordsByField(field, value);
-    return this.currentRecord;
+    return this.#pipelineRecord(this.currentRecord);
   }
 
   retrieveRecordsByField(field: string, value: string, sort?: RecordSort): ContentRecord[] | undefined {
@@ -160,7 +167,7 @@ class NocoController implements PipelineDatabase {
     return this.#database.records;
   }
 
-  retrieveRecordByDocID(doc: DocLocator | null | undefined): ContentRecord | undefined {
+  retrieveRecordByDocID(doc: DocLocator | null | undefined): PipelineRecord | undefined {
     if (doc?.docID == undefined) {
       this.#databaseError = true;
       this.#stackTrace = {
@@ -189,7 +196,7 @@ class NocoController implements PipelineDatabase {
     }
 
     if (this.currentRecord != undefined) {
-      return this.currentRecord;
+      return this.#pipelineRecord(this.currentRecord);
     }
 
     if (doc?.docIDType == undefined) {
@@ -220,7 +227,29 @@ class NocoController implements PipelineDatabase {
       return undefined;
     }
 
-    return this.currentRecord;
+    return this.#pipelineRecord(this.currentRecord);
+  }
+
+  #pipelineRecord(record: ContentRecord | undefined): PipelineRecord | undefined {
+    if (record == undefined) return undefined;
+    if (NocoController.#isComplete(record)) return record;
+
+    this.#reportIncompleteRecord(record, NocoController.requiredFields.filter((field) => !record[field]));
+    return undefined;
+  }
+
+  static #isComplete(record: ContentRecord): record is PipelineRecord {
+    return NocoController.requiredFields.every((field) => Boolean(record[field]));
+  }
+
+  #reportIncompleteRecord(record: ContentRecord, missing: string[]): void {
+    if (this.#incompleteRecord) return;
+    const name = record.Title ? `"${record.Title}"` : `The record for ${record.docID}`;
+    const message = `${name} has no ${missing.join(" or ").toLowerCase()} in NocoDB. Add it there, then try again.`;
+    this.#incompleteRecord = true;
+    this.#stackTrace = { errorMessage: message, class: "NocoDBClass", function: "#pipelineRecord()", fields: record.fields };
+    this.#ui.displayAppMessage("error", message, this.#stackTrace);
+    DraftsRuntime.cancel();
   }
 
   #createRecord(fields: Record<string, unknown>): NocoRecord {

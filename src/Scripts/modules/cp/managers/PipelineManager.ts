@@ -23,7 +23,8 @@ class PipelineManager extends BaseManager {
     }
     if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
-    if (this.#docIsInPipeline()) return this.#restorePipelineTags(this.activeDoc, docExistsMessage);
+    const existing = this.db.retrieveRecordByDocID(this.activeDoc);
+    if (existing != undefined) return this.#restorePipelineTags(this.activeDoc, existing, docExistsMessage);
 
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.addDocument()");
@@ -88,6 +89,9 @@ class PipelineManager extends BaseManager {
     if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
     const record = this.db.retrieveRecordByDocID(this.activeDoc);
+    if (this.db.databaseError) {
+      return this.throwDBError("PipelineManager.convertDraft()");
+    }
     if (record == undefined) {
       this.addDocument("DraftsID", uuid);
     }
@@ -112,21 +116,16 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  #restorePipelineTags(doc: PipelineDoc, docExistsMessage: string): boolean {
+  #restorePipelineTags(doc: PipelineDoc, record: PipelineRecord, docExistsMessage: string): boolean {
     if (doc.inPipeline) {
       this.displayAppMessage("info", docExistsMessage);
       return true;
     }
 
-    const record = this.db.currentRecord;
     doc.record = record;
-    if (doc.statusIsNotSet) doc.status = record?.Status;
+    if (doc.statusIsNotSet) doc.status = record.Status;
     doc.inPipeline = true;
     return true;
-  }
-
-  #docIsInPipeline(): boolean {
-    return this.db.docIsInPipeline(this.activeDoc);
   }
 
   #updateDatabase(): ContentRecord | false {
@@ -137,7 +136,7 @@ class PipelineManager extends BaseManager {
     return this.recent.save(this.activeDoc);
   }
 
-  #convertActiveDoc(newDocType: string | undefined): boolean | void {
+  #convertActiveDoc(newDocType: ConversionTarget | undefined): boolean | void {
     if (this.activeDoc == undefined || newDocType == undefined) {
       return false;
     }
@@ -145,13 +144,10 @@ class PipelineManager extends BaseManager {
     const errorMessage = "Document could not be created!";
 
     const newDoc = this.documentFactory.create(newDocType);
-    if (newDoc == undefined || newDoc == false) {
-      return false;
-    }
 
     newDoc.status = this.activeDoc.status;
     newDoc.destination = this.activeDoc.destination;
-    newDoc.content = this.activeDoc.content;
+    newDoc.content = this.activeDoc.content ?? "";
 
     if (newDoc.save() == false) {
       return this.displayAppMessage("error", errorMessage, {

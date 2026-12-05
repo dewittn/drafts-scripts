@@ -61,6 +61,14 @@ The user answered the four BVR line questions.
 3. **Record Attendance puts today's date back** on a roster `_For:` line that has none.
 4. **Cancelling the date prompt stops Record Game Score.** Nothing is recorded.
 
+The user also answered the two Content Pipeline questions the same day:
+
+5. **Status and destination are required once a document is in the pipeline.** A NocoDB record
+   without one stops the run with an error naming it. A document being added gets them on add.
+   Title stays optional; a missing one is empty text, never "undefined".
+6. **Nothing converts back into a draft.** Drafts is where writing starts; it always ends up
+   somewhere else. Destinations convert only to a sheet or a note.
+
 ### How to judge what is left
 
 Decided with the user on 2026-12-03. The question for every remaining phase is whether it
@@ -110,10 +118,9 @@ Three limits to keep in view:
   `NocoController`, `CloudFS`, `TestFS`, `BVR`, `Team`, `Season`, `PracticePlan`, `Game` and
   `Attendance`. Every other file is still `.js` and becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 247 errors (`typecheck-findings.md` groups them): 174 in
-  tests, 34 checker limitations, 32 real-bug candidates from the Content Pipeline documents
-  round that wait on the owner or the lead, 6 that depend on Drafts behaviour, and 1 JSDoc
-  mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 226 errors (`typecheck-findings.md` groups them): 174 in
+  tests, 34 checker limitations, 11 real-bug candidates (Ulysses calls before a sheet has an ID,
+  waiting on the lead), 6 that depend on Drafts behaviour, and 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -127,8 +134,8 @@ Three limits to keep in view:
    the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7. The Content Pipeline
    documents, `NocoController` and `CloudFS` are typed (2026-12-05, `feature/cp-document-types`);
-   the findings that needed no owner answer were fixed the same day. Next for that round: the
-   owner's answers, then sync and merge.
+   the findings that needed no owner answer were fixed the same day, and the rest after the
+   owner's answers (see "Decided on 2026-12-05"). Next for that round: sync and merge.
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -960,7 +967,10 @@ does not load shows one error and stops, `newSheet()` no longer throws on an err
 name with no extension reads as text, the unread settings and code are gone, and the neutral
 rewrites cleared 18 checker limitations, each fix with a test that fails on the old code. Left:
 a missing title, status or destination (20) and converting to a draft (1) for the owner, and
-Ulysses calls before a sheet has an ID (11) for the lead.
+Ulysses calls before a sheet has an ID (11) for the lead. After the owner's answers the same day
+the baseline is 226: a NocoDB record with no status or destination stops the run with one error
+naming it, documents always have a status and destination as text, a missing title is empty
+text, and no conversion makes a draft. The 11 Ulysses entries are left.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

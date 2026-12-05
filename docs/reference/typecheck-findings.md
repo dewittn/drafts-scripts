@@ -196,9 +196,21 @@ unused `#settings` and `#content` fields and the three unread `createNewDraft` s
 deleted. Two entries changed wording only: `TestDoc` against `BearDoc`'s members, and the
 `workspace-guard-test.js` fake against `Settings`.
 
+Updated 2026-12-05 (Content Pipeline owner answers, `feature/cp-document-types`): 226 errors in
+207 entries. Status and destination are required once a document is in the pipeline. A record
+read on its own from NocoDB is a `PipelineRecord`: `NocoController` checks it, and one with no
+status or destination shows one error naming it and what is missing, cancels the run, and counts
+as a database error that the managers stop on without a second message. Documents return their
+status and destination as text, `""` until a document being added gets them. A draft that cannot
+be found no longer loads. A missing title is empty text in messages and in the record's title.
+The Welcome menu no longer loads a recent record when none was picked. A destination converts
+only to a sheet or a note (`ConversionTarget`), which the settings-source check enforces, so no
+conversion creates a draft. That cleared 21 entries: the 20 missing values and the conversion
+into a draft. `pipeline-add-test.js` changed wording only.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 32 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; the 32 left wait on the owner or the lead |
+| Real-bug candidates | 11 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; the 11 left wait on the lead |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 34 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
@@ -250,13 +262,12 @@ Error counts.
 
 ### Content Pipeline documents (2026-12-05)
 
-The 18 that needed no owner answer were fixed in the fix round of 2026-12-05. These wait on the
-owner, or on the lead for the Ulysses row.
+The 18 that needed no owner answer were fixed in the fix round of 2026-12-05, and the missing
+values (20) and the conversion into a draft (1) after the owner's answers the same day. This one
+waits on the lead.
 
 | Errors | Where | What goes wrong | Owner question |
 |--------|-------|-----------------|----------------|
-| 20 | Document `title`, `status` and `destination` (`DraftsDocument.ts`, `UlyssesDocument.ts`, `BearDocument.ts`, `DocumentManager.ts`, `PipelineManager.ts`, `StatusManager.ts`, `MenuOrchestrator.ts:29`) | Each can be missing (a draft with no status tag, a sheet whose record has no title), and is passed on as if present: messages read "undefined", a status of undefined is added as a tag, `scrubTitle()` gets no title | Can a pipeline document have no title, status or destination? Default: treat a missing one as empty text |
-| 1 | `PipelineManager.ts:154` | Converting copies the content into the new document. A draft's `content` has no setter, so converting to a draft would stop with a script error | Can a destination ever convert to a draft? Default: no; say so and stop |
 | 11 | Ulysses calls with no sheet ID (`UlyssesDocument.ts`: `open`, `trash`, `attachKeywords`, `removeKeywords`, `attachNote`, `removeNote`, `readSheet`, `newSheet` content and group) | A sheet has no ID until `save()`; a call before that sends no ID, and a destination with no group ID sends none | None. Default fix: skip the call until the sheet has an ID |
 
 ## Settings sources

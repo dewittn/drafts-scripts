@@ -18,6 +18,16 @@ assertRecordedFlow(test, "cp/welcome-add-content", stepped);
 const prompts = stepped.entries.filter((entry) => entry.type == "prompt").map((entry) => entry.text);
 test.assertDeepEqual(prompts, ["Welcome to the Content Pipeline", "Add Document to Pipeline"], "Create or Add Content opens the add-content menu");
 
+test.section("no recent records");
+const noRecent = cpSimulation({
+  actions: welcome,
+  files: { "/Library/Data/cp/recentRecords.json": { Content: [] } },
+  answers: { "Welcome to the Content Pipeline": { button: "addContent" }, "Add Document to Pipeline": { cancel: true } },
+});
+test.assertDoesNotThrow(() => noRecent.run("Welcome"), "a step chosen with no recent record to pick does not throw");
+const noRecentPrompts = noRecent.entries.filter((entry) => entry.type == "prompt").map((entry) => entry.text);
+test.assertDeepEqual(noRecentPrompts, ["Welcome to the Content Pipeline", "Add Document to Pipeline"], "and the chosen step still opens its menu");
+
 test.section("a settings file naming an unknown step");
 const settings = JSON.parse(cpSimFixture("settings.json"));
 const addContentButton = settings.welcome.menuSettings.menuItems.find((item) => item.data.value == "addContent");

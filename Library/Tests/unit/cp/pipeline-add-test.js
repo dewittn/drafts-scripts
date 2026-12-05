@@ -23,11 +23,11 @@ function runAdd({ tagsInPipeline, status = "" }) {
     },
   });
 
-  const record = { Status: "Developing" };
+  const record = { Status: "Developing", Destination: "blog" };
   const ui = createMockUI();
   const managerContext = {
     dependencyProvider: { ui, settings },
-    database: { docIsInPipeline: () => true, currentRecord: record, databaseError: false },
+    database: { retrieveRecordByDocID: () => record, databaseError: false },
     get activeDoc() {
       return watched;
     },
