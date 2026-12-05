@@ -414,6 +414,8 @@ const repairedHead = ["_For: 2026-12-05_", "- [ ] Recorded", "- [ ] Submitted"];
 
 for (const [label, dateLine] of [
   ["_For_", "_For_"],
+  ["_for_", "_for_"],
+  ["For:", "For:"],
   ["_For:", "_For:"],
   ["_For:_", "_For:_"],
   ["_For: _", "_For: _"],

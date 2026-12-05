@@ -449,7 +449,7 @@ class Attendance {
 
   static isDateLineLeftover(line: string): boolean {
     const trimmed = line.trim();
-    return trimmed == "" || trimmed.startsWith("_For");
+    return trimmed == "" || /^_?for\b/i.test(trimmed);
   }
 
   static dateLine(today: string): string {
