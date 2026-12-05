@@ -96,8 +96,11 @@ class PipelineManager extends BaseManager {
     const { newDocType } = this.destinations.lookupDocConvertionData(
       this.activeDoc.destination
     );
+    if (newDocType == undefined) {
+      return this.displayAppMessage("info", `${this.activeDoc.destination} drafts are not converted, so nothing was changed.`);
+    }
 
-    this.#convertActiveDoc(newDocType);
+    if (this.#convertActiveDoc(newDocType) != true) return;
 
     if (!this.#updateRecentRecords()) {
       this.displayAppMessage("info", recentDocsNotSaved, {
@@ -145,6 +148,7 @@ class PipelineManager extends BaseManager {
     newDoc.content = this.activeDoc.content ?? "";
 
     if (newDoc.save() == false) {
+      if ("errorShown" in newDoc && newDoc.errorShown) return false;
       return this.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
         class: "PipelineManager",

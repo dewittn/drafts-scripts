@@ -37,7 +37,7 @@ function replyToCallbacks(callbackResponse) {
 
 const messages = (ui) => ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]);
 
-function dependencies({ ui = createMockUI(), ulysses = undefined, select = () => "blog" } = {}) {
+function dependencies({ ui = createMockUI(), ulysses = undefined, select = () => "blog", groupID = "GROUP" } = {}) {
   return /** @type {any} */ ({
     ui,
     ulysses,
@@ -48,7 +48,7 @@ function dependencies({ ui = createMockUI(), ulysses = undefined, select = () =>
       select,
       isValidKey: () => true,
       lookupTemplate: () => undefined,
-      lookupGroupID: () => "GROUP",
+      lookupGroupID: () => groupID,
       getCurrentDestination: () => "blog",
       getScrubText: () => "",
       lookupDestinationName: () => "Blog",
@@ -147,6 +147,7 @@ function ulyssesWith({ newSheet = () => undefined, readSheet = () => undefined, 
 let ulysses = ulyssesWith({ error: true });
 ui = createMockUI();
 let sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
+sheet.content = "Text";
 let saved;
 test.assertDoesNotThrow(() => {
   saved = sheet.save();
@@ -154,6 +155,26 @@ test.assertDoesNotThrow(() => {
 test.assertEqual(saved, false, "save() reports it failed");
 test.assertEqual(sheet.docID, undefined, "and the document has no sheet ID");
 test.assertDeepEqual(ulysses.calls.map(([name]) => name), ["newSheet"], "and nothing is sent to the missing sheet");
+
+for (const { label, content, groupID, error } of [
+  { label: "no text", content: "", groupID: "GROUP", error: 'The document for "blog" has no text to send to Ulysses.' },
+  { label: "no group ID", content: "Text", groupID: null, error: 'Destination "blog" has no Ulysses group ID.' },
+]) {
+  stops.length = 0;
+  ulysses = ulyssesWith({ newSheet: () => ({}) });
+  ui = createMockUI();
+  sheet = new UlyssesDoc(dependencies({ ui, ulysses, groupID }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
+  sheet.destination = "blog";
+  sheet.content = content;
+  test.assertDoesNotThrow(() => {
+    saved = sheet.save();
+  }, `a document with ${label} does not throw on save`);
+  test.assertEqual(saved, false, `with ${label}, save() reports it failed`);
+  test.assertDeepEqual(ulysses.calls, [], "without asking Ulysses for a sheet");
+  test.assertDeepEqual(messages(ui), [["error", error]], "it shows one error saying what is missing");
+  test.assertDeepEqual(stops, [["cancel", undefined]], "cancels the run quietly");
+  test.assertEqual(sheet.errorShown, true, "and says the error was shown");
+}
 
 stops.length = 0;
 ulysses = ulyssesWith({ readSheet: () => ({}) });

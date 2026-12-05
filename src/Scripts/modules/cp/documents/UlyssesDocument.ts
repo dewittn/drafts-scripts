@@ -17,6 +17,7 @@ class UlyssesDoc {
   #currentStatus: string | undefined;
   #currentTitle: string | undefined;
   #loadFailed = false;
+  #errorShown = false;
   declare sheet: UlyssesSheet | UlyssesReply | undefined;
 
   constructor(dependencyProvider: DependencyProvider, settings: UlyssesDocSettings, record: DocRecord = {}) {
@@ -43,6 +44,10 @@ class UlyssesDoc {
 
   get stackTrace(): ErrorDetails | undefined {
     return this.#stackTrace;
+  }
+
+  get errorShown(): boolean {
+    return this.#errorShown;
   }
 
   get id(): string | undefined {
@@ -202,9 +207,12 @@ class UlyssesDoc {
 
   save(): boolean {
     if (this.docID != undefined) return false;
-    const groupID = this.#destinations.lookupGroupID(this.destination);
+    const { content, destination } = this;
+    const groupID = this.#destinations.lookupGroupID(destination);
+    if (!content) return this.#reportNotSaved(`The document for "${destination}" has no text to send to Ulysses.`, groupID);
+    if (groupID == undefined) return this.#reportNotSaved(`Destination "${destination}" has no Ulysses group ID.`, groupID);
 
-    this.sheet = this.#ulysses.newSheet(this.content, groupID);
+    this.sheet = this.#ulysses.newSheet(content, groupID);
     if (!(this.sheet instanceof UlyssesSheet)) {
       this.#stackTrace = {
         class: "UlyssesDoc",
@@ -279,6 +287,19 @@ class UlyssesDoc {
     this.#loadFailed = true;
     if (!this.#ulysses.error) this.#reportSheetNotLoaded();
     return undefined;
+  }
+
+  #reportNotSaved(message: string, groupID: string | undefined): false {
+    this.#stackTrace = {
+      class: "UlyssesDoc",
+      function: "save()",
+      destination: this.destination,
+      groupID,
+    };
+    this.#ui.displayAppMessage("error", message, this.#stackTrace);
+    DraftsRuntime.cancel();
+    this.#errorShown = true;
+    return false;
   }
 
   #reportSheetNotLoaded(): void {

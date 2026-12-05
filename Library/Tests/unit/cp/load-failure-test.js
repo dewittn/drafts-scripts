@@ -140,6 +140,28 @@ test.assertDeepEqual(run.messages(), [["error", notLoaded]], "shows the load err
 test.assertDeepEqual(stops, [["cancel", undefined]], "then cancels the run quietly");
 test.assertDeepEqual(run.dbCalls, [], "and never asks the database");
 
+test.section("Convert Draft, sheet not saved");
+run = failingRun();
+let deletedDrafts = 0;
+run.context.setActiveDoc({ title: "A Draft", docID: "DRAFT-1", docIDType: "DraftsID", status: "Writing", destination: "blog", content: "", delete: () => deletedDrafts++ });
+run.context.destinations = { ...run.context.destinations, lookupDocConvertionData: () => ({ newDocType: "sheet" }) };
+run.context.recentRecords = { save: () => run.dbCalls.push("recent.save") > 0 };
+const unsavedSheet = 'Destination "blog" has no Ulysses group ID.';
+run.context.documentFactory.create = () => ({
+  errorShown: false,
+  docIDType: "UlyssesID",
+  save() {
+    run.context.dependencyProvider.ui.displayAppMessage("error", unsavedSheet);
+    this.errorShown = true;
+    return false;
+  },
+});
+new PipelineManager(run.context).convertDraft("DRAFT-1");
+test.assertDeepEqual(run.messages(), [["error", unsavedSheet]], "shows only the document's error, with no success message");
+test.assertEqual(deletedDrafts, 0, "keeps the draft");
+test.assertEqual(run.dbCalls.includes("updateUsingDoc"), false, "saves nothing to the database");
+test.assertEqual(run.dbCalls.includes("recent.save"), false, "or a recent record");
+
 test.section("Sync Status, document not loaded");
 run = failingRun();
 const synced = new StatusManager(run.context).syncStatusFromDatabase("SHEET-1");

@@ -341,9 +341,20 @@ Drafts global from every library the run loaded, and the new lint rule
 `drafts/no-shadow-drafts-global` keeps it from coming back. Beyond the Book's simulator run
 records the same events before and after.
 
+Updated 2026-12-05 (Ulysses save round, `dev`): 321 errors in 284 entries. The last open Content
+Pipeline real-bug candidate is cleared and none added. `UlyssesDoc.save()` stops before
+`newSheet()` when the document has no text or its destination has no group ID, with one error
+that says which is missing and names the destination, then cancels quietly.
+`Destinations.lookupGroupID()` reports nothing itself, so that error is the only one.
+`PipelineManager` shows no second error when the document already showed one (`errorShown`, as
+the database has), and Convert Draft stops when the conversion fails instead of saving a recent
+record and reporting success. New tests, each failing on `4a5300f`: the missing text and group ID
+cases in `document-failures-test.js` and "Convert Draft, sheet not saved" in
+`load-failure-test.js`. The `NocoRecord` candidate is left on purpose. No flow recording moved.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 2 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
+| Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 19 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
@@ -399,21 +410,18 @@ Error counts.
 The 18 that needed no owner answer were fixed in the fix round of 2026-12-05, and the missing
 values (20) and the conversion into a draft (1) after the owner's answers the same day. The
 Ulysses calls made before a sheet has an ID (10) were fixed in the cancel and document ID round
-the same day. One is left.
-
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 1 | `UlyssesDoc.save()`: `newSheet(this.content, groupID)` | A document with no content sends none, and a destination with no group ID sends none | None. Default fix: stop before the call when either is missing |
+the same day. The last, `UlyssesDoc.save()` calling `newSheet()` with no text or no group ID, was
+fixed in the Ulysses save round the same day: it stops with one error that says which is missing.
 
 ### Shared libraries (2026-12-05)
 
 Five were fixed in the fix round the same day (see the update note under Error counts), and the
 two found by reading: `NocoTable.update()` now adds each record of the PATCH reply, and a cancelled
-Author Update prompt no longer makes `.draft` throw. One is left.
+Author Update prompt no longer makes `.draft` throw. One is left on purpose.
 
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 1 | `nocodb.ts` `NocoRecord` constructor, `data = {}` | A record in a NocoDB reply that has no `fields` becomes a record with no `Title` | Does every record in NocoDB's replies carry `fields`? The simulator's replies assume so. If yes, leave it |
+| Errors | Where | What goes wrong | Status |
+|--------|-------|-----------------|--------|
+| 1 | `nocodb.ts` `NocoRecord` constructor, `data = {}` | A record in a NocoDB reply that has no `fields` would become a record with no `Title` | Left on purpose (2026-12-05): NocoDB's replies always carry `fields`, so the default is never used for a reply |
 
 ### BVR module (2026-12-05)
 

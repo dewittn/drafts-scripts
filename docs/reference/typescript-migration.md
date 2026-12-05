@@ -8,8 +8,9 @@ documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-
 The shared libraries, the rest of `modules/bvr/` and the last 28 scripts are typed and merged
 into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `vendor/` is `.ts`.
 The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
-`.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done but for two small real-bug
-candidates listed in `typecheck-findings.md`. Next is Phase 7, starting with the test audit. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+`.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done. Of the two small real-bug
+candidates left in `typecheck-findings.md`, `UlyssesDoc.save()` was fixed on 2026-12-05 and the
+`NocoRecord` default is left on purpose. Next is Phase 7, starting with the test audit. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -125,10 +126,10 @@ Three limits to keep in view:
 - 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
   `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
-  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 322 errors
-  on `dev` after the shadowed `draft` round (PR #21) (`typecheck-findings.md`
-  groups them): 294 in tests, 19 checker limitations, 2 real-bug candidates and 7 that depend on
-  Drafts behaviour. It was 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 321 errors
+  on `dev` after the Ulysses save round (`typecheck-findings.md` groups them): 294 in tests, 19
+  checker limitations, 1 real-bug candidate left on purpose and 7 that depend on Drafts
+  behaviour. It was 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
