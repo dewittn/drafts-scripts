@@ -4,8 +4,8 @@ Status: Phases 1 to 4 and the core of Phase 5 are complete and merged into `dev`
 The in-between BVR classes are typed and merged into `dev` (2026-12-05, PR #18), and a stock
 language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
 plugin install, which the user does per machine, and the rest of Phase 6. The Content Pipeline
-documents, `NocoController` and `CloudFS` are typed on `feature/cp-document-types` (2026-12-05),
-waiting on the owner's answers. Decisions are under "Decided on 2026-12-04" and "Decided on
+documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
+Decisions are under "Decided on 2026-12-04" and "Decided on
 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -109,8 +109,9 @@ Three limits to keep in view:
 
 - Phases 1 to 4 and the core of Phase 5 are done and on `dev`. The first round of Phase 6, the
   BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). The second
-  round, the Content Pipeline documents, `NocoController` and `CloudFS`, is on
-  `feature/cp-document-types`, not yet synced or merged.
+  round, the Content Pipeline documents, `NocoController` and `CloudFS`, is synced,
+  tested by the user in Drafts (the Ulysses conversion and cancelling the pickers) and merged
+  into `dev` (PR #19). Nothing is open on a branch.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
@@ -133,9 +134,9 @@ Three limits to keep in view:
 2. [x] **Re-test the LSP gate** with a stock language server (2026-12-05, passed; see "Add
    the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7. The Content Pipeline
-   documents, `NocoController` and `CloudFS` are typed (2026-12-05, `feature/cp-document-types`);
+   documents, `NocoController` and `CloudFS` are typed (2026-12-05, PR #19);
    the findings that needed no owner answer were fixed the same day, and the rest after the
-   owner's answers (see "Decided on 2026-12-05"). Next for that round: sync and merge.
+   owner's answers (see "Decided on 2026-12-05").
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -443,7 +444,7 @@ Notes on estimate:
 | 3. Guardrails | ~5-8 hrs | | |
 | 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
 | 5. Core types | ~4-6 hrs | ~4 hrs | Agent session, 2026-12-04, including the fix rounds from the owner questions and the settings check. Merged the same day |
-| 6. Remaining types | ~4-6 hrs | ~2 hrs so far | Agent session, 2026-12-05: the BVR line (`Season`, `PracticePlan`, `Game`, `Attendance`), its three fix rounds and two roster date fixes from the user's Drafts test. Merged the same day (PR #18). The Content Pipeline documents, `NocoDB` and `CloudFS` round started after it |
+| 6. Remaining types | ~4-6 hrs | ~3.5 hrs so far | Agent session, 2026-12-05: the BVR line (`Season`, `PracticePlan`, `Game`, `Attendance`), its three fix rounds and two roster date fixes from the user's Drafts test (PR #18), then the Content Pipeline documents, `NocoDB` and `CloudFS` with four fix rounds (PR #19). Both merged the same day |
 | 7. Test infra | ~1.5-3 hrs | | |
 | **Total** | **~21-33 hrs** | | |
 
@@ -950,7 +951,7 @@ candidates left from this round. The user's test in Drafts found the roster date
 `_For_`, `_for_` and a deleted line; it now rewrites any leftover of the line and puts back a
 deleted one (8bccd80, 3880857).
 
-**Result (2026-12-05), on `feature/cp-document-types`.** `DocumentFactory`, the four document
+**Result (2026-12-05), merged into `dev` (PR #19).** `DocumentFactory`, the four document
 classes, `NocoController`, `CloudFS` (with `DataFile` and `Settings`) and `TestFS` are `.ts` and
 transpile to the same code as their `.js` did. `NocoController` implements `PipelineDatabase` and
 `CloudFS` implements `PipelineFileSystem`; `DocumentFactory.create()` has one overload per
