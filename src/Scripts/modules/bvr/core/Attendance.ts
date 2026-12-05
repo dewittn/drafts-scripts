@@ -436,16 +436,23 @@ class Attendance {
   }
 
   static withDate(content: string, today: string): string {
-    return `${content}`
-      .split("\n")
-      .map((line, index) => (index == 2 ? Attendance.datedLine(line, today) : line))
-      .join("\n");
+    const lines = `${content}`.split("\n");
+    return [...lines.slice(0, 2), ...Attendance.datedLines(lines[2] ?? "", today), ...lines.slice(3)].join("\n");
   }
 
-  static datedLine(dateLine: string, today: string): string {
+  static datedLines(dateLine: string, today: string): string[] {
     const lastTaken = Attendance.lastTaken(dateLine);
-    if (lastTaken != undefined) return dateLine.replace(lastTaken, today);
-    if (dateLine.startsWith("_For:")) return `_For: ${today}_`;
-    return dateLine;
+    if (lastTaken != undefined) return [dateLine.replace(lastTaken, today)];
+    if (Attendance.isDateLineLeftover(dateLine)) return [Attendance.dateLine(today)];
+    return [Attendance.dateLine(today), dateLine];
+  }
+
+  static isDateLineLeftover(line: string): boolean {
+    const trimmed = line.trim();
+    return trimmed == "" || trimmed.startsWith("_For");
+  }
+
+  static dateLine(today: string): string {
+    return `_For: ${today}_`;
   }
 }
