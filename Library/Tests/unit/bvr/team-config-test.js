@@ -29,9 +29,15 @@ const forms = {
   "long-form": { title: "Long form", postData: false, fields: [{ key: "opponent", entryID: 2 }] },
 };
 
+/** @type {TeamData} */
 const baseTeam = {
   id: "test-hoops",
   level: "ms",
+  name: "MS Hoops",
+  abbr: "MSH",
+  sport: "basketball",
+  season: "winter",
+  calendar: "MSH",
   defaultTag: "bvr/hoops/ms",
   practicePlan: { draftTags: ["bvr/hoops/practice/plan"] },
 };

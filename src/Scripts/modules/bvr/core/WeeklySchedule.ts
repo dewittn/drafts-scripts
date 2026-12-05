@@ -29,7 +29,7 @@ class WeeklySchedule {
 
   get wording(): ScheduleWording {
     const { wording } = this.ui.settings("weeklySchedule");
-    return { ...wording, practiceTime: this.#team.weeklyScheduleSettings.practiceTime };
+    return { ...wording, practiceTime: this.#team.weeklyScheduleSettings.practiceTime ?? "" };
   }
 
   create(date?: Date): void {
@@ -48,7 +48,8 @@ class WeeklySchedule {
     const emailDraft = new Template(this.#templateSettings(monday, weekTags, summary));
     emailDraft.archive().save().activate();
 
-    if (summary != undefined) this.#showLastWeek(weekTags.last_week);
+    const lastWeek = weekTags.last_week;
+    if (summary != undefined && lastWeek != undefined) this.#showLastWeek(lastWeek);
   }
 
   // **********************
@@ -89,7 +90,7 @@ class WeeklySchedule {
     const dayEnd = WeeklySchedule.addDays(date, 1);
     const covers = (event: ScheduleEvent) =>
       WeeklySchedule.sameDay(event.startDate, date) || (event.startDate < dayEnd && event.endDate > dayStart);
-    return events.filter(covers).sort((a, b) => a.startDate - b.startDate);
+    return events.filter(covers).sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
   }
 
   static describeEvent(event: ScheduleEvent, wording: ScheduleWording): string {
@@ -131,7 +132,7 @@ class WeeklySchedule {
     const weekBefore = WeeklySchedule.addDays(monday, -7);
     const lines = played
       .filter((game) => game.date >= weekBefore)
-      .sort((a, b) => a.date - b.date)
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
       .map((game) => ({ line: WeeklySchedule.describeGame(game, wording) }));
 
     return {

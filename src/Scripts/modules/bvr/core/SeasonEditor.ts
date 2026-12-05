@@ -36,9 +36,9 @@ class SeasonEditor {
 
   edit(): void {
     const season = this.#season;
-    if (!season.ensureCurrentSeason()) return;
+    const entry = season.ensureCurrentSeason() ? season.currentSeasonData : undefined;
+    if (entry == undefined) return;
 
-    const entry = season.currentSeasonData;
     this.#links.liftSeasonLinks(season.currentSeasonID);
     const answers = this.#askSeasonEdits(entry);
     if (answers == undefined) return;
@@ -94,14 +94,14 @@ class SeasonEditor {
     const defaults = this.#team.defaultRecipients;
     const term = this.#season.term;
 
-    labelField.data.initialText = previous ? previous.label : this.#season.currentSeasonLabel;
+    labelField.data.initialText = previous ? previous.label : this.#season.currentSeasonLabel ?? undefined;
     startDateField.data.initialDate = previous ? previous.startDate : startDate;
     hasEndDateField.data.initialValue = previous ? previous.hasEndDate : entry.endDate != undefined;
     endDateField.data.initialDate = previous ? previous.endDate : BVRUtilities.parseDateYMD(entry.endDate) || startDate;
     const formFields = this.#team.formNames.map((formName) => {
       const effective = this.#links.effective(formName, entry.formURLs, term);
       const title = this.#season.formTitle(formName);
-      const label = effective.source == "term" ? `${title} (shared for ${this.#termLabel(term)})` : title;
+      const label = effective.source == "term" && term != undefined ? `${title} (shared for ${this.#termLabel(term)})` : title;
       const typed = previous?.[`form:${formName}`];
       return {
         ...JSON.parse(JSON.stringify(formField)),

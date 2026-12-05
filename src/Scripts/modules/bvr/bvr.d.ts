@@ -55,7 +55,7 @@ interface TeamData {
   sport: string;
   season: SeasonOfYear;
   startDate?: string;
-  calendar?: string;
+  calendar: string;
   attendanceDraftID?: string;
   defaultTag: string;
   recapTag?: string;

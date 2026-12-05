@@ -1,5 +1,4 @@
 class EmailMessage {
-  #bodyText: unknown;
   declare msgConfig: MessageConfig;
   declare messageText: string | undefined;
   declare subjectLine: string | undefined;
@@ -30,14 +29,6 @@ class EmailMessage {
     return this.msgConfig?.ccRecipients;
   }
 
-  get successMsg(): string | undefined {
-    return this.msgConfig.successMsg;
-  }
-
-  get failureMsg(): string | undefined {
-    return this.msgConfig.failureMsg;
-  }
-
   get templateTags(): [string, unknown][] {
     if (this.msgConfig.templateTags == undefined) return [];
     return Object.entries(this.msgConfig.templateTags);
@@ -45,10 +36,6 @@ class EmailMessage {
 
   get templateTag(): string | undefined {
     return this.msgConfig.msgTemplateTag;
-  }
-
-  get teamName(): string | undefined {
-    return this.msgConfig.teamName;
   }
 
   compose(names?: string[]): void {
@@ -77,7 +64,7 @@ class EmailMessage {
   #processTemplateText(): { bodyText: string; subjectLine: string } {
     const tempDraft = Draft.create();
     this.templateTags
-      .filter(([_key, value]) => typeof value == "string")
+      .filter((entry): entry is [string, string] => typeof entry[1] == "string")
       .forEach(([key, value]) => tempDraft.setTemplateTag(key, value));
     return {
       bodyText: tempDraft.processTemplate(this.bodyText),

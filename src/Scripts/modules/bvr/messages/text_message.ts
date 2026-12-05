@@ -7,14 +7,6 @@ class TextMessage {
     this.messageText;
   }
 
-  get successMsg(): string | undefined {
-    return this.#msgConfig.successMsg;
-  }
-
-  get failureMsg(): string | undefined {
-    return this.#msgConfig.failureMsg;
-  }
-
   get bodyText(): string {
     return this.#msgConfig.bodyText;
   }
@@ -35,7 +27,7 @@ class TextMessage {
   send(): boolean {
     const message = Message.create();
     message.toRecipients = this.recipients;
-    message.body = this.messageText;
+    message.body = this.messageText ?? "";
     return message.send();
   }
 
@@ -60,7 +52,7 @@ class TextMessage {
   #processBodyText(): string {
     const tempDraft = Draft.create();
     this.templateTags
-      .filter(([_key, value]) => typeof value == "string")
+      .filter((entry): entry is [string, string] => typeof entry[1] == "string")
       .forEach(([key, value]) => tempDraft.setTemplateTag(key, value));
     return tempDraft.processTemplate(this.bodyText);
   }

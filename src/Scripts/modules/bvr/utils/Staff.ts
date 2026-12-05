@@ -44,11 +44,12 @@ class Staff {
       throw new Error(`No one in staff.yaml.tpl has the initials ${missing.join(", ")}`);
     }
 
-    const lacking = initialsList.filter((initials) => !this.#people[initials][field]);
+    const values = initialsList.map((initials) => this.#people[initials][field]);
+    const lacking = initialsList.filter((_initials, index) => !values[index]);
     if (lacking.length > 0) {
       throw new Error(`staff.yaml.tpl has no ${field} for ${lacking.join(", ")}`);
     }
 
-    return initialsList.map((initials) => this.#people[initials][field]);
+    return values.filter((value): value is string => Boolean(value));
   }
 }

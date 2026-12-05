@@ -136,7 +136,7 @@ class Team {
     return this.#teamData.season;
   }
 
-  get calendar(): string | undefined {
+  get calendar(): string {
     return this.#teamData.calendar;
   }
 

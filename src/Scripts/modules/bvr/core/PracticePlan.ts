@@ -216,10 +216,9 @@ class PracticePlan {
 
   #scheduleTags(): ScheduleTags {
     const monday = this.monday;
-    const calendarName = this.team.calendar;
-    const calendar = calendarName == undefined ? undefined : Calendar.find(calendarName);
-    if (calendarName != undefined && calendar == undefined) {
-      this.bvr.ui.displayAppMessage("warning", `There is no calendar named ${calendarName}.`);
+    const calendar = Calendar.find(this.team.calendar);
+    if (calendar == undefined) {
+      this.bvr.ui.displayAppMessage("warning", `There is no calendar named ${this.team.calendar}.`);
     }
 
     const events = calendar == undefined ? [] : calendar.events(monday, WeeklySchedule.addDays(monday, 7));

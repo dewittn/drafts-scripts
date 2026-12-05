@@ -18,8 +18,9 @@ class FormLinkStore {
     const isObject = DataFile.isObject;
     if (!isObject(data)) return "the file is empty or not a JSON object";
     if (data.schemaVersion !== this.schemaVersion) return `unknown schemaVersion ${JSON.stringify(data.schemaVersion)}`;
-    if (!isObject(data.terms)) return "terms is missing or not an object";
-    const badTerm = Object.keys(data.terms).find((term) => !isObject(data.terms[term]));
+    const terms = data.terms;
+    if (!isObject(terms)) return "terms is missing or not an object";
+    const badTerm = Object.keys(terms).find((term) => !isObject(terms[term]));
     if (badTerm != undefined) return `term ${badTerm} is not an object`;
     return undefined;
   }

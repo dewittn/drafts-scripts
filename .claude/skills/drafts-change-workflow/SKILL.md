@@ -53,7 +53,7 @@ Where things usually live:
 | Loading settings, new drafts, templates, tags | `vendor/nr.js` (`loadSettings`, `newDraft`, `fetchTemplate`, `appendTags`) |
 | Service APIs | `shared/libraries/` (`nocodb.ts`, `fastmail.js`, `gmail.js`, `bear.ts`, `ulysses-v2.ts`, `kutt.js`, `PushoverAlert.js`) |
 | Pickers built from records, action menus | `shared/libraries/UIUtilities.ts`, `ActionMenu.ts` |
-| Text and date helpers | `modules/cp/utils/TextUtilities.ts`, `modules/bvr/utils/BVRUtilities.ts` (`formatDateYMD`, `parseDateYMD`) |
+| Text and date helpers | `modules/cp/utils/TextUtilities.ts`, `modules/bvr/utils/BVRUtilities.ts` (`parseDateYMD`, `yearCount`, `ordinal`), `BVR.formatDateYMD()` in `modules/bvr/core/BVR.ts` |
 | How a similar action is put together | Sibling files in `src/Actions/<area>/` |
 | Test mocks | `Library/Tests/fixtures/mocks.js` |
 

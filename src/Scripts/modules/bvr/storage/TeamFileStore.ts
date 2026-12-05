@@ -87,7 +87,11 @@ class TeamFileStore {
   }
 
   get season(): SeasonData | undefined {
-    return this.#file.seasons?.[this.seasonID];
+    return this.seasonFor(this.seasonID);
+  }
+
+  get #currentSeason(): SeasonData {
+    return this.#requireSeason(this.seasonID);
   }
 
   get games(): GameRecord[] {
@@ -95,7 +99,7 @@ class TeamFileStore {
   }
 
   set games(list: GameRecord[]) {
-    this.season.games = list;
+    this.#currentSeason.games = list;
   }
 
   get seasonRecordDraftID(): string | undefined {
@@ -104,7 +108,7 @@ class TeamFileStore {
   }
 
   set seasonRecordDraftID(draftID: string) {
-    this.season.seasonRecordDraftID = draftID;
+    this.#currentSeason.seasonRecordDraftID = draftID;
   }
 
   get startDate(): string | undefined {
@@ -135,22 +139,21 @@ class TeamFileStore {
   }
 
   savePracticePlan(key: string, draftID: string): void {
-    if (this.season.practicePlans == undefined) this.season.practicePlans = {};
-    this.season.practicePlans[key] = draftID;
+    const season = this.#currentSeason;
+    if (season.practicePlans == undefined) season.practicePlans = {};
+    season.practicePlans[key] = draftID;
     this.save();
   }
 
   deletePracticePlan(key: string): void {
-    if (this.practicePlans?.[key] == undefined) return;
-    delete this.season.practicePlans[key];
+    const plans = this.practicePlans;
+    if (plans?.[key] == undefined) return;
+    delete plans[key];
     this.save();
   }
 
-  hasSeason(seasonID: string): boolean {
-    return this.#file.seasons?.[seasonID] != undefined;
-  }
-
   seasonFor(seasonID: string | null): SeasonData | undefined {
+    if (seasonID == null) return undefined;
     return this.#file.seasons?.[seasonID];
   }
 
@@ -167,7 +170,7 @@ class TeamFileStore {
   }
 
   updateSeason(seasonID: string | null, fields: Partial<SeasonData>): void {
-    const entry = this.seasonFor(seasonID);
+    const entry = this.#requireSeason(seasonID);
     Object.assign(entry, fields);
     if ("formURLs" in fields && entry.formURL === null) delete entry.formURL;
   }
@@ -176,5 +179,11 @@ class TeamFileStore {
     const saved = DataFile.saveValidated(this.#file, (data) => TeamFileStore.validate(data), "Team file");
     if (saved) this.#hasFile = true;
     return saved;
+  }
+
+  #requireSeason(seasonID: string | null): SeasonData {
+    const season = this.seasonFor(seasonID);
+    if (season == undefined) throw new Error(`The team file for ${this.#file.teamID} has no season ${seasonID}.`);
+    return season;
   }
 }

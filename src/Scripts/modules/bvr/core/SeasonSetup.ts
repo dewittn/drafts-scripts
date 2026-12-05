@@ -50,7 +50,8 @@ class SeasonSetup {
     const details = this.#promptForNewSeason();
     if (details == undefined) return;
 
-    if (this.#store.hasSeason(details.seasonID)) return this.#completeExistingSeason(details);
+    const existing = this.#store.seasonFor(details.seasonID);
+    if (existing != undefined) return this.#completeExistingSeason(details, existing);
     const rosterBefore = this.#team.attendanceDraftID;
     const label = TeamFileStore.seasonLabel(details.seasonID);
     const formURLs = this.#promptForMissingLinks(details.seasonID, {}, label);
@@ -94,8 +95,7 @@ class SeasonSetup {
   // Starting a season
   // **********************
 
-  #completeExistingSeason({ seasonID, startDate }: NewSeasonDetails): void {
-    const entry = this.#store.seasonFor(seasonID);
+  #completeExistingSeason({ seasonID, startDate }: NewSeasonDetails, entry: SeasonData): void {
     const wasCurrent = this.#season.currentSeasonID == seasonID;
     const hadDraft = Boolean(entry.seasonRecordDraftID);
     const filledStartDate = !entry.startDate;

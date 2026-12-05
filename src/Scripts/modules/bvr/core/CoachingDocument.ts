@@ -90,7 +90,7 @@ class CoachingDocument {
   static addLink(content: string, teamName: string, link: string): string {
     const heading = CoachingDocument.heading(teamName);
     const lines = CoachingDocument.#withSection(`${content}`.split("\n"), heading);
-    const body = MarkdownSections.body(lines, heading);
+    const body = MarkdownSections.body(lines, heading) || [];
 
     let end = body.length;
     while (end > 0 && body[end - 1].trim() == "") end--;
@@ -115,7 +115,7 @@ class CoachingDocument {
     const ambiguous: string[] = [];
     let text = `${content}`;
     plans.forEach(({ teamName, link }) => {
-      if (teamsByLink.get(link).size > 1) {
+      if ((teamsByLink.get(link)?.size ?? 0) > 1) {
         if (!ambiguous.includes(link)) ambiguous.push(link);
         return;
       }

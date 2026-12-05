@@ -177,7 +177,7 @@ class Season {
     this.#saveRecordsData(game);
   }
 
-  rebuildRecordWith(game: Game, oldRow: string): RecordRebuildOutcome | void {
+  rebuildRecordWith(game: Game, oldRow: string): RecordRebuildOutcome | undefined {
     if (game == undefined) {
       return this.ui.displayAppMessage("error", "Game data missing!");
     }

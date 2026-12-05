@@ -7,7 +7,8 @@ plugin install, which the user does per machine, and the rest of Phase 6. The Co
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
 The shared libraries the converted classes call are typed on `feature/shared-library-types`
 (2026-12-05, 262c83d), with a fix round on top waiting for the owner's test in Drafts. The rest of
-`modules/bvr/` is typed on the same branch (2026-12-05), so every BVR file is now `.ts`. Decisions
+`modules/bvr/` is typed on the same branch (2026-12-05), so every BVR file is now `.ts`, with a fix
+round on top for the findings that needed no owner answer. Decisions
 are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -119,7 +120,8 @@ Three limits to keep in view:
   `feature/shared-library-types` (262c83d, synced). A fix round for its findings is on the same
   branch, not yet synced. The fourth round, the rest of `modules/bvr/` (24 files: the season,
   schedule, email, game edit and cancel classes, `Sport`, the two stores, `utils/`, `GoogleForm` and
-  `messages/`), is typed on the same branch and not yet synced.
+  `messages/`), is typed on the same branch and not yet synced. Its fix round is on the same branch
+  too, not yet synced.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
@@ -128,10 +130,10 @@ Three limits to keep in view:
   in `modules/bvr/`, and the eight shared libraries above. Every other file is still `.js` and
   becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 290 errors on the shared libraries branch after the BVR
-  module round (`typecheck-findings.md` groups them): 191 in tests, 78 checker limitations, 6
-  real-bug candidates, 8 in code nothing calls and 7 that depend on Drafts behaviour. It was 216
-  after the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 228 errors on the shared libraries branch after the BVR
+  module fix round (`typecheck-findings.md` groups them): 187 in tests, 28 checker limitations, 6
+  real-bug candidates and 7 that depend on Drafts behaviour. It was 290 after the BVR module
+  round, 216 after the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -1034,6 +1036,20 @@ changed and no flow recording moved. The baseline went from 216 to 290: 4 cleare
 real-bug candidates, 8 in code nothing calls, 50 checker limitations, 16 test fakes), each in
 `typecheck-findings.md` with an owner question or default fix. The four real-bug candidates are
 email and `system` messages, which no settings source uses yet.
+
+**Result (2026-12-05), the BVR module fix round, on `feature/shared-library-types`.** The findings
+that needed no owner answer are fixed, and the baseline went from 290 to 228 with none added. The
+8 in code nothing calls are deleted: the message getters nothing read, `EmailMessage`'s unused
+`#bodyText`, and `BVRUtilities`' instance methods, which leaves it the statics `parseDateYMD()`,
+`yearCount()`, `fill()` and `ordinal()`. `TeamFileStore.hasSeason()` lost its last caller and is
+deleted too. `calendar` is required in `TeamData`, since every team in `teams.yaml` has one, so the
+calendar name guards in `Game` and `PracticePlan` are gone. The 50 checker limitations were
+rewritten with no behaviour change on any path that runs today. The one visible difference is on a
+path no caller reaches: writing to a season the team file lacks now throws an error naming the team
+file and season instead of a TypeError. `team-config-test.js` gives its base team every required
+field, which cleared 4 test fakes. New tests: `messages-test.js` and the missing season errors in
+`season-storage-test.js`. No flow recording moved. Left: the four message real-bug candidates,
+which wait on the owner, and 12 BVR test fakes for the Phase 7 audit.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

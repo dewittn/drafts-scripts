@@ -260,14 +260,36 @@ code nothing calls, 50 checker limitations and 16 test fakes, each under "BVR mo
 below. `game-calendar-test.js` names its menu `GamePickMenu`, which cleared 3 more. No behaviour
 changed and no flow recording moved.
 
+Updated 2026-12-05 (BVR module fix round, `feature/shared-library-types`): 228 errors in 207
+entries, 62 cleared and none added. Deleted because nothing reads them: the `successMsg` and
+`failureMsg` getters of the three message classes, `EmailMessage.teamName` and its unused
+`#bodyText` field, the instance methods of `BVRUtilities` (nothing creates one, and `BVR` has its
+own `formatDateYMD()`, `formatDateMDY()` and `cleanUpName()`), and `TeamFileStore.hasSeason()`, which
+lost its one caller when `SeasonSetup.start()` began looking the season up once. Every team in
+`teams.yaml` has a calendar, so `calendar` is required in `TeamData` and the settings check reports
+a team without one. The calendar name guards added to `Game` and `PracticePlan` earlier the same
+day could no longer fail, so they were removed. `team-config-test.js` gives its base team every
+required field, which cleared its 4 test fakes. The 50 checker limitations were rewritten with no
+behaviour change on any path that runs today: `SeasonEditor.edit()` and `TeamEmail.create()` read
+the current season once into a local; `TeamFileStore` writes the current season through a private
+`#currentSeason` getter, and `updateSeason()` through the same lookup, which throws an error naming
+the team file and season when the season is missing (every caller reaches them with that season,
+and the same calls threw a TypeError before); `seasonFor(null)` returns `undefined`; the date sorts
+in `WeeklySchedule` compare `.getTime()`; the message tag filters use an explicit predicate and
+still set an empty string; `send()` reads `messageText ?? ""`; `rebuildRecordWith()` returns
+`RecordRebuildOutcome | undefined`; `TeamConfig.merge()` is one generic overload over an inner merge
+on `Record<string, unknown>`; and the one-line fixes listed under "Checker limitations in source".
+New tests: `messages-test.js` covers text, email and system messages, and `season-storage-test.js`
+checks the missing season errors. No flow recording moved.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 6 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4 |
-| Code nothing calls | 8 | Found by the BVR module round of 2026-12-05. The decided default deletes it |
+| Real-bug candidates | 6 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, which wait on the owner |
+| Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 78 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05, and 50 from the BVR module of 2026-12-05) |
+| Checker limitations in source | 28 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 were rewritten in its fix round) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 191 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 187 | Test patterns TypeScript cannot follow (214 at baseline) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -336,15 +358,16 @@ Author Update prompt no longer makes `.draft` throw. One is left.
 
 ### BVR module (2026-12-05)
 
-All four come from message types no settings source uses today: every attendance and game report
-message in `levels/*.yaml` and `teams.yaml` is `type: text`. `team-config-test.js` builds an
+The fix round of 2026-12-05 left these four for the owner. All four come from message types no
+settings source uses today: every attendance and game report message in `levels/*.yaml` and
+`teams.yaml` is `type: text`. `team-config-test.js` builds an
 email attendance message, so email is meant to work.
 
 | Errors | Where | What goes wrong | Owner question |
 |--------|-------|-----------------|----------------|
-| 1 | `Game.ts:600`, `message.compose()` | Game report messages are composed with no names. A `system` message (or a misspelled type, which falls through to `system`) reads `names.length` and throws | Should a game report message ever be a `system` preview? Default: no; drop the `system` type and report an unknown type by name |
-| 2 | `email_message.ts:66,67`, `mail.subject` and `mail.body` | `EmailMessage.compose()` returns early when there are no names, so an email game report message, which always has none, is sent with no subject and no body | Should game report messages support email? Default: yes; build the subject and body with no names, as `TextMessage` does |
-| 1 | `email_message.ts:84`, `subjectLine` | An email message with no `subjectLine` in its settings gets the subject "undefined" or none | Is a subject line required for every email message? Default: yes; require it in the settings type when `type` is email |
+| 1 | `Game.ts:596`, `message.compose()` | Game report messages are composed with no names. A `system` message (or a misspelled type, which falls through to `system`) reads `names.length` and throws | Should a game report message ever be a `system` preview? Default: no; drop the `system` type and report an unknown type by name |
+| 2 | `email_message.ts:53,54`, `mail.subject` and `mail.body` | `EmailMessage.compose()` returns early when there are no names, so an email game report message, which always has none, is sent with no subject and no body | Should game report messages support email? Default: yes; build the subject and body with no names, as `TextMessage` does |
+| 1 | `email_message.ts:71`, `subjectLine` | An email message with no `subjectLine` in its settings gets the subject "undefined" or none | Is a subject line required for every email message? Default: yes; require it in the settings type when `type` is email |
 
 ## Settings sources
 
@@ -360,7 +383,7 @@ the "Eval Draft" action.
 | Location | Error | Question |
 |----------|-------|----------|
 | `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
-| `src/Scripts/modules/bvr/core/Game.ts:554` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
+| `src/Scripts/modules/bvr/core/Game.ts:550` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
 | `src/Scripts/modules/cp/templates/AuthorUpdate.js:82,85` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
 | `src/Scripts/shared/libraries/DraftsUI.ts:42,43` | `prompt.title` and `prompt.message` get `undefined` when a menu has none | Menus without a message exist (CriticMarkup). Does Drafts show an empty message or the word "undefined"? If empty, pass `?? ""` or loosen the definition. |
 
@@ -374,7 +397,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `this.constructor.X` | 5 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents, `CloudFS` and since 2026-12-05 the shared libraries, `Sport` and `GoogleForm` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. |
 | `Settings` fields | 0 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. `Settings` declares the three it reads itself since 2026-12-05, and `AuthorUpdate` and `BeyondTheBook` name their settings shape where the file loads since the shared libraries round of 2026-12-05. |
 | Setters that return a value | 2 | `TestDocument.ts:25,41`, left with `TestDoc` for the Phase 7 test audit. The three document setters were rewritten 2026-12-05. |
-| Date arithmetic | 8 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. Since 2026-12-05 also the two date sorts in `WeeklySchedule.ts:92,134` (`a.startDate - b.startDate`, `a.date - b.date`); `.getTime()` on each side clears them. |
+| Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. The two date sorts in `WeeklySchedule.ts` compare `.getTime()` since the BVR module fix round of 2026-12-05. |
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 0 | The `doc == false` comparison in `DocumentFactory` was dropped 2026-12-05. |
@@ -382,7 +405,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | BVR line conversion (2026-12-05) | 0 | The other 42 were rewritten or deleted on 2026-12-05, and the last, `Template.draft`, cleared when `Template` became `.ts`. |
 | Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
 | Shared libraries (2026-12-05) | 10 | 11 were rewritten in the fix round of 2026-12-05. The rest are below the table. |
-| BVR module (2026-12-05) | 46 | Below the table, grouped by fix. The other 4 are the date sorts in the Date arithmetic row. |
+| BVR module (2026-12-05) | 0 | All 46, and the 4 date sorts in the Date arithmetic row, were rewritten in the fix round of 2026-12-05. See the update note under Error counts. |
 
 The BVR line checker limitation (`Template.draft` in `PracticePlan`) cleared when `Template`
 became `.ts` on 2026-12-05.
@@ -411,59 +434,10 @@ two-step object and caller-guard groups were rewritten in the fix round of 2026-
   no settings, which the checker cannot match to a section. No caller reads settings from such a
   UI. Leave it, or give a settings-less `DraftsUI` its own type.
 
-The BVR module checker limitations, by fix. Each rewrite is behaviour-neutral on every path that
-runs today:
-
-- **The current season is checked by the caller (17).** `SeasonEditor.ts:43,46,47,55` and
-  `TeamEmail.ts:64,95` read `currentSeasonData` after `ensureCurrentSeason()` returned true, and
-  `SeasonEditor.ts:97` reads `currentSeasonLabel`, which is only null with no season. Rewrite: read
-  `currentSeasonData` once into a local and guard that (or have `ensureCurrentSeason()` return the
-  data). `TeamFileStore.ts:98,107,138,139,145` write to `this.season` and `TeamFileStore.ts:171,172`
-  (`updateSeason()`) to `seasonFor(seasonID)`; every caller checks the season first (Start New
-  Season and Edit Season create or check it, the rest run after `ensureCurrentSeason()`). Rewrite:
-  one private getter that returns the season or throws an error naming the team file.
-- **A season looked up after `hasSeason()` (6, `SeasonSetup.ts:100-115`).** `start()` checks
-  `hasSeason()`, then `#completeExistingSeason()` looks the season up again. Rewrite: `start()` reads
-  `seasonFor()` once and passes the entry.
-- **A value the line before makes present (7).** `CoachingDocument.ts:95-97`: `#withSection()` has
-  just added the heading, so `body()` finds it (`|| []` is neutral). `CoachingDocument.ts:118`: the
-  loop above sets every link in the map (`?.size`). `WeeklySchedule.ts:51`: a summary exists only
-  when `last_week` does (guard `weekTags.last_week` instead of `summary`). `SeasonEditor.ts:104`: a
-  link shared for a term implies a term (pass the checked `term`).
-- **Null as an index (2, `TeamFileStore.ts:90,154`).** `seasons[null]` reads `undefined`, which is
-  the intended answer. Rewrite: return `undefined` when the season ID is null.
-- **Fields `compose()` sets and `send()` reads (2, `system_message.ts:35`, `text_message.ts:38`).**
-  Both `compose()` methods always set `messageText`, and every caller composes first. Rewrite:
-  `compose()` returns the text and `send()` takes it, or `send()` reads `this.messageText ?? ""`.
-- **A filter on a destructured tuple (2, `email_message.ts:81`, `text_message.ts:64`).** TypeScript
-  infers no type predicate from `([_key, value]) => typeof value == "string"`. Rewrite: a filter
-  with an explicit predicate, `(entry): entry is [string, string] => typeof entry[1] == "string"`.
-- **Optional in the type, always in the settings (3).** `GameCancellation.ts:42` and
-  `WeeklySchedule.ts:40` pass `team.calendar`, typed optional, where a name is required. Every team
-  in `teams.yaml` has one, and a settings file is always complete. Fix: make `calendar` required in
-  `TeamData`; the settings check then reports a team without one. `WeeklySchedule.ts:32` puts
-  `practiceTime`, which the upper school level does not set, into a map of strings; `?? ""` is
-  neutral, because `describeEvent()` reads it with `||`.
-- **A generic deep merge (2, `TeamConfig.ts:47,52`).** `merge()` returns its base's type, which the
-  checker cannot prove of the merged copy. Rewrite: overloads on the public signature over an inner
-  merge on `Record<string, unknown>`.
-- **`void` as an index (2, `GameEditor.ts:134`).** `Season.rebuildRecordWith()` returns `void` when it
-  stops early. Rewrite: `outcome == undefined ? [] : ...`, with the return type `RecordRebuildOutcome
-  | undefined`.
-- **One each.** `BVRUtilities.ts:27`: the `replace()` callback returns a number for a numeric value,
-  which JavaScript turns into text (`` `${values[key] ?? match}` ``). `Staff.ts:52`: `contacts()`
-  throws above for any missing field, so the map never returns `undefined` (map through a
-  `string`-typed lookup). `FormLinkStore.ts:22`: the narrowing of `data.terms` is lost inside the
-  `find()` callback (read it into a local first).
-
 ## Code nothing calls
 
-Found by the BVR module round of 2026-12-05. The decided default deletes code nothing reads.
-
-| Errors | Where | Detail |
-|--------|-------|--------|
-| 7 | `successMsg` and `failureMsg` in `email_message.ts:33-39`, `system_message.ts:10-16` and `text_message.ts:10-16`, and `teamName` in `email_message.ts:50-52` | No caller reads these getters, and no settings or code set the keys they read. Delete them, with the unused `#bodyText` field in `EmailMessage` |
-| 1 | `BVRUtilities.ts:46`, `cleanUpName()` | Nothing creates a `BVRUtilities`, so its instance methods (`formatDateYMD`, `formatDateMDY`, `cleanUpName`, `getMonth`, `getDay`, `getYear`) never run; `BVR` has its own copies. Delete them and point the helper table in the `drafts-change-workflow` skill at `BVR.formatDateYMD()` |
+None left. The 8 found by the BVR module round of 2026-12-05 (the message getters nothing read and
+`BVRUtilities`' instance methods) were deleted in its fix round the same day.
 
 ## JSDoc does not match the code
 
@@ -488,7 +462,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 | Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (2, down from 4 on 2026-12-05 because that test no longer loads `BVR` and `Team`), `weekly-schedule-test.js` passes one to `Game.fromJSON` (1, 2026-12-05), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1), and `edit-game-test.js` assigns a fake `Sport` to `game.sport` (1, 2026-12-05). Since 2026-12-05 two of the `season-storage-test.js` stubs report their `currentSeasonData` against the season types instead. A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
 | Fakes and mocks against the typed Content Pipeline (2026-12-04) | 16 | Left after type-only annotations, because clearing them would change what the test does. Added 2026-12-05: `document-factory-test.js` loads a record with an unknown `docIDType` and one with extra fields, on purpose (2), and `workspace-guard-test.js:99` builds a `DraftsDoc` from a partial dependency fake (3). Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Two partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches). `recent-records-match-test.js` was cleared when `RecentRecords` stopped taking the database |
 | Shared libraries (2026-12-05) | 1 | `bear-note-test.js:62` reuses `note`, typed `BearNote`, for `readNote()`, which can also return a reply or `false`. |
-| BVR module (2026-12-05) | 16 | Partial fakes now meet typed parameters: `team-config-test.js` builds teams without `name`, `abbr` or `season` (4), a forms fixture whose fields have no `title` (8), a season with only `coaches` (1) and `GlobalTemplateSettings` with two fields (1); `season-storage-test.js:412` passes a partial `GlobalTemplateSettings` (1); `game-calendar-test.js:11` passes a fake calendar with only `events()` (1). |
+| BVR module (2026-12-05) | 12 | Partial fakes now meet typed parameters: `team-config-test.js` builds a forms fixture whose fields have no `title` (8), a season with only `coaches` (1) and `GlobalTemplateSettings` with two fields (1); `season-storage-test.js:419` passes a partial `GlobalTemplateSettings` (1); `game-calendar-test.js:11` passes a fake calendar with only `events()` (1). |
 | Other | 7 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 
 ## Fixed in the definitions

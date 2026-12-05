@@ -7,14 +7,6 @@ class SystemMessage {
     this.messageText;
   }
 
-  get successMsg(): string | undefined {
-    return this.messageDetails.successMsg;
-  }
-
-  get failureMsg(): string | undefined {
-    return this.messageDetails.failureMsg;
-  }
-
   compose(names: string[]): void {
     switch (names.length) {
       case 1:
@@ -32,7 +24,7 @@ class SystemMessage {
   send(): boolean {
     const prompt = Prompt.create();
     prompt.title = "Message Preview";
-    prompt.message = this.messageText;
+    prompt.message = this.messageText ?? "";
     prompt.addButton("OK");
     prompt.isCancellable = false;
     return prompt.show();

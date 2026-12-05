@@ -42,15 +42,16 @@ class TeamEmail {
 
   create({ subject, body }: Partial<TeamEmailMessage> = {}): void {
     const season = this.#season;
-    if (!season.ensureCurrentSeason()) return;
+    const entry = season.ensureCurrentSeason() ? season.currentSeasonData : undefined;
+    if (entry == undefined) return;
 
-    const listDraft = this.#listDraft();
+    const listDraft = this.#listDraft(entry);
     if (listDraft == undefined) return this.#startList();
 
     const recipients = this.#recipientsFrom(listDraft);
     if (recipients == undefined) return;
 
-    const cc = this.#ccRecipients();
+    const cc = this.#ccRecipients(entry);
     if (cc == undefined) return;
 
     const emailSubject = subject ?? this.#askSubject();
@@ -60,8 +61,8 @@ class TeamEmail {
     email.archive().save().activate();
   }
 
-  #listDraft(): Draft | undefined {
-    const draftID = this.#season.currentSeasonData.teamEmailsDraftID;
+  #listDraft(entry: SeasonData): Draft | undefined {
+    const draftID = entry.teamEmailsDraftID;
     if (!draftID) return undefined;
     const found = Draft.find(draftID);
     return found == undefined || found.isTrashed ? undefined : found;
@@ -90,9 +91,9 @@ class TeamEmail {
     return list.recipients;
   }
 
-  #ccRecipients(): string[] | undefined {
+  #ccRecipients(entry: SeasonData): string[] | undefined {
     const staff = this.#bvr.staff;
-    const initials = this.#season.currentSeasonData.ccStaff || [];
+    const initials = entry.ccStaff || [];
     const unknown = staff.unknown(initials);
     if (unknown.length > 0) {
       return this.#error(BVRUtilities.fill(this.#messages.unknownStaff, { initials: unknown.join(", ") }));

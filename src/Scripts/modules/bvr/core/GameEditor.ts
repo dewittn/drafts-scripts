@@ -125,16 +125,17 @@ class GameEditor {
   // Results
   // **********************
 
-  #recordNotes(outcome: RecordRebuildOutcome | void): string[] {
+  #recordNotes(outcome: RecordRebuildOutcome | undefined): string[] {
     const notes: Partial<Record<RecordRebuildOutcome, string>> = {
       declined: "The season record draft was not updated.",
       missing: "The season record draft could not be found, so it was not updated.",
       noTable: "The season record draft has no table, so it was not updated.",
     };
-    return notes[outcome] == undefined ? [] : [notes[outcome]];
+    const note = outcome == undefined ? undefined : notes[outcome];
+    return note == undefined ? [] : [note];
   }
 
-  #editMessageType(recordOutcome: RecordRebuildOutcome | void, notes: string[]): AppMessageType {
+  #editMessageType(recordOutcome: RecordRebuildOutcome | undefined, notes: string[]): AppMessageType {
     if (recordOutcome == "missing" || recordOutcome == "noTable") return "error";
     if (notes.length > 0) return "warning";
     return "success";
