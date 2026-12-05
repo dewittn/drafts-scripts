@@ -75,6 +75,35 @@ test.assertDeepEqual(run.dbCalls, [], "and never asks the database");
 test.assertEqual(run.menus(), 0, "or asks whether to add it");
 test.assertEqual(added, undefined, "returns nothing, so Update Status stops too");
 
+test.section("Add to Pipeline, status picker cancelled");
+/** @type {[string, { statusIsNotSet: boolean, destinationIsNotSet: boolean }, "statuses" | "destinations"][]} */
+const cancelledPickers = [
+  ["status", { statusIsNotSet: true, destinationIsNotSet: false }, "statuses"],
+  ["destination", { statusIsNotSet: false, destinationIsNotSet: true }, "destinations"],
+];
+for (const [label, unset, picker] of cancelledPickers) {
+  run = failingRun();
+  const assigned = [];
+  const doc = new Proxy(
+    { title: "A Draft", docID: "DRAFT-1", docIDType: "DraftsID", ...unset },
+    {
+      set(target, key, value) {
+        assigned.push(String(key));
+        target[key] = value;
+        return true;
+      },
+    },
+  );
+  run.context.setActiveDoc(doc);
+  run.context[picker] = { select: () => run.context.dependencyProvider.ui.displayAppMessage("error", `Error: You must select a ${label}!`) };
+  const result = new PipelineManager(run.context).addDocument("DraftsID", "DRAFT-1");
+  test.assertDeepEqual(run.messages(), [["error", `Error: You must select a ${label}!`]], `cancelling the ${label} picker shows its error once`);
+  test.assertDeepEqual(stops, [["cancel", undefined]], "then cancels the run quietly");
+  test.assertEqual(run.dbCalls.includes("updateUsingDoc"), false, "and nothing is saved to the database");
+  test.assertDeepEqual(assigned, [], `and the ${label} is not set`);
+  test.assertEqual(result, undefined, "returns nothing");
+}
+
 test.section("Convert Draft, document not loaded");
 run = failingRun();
 new PipelineManager(run.context).convertDraft("DRAFT-1");

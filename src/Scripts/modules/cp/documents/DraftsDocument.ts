@@ -62,18 +62,13 @@ class DraftsDoc {
 
   set record(record: DocRecord | undefined) {
     if (record?.docID == undefined) {
-      return this.#ui.displayAppMessage(
-        "error",
-        "Record does not have an id!",
-        {
-          class: "DraftsDocument",
-          function: "set record()",
-          record: record,
-          methods: Object.getOwnPropertyNames(record),
-          type: record.constructor.name,
-          docID: record.docID,
-        },
-      );
+      this.#ui.displayAppMessage("error", "Record does not have an id!", {
+        class: "DraftsDocument",
+        function: "set record()",
+        record: record,
+        ...DraftsDoc.#recordShape(record),
+      });
+      return;
     }
 
     if (record.docID != this.docID) {
@@ -201,7 +196,7 @@ class DraftsDoc {
       this.workingDraft.isArchived = true;
       this.workingDraft.update();
     } else {
-      this.#leavePipeline();
+      this.#leavePipeline(this.workingDraft);
     }
     this.#inPipeline = value;
   }
@@ -230,15 +225,20 @@ class DraftsDoc {
     this.workingDraft.update();
   }
 
-  #leavePipeline(): void {
+  static #recordShape(record: DocRecord | undefined): ErrorDetails {
+    if (record == undefined) return {};
+    return { methods: Object.getOwnPropertyNames(record), type: record.constructor.name };
+  }
+
+  #leavePipeline(workingDraft: Draft): void {
     const defaultTag = this.#defaultTag;
     const statusList = this.#statuses.statusList;
     const isPipelineTag = (tag: string) =>
       tag == defaultTag || tag.startsWith(`${defaultTag}::`) || statusList.includes(tag);
 
-    this.workingDraft.tags.filter(isPipelineTag).forEach((tag) => this.workingDraft.removeTag(tag));
-    this.workingDraft.isArchived = false;
-    this.workingDraft.update();
+    workingDraft.tags.filter(isPipelineTag).forEach((tag) => workingDraft.removeTag(tag));
+    workingDraft.isArchived = false;
+    workingDraft.update();
     this.#currentStatus = "";
   }
 
@@ -253,12 +253,17 @@ class DraftsDoc {
   #findOrCreateWorkingDraft(): Draft | undefined {
     if (this?.record?.docID != undefined) return DraftsRuntime.findDraft(this.record.docID);
 
-    this.#currentDest = this.#destinations.select();
-    if (this.destination == "") return;
+    const destination = this.#destinations.select();
+    this.#currentDest = destination;
+    if (destination == undefined) {
+      DraftsRuntime.cancel();
+      return undefined;
+    }
+    if (destination == "") return;
 
     const templateDraft = this.#template_factory.create({
-      destination: this.destination,
-      templateName: this.#destinations.lookupTemplate(this.destination),
+      destination: destination,
+      templateName: this.#destinations.lookupTemplate(destination),
       uiSettings: this.#settings.createNewDraft,
     });
 

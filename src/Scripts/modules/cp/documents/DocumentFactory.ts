@@ -28,7 +28,9 @@ class DocumentFactory {
       });
     }
     if (record?.docID == undefined) {
-      record.docID = this.#promptForDocID(record.docIDType);
+      const docID = this.#promptForDocID(record.docIDType);
+      if (docID == undefined) return undefined;
+      record.docID = docID;
     }
 
     let doc: PipelineDoc | undefined = undefined;
@@ -40,13 +42,13 @@ class DocumentFactory {
         doc = new UlyssesDoc(this.#dependencyProvider, this.#settings.ulyssesDoc, record);
         break;
       case "BearID":
-        doc = new BearDoc(this.#dependencyProvider, this.#settings.bearDoc, record);
+        doc = new BearDoc(this.#dependencyProvider, record);
         break;
       case "TestID":
         doc = new TestDoc(record);
     }
 
-    if (doc == undefined || doc == false) {
+    if (doc == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage2, {
         errorMessage: errorMessage2,
         class: "DocumentFactory",
@@ -73,11 +75,10 @@ class DocumentFactory {
         return new UlyssesDoc(this.#dependencyProvider, this.#settings.ulyssesDoc);
         break;
       case "note":
-        return new BearDoc(this.#dependencyProvider, this.#settings.bearDoc);
+        return new BearDoc(this.#dependencyProvider);
         break;
       default:
-        return this.#ui.displayErrorMessage({
-          errorMessage: `Could not create doc with type: ${type}`,
+        return this.#ui.displayErrorMessage(`Could not create doc with type: ${type}`, {
           class: "DocumentFactory",
           function: "create()",
           type: type,
@@ -100,14 +101,5 @@ class DocumentFactory {
     if (menu.show() == false) return DraftsRuntime.cancel();
 
     return this.#ui.utilities.getTextFieldValueFromMenu(menu);
-  }
-
-  #checkForDocIDType(record: DocRecord & { fields?: Partial<Record<DocIDType, string>> }): DocIDType | undefined {
-    if (record.docIDType != undefined) return record.docIDType;
-    if (record.fields?.DraftsID != undefined) return "DraftsID";
-    if (record.fields?.UlyssesID != undefined) return "UlyssesID";
-    if (record.fields?.BearID != undefined) return "BearID";
-
-    return undefined;
   }
 }

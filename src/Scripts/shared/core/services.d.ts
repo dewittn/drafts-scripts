@@ -107,7 +107,7 @@ interface UlyssesService {
   readonly error: boolean;
   readonly errorCode: string | undefined;
   readonly errorMessage: string | undefined;
-  newSheet(text: string, group: string, textFormat?: string, index?: number): UlyssesSheet;
+  newSheet(text: string, group: string, textFormat?: string, index?: number): UlyssesSheet | UlyssesReply | undefined;
   attachNote(id: string, text: string, textFormat?: string): UlyssesReply | undefined;
   removeNote(id: string, index?: number): UlyssesReply | undefined;
   attachKeywords(id: string, keywords: string): UlyssesReply | undefined;

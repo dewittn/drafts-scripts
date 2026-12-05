@@ -43,6 +43,16 @@ class RecentRecords {
       };
       return false;
     }
+    if (activeDoc.destination == undefined) {
+      this.#stackTrace = {
+        errorMessage: "activeDoc.destination == undefined",
+        class: "RecentRecord",
+        function: "save()",
+        activeDoc: activeDoc,
+        title: activeDoc.title,
+      };
+      return false;
+    }
 
     const updated = new Date();
     const currentRecord = {

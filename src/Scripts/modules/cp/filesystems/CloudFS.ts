@@ -24,7 +24,7 @@ class CloudFS implements PipelineFileSystem {
   read(fileName: string | undefined): unknown {
     if (fileName == undefined) return undefined;
 
-    const extention = this.regEx.exec(fileName)[1];
+    const extention = this.regEx.exec(fileName)?.[1];
     let filePath = `${this.basePath}/${fileName}`;
 
     switch (extention) {
@@ -43,7 +43,7 @@ class CloudFS implements PipelineFileSystem {
   }
 
   write(fileName: string, data: unknown): boolean {
-    const extention = this.regEx.exec(fileName)[1];
+    const extention = this.regEx.exec(fileName)?.[1];
     let filePath = `${this.basePath}/${fileName}`;
 
     switch (extention) {
@@ -58,7 +58,7 @@ class CloudFS implements PipelineFileSystem {
         return this.#fmCloud.writeJSON(filePath, scrubbedData);
         break;
       default:
-        return this.#fmCloud.writeString(filePath, data);
+        return this.#fmCloud.writeString(filePath, String(data));
     }
   }
 
@@ -154,14 +154,13 @@ class DataFile {
 }
 
 class Settings {
-  declare ["constructor"]: typeof Settings;
   #source: string;
   declare uiSettingsFile?: string;
   declare dirPrefix?: string;
   declare uiSettings?: unknown;
 
   constructor(fileName: string, section?: string) {
-    const data = DataFile.load(fileName);
+    const data = DataFile.load(fileName) as Record<string, unknown>;
     const keys = section == undefined ? data : data[section];
     this.#source = section == undefined ? fileName : `${fileName} [${section}]`;
 
@@ -172,11 +171,7 @@ class Settings {
     if (!Object.hasOwn(this, key)) {
       throw new Error(`[Settings] "${key}" not found in ${this.#source}`);
     }
-    return this[key];
-  }
-
-  get basePath(): string {
-    return this.constructor.basePath;
+    return Reflect.get(this, key);
   }
 
   get ui(): unknown {

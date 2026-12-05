@@ -181,14 +181,29 @@ typed `this.constructor` reads and the declared `Settings` fields cleared 13 ent
 to the `.ts` paths unchanged. New: 50 real-bug candidates, 14 checker limitations, 2 settings
 source findings and 5 test-only errors, each under "Content Pipeline documents" below.
 
+Updated 2026-12-05 (Content Pipeline fix round, `feature/cp-document-types`): 247 errors in 228
+entries. The findings that needed no owner answer were fixed, each with a test that fails on the
+old code (`unit/cp/document-failures-test.js`, `unit/cp/load-failure-test.js`). Cancelling the
+document ID prompt, or the status or destination picker, stops quietly (4). An unknown document
+type names itself in its error (1). A document with no destination is left out of recent records
+the way one with no title already was (1). A sheet or note that does not load shows one error,
+cancels the run and is not asked for again; `UlyssesDoc.save()` and `BearDoc.save()` fail on
+anything that is not a sheet or note, and `ulysses-v2.js` `newSheet()` returns the reply instead
+of throwing, as `readSheet()` already did (8). A file name with no extension is read and written
+as text (2). Setting a missing record on a draft no longer fails while building its error (2). The
+neutral rewrites cleared 18 checker limitations. `Settings.basePath`, `#checkForDocIDType`, the
+unused `#settings` and `#content` fields and the three unread `createNewDraft` settings were
+deleted. Two entries changed wording only: `TestDoc` against `BearDoc`'s members, and the
+`workspace-guard-test.js` fake against `Settings`.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 50 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The 50 came with the Content Pipeline documents of 2026-12-05 |
+| Real-bug candidates | 32 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; the 32 left wait on the owner or the lead |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 52 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 34 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 174 | Test patterns TypeScript cannot follow (214 at baseline) |
-| Settings sources | 2 | A settings source and its declared type disagree. The 8 of 2026-12-04 were settled that day; the 2 of 2026-12-05 are keys no code reads |
+| Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -235,33 +250,20 @@ Error counts.
 
 ### Content Pipeline documents (2026-12-05)
 
-Already-decided defaults apply: a cancelled prompt or an error message stops the action quietly,
-and code or settings nothing reads are deleted.
+The 18 that needed no owner answer were fixed in the fix round of 2026-12-05. These wait on the
+owner, or on the lead for the Ulysses row.
 
 | Errors | Where | What goes wrong | Owner question |
 |--------|-------|-----------------|----------------|
 | 20 | Document `title`, `status` and `destination` (`DraftsDocument.ts`, `UlyssesDocument.ts`, `BearDocument.ts`, `DocumentManager.ts`, `PipelineManager.ts`, `StatusManager.ts`, `MenuOrchestrator.ts:29`) | Each can be missing (a draft with no status tag, a sheet whose record has no title), and is passed on as if present: messages read "undefined", a status of undefined is added as a tag, `scrubTitle()` gets no title | Can a pipeline document have no title, status or destination? Default: treat a missing one as empty text |
-| 3 | Cancelling a picker carries on: `DraftsDocument.ts:261` (destination, when adding a new draft), `PipelineManager.ts:38,42` (status and destination, when adding to the pipeline) | `Destinations.select()` and `Statuses.select()` show an error and return nothing on cancel, and the caller goes on: a new draft still asks for its title, and the document is saved without the value | None. Default fix: stop quietly |
-| 1 | `DocumentFactory.ts:31` | Cancelling the document ID prompt returns nothing, and loading goes on with no ID: a Drafts ID then asks for a destination and makes a new draft | None. Default fix: stop quietly |
-| 1 | `DocumentFactory.ts:79` | An unknown document type passes an object as the error message, so it reads "[object Object]" | None. Default fix: pass the text and the details separately |
-| 1 | `PipelineManager.ts:152` | Converting copies the content into the new document. A draft's `content` has no setter, so converting to a draft would stop with a script error | Can a destination ever convert to a draft? Default: no; say so and stop |
-| 1 | `RecentRecords.ts:54` | A document with no destination stops Save to recent with a script error on `toLowerCase()` | None. Default fix: save it with an empty destination |
-| 1 | `UlyssesDocument.ts:207` | `newSheet()` always returns a sheet, so the `errorCode == 1` check never fires and a failed sheet is not reported | None. Default fix: check `ulysses.error`, as `#loadSheet()` does |
-| 7 | A sheet or note that fails to load: `UlyssesDocument.ts` (`readSheet()` can return an error reply, then `hasKeyword`, `keywords` and `notes` are read from it), `BearDocument.ts:211,225,238` (`create()` and `readNote()` can return `false` or a reply) | The first read of the missing sheet or note stops with a script error after the error message | None. Default fix: stop quietly when the sheet or note did not load |
+| 1 | `PipelineManager.ts:154` | Converting copies the content into the new document. A draft's `content` has no setter, so converting to a draft would stop with a script error | Can a destination ever convert to a draft? Default: no; say so and stop |
 | 11 | Ulysses calls with no sheet ID (`UlyssesDocument.ts`: `open`, `trash`, `attachKeywords`, `removeKeywords`, `attachNote`, `removeNote`, `readSheet`, `newSheet` content and group) | A sheet has no ID until `save()`; a call before that sends no ID, and a destination with no group ID sends none | None. Default fix: skip the call until the sheet has an ID |
-| 2 | `CloudFS.ts:27,46` | A file name with no extension stops with a script error | None. Default fix: read and write it as text |
-| 2 | `DraftsDocument.ts:72-73` | Setting a missing record shows its error, but building the error details reads the missing record and stops with a script error | None. Default fix: leave those two details out when there is no record |
 
 ## Settings sources
 
 The 8 found on 2026-12-04 were settled the same day (see the update note under Error counts). A
 new finding means a settings source and its declared type disagree; see "Settings sources" in
 `build-tooling.md`.
-
-- `documentFactory.draftsDoc.createNewDraft.infoMessage` in `cp/settings.yaml.tpl` and the
-  simulator copy (2, 2026-12-05). `TemplateFactory.create()` reads only `menuSettings`;
-  `infoMessage` is destructured and unused, and `errorMessage` and `successMessage` will be
-  reported once it is gone. Default: delete all three.
 
 ## Ambiguous, verify in Drafts
 
@@ -282,16 +284,16 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| `this.constructor.X` | 16 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents and `CloudFS` do). One instance is a real gap: `Settings.basePath` at `src/Scripts/modules/cp/filesystems/CloudFS.ts:179` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it; default: delete it. |
+| `this.constructor.X` | 15 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents and `CloudFS` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. |
 | `Settings` fields | 5 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. `Settings` declares the three it reads itself since 2026-12-05; the rest are fields of `AuthorUpdate` and `BeyondTheBook` settings. |
-| Setters that return a value | 5 | `BearDocument.ts:67`, `DraftsDocument.ts:65`, `TestDocument.ts:25,41`, `UlyssesDocument.ts:67`. The return value is discarded. Harmless. Rewrite: show the message, then a bare `return`. |
+| Setters that return a value | 2 | `TestDocument.ts:25,41`, left with `TestDoc` for the Phase 7 test audit. The three document setters were rewritten 2026-12-05. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. |
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
-| Other inference | 1 | `DocumentFactory.ts:49` compares a document with `false`, which it never is. Rewrite: drop `|| doc == false`. |
+| Other inference | 0 | The `doc == false` comparison in `DocumentFactory` was dropped 2026-12-05. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
 | BVR line conversion (2026-12-05) | 1 | Checker limitation. The other 42 were rewritten or deleted on 2026-12-05. The one left is below the table. |
-| Content Pipeline documents (2026-12-05) | 14 | Rewrites below the table. |
+| Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
 
 The BVR line checker limitation left:
 
@@ -300,25 +302,11 @@ The BVR line checker limitation left:
   becomes `.ts`.
 
 
-Rewrites that clear the Content Pipeline document checker limitations, all neutral on every
-reachable path:
+The Content Pipeline document checker limitation left:
 
-- **The record is always set (4).** `UlyssesDoc` and `BearDoc` start `#data` empty and set
-  `record` in the constructor, so the checker sees `record` as optional (`#getIdOf...`,
-  `recordID`). Build `#data` in the constructor from the record.
-- **`DraftsDoc.#leavePipeline` (4)** reads `workingDraft` again after `inPipeline` checked it.
-  Pass the checked draft in.
-- **`UlyssesDoc.save` (1)** narrows `docID` to undefined before saving the sheet. Use the new
-  sheet's `identifier` as a local.
-- **`PipelineManager.ts:160` (1)** reads `stackTrace`, which `DraftsDoc` lacks. Read it only from
-  documents that have it.
-- **`Settings` (2)**: `data[section]` on the unknown file (`CloudFS.ts:165`) and `this[key]` in
-  `load()` (`CloudFS.ts:175`). Name the file's shape at the read, and read the key with
-  `Reflect.get()`.
-- **`CloudFS.write` (1)** hands its `unknown` data to `writeString()`. Only text files take that
-  path; name it at the call.
-- **`TestDoc` (1, `DocumentFactory.ts:46`)** is not a `PipelineDoc`. Only tests load `TestID`;
-  either give `TestDoc` the members the pipeline reads or move it to the test fixtures.
+- **`TestDoc` (1, `DocumentFactory.ts:48`)** is not a `PipelineDoc`. Only tests load `TestID`;
+  either give `TestDoc` the members the pipeline reads or move it to the test fixtures. Left for the Phase 7 test audit.
+
 ## JSDoc does not match the code
 
 1 error where a `@returns` or `@param` tag disagrees with what the code does. The

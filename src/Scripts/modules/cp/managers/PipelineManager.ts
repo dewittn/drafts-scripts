@@ -35,13 +35,15 @@ class PipelineManager extends BaseManager {
     }
 
     if (this.activeDoc.statusIsNotSet) {
-      this.activeDoc.status = this.statuses.select(this.activeDoc.title);
+      const status = this.statuses.select(this.activeDoc.title);
+      if (status == undefined) return DraftsRuntime.cancel();
+      this.activeDoc.status = status;
     }
 
     if (this.activeDoc.destinationIsNotSet) {
-      this.activeDoc.destination = this.destinations.select(
-        this.activeDoc.title
-      );
+      const destination = this.destinations.select(this.activeDoc.title);
+      if (destination == undefined) return DraftsRuntime.cancel();
+      this.activeDoc.destination = destination;
     }
 
     if (!this.#updateDatabase()) {
@@ -157,7 +159,7 @@ class PipelineManager extends BaseManager {
         class: "PipelineManager",
         function: "#convertActiveDoc()",
         docType: newDoc.docIDType,
-        stackTrace: newDoc?.stackTrace,
+        stackTrace: "stackTrace" in newDoc ? newDoc.stackTrace : undefined,
       });
     }
 

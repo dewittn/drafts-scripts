@@ -29,7 +29,7 @@ interface DocumentText {
 }
 
 interface ExternalDocData extends DocumentText {
-  record?: DocRecord;
+  record: DocRecord;
   docID?: string;
   content?: string;
 }
@@ -48,7 +48,6 @@ interface DocumentFactorySettings {
   promptForDocID: { menuSettings: MenuSettings };
   draftsDoc: DraftsDocSettings;
   ulyssesDoc: UlyssesDocSettings;
-  bearDoc?: unknown;
 }
 
 interface ContentRecordFields {

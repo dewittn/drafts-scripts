@@ -110,9 +110,9 @@ Three limits to keep in view:
   `NocoController`, `CloudFS`, `TestFS`, `BVR`, `Team`, `Season`, `PracticePlan`, `Game` and
   `Attendance`. Every other file is still `.js` and becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 285 errors (`typecheck-findings.md` groups them): 174 in
-  tests, 52 checker limitations, 50 real-bug candidates from the Content Pipeline documents
-  round, 6 that depend on Drafts behaviour, 2 settings keys no code reads, and 1 JSDoc
+  against their types. The baseline is 247 errors (`typecheck-findings.md` groups them): 174 in
+  tests, 34 checker limitations, 32 real-bug candidates from the Content Pipeline documents
+  round that wait on the owner or the lead, 6 that depend on Drafts behaviour, and 1 JSDoc
   mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -127,7 +127,8 @@ Three limits to keep in view:
    the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7. The Content Pipeline
    documents, `NocoController` and `CloudFS` are typed (2026-12-05, `feature/cp-document-types`);
-   next for that round: the owner's answers and the fix rounds, then sync and merge.
+   the findings that needed no owner answer were fixed the same day. Next for that round: the
+   owner's answers, then sync and merge.
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -953,7 +954,13 @@ in `BVR`, which was an unchecked `any`. `bun run test:scripts` reads `CloudFS.ts
 `transpileScript()` now. No behaviour changed and no flow recording moved. The baseline went
 from 227 to 285: 50 real-bug candidates (20 of them a missing title, status or destination), 14
 checker limitations, 2 settings keys no code reads and 5 test fakes; 13 entries cleared.
-`typecheck-findings.md` lists each, with an owner question or default fix.
+`typecheck-findings.md` lists each, with an owner question or default fix. A fix round the same
+day took the baseline to 247: cancelled pickers and prompts stop quietly, a sheet or note that
+does not load shows one error and stops, `newSheet()` no longer throws on an error reply, a file
+name with no extension reads as text, the unread settings and code are gone, and the neutral
+rewrites cleared 18 checker limitations, each fix with a test that fails on the old code. Left:
+a missing title, status or destination (20) and converting to a draft (1) for the owner, and
+Ulysses calls before a sheet has an ID (11) for the lead.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

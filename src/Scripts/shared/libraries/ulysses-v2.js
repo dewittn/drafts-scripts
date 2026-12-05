@@ -56,7 +56,7 @@ class Ulysses {
 
     const response = this.#openCallback("new-sheet", params);
 
-    return new UlyssesSheet(response.sheet);
+    return response?.sheet ? new UlyssesSheet(response.sheet) : response;
   }
 
   newGroup(name, parent, index) {
