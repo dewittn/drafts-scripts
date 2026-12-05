@@ -222,7 +222,15 @@ Three limits to keep in view:
 
 ### Questions waiting on the owner (written 2026-12-05, evening)
 
-None of these blocks test audit rounds 5 to 7. Each has a default; say "defaults" to take them all.
+None of these blocks test audit round 7. Each has a default; the owner can say "defaults" to take
+them all.
+
+**To the session that resumes this work:** do not stop to ask these first. Carry on with round 7,
+and when you finish or run out of work that needs no input, end your report with this list,
+each question in one line with its default, plus any new ones the work raised. Add new questions
+here as they come up, and remove each one once the owner has answered and the answer is acted on.
+Also check `git status -sb` at the start: commits from 2026-12-05 may still be waiting to be
+pushed.
 
 1. **The `ManagerContext` test builder** (the 2 test errors left). The type names concrete
    classes with `#private` fields, so no fake can match it. Default: a types-only change in
