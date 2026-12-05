@@ -10,7 +10,7 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 - `bun run sync` - Full pipeline: pull runtime JSON from iCloud, inject secrets, convert YAML to JSON, build `src/`, push `Library/` to iCloud, then delete the rendered `.yaml` files so secrets and contact details do not stay on disk. Always runs every step
 - `bun run watch` - Run `sync` once, then rebuild on every change under `src/` and `Library/`
 - `bun run debug` - Display sync paths for debugging
-- `bun run test [filter] [--all] [--record]` - Run the tests in `Library/Tests/unit/` and `Library/Tests/flows/` locally under Bun with a Drafts-style `require()` shim (`--all` runs every folder). Covers loading and pure logic, plus whole actions run through the Drafts simulator, whose flow tests compare each run with a recording; `--record` writes those recordings instead (see Test runner). Other tests that touch Drafts objects (Draft, editor, Workspace, ...) are reported as "needs Drafts" and must run in the app
+- `bun run test [filter] [--record]` - Run the tests in `Library/Tests/unit/` and `Library/Tests/flows/` locally under Bun with a Drafts-style `require()` shim. Covers loading and pure logic, plus whole actions run through the Drafts simulator, whose flow tests compare each run with a recording; `--record` writes those recordings instead (see Test runner, and [Testing](testing.md) for writing tests)
 - `bun run test:scripts` - Run the `bun test` suites for the Bun tooling in `scripts/` (`*.test.ts`, such as the BVR team file migration). `bun run test` cannot load TypeScript, so these live apart from `Library/Tests/`
 - `bun run drafts <action> [--draft <file.md|uuid>] [--answers <file.json>] [--replies <file.json>] [--world <name>] [--plain]` - Run one action in the Drafts simulator, in a flow suite fixture world, printing each event as it happens and a summary at the end. In a terminal the output is laid out and colored; `--plain` prints the recording's plain lines instead, and `NO_COLOR=1` keeps the layout without color. Prompts with no answer in the file are asked in the terminal; with no terminal the run stops and prints the answers-file entry to add. `--list` shows the actions and what each world seeds. See Interactive mode under Drafts simulator
 - `bun run typecheck` - Type-check the scripts against `types/` (see `scripts/typecheck.ts`). `.js` files are checked loosely and `.ts` files with `strict` (see Type check). Fails only on errors not in `scripts/typecheck-baseline.json`; `--all` shows every error, `--update-baseline` rewrites the baseline after fixing one (also update `docs/reference/typecheck-findings.md`)
@@ -147,7 +147,7 @@ A file that moves from `.js` to `.ts` to gain types must not change what Drafts 
 
 ## Test runner
 
-`scripts/test-runner.js` runs `bun run test`. It runs `Library/Tests/unit/` and `Library/Tests/flows/`, or every folder with `--all`.
+`scripts/test-runner.js` runs `bun run test`. It runs `Library/Tests/unit/` and `Library/Tests/flows/`.
 
 - Each test file runs in its own fresh context, so globals cannot leak between tests.
 - The only Drafts stub is a read-only `FileManager` over the local `Library/`. Writes are refused, so a test that needs them reports "needs Drafts" instead of passing. Any other Drafts global used without a stub also gives "needs Drafts", not a failure.

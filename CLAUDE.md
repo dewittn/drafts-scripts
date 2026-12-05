@@ -8,7 +8,7 @@ Scripts and actions live in `src/Scripts/` and `src/Actions/`. `Library/Scripts/
 
 - `bun run build` - Build `src/` into `Library/Scripts/` and `Library/Actions/` (`.ts` transpiled, everything else copied), with no push
 - `bun run sync` - Pull runtime JSON from iCloud, inject secrets, build YAML to JSON, build `src/`, push `Library/` to iCloud, then delete the rendered `.yaml` files. `DRAFTS_DEST=<dir> bun run sync` sends it to a scratch folder instead
-- `bun run test [filter] [--all] [--record]` - Unit tests and simulator flow tests under Bun. Tests that need Drafts objects are reported as "needs Drafts" and run in the app. `--record` rewrites the flow recordings; read the diff before committing
+- `bun run test [filter] [--record]` - Unit tests and simulator flow tests under Bun. `--record` rewrites the flow recordings; read the diff before committing
 - `bun run test:scripts` - `bun test` suites for the tooling in `scripts/`
 - `bun run typecheck` - Fails only on errors not in `scripts/typecheck-baseline.json`
 - `bun run lint` - Project lint rules; fails only on violations not in `eslint-suppressions.json`

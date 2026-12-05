@@ -66,10 +66,11 @@ container.reset();
 
 container.register('cpUI', () => createMockUI({ debug: false }), true);
 container.register('cpDatabase', () => createMockDatabase(records), true);
-container.register('ulysses', () => createMockUlysses({ debug: false }), true);
 
 const contentPipeline = new ContentPipeline();
 ```
+
+The constructor also loads a workspace through `app`, so such a test fakes `app` as well (`unit/shared/workspace-guard-test.js`). Most unit tests skip the container and build the class they test directly. See [Testing](reference/testing.md).
 
 `container.resetSingletons()` drops cached instances but keeps the registrations. Use it when a test re-registers a service and wants a fresh object.
 

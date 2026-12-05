@@ -1,551 +1,140 @@
-# Drafts Scripts Test Suite
+# Testing
 
-This directory contains comprehensive tests for the Drafts scripts project, organized into unit tests, integration tests, and shared test infrastructure.
+How the tests are organized, how to run them, and how to write one that earns its place. The runner and the Drafts simulator are described in [Build and Tooling](build-tooling.md#test-runner). This page does not repeat them.
 
-## Directory Structure
+## Kinds of test
 
-```
-Library/Tests/
-├── unit/                           # Unit tests (isolated components)
-│   ├── cp/                        # Content Pipeline unit tests
-│   │   ├── statuses-test.js      # Statuses class tests
-│   │   ├── destinations-test.js  # Destinations class tests
-│   │   └── text-utilities-test.js # TextUtilities class tests
-│   ├── bvr/                       # BVR unit tests
-│   └── shared/                    # Shared infrastructure unit tests
-├── integration/                    # Integration tests (end-to-end workflows)
-│   ├── cp/                        # Content Pipeline integration tests
-│   │   └── convert-draft-to-sheet-test.js
-│   └── bvr/                       # BVR integration tests
-├── fixtures/                       # Test infrastructure
-│   ├── assertions.js              # TestAssertions framework
-│   ├── testData.js                # Test data loader
-│   └── mocks.js                   # Mock service implementations
-├── cp/                            # Old tests (being migrated)
-├── _archived/                     # Archived/deprecated tests
-├── MIGRATION_PLAN.md              # Phase 1 migration plan
-└── README.md                      # This file
-```
+| Kind | Where | Runs with | What it is for |
+|---|---|---|---|
+| Unit | `Library/Tests/unit/<area>/<subject>-test.js` | `bun run test` | One class or function, built for real, through the branches and edge cases no flow reaches |
+| Flow | `Library/Tests/flows/<area>/<flow>-flow-test.js`, with its recording `<flow>.events` beside it | `bun run test` | A whole production action run in the Drafts simulator, compared line for line with its recording |
+| Tooling | `scripts/**/*.test.ts` | `bun run test:scripts` | The Bun tooling itself, the simulator included. Written with `bun:test` |
 
-## Quick Start
+The areas are `bvr`, `cp`, `nr` and `shared`. Shared fakes and simulator worlds live in `Library/Tests/fixtures/`.
 
-### Running Tests Locally
+Flows and unit tests do different jobs. A flow shows the main path of an action and every flow a change to shared code reaches. Unit tests catch what a flow does not run: error paths, cancels, odd input, other settings.
 
-`bun run test` runs the unit tests under Bun with a Drafts-style `require()` shim (`scripts/test-runner.js`). `bun run test <filter>` runs only matching files, and `--all` adds the integration tests. Tests that touch Drafts objects (Draft, editor, app, Prompt, ...) are reported as "needs Drafts" rather than failing.
+## Running
 
-### Running Tests in Drafts
+- `bun run test` runs every file ending in `-test.js` under `unit/` and `flows/`. Each file runs in its own fresh context, so globals never leak between files.
+- `bun run test <filter>...` runs only the files whose path contains one of the filters, such as `bun run test recent-records cp/update-status`.
+- `bun run test --record <filter>` writes the recordings of the matched flow tests instead of comparing them. Read the diff before committing: a recording of wrong behavior makes the bug the expected result.
+- `bun run test:scripts` runs `bun test` over `scripts/`.
 
-Run "needs Drafts" tests inside the app with the Eval Draft probe described in [Drafts Runtime Behavior](drafts-runtime.md#testing-inside-drafts-with-the-eval-draft-action). It works through the Drafts MCP server and reads the output back, one test file per run.
+`bun run test` prints one line per file, marked as passed, failed (with the failing assertions under it) or "needs Drafts", then the count of each. It exits with 1 only when a file failed.
 
-### Test Output
+**"Needs Drafts"** means the file threw a `ReferenceError`, or an error reading "`<name>` is not defined". The test used a Drafts global nothing stands in for (`app`, `Draft`, `editor`, ...), or tried to write through the runner's read-only `FileManager`. The file stops at that line, never reaches its assertions, and does not fail the run. No test reports it today, and none should. Give the test the fake it lacks, or test the code through a flow.
 
-Tests use the `TestAssertions` framework which provides:
-- ✅ Visual pass/fail indicators
-- Detailed failure messages with expected vs actual values
-- Section organization for clarity
-- Summary statistics with duration
+To check how Drafts itself behaves, use the Eval Draft probe in [Drafts Runtime Behavior](drafts-runtime.md#testing-inside-drafts-with-the-eval-draft-action). It is not a place to keep tests.
 
-Example output:
-```
-============================================================
-Running: Statuses Unit Tests
-============================================================
+## Where a new test goes
 
---- Initialization ---
-✅ Statuses instance created
-✅ Status list initialized
-✅ Status list is an array
+- Add to the file that already tests the class when there is one. Otherwise create `unit/<area>/<subject>-test.js`. The runner only picks up names ending in `-test.js`.
+- A new or changed production workflow gets a flow: `flows/<area>/<flow>-flow-test.js`.
+- Require paths are relative to `Library/Scripts/`, from every file, because Drafts resolves them from there. Name the `.js` file even when the source is `.ts`. The runner reads `src/`, never the build output.
 
---- Status List Contents ---
-✅ Status list has correct length
-ℹ️  Expected statuses: Developing, Drafting, Writing, Editing, Publishing
-✅ Status list contains "Developing"
-✅ Status list contains "Drafting"
+| Requiring | Write |
+|---|---|
+| A fixture | `require("../Tests/fixtures/assertions.js")` |
+| A module | `require("modules/cp/core/RecentRecords.js")` |
+| A shared library | `require("shared/libraries/ulysses-v2.js")` |
+| An action | `require("../Actions/nr/<file>.js")` |
 
-============================================================
-Test Summary: Statuses Unit Tests
-============================================================
-✅ Passed: 15
-❌ Failed: 0
-⏱️  Duration: 124ms
+The runner falls back to the requiring file's own folder, so `../../fixtures/assertions.js` can pass locally and fail in Drafts. `bun run lint` reports it (`drafts/require-path` in [Lint Rules](lint-rules.md)). Tests are also type-checked by `bun run typecheck`.
 
-✨ All tests passed!
-============================================================
-```
+## Writing a unit test
 
-## Test Types
+`unit/cp/recent-records-match-test.js`, `unit/nr/email-draft-test.js`, `unit/cp/destinations-test.js` and `unit/cp/ulysses-document-test.js` are good models. In short:
 
-### Unit Tests
-
-Unit tests verify individual components in isolation with all dependencies mocked.
-
-**Characteristics:**
-- Fast execution
-- No external dependencies (Airtable, Ulysses, etc.)
-- Uses mock services from `fixtures/mocks.js`
-- Tests single class or module
-- Located in `unit/{module}/`
-
-**Example:** `unit/cp/statuses-test.js`
 ```javascript
-// Load test infrastructure
-require("../../fixtures/assertions.js");
-require("../../fixtures/testData.js");
-require("../../fixtures/mocks.js");
+require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
+require("modules/cp/core/RecentRecords.js");
 
-// Load ServiceContainer
-require("shared/core/ServiceContainer.js");
+const test = new TestAssertions("RecentRecords");
 
-// Load component under test
-require("modules/cp/core/Statuses.js");
+function recentWith(entries) {
+  return new RecentRecords({
+    ui: createMockUI(),
+    fileSystem: { read: () => ({ Content: entries }), write: () => true },
+    tableName: "Content",
+    settings: { recentDocsFile: "recentRecords.json" },
+  });
+}
 
-const test = new TestAssertions('Statuses Unit Tests');
+const doc = { title: "Essay", scrubedTitle: "Essay", recordID: 1, docID: "doc-1", docIDType: "DraftsID", destination: "Coto.Studio", status: "Writing" };
 
-// Setup
-const container = ServiceContainer.getInstance();
-container.reset();
+test.section("save()");
 
-// Register mocks
-const mockUI = createMockUI({ debug: true });
-container.register('cpUI', () => mockUI, true);
-
-// Run tests
-test.section('Initialization');
-test.assertNotNullish(statuses, 'Statuses created');
-// ... more tests
+const recent = recentWith([]);
+test.assertEqual(recent.save(doc), true, "save() reports the write");
+test.assertEqual(recent.records[0].fields.Destination, "coto.studio", "the destination is saved in lowercase");
+test.assertEqual(recentWith([]).save({ ...doc, title: undefined }), false, "a document with no title is not saved");
 
 test.summary();
 ```
 
-### Integration Tests
+- **Build the real class.** Call its constructor with its dependencies, as a plain object or through `DependencyProvider`. Do not build `ContentPipeline` or `BVR` to reach a class: their constructors load a workspace through `DraftsRuntime`, which reads `app`.
+- **Fake only Drafts and outside services.** Assign a missing Drafts global through `globalThis` before the code calls it, as `unit/nr/fastmail-sender-test.js` does with `context`, `app` and `GitHubMarkdown`: `/** @type {any} */ (globalThis).app = { ... }`. Fake a service such as Ulysses, NocoDB or Fastmail at the class the code calls, and let everything between the test and that fake be real.
+- **Read settings from tracked sources.** `loadRepoYAML("cp/destinations.yaml")` parses a committed YAML file under `Library/Data/` the way the build does. It refuses a `.yaml` that has a `.yaml.tpl` beside it. Settings with secrets or contact details come from fictional copies in `fixtures/`, read with `FileManager.createCloud().readString("Library/Tests/fixtures/...")` or `readJSON`. `unit/cp/settings-test.js` points the code's `FileManager` at fixture files this way.
+- **Never read rendered settings.** Do not read a `.json` under `Library/Data/`, or a `.yaml` with a `.yaml.tpl` beside it. Those files hold secrets and personal data, and they do not exist in a fresh clone.
+- **End with `test.summary()`.** It throws when any assertion failed, and that is what fails the file. A file without it passes whatever happens.
+- **Name the behavior.** Each message says what should be true ("a document with no title is not saved"), so a failure reads as a sentence.
 
-Integration tests verify end-to-end workflows with multiple components working together.
+| `TestAssertions` method | Passes when |
+|---|---|
+| `assert(condition, message)` | `condition` is truthy |
+| `assertEqual(actual, expected, message)` | `actual === expected` |
+| `assertDeepEqual(actual, expected, message)` | Both give the same `JSON.stringify` |
+| `assertLines(actual, expected, message)` | Two lists of lines match. A failure prints a line diff |
+| `assertTruthy`, `assertFalsy`, `assertNullish`, `assertNotNullish` | The value is truthy, falsy, `null` or `undefined`, or neither |
+| `assertThrows(fn, message, expectedError)` | `fn` throws, with `expectedError` in the message when given |
+| `assertDoesNotThrow(fn, message)` | `fn` does not throw |
+| `assertIncludes(array, value, message)`, `assertArrayLength(array, length, message)` | The array holds the value, or has that length |
+| `assertHasProperty(object, property, message)` | The object has that own property |
+| `assertType(value, type, message)` | `typeof value`, or `value.constructor.name` for an object, equals `type` |
 
-**Characteristics:**
-- Tests complete workflows
-- Uses mock external services (Ulysses, database)
-- Tests component interactions
-- Located in `integration/{module}/`
+`section(name)` and `info(message)` only print. An `info()` line is not an assertion.
 
-**Example:** `integration/cp/convert-draft-to-sheet-test.js`
-```javascript
-// Tests the complete workflow of converting a Draft to a Ulysses sheet
-// Includes: document loading, conversion, saving, metadata transfer
-```
+## Shared fakes
 
-## Test Infrastructure
+Check here, and in the tests beside yours, before writing a new fake.
 
-### TestAssertions Framework (`fixtures/assertions.js`)
+| File | Gives | Use it for |
+|---|---|---|
+| `assertions.js` | `TestAssertions` | Every test |
+| `mocks.js` | `createMockUI(options)`: answers `buildMenu()` by menu title from `promptResponses` (exact title, then a title containing the key, then `"default"`). `show()` is false when nothing answers. Every call is recorded: `getInteractionsByType("appMessage")` lists the messages shown | A class that takes a `ui`, in CP and `shared/` |
+| `mocks.js` | `createMockDatabase(records, { shouldFail })`: keeps records by `docID` and records each query | A CP class that takes a database |
+| `bvr-stubs.js` | `mockBVRUI(promptResponses, yesNo)`: a mock UI whose `settings()` reads `bvr/ui.yaml` and whose `yesNoPrompt()` answers by menu title, `"no"` by default. `savable(data)`: a copy of `data` whose `save()` counts into `saves`. `fakeDraft(uuid, content)`: a draft with `lines`, `append()` and an `update()` counter | BVR classes |
+| `ulysses-fake.js` | `ulyssesWith({ newSheet, readSheet, error })`: a Ulysses service that returns real `UlyssesSheet` objects and records every call in `calls` | Content Pipeline documents that talk to Ulysses |
+| `bvr-sim.js`, `cp-sim.js`, `nr-sim.js` | `bvrSimulation()`, `cpSimulation()`, `nrSimulation()`: simulator worlds with fictional settings, drafts, credentials and clock, from the data in `fixtures/<area>/sim/` | Flow tests, and `bun run drafts` |
 
-Provides assertion methods for testing:
+Eight tests in `unit/nr/` each define their own small `makeUI()`, which records the menus it is given and answers with values the test passes in. There is no shared version yet.
 
-```javascript
-const test = new TestAssertions('My Test');
+## Writing a flow test
 
-// Basic assertions
-test.assert(condition, 'message');
-test.assertEqual(actual, expected, 'message');
-test.assertNotEqual(actual, expected, 'message');
-
-// Nullish checks
-test.assertNullish(value, 'message');
-test.assertNotNullish(value, 'message');
-
-// Type checking
-test.assertType(value, 'string', 'message');
-test.assertType(obj, 'Statuses', 'message');
-
-// Array/Collection
-test.assertIncludes(array, value, 'message');
-test.assertArrayLength(array, 5, 'message');
-
-// Functions
-test.assertThrows(() => fn(), 'message');
-test.assertDoesNotThrow(() => fn(), 'message');
-
-// Organization
-test.section('Section Name');
-test.info('Informational message');
-
-// Required at end
-test.summary(); // Throws if any test failed
-```
-
-### Test Data Loader (`fixtures/testData.js`)
-
-Loads standardized test data from JSON files (compiled from YAML):
+A flow builds a world, runs an action by its Drafts name, and compares the run with its recording. `flows/cp/update-status-flow-test.js` is a short model:
 
 ```javascript
-// Load test data helper
-const testDataHelper = createCPTestData();
+const sim = cpSimulation({
+  drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Drafting"], isArchived: true }],
+  replies: JSON.parse(cpSimFixture("replies/update-status.json")),
+  answers: { "Choose New Status": "Editing" },
+});
+sim.run("Update Status of Current Draft", "SIM-ESSAY");
 
-// Get settings
-const settings = testDataHelper.getSettings();
-
-// Get destinations for a table
-const destinations = testDataHelper.getDestinationsData('table1');
-
-// Get mock records
-const mockRecords = testDataHelper.getAllMockRecords();
-const record = testDataHelper.getMockRecord('TEST-UUID-001');
-
-// Get copies (to avoid mutations)
-const settingsCopy = testDataHelper.getSettingsCopy();
+assertRecordedFlow(test, "cp/update-status", sim);
+test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 ```
 
-### Mock Services (`fixtures/mocks.js`)
+After the recording, assert what matters beyond it: what was saved, sent or opened (`sim.readFile()`, `sim.findDraft()`, `sim.entries`). Record a new flow with `bun run test --record <area>/<flow>`, then read the recording against the code and [Drafts Runtime Behavior](drafts-runtime.md). Seeding, answers, replies, results and the action registry are in the [Drafts simulator](build-tooling.md#drafts-simulator) section.
 
-Provides mock implementations of external services:
+## Rules for a new test
 
-**MockUI:**
-```javascript
-const mockUI = createMockUI({ debug: true });
+The [test audit](test-audit.md) judged every test by four questions. Write new tests so each answer is right.
 
-// Configure responses
-mockUI.setPromptResponse('Select Status:', 'Writing');
-
-// Verify interactions
-const prompts = mockUI.getInteractionsByType('prompt');
-```
-
-**MockDatabase:**
-```javascript
-const mockDB = createMockDatabase(mockRecords, { debug: true });
-
-// Query operations
-const record = mockDB.retrieveRecordByDocID(doc);
-
-// Verify queries
-const queries = mockDB.getQueriesByType('getByDocID');
-```
-
-**MockUlysses:**
-```javascript
-const mockUlysses = createMockUlysses({ debug: true });
-
-// Create sheets
-const sheet = mockUlysses.newSheet(content, groupID);
-
-// Verify operations
-const ops = mockUlysses.getOperationsByType('newSheet');
-```
-
-**MockFileSystem:**
-```javascript
-const mockFS = createMockFileSystem(testData, { debug: true });
-
-// File operations
-const content = mockFS.readFile('/path/to/file.json');
-mockFS.writeFile('/path/to/file.json', newContent);
-
-// Verify operations
-const reads = mockFS.getOperationsByType('read');
-```
-
-## ServiceContainer Pattern
-
-All tests use the ServiceContainer dependency injection framework:
-
-```javascript
-// Get the container and start from a clean slate
-const container = ServiceContainer.getInstance();
-container.reset();
-
-// Register test mocks (override real services)
-container.register('cpUI', () => createMockUI({ debug: true }), true);
-container.register('cpDatabase', () => createMockDatabase(records), true);
-container.register('ulysses', () => createMockUlysses({ debug: true }), true);
-
-// Construct the code under test. Its constructor only registers the
-// real services that haven't already been registered, so mocks win.
-const contentPipeline = new ContentPipeline();
-const statuses = contentPipeline.statuses;
-```
-
-**Why ServiceContainer?**
-- Consistent dependency injection
-- Easy to swap real services for mocks
-- Lazy initialization (services created on first use)
-- Testable architecture
-
-## Test Data
-
-Test data is managed in YAML files and compiled to JSON:
-
-**Source:** `Library/Data/tests/cp-test-data.yaml`
-**Compiled:** `Library/Data/tests/cp-test-data.json`
-**Build:** `bun run sync` (or `bun run yaml2json`)
-
-**Structure:**
-```yaml
-settings:
-  defaultTag: "In Pipeline"
-  statuses:
-    statusList:
-      - Developing
-      - Drafting
-      - Writing
-
-destinations:
-  table1:
-    "Test Destination":
-      groupID: "test-group-id"
-      airtableName: "Test Table"
-
-mockRecords:
-  - docID: "TEST-UUID-001"
-    title: "Test Draft 1"
-    status: "Writing"
-```
-
-## Writing New Tests
-
-### Unit Test Template
-
-```javascript
-/**
- * [Component] Unit Test
- *
- * Tests [Component] in isolation with mock dependencies.
- * Verifies: [list key behaviors]
- */
-
-require("../../fixtures/assertions.js");
-require("../../fixtures/testData.js");
-require("../../fixtures/mocks.js");
-require("shared/core/ServiceContainer.js");
-require("modules/path/to/Component.js");
-
-const test = new TestAssertions('[Component] Unit Tests');
-
-// Setup
-const container = ServiceContainer.getInstance();
-container.reset();
-
-// Register mocks
-const mockUI = createMockUI({ debug: true });
-container.register('cpUI', () => mockUI, true);
-
-// Create component
-const component = new Component(dependencies);
-
-// Test sections
-test.section('Initialization');
-// ... assertions
-
-test.summary();
-```
-
-### Integration Test Template
-
-```javascript
-/**
- * [Workflow] Integration Test
- *
- * Tests end-to-end workflow: [description]
- * Dependencies: [external services needed]
- */
-
-require("../../fixtures/assertions.js");
-require("../../fixtures/testData.js");
-require("../../fixtures/mocks.js");
-require("shared/core/ServiceContainer.js");
-
-// Load required modules
-require("modules/cp/core/ContentPipeline.js");
-
-const test = new TestAssertions('[Workflow] Integration Test');
-
-// Setup
-const container = ServiceContainer.getInstance();
-container.reset();
-
-// Register mocks
-container.register('cpDatabase', () => createMockDatabase(records), true);
-container.register('ulysses', () => createMockUlysses({ debug: true }), true);
-
-// Construct the code under test. Its constructor only registers the
-// real services that haven't already been registered, so mocks win.
-const contentPipeline = new ContentPipeline();
-
-// Test workflow
-test.section('Setup');
-// ... test steps
-
-test.summary();
-```
-
-## Best Practices
-
-### 1. Always Use ServiceContainer
-
-```javascript
-// ❌ BAD - Manual instantiation
-const statuses = new Statuses(dependencies);
-
-// ✅ GOOD - Mocks registered in the container, real wiring from ContentPipeline
-const contentPipeline = new ContentPipeline();
-const statuses = contentPipeline.statuses;
-```
-
-### 2. Always Use Mock External Services
-
-```javascript
-// ❌ BAD - Real Ulysses (makes x-callback-url calls!)
-const ulysses = new Ulysses();
-
-// ✅ GOOD - MockUlysses
-const mockUlysses = createMockUlysses({ debug: true });
-container.register('ulysses', () => mockUlysses, true);
-```
-
-The Ulysses integration tests also register mock settings, so the real settings file is never read.
-
-### 3. Use Standardized Test Data
-
-```javascript
-// ❌ BAD - Hardcoded test data
-const settings = { statuses: { statusList: ['A', 'B'] } };
-
-// ✅ GOOD - Centralized test data
-const testDataHelper = createCPTestData();
-const settings = testDataHelper.getSettings();
-```
-
-### 4. Cache Values Before Modifications
-
-```javascript
-// ❌ BAD - Shared object reference issues
-const record = { docID: testDraft.uuid };
-const doc1 = factory.load(record);
-const doc2 = factory.load(record); // Shares same record object!
-doc2.record.docID = 'new-id'; // Modifies doc1's record too!
-
-// ✅ GOOD - Cache values before modifications
-const originalDocID = doc1.docID;
-doc2.record.docID = 'new-id';
-test.assertNotEqual(doc1.docID, originalDocID); // Safe
-```
-
-The same applies after a conversion: `activeDoc` and the new document share one record object, and setting the record changes its `docID` to the new sheet's. Read any document IDs you need before the record changes.
-
-### 5. Use Descriptive Test Names
-
-```javascript
-// ❌ BAD
-test.assert(list.length === 6, 'works');
-
-// ✅ GOOD
-test.assertEqual(list.length, 6, 'Status list contains 6 items');
-```
-
-### 6. Organize with Sections
-
-```javascript
-test.section('Initialization');
-// ... initialization tests
-
-test.section('Validation');
-// ... validation tests
-
-test.section('Error Handling');
-// ... error tests
-```
-
-### 7. Always End with summary()
-
-```javascript
-// Required! Throws if any test failed
-test.summary();
-```
-
-## Common Pitfalls
-
-### Typo: textUtilities vs textUltilities
-
-```javascript
-// ❌ WRONG (common typo that caused bugs!)
-dependencies['textUltilities'] = new TextUtilities();
-
-// ✅ CORRECT
-dependencies['textUtilities'] = new TextUtilities();
-```
-
-### Using Real Ulysses in Tests
-
-```javascript
-// ❌ WRONG - Makes actual x-callback-url calls
-const ulysses = new Ulysses();
-
-// ✅ CORRECT - Uses mock
-const mockUlysses = createMockUlysses({ debug: true });
-```
-
-### Missing defaultTag
-
-```javascript
-// ❌ WRONG - Many classes expect defaultTag
-const dependencies = { ui, fileSystem, settings, tableName };
-
-// ✅ CORRECT
-const dependencies = {
-  ui,
-  fileSystem,
-  settings,
-  tableName,
-  defaultTag: settings.defaultTag,
-};
-```
-
-## Migration Status
-
-See [MIGRATION_PLAN.md](./MIGRATION_PLAN.md) for detailed migration status and priorities.
-
-### ✅ Completed
-- Test infrastructure (assertions, testData, mocks)
-- Test data YAML and JSON compilation
-- Unit tests: TextUtilities, Statuses, Destinations
-- Integration tests: Convert Draft to Sheet
-- Test wrappers updated
-
-### 🚧 In Progress
-- Additional integration tests (add-draft-to-pipeline, open-documents, etc.)
-- Database connection tests
-- Document lifecycle tests
-
-### 📋 Planned
-- BVR module tests
-- Shared infrastructure tests
-- Full test coverage for all components
-
-## Running the Full Test Suite
-
-`bun run test --all` runs every unit and integration test locally and prints a pass, fail, and "needs Drafts" summary. See [Running Tests Locally](#running-tests-locally).
-
-## Contributing
-
-When adding new tests:
-
-1. Use the appropriate template (unit vs integration)
-2. Follow the ServiceContainer pattern
-3. Use standardized test data
-4. Include all required dependencies
-5. Add descriptive test names and sections
-6. Always end with `test.summary()`
-7. Update test wrapper in `Library/Scripts/cp/tests/`
-8. Update this README if needed
-
-## Resources
-
-- **Testing Guide:** `.claude/prompts/testing-guide.md` - Comprehensive guide
-- **ServiceContainer Docs:** `src/Scripts/shared/core/ServiceContainer.js`
-- **Example Tests:**
-  - Unit: `unit/cp/text-utilities-test.js`
-  - Integration: `integration/cp/convert-draft-to-sheet-test.js`
-
-## Questions?
-
-Refer to:
-1. `.claude/prompts/testing-guide.md` for detailed patterns
-2. Existing test files for examples
-3. `fixtures/` directory for infrastructure details
+1. **A flow does not already cover it.** Read the recordings of the flows that run the code. Do not assert again what a recording shows. Test what it does not reach, or extend the flow when the behavior is an action's main path.
+2. **It tests the code, not a fake.** Assert on what the real code produced, not on what a fake was told or what a fixture already holds. A fake that does part of the code's job, such as handing over keys already in lowercase, hides the bug it should expose. Never define the logic under test inside the test.
+3. **It can fail for a real reason.** It fails when the behavior breaks, and only then. Do not copy values from the owner's settings (form IDs, recipients, area lists): editing them would fail the test with no code broken. Do not use `assert(true)`, assertions behind an `if` that skips silently, or cases that cannot tell two outcomes apart, such as a tally with as many losses as draws.
+4. **It runs.** It passes under `bun run test` in a fresh clone: no "needs Drafts", no rendered settings.
+5. **Prove it can fail.** Break the source line the test guards (flip a comparison, drop a `.toLowerCase()`), run `bun run test <filter>`, and watch the test fail. Then undo the change. If nothing fails, the test does not guard that line. For a bug fix, run the new test before the fix: it should fail.

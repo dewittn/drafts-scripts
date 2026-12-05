@@ -17,14 +17,15 @@ There are no tutorials or how-to guides yet. The change workflow (sizing, testin
 - [BVR Settings](reference/bvr-settings.md) - What each key in the BVR settings files means
 - [BVR Team File](reference/bvr-team-file.md) - The per-team runtime file, form links, and the migration commands
 - [Bug Backlog](reference/bug-backlog.md) - Known bugs found in the code, waiting to be fixed
-- [Testing Guide](reference/testing.md) - Comprehensive test suite documentation, infrastructure, and best practices
+- [Testing](reference/testing.md) - Kinds of test, running them, shared fakes, and the rules a new test follows
 - [TypeScript Migration](reference/typescript-migration.md) - Migration plan, with a resume guide at the top
 - [Type Check Findings](reference/typecheck-findings.md) - Baseline type check errors ranked by production impact
 
 ### 💡 [Explanation](explanation/)
 **Understanding-oriented** - Clarification, discussion, and context
 
-- [Test Migration](explanation/test-migration.md) - History and reasoning behind the test infrastructure migration
+- [Conventions Refactor Plan](explanation/conventions-refactor-plan.md) - The conventions refactor, merged into `dev`
+- [Season Architecture Plan](explanation/season-architecture-plan.md) - The BVR season rebuild
 
 ## Quick Links
 
