@@ -2,9 +2,6 @@
 dirPrefix: bvr/
 uiSettingsFile: ui.json
 teamSettingsFile: teams.json
-ppSettingsFile: practicePlans.json
-recordsFile: records.json
-ppDataFile: practicePlans.json
 teamFilesDir: teams/
 formLinksFile: formLinks.json
 staffFile: staff.json

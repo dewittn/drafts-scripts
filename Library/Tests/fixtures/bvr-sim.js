@@ -43,13 +43,16 @@ function bvrSimDrafts() {
 
 /**
  * @param {Record<string, any>} [answers]
- * @param {{ now?: Date, files?: Record<string, unknown>, drafts?: SimDraftSeed[], replies?: SimReplies }} [extra]
+ * @param {{ now?: Date, files?: Record<string, unknown>, withoutFiles?: string[], drafts?: SimDraftSeed[], replies?: SimReplies, actions?: Record<string, { file: string }> }} [extra]
  * @returns {DraftsSimulator}
  */
-function bvrSimulation(answers = {}, { now = bvrSimNow, files = {}, drafts = [], replies } = {}) {
+function bvrSimulation(answers = {}, { now = bvrSimNow, files = {}, withoutFiles = [], drafts = [], replies, actions } = {}) {
+  const simFiles = { ...bvrSimFiles(), ...files };
+  withoutFiles.forEach((path) => delete simFiles[path]);
   return new DraftsSimulator({
+    actions,
     now,
-    files: { ...bvrSimFiles(), ...files },
+    files: simFiles,
     drafts: [...bvrSimDrafts(), ...drafts],
     workspaces: ["BVR"],
     calendars: JSON.parse(bvrSimFixture("calendar.json")),

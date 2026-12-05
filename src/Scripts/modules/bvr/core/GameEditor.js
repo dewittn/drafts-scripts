@@ -27,7 +27,7 @@ class GameEditor {
 
   edit() {
     const game = this.#game;
-    if (!this.#season.ensureCurrentSeason()) return;
+    if (!this.#season.ensureCurrentSeason() || !this.#season.ensureDatedGames()) return;
 
     const settings = this.#ui.settingsCopy("editGame");
     if (game.recorded == false || game.draftID == undefined) {

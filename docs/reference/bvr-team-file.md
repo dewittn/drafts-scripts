@@ -3,9 +3,10 @@
 Status: introduced 2026-10-18 on `feature/season-architecture`, step 2 of
 [the season architecture plan](../explanation/season-architecture-plan.md).
 
-Each BVR team has one runtime file holding all of its seasons. It replaces
-`records.json` and `practicePlans.json` for teams that have one. Drafts writes
-it, it lives in iCloud beside the old files, and it is never in git.
+Each BVR team has one runtime file holding all of its seasons. It replaced
+`records.json` and `practicePlans.json`, which the Drafts scripts stopped reading
+on 2026-12-05; only the `bvr:migrate` commands below still use them. Drafts
+writes the team file, it lives in iCloud, and it is never in git.
 
 ```
 <Drafts>/Library/Data/bvr/teams/<teamID>.json
@@ -62,7 +63,7 @@ Each season entry:
 | `attendanceDraftID` | string or null | The season's roster draft. Record Attendance and Update Roster use it first, then `attendanceDraftID` in `teams.yaml`. An empty string, left by an old migration, means no draft, the same as null |
 | `teamEmailsDraftID` | string or null | The season's team email list (`## Player Emails` and `## Parent Emails`). Email Team creates it the first time it runs in a season |
 | `seasonRecordDraftID` | string or null | The season record draft. Copied verbatim from `records.json`, so an old `""` stays `""` |
-| `games` | Game[] | Exactly what `Game.toJSON()` writes, unchanged from `records.json`. Matched by `draftID`; a game without one is matched by its whole content, and repeats keep their count |
+| `games` | Game[] | Exactly what `Game.toJSON()` writes, unchanged from `records.json`. Every game has a `date`; Submit Game Report, Edit Game and Weekly Email name a game without one and stop. Matched by `draftID`; a game without one is matched by its whole content, and repeats keep their count |
 | `practicePlans` | object | Week key (`W7`) to practice plan draft ID |
 
 ## Season IDs
@@ -93,16 +94,16 @@ the same checks, pinned by `Library/Tests/fixtures/bvr/schema-cases.json`.
 - `bvr:migrate` stops before backing up or writing if any team file is
   unusable.
 
-## How the Drafts scripts choose storage
+## How the Drafts scripts read it
 
-`Season` picks the storage once per run, and `PracticePlan` and `Game` go
-through it.
+`Season` loads the team file once per run, and `PracticePlan` and `Game` go
+through it. The `current_season` template tag is the season ID (`2026-fall`)
+and `current_season_label` is the label.
 
-- **Team file exists:** read and write it. The `current_season` template tag
-  is the season ID (`2026-fall`) and `current_season_label` is the label.
-- **No team file:** behave as before against `records.json` and
-  `practicePlans.json`, and show one info message saying the team has not been
-  migrated. `current_season` is the year and so is `current_season_label`.
+A team with no team file gets a new, empty one in memory. Start New Season
+fills it in and saves it, which creates the file. Every action that needs a
+season stops before any prompt with "<team> has no team file. Run Start New
+Season first." Nothing writes the empty file until Start New Season saves it.
 
 A team file with no current season (`currentSeason: null`) stops Record Game
 Score, Submit Game Report, and both practice plan actions before any prompt,
@@ -166,8 +167,7 @@ one runtime file beside the team files:
 - **Term.** A season's term is its ID when the ID is `<year>-fall`,
   `<year>-winter`, or `<year>-spring` (any case, stored lowercase). Any other
   ID (`2026-27`) has no term, and its links live on the season, in
-  `formURLs`. Teams on the old files also keep links on their
-  `records.json` season.
+  `formURLs`.
 - **Lookup order** when a form is submitted: the season's own `formURLs`
   entry (an override), then the term's shared link, then a prompt. A link
   given at the prompt is saved for the term when the season has one, else on
@@ -192,10 +192,6 @@ one runtime file beside the team files:
   starts empty and is written on first save, an unusable one stops the
   action, and `bun run sync` pulls it but never pushes it.
   `bun run bvr:backup` copies it with the other JSON.
-
-Start New Season on a team with no team file and no data in the old files
-creates the team file. A team that has old data but no team file keeps the old
-behavior until `bvr:migrate` runs, so its history is not hidden.
 
 ## Commands
 
@@ -301,8 +297,7 @@ current season of a team-file team in one prompt, prefilled from the file:
   that makes one as Start New Season does and opens it.
 
 It saves once, through the store's validation, and the success message lists
-what changed. A team still on `records.json` is told to run `bvr:migrate`
-first.
+what changed. A team with no team file is told to run Start New Season.
 
 ## Choosing a team
 

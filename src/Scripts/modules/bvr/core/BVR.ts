@@ -79,10 +79,6 @@ class BVR {
     return `${this.dirPrefix}${this.settings.teamSettingsFile}`;
   }
 
-  get ppSettingsFile(): string {
-    return `${this.dirPrefix}${this.settings.ppSettingsFile}`;
-  }
-
   get defaultTemplateFile(): string {
     return this.settings.defaultTemplateFile;
   }
@@ -99,26 +95,8 @@ class BVR {
     return this.settings.workspace;
   }
 
-  get ppDataFile(): string {
-    const dataFile = this.settings.ppDataFile == undefined
-      ? `practicePlans.json`
-      : this.settings.ppDataFile;
-
-    return `${this.dirPrefix}${dataFile}`;
-  }
-
-  get ppData(): DataFile {
-    if (this.settings.ppData != undefined) return this.settings.ppData;
-
-    return new DataFile(this.ppDataFile);
-  }
-
   get coachingDraftID(): string {
     return this.settings.coachingDraftID;
-  }
-
-  get recordsFile(): string {
-    return `${this.dirPrefix}${this.settings.recordsFile}`;
   }
 
   get teamFilesDir(): string {

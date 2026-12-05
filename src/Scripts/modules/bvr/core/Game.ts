@@ -1,41 +1,30 @@
 class Game {
-  /** @type {BVR} */
-  #bvr;
-  /** @type {Team} */
-  #team;
-  #gameData = {};
-  #settings;
-  /** @type {TeamTemplateSettings} */
-  #tmplSettings;
-  #currentSeasonID;
-  #sport;
-  /** @type {BVRDependencies} */
-  #dependencies;
+  #bvr: BVR;
+  #team: Team;
+  #gameData: Partial<GameData> = {};
+  #settings: GameReportSettings | undefined;
+  #tmplSettings: TeamTemplateSettings;
+  #sport: Sport | undefined;
 
-  /**
-   * @param {BVRDependencies} [dependencies]
-   * @param {string} [uuid]
-   */
-  constructor(dependencies, uuid = draft.uuid) {
-    this.#dependencies = dependencies;
-
-    if (dependencies != undefined) {
-      this.#bvr = dependencies.bvr;
-      this.#team = dependencies.team;
-      this.#tmplSettings = dependencies.tmplSettings;
-    }
+  constructor(dependencies: BVRDependencies, uuid: string | null = draft.uuid) {
+    this.#bvr = dependencies.bvr;
+    this.#team = dependencies.team;
+    this.#tmplSettings = dependencies.tmplSettings;
 
     this.#gameData = this.#loadGameDataFromUUID(uuid);
   }
 
-  static fromJSON(dependencies, gameData) {
+  static fromJSON(dependencies: BVRDependencies, gameData: GameRecord): Game {
     const game = new Game(dependencies, null);
-    const date = gameData.date == undefined ? undefined : new Date(gameData.date);
-    game.#gameData = { ...gameData, date };
+    game.#gameData = Game.#dataFrom(gameData);
     return game;
   }
 
-  static scoreColumns(maxValue) {
+  static #dataFrom(record: GameRecord): GameData {
+    return { ...record, date: new Date(record.date) };
+  }
+
+  static scoreColumns(maxValue: number): string[][] {
     const columValues = Array.from(
       { length: maxValue + 1 },
       (e, i) => i.toString(),
@@ -43,7 +32,7 @@ class Game {
     return [columValues, columValues];
   }
 
-  static parseCalendarTitle(title) {
+  static parseCalendarTitle(title: string | undefined): CalendarGameTitle | undefined {
     if (title == undefined || title.includes("Game") == false) return undefined;
 
     const description = title.split(":")[1];
@@ -53,7 +42,7 @@ class Game {
     return { location: location.trim(), opponent: opponent.join("vs").trim() || undefined };
   }
 
-  static winLoseOrDraw(gameScore) {
+  static winLoseOrDraw(gameScore: string[]): GameResult {
     const bvrScore = Number(gameScore[0]);
     const theirScore = Number(gameScore[1]);
 
@@ -62,23 +51,15 @@ class Game {
     return "Draw";
   }
 
-  get bvr() {
-    if (!this.#bvr && this.#dependencies == undefined) {
-      if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
-      this.#bvr = new BVR();
-    }
+  get bvr(): BVR {
     return this.#bvr;
   }
 
-  get team() {
-    if (!this.#team && this.#dependencies == undefined) {
-      if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
-      this.#team = new Team();
-    }
+  get team(): Team {
     return this.#team;
   }
 
-  get sport() {
+  get sport(): Sport {
     if (!this.#sport) {
       if (typeof Sport == "undefined") require("modules/bvr/core/Sport.js");
       this.#sport = new Sport(this.teamPlays);
@@ -86,11 +67,11 @@ class Game {
     return this.#sport;
   }
 
-  set sport(value) {
+  set sport(value: Sport) {
     this.#sport = value;
   }
 
-  get settings() {
+  get settings(): GameReportSettings {
     if (!this.#settings) {
       this.#settings = this.team.gameReportSettings;
     }
@@ -101,203 +82,203 @@ class Game {
   // Getter/Setter
   // **********************
 
-  get ui() {
+  get ui(): UIService<BVRUISections> {
     return this.bvr.ui;
   }
 
-  get teamID() {
+  get teamID(): string {
     return this.team.id;
   }
 
-  get teamName() {
+  get teamName(): string {
     return this.team.name;
   }
 
-  get teamPlays() {
+  get teamPlays(): string {
     return this.team.plays;
   }
 
-  get selectedRows() {
+  get selectedRows(): number[] {
     return [this.sport.selectedValue, this.sport.selectedValue];
   }
 
-  get result() {
+  get result(): GameResult | undefined {
     return this.#gameData.result;
   }
 
-  set result(value) {
+  set result(value: GameResult | undefined) {
     this.#gameData.result = value;
   }
 
-  get opponent() {
+  get opponent(): string | undefined {
     return this.#gameData.opponent;
   }
 
-  set opponent(value) {
+  set opponent(value: string | undefined) {
     this.#gameData.opponent = value;
   }
 
-  get submitted() {
+  get submitted(): boolean | undefined {
     return this.#gameData.submitted;
   }
 
-  set submitted(value) {
+  set submitted(value: boolean) {
     this.#gameData.submitted = value;
   }
 
-  get draftID() {
+  get draftID(): string | undefined {
     return this.#gameData.draftID;
   }
 
-  set draftID(value) {
+  set draftID(value: string) {
     this.#gameData.draftID = value;
   }
 
-  get date() {
+  get date(): Date {
     if (this.#gameData?.date == undefined) return new Date();
     return this.#gameData.date;
   }
 
-  set date(value) {
+  set date(value: Date) {
     this.#gameData.date = value;
   }
 
-  get formattedDate() {
+  get formattedDate(): string {
     if (this.#gameData.formattedDate == undefined) return "";
 
     return this.#gameData.formattedDate;
   }
 
-  get reportDueDate() {
+  get reportDueDate(): string {
     if (this.date == undefined) return "";
 
     return this.bvr.formatDateMDY(adjustDate(this.date, "+1 day"));
   }
 
-  get googleFormDate() {
+  get googleFormDate(): string {
     const gameDate = new Date(this.date);
     return this.bvr.formatDateYMD(gameDate);
   }
 
-  get yearPlayed() {
+  get yearPlayed(): number | "" {
     if (this.date == undefined) return "";
 
     return this.date.getFullYear();
   }
 
-  get location() {
+  get location(): string | undefined {
     return this.#gameData.location;
   }
 
-  set location(value) {
+  set location(value: string | undefined) {
     this.#gameData.location = value;
   }
 
-  get locationGrammar() {
+  get locationGrammar(): string | undefined {
     if (this.location == "Home") return `at ${this.location.toLowerCase()}`;
 
     return this.location?.toLowerCase();
   }
 
-  get isHome() {
+  get isHome(): boolean {
     return this.location == "Home";
   }
 
-  get summary() {
+  get summary(): string {
     if (this.recorded == false) return "No game recorded.";
 
     return `${this.teamName} recorded a ${this.result?.toLowerCase()} ${this.locationGrammar} against ${this.opponent}, with a score of ${this.fullScore} on ${this.formattedDate}.`;
   }
 
-  get description() {
+  get description(): string {
     return `${this.location} vs ${this.opponent} (${this.formattedDate})`;
   }
 
-  get calOpponent() {
+  get calOpponent(): string | undefined {
     const calOpponent = this.#gameData.calOpponent;
     if (calOpponent == "") return undefined;
 
     return calOpponent;
   }
 
-  get calLocation() {
+  get calLocation(): string | undefined {
     const calLocation = this.#gameData.calLocation;
     if (calLocation == "") return undefined;
 
     return calLocation;
   }
 
-  get googleFormSettings() {
+  get googleFormSettings(): NamedFormSettings[] {
     return this.settings.googleFormSettings;
   }
 
-  get msgSettings() {
+  get msgSettings(): MessageSettings[] {
     return this.settings.messageSettings;
   }
 
-  get highlights() {
+  get highlights(): string {
     if (this.#gameData.highlights == undefined) return "";
 
     return this.#gameData.highlights;
   }
 
-  set highlights(value) {
+  set highlights(value: string) {
     this.#gameData.highlights = value;
   }
 
-  get comments() {
+  get comments(): string {
     if (this.#gameData.comments == undefined) return "";
 
     return this.#gameData.comments;
   }
 
-  set comments(value) {
+  set comments(value: string) {
     this.#gameData.comments = value;
   }
 
-  get score() {
+  get score(): string[] | undefined {
     return this.#gameData.score;
   }
 
-  set score(value) {
+  set score(value: string[] | undefined) {
     this.#gameData.score = value;
   }
 
-  get scoreUs() {
+  get scoreUs(): string {
     if (this.#gameData.score == undefined) return "";
     return this.#gameData.score[0];
   }
 
-  get scoreThem() {
+  get scoreThem(): string {
     if (this.#gameData.score == undefined) return "";
     return this.#gameData.score[1];
   }
 
-  get fullScore() {
+  get fullScore(): string | undefined {
     return this.#gameData.score?.join(" - ");
   }
 
-  get currentSeasonRecord() {
+  get currentSeasonRecord(): GameRecord[] {
     return this.team.season.currentSeasonRecord;
   }
 
-  get recorded() {
+  get recorded(): boolean {
     if (this.#gameData.recorded == undefined) return false;
 
     return this.#gameData.recorded;
   }
 
-  set recorded(value) {
+  set recorded(value: boolean) {
     this.#gameData.recorded = value;
   }
 
-  get appended() {
+  get appended(): boolean {
     if (this.#gameData.appended == undefined) return false;
 
     return this.#gameData.appended;
   }
 
-  set appended(value) {
+  set appended(value: boolean) {
     this.#gameData.appended = value;
   }
 
@@ -305,31 +286,32 @@ class Game {
   // Templating Getter/Setter
   // **********************
 
-  get headCoachName() {
+  get headCoachName(): string | undefined {
     return this.team.coachTags.hc_name || this.bvr.globalTags.hc_name;
   }
 
-  get gblTmplSettings() {
+  get gblTmplSettings(): GlobalTemplateSettings {
     return this.team.gblTmplSettings;
   }
 
-  get tmplSettingsGameReport() {
+  get tmplSettingsGameReport(): TmplSettings {
     return this.generateTmplSettings("gameReport");
   }
 
-  get tmplSettingsRecordRow() {
+  get tmplSettingsRecordRow(): TmplSettings {
     return this.generateTmplSettings("recordRow");
   }
 
-  get tmplSettingsMessage() {
-    return this.generateTmplSettings("Message");
+  get tmplSettingsMessage(): TmplSettings {
+    if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
+    return new TmplSettings(this.gblTmplSettings, {}, this);
   }
 
   // **********************
   // Public Functions
   // **********************
 
-  recordResult() {
+  recordResult(): void {
     if (!this.team.season.ensureCurrentSeason()) return;
 
     if (typeof GameCalendar == "undefined") require("modules/bvr/utils/GameCalendar.js");
@@ -345,7 +327,7 @@ class Game {
     if (this.recorded == false) return;
   }
 
-  recordDate(games = []) {
+  recordDate(games: CalendarGame[] = []): boolean {
     if (typeof GameCalendar == "undefined") require("modules/bvr/utils/GameCalendar.js");
     const { menuSettings, button } = this.bvr.ui.settingsCopy("recordDate");
     const picked = GameCalendar.pick(this.bvr.ui, games, { menuSettings, button });
@@ -353,18 +335,16 @@ class Game {
     if (picked.game != undefined) return this.#useCalendarGame(picked.game);
 
     const firstValue = menuSettings.menuItems[0]?.data?.value;
-    this.date = picked.choice == firstValue
-      ? new Date()
-      : this.#getDateFromPrompt();
+    const date = picked.choice == firstValue ? new Date() : this.#getDateFromPrompt();
+    if (date == undefined) return false;
 
-    if (this.date == undefined) return false;
-
+    this.date = date;
     this.#gameData.formattedDate = this.bvr.formatDateMDY(this.date);
     this.#readCalendarData();
     return true;
   }
 
-  recordOpponent() {
+  recordOpponent(): boolean {
     const { menuSettings, textField } = this.bvr.ui.settings("recordOpponent");
     if (this.calOpponent != undefined) {
       textField.data.initialText = this.calOpponent;
@@ -379,7 +359,7 @@ class Game {
     return true;
   }
 
-  recordLocation() {
+  recordLocation(): boolean {
     this.#gameData.location = this.calLocation != undefined
       ? this.calLocation
       : this.#getLocationFromPrompt();
@@ -388,7 +368,7 @@ class Game {
     return true;
   }
 
-  recordScore() {
+  recordScore(): boolean {
     const { menuSettings, pickerData } = this.bvr.ui.settings("recordScore");
     const pickerColums = Game.scoreColumns(this.sport.maxScore);
 
@@ -402,15 +382,14 @@ class Game {
     const scorePrompt = this.bvr.ui.buildMenu(menuSettings);
     if (scorePrompt.show() == false) return false;
 
-    const pickerValues = scorePrompt.fieldValues[pickerData.name];
-    this.#gameData.score = pickerValues.map((value, i) => {
-      return pickerColums[i][value];
-    });
-    this.#gameData.result = Game.winLoseOrDraw(this.score);
+    const pickerValues: number[] = scorePrompt.fieldValues[pickerData.name];
+    const score = pickerValues.map((value, i) => pickerColums[i][value]);
+    this.#gameData.score = score;
+    this.#gameData.result = Game.winLoseOrDraw(score);
     return true;
   }
 
-  toJSON() {
+  toJSON(): GameRecord {
     return {
       calOpponent: this.calOpponent,
       calLocation: this.calLocation,
@@ -429,7 +408,7 @@ class Game {
     };
   }
 
-  toGoogleFormData() {
+  toGoogleFormData(): GoogleFormAnswers {
     return {
       teamName: this.teamName,
       hcName: this.headCoachName,
@@ -450,27 +429,24 @@ class Game {
   // Private Functions
   // **********************
 
-  #loadGameDataFromUUID(uuid) {
+  #loadGameDataFromUUID(uuid: string | null): Partial<GameData> {
     if (uuid == undefined) return {};
 
-    const index = this.currentSeasonRecord.findIndex(
-      (game) => game.draftID == uuid,
-    );
-    if (index == -1) return {};
-
-    const gameData = this.currentSeasonRecord[index];
-    gameData.date = new Date(gameData.date);
-    return gameData;
+    const record = this.currentSeasonRecord.find((game) => game.draftID == uuid);
+    if (record?.date == undefined) return {};
+    return Game.#dataFrom(record);
   }
 
-  #unreportedGames() {
-    const calendar = GameCalendar.find(this.team.calendar);
+  #unreportedGames(): CalendarGame[] {
+    const calendarName = this.team.calendar;
+    if (calendarName == undefined) return [];
+    const calendar = GameCalendar.find(calendarName);
     if (calendar == undefined) return [];
     const { count, daysBack } = this.bvr.ui.settings("recordDate");
     return calendar.unreported(new Date(), this.currentSeasonRecord || [], { count, daysBack });
   }
 
-  #useCalendarGame(game) {
+  #useCalendarGame(game: CalendarGame): boolean {
     this.date = game.date;
     this.#gameData.formattedDate = this.bvr.formatDateMDY(this.date);
     this.#gameData.calOpponent = game.opponent;
@@ -478,7 +454,7 @@ class Game {
     return true;
   }
 
-  #getDateFromPrompt() {
+  #getDateFromPrompt(): Date | undefined {
     const { menuSettings } = this.bvr.ui.settings("getDateFromPrompt");
     const datePrompt = this.bvr.ui.buildMenu(menuSettings);
 
@@ -488,7 +464,7 @@ class Game {
     return datePrompt.fieldValues[fieldName];
   }
 
-  #getLocationFromPrompt() {
+  #getLocationFromPrompt(): string {
     const { menuSettings } = this.bvr.ui.settings("getLocationFromPrompt");
     const locationPrompt = this.bvr.ui.buildMenu(menuSettings);
 
@@ -497,8 +473,10 @@ class Game {
     return locationPrompt.buttonPressed;
   }
 
-  #readCalendarData() {
-    const cal = Calendar.find(this.team.calendar);
+  #readCalendarData(): false | void {
+    const calendarName = this.team.calendar;
+    if (calendarName == undefined) return;
+    const cal = Calendar.find(calendarName);
     if (cal == undefined) return;
 
     const startDate = adjustDate(this.date, "-12 hours");
@@ -519,7 +497,7 @@ class Game {
     this.#gameData.calOpponent = match.opponent;
   }
 
-  #validLocation(location) {
+  #validLocation(location: string): boolean {
     const validLocations = ["home", "away"];
     return validLocations.includes(location.toLowerCase());
   }
@@ -528,7 +506,7 @@ class Game {
   // Game Report Functions
   // **********************
 
-  generateReport() {
+  generateReport(): void {
     if (this.recorded == false || this.tmplSettingsGameReport == undefined) {
       return;
     }
@@ -541,8 +519,8 @@ class Game {
     this.#updateSeasonRecord();
   }
 
-  submitReport() {
-    if (!this.team.season.ensureCurrentSeason()) return;
+  submitReport(): void {
+    if (!this.team.season.ensureCurrentSeason() || !this.team.season.ensureDatedGames()) return;
 
     if (this.submitted) {
       this.ui.displayAppMessage(
@@ -557,7 +535,8 @@ class Game {
       if (this.ui.yesNoPrompt(menuSettings) == "no") return;
     }
 
-    const gameReportDraft = Draft.find(this.draftID);
+    const draftID = this.draftID;
+    const gameReportDraft = draftID == undefined ? undefined : Draft.find(draftID);
     if (gameReportDraft == undefined) {
       return this.ui.displayAppMessage(
         "error",
@@ -580,7 +559,7 @@ class Game {
     this.#updateSeasonRecord();
   }
 
-  resolveGoogleForms() {
+  resolveGoogleForms(): GoogleFormSubmission[] {
     const forms = this.googleFormSettings == undefined ? [] : this.googleFormSettings;
     return forms.flatMap((gform) => {
       const url = this.team.season.ensureFormURL(gform.name);
@@ -595,8 +574,8 @@ class Game {
     });
   }
 
-  generateTmplSettings(key) {
-    const tmplSettings = this.#tmplSettings?.[key] != undefined
+  generateTmplSettings(key: keyof TeamTemplateSettings): TmplSettings {
+    const tmplSettings = this.#tmplSettings[key] != undefined
       ? this.#tmplSettings[key]
       : {};
     if (typeof TmplSettings == "undefined") {
@@ -605,17 +584,17 @@ class Game {
     return new TmplSettings(this.gblTmplSettings, tmplSettings, this);
   }
 
-  #updateSeasonRecord() {
+  #updateSeasonRecord(): void {
     this.team.season.updateWith(this);
   }
 
-  sendMessages() {
+  sendMessages(): void {
     this.msgSettings.forEach((msgConfig) =>
       this.#createAndSendMessage(msgConfig)
     );
   }
 
-  #createAndSendMessage(msgConfig) {
+  #createAndSendMessage(msgConfig: MessageConfig): void {
     msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;
     const message = meesageFactory(msgConfig);
     message.compose();
@@ -623,7 +602,7 @@ class Game {
     if (message.messageText != "") message.send();
   }
 
-  submitGoogleForm(gformSettings) {
+  submitGoogleForm(gformSettings: GoogleFormSubmission): void {
     const { menuSettings } = this.ui.settings("submitGoogleForm");
     const dependencies = {
       settings: gformSettings,
@@ -638,13 +617,13 @@ class Game {
     formSubmittedPrompt.show();
   }
 
-  readReportComments(gameReportDraft) {
+  readReportComments(gameReportDraft: Draft): void {
     if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
     this.comments = this.#typedSectionText(gameReportDraft.lines, "## Other/Comments");
     this.highlights = this.#typedSectionText(gameReportDraft.lines, "## Highlights?");
   }
 
-  #typedSectionText(lines, heading) {
+  #typedSectionText(lines: string[], heading: string): string {
     const body = MarkdownSections.body(lines, heading) || [];
     const isInstruction = /^_.*_$/.test(`${body[0] || ""}`.trim());
     return (isInstruction ? body.slice(1) : body).join("\n").trim();
@@ -654,7 +633,7 @@ class Game {
   // Edit Game
   // **********************
 
-  editGame() {
+  editGame(): void {
     if (typeof GameEditor == "undefined") require("modules/bvr/core/GameEditor.js");
     return new GameEditor(this).edit();
   }

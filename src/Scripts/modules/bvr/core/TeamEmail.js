@@ -57,9 +57,6 @@ class TeamEmail {
    */
   create({ subject, body } = {}) {
     const season = this.#season;
-    if (!season.usesTeamFile) {
-      return this.#ui.displayAppMessage("info", `${season.teamName} still uses records.json. Run bun run bvr:migrate first.`);
-    }
     if (!season.ensureCurrentSeason()) return;
 
     const listDraft = this.#listDraft();

@@ -11,7 +11,7 @@
       "recipients": null,
       "attendanceDraftID": "ROSTER-2025-FALL",
       "seasonRecordDraftID": "",
-      "games": [{ "draftID": "OLD-GAME", "opponent": "Synthetic Rivals", "result": "Draw" }],
+      "games": [{ "draftID": "OLD-GAME", "opponent": "Synthetic Rivals", "date": "2025-10-04T19:00:00.000Z", "result": "Draw" }],
       "practicePlans": { "W3": "OLD-PLAN" }
     },
     "2026-fall": {
@@ -23,8 +23,8 @@
       "attendanceDraftID": "ROSTER-2026-FALL",
       "seasonRecordDraftID": "REC-2026-FALL",
       "games": [
-        { "draftID": "GAME-1", "opponent": "Synthetic A", "result": "Win", "appended": true },
-        { "draftID": "GAME-2", "opponent": "Synthetic B", "result": "Loss", "appended": true }
+        { "draftID": "GAME-1", "opponent": "Synthetic A", "date": "2026-09-12T19:00:00.000Z", "result": "Win", "appended": true },
+        { "draftID": "GAME-2", "opponent": "Synthetic B", "date": "2026-09-19T19:00:00.000Z", "result": "Loss", "appended": true }
       ],
       "practicePlans": { "W1": "PLAN-1" }
     }

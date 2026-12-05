@@ -854,17 +854,10 @@
     "count": 1
   },
   {
-    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
-    "code": 2740,
-    "message": "Type '{ ui: any; }' is missing the following properties from type 'BVR': #settings, #ui, #services, #staff, and 33 more.",
-    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
-    "code": 2740,
-    "message": "Type '{ calendar: string; coachNames: string[]; }' is missing the following properties from type 'Team': #bvr, #weekID, #ppData, #settings, and 70 more.",
-    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
+    "file": "Library/Tests/unit/bvr/edit-game-test.js",
+    "code": 2739,
+    "message": "Type '{ maxScore: number; selectedValue: number; }' is missing the following properties from type 'Sport': #settings, type, settingsFile, settings",
+    "line": "game.sport = { maxScore: 10, selectedValue: 6 };",
     "count": 1
   },
   {
@@ -877,28 +870,28 @@
   {
     "file": "Library/Tests/unit/bvr/season-storage-test.js",
     "code": 2740,
-    "message": "Type '{ currentSeasonData: { attendanceDraftID: string; }; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "message": "Type '{ attendanceDraftID: string; }' is missing the following properties from type 'SeasonData': label, startDate, endDate, recipients, and 3 more.",
     "line": "realTeam.season = { currentSeasonData: { attendanceDraftID: \"ROSTER-FROM-SEASON\" } };",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/season-storage-test.js",
     "code": 2740,
-    "message": "Type '{ currentSeasonData: { attendanceDraftID: null; }; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "message": "Type '{ attendanceDraftID: null; }' is missing the following properties from type 'SeasonData': label, startDate, endDate, recipients, and 3 more.",
     "line": "realTeam.season = { currentSeasonData: { attendanceDraftID: null } };",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/season-storage-test.js",
     "code": 2740,
-    "message": "Type '{ currentSeasonData: undefined; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "message": "Type '{ currentSeasonData: undefined; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 41 more.",
     "line": "realTeam.season = { currentSeasonData: undefined };",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/team-actions-test.js",
     "code": 2740,
-    "message": "Type '{ currentSeasonID: string; currentSeasonLabel: string; currentSeasonData: { attendanceDraftID: string; }; currentSeasonRecord: any[]; ensureCurrentSeason: () => boolean; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 39 more.",
+    "message": "Type '{ currentSeasonID: string; currentSeasonLabel: string; currentSeasonData: { attendanceDraftID: string; }; currentSeasonRecord: any[]; ensureCurrentSeason: () => boolean; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 37 more.",
     "line": "team.season = stubSeason();",
     "count": 1
   },
@@ -907,6 +900,13 @@
     "code": 2740,
     "message": "Type '{ teamEmail: { templateFile: string; draftTags: string[]; }; teamEmailList: { templateFile: string; }; }' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 4 more.",
     "line": "new TeamEmail({ bvr: { ui, staff }, team, tmplSettings }).create(message);",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/weekly-schedule-test.js",
+    "code": 2345,
+    "message": "Argument of type '{ bvr: {}; team: {}; tmplSettings: {}; }' is not assignable to parameter of type 'BVRDependencies'.   Types of property 'tmplSettings' are incompatible.     Type '{}' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 6 more.",
+    "line": "Game.fromJSON(gameDependencies, {",
     "count": 1
   },
   {
@@ -1120,17 +1120,24 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/Game.js",
+    "file": "src/Scripts/modules/bvr/core/Game.ts",
     "code": 2339,
     "message": "Property 'templateTags' does not exist on type 'TmplSettings'.",
     "line": "msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;",
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/Game.js",
+    "file": "src/Scripts/modules/bvr/core/Game.ts",
     "code": 2554,
     "message": "Expected 2 arguments, but got 1.",
     "line": "const shortcut = Shortcut.create(\"Complete Game Day Tasks\");",
+    "count": 1
+  },
+  {
+    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
+    "code": 18048,
+    "message": "'plan.draft' is possibly 'undefined'.",
+    "line": "tags.forEach((tag) => plan.draft.addTag(tag));",
     "count": 1
   },
   {

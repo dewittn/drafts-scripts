@@ -43,7 +43,7 @@ const staff = new Staff({
 });
 const listContent = "# MSG Team Emails\n\n## Player Emails\nana@school.org\n\n## Parent Emails\nrosa@example.com, ana@school.org\n";
 
-function setup({ season = {}, list = listContent, subject = "Practice moved", usesTeamFile = true, message = undefined } = {}) {
+function setup({ season = {}, list = listContent, subject = "Practice moved", message = undefined } = {}) {
   StubTemplate.created = [];
   drafts = list == null ? {} : { LIST: fakeDraft("LIST", list) };
   const ui = mockBVRUI({ "Email Team": { button: "create", fieldValues: { subject } } });
@@ -52,7 +52,6 @@ function setup({ season = {}, list = listContent, subject = "Practice moved", us
   const store = { updateSeason: (id, fields) => updates.push({ id, fields }), saves: 0, save() { this.saves++; } };
   const team = {
     season: {
-      usesTeamFile,
       teamName: "MSG Soccer",
       currentSeasonID: "2026-fall",
       currentSeasonData: entry,
@@ -111,9 +110,6 @@ test.assertEqual(messages(run.ui, "error").length, 1, "and says so");
 
 run = setup({ subject: "  " });
 test.assertEqual(StubTemplate.created.length, 0, "a blank subject creates nothing");
-
-run = setup({ usesTeamFile: false });
-test.assertEqual(StubTemplate.created.length, 0, "a team on records.json creates nothing");
 
 test.section("first run in a season");
 

@@ -10,7 +10,6 @@ require("modules/bvr/services/GoogleForm.js");
 require("modules/bvr/utils/Staff.js");
 require("modules/bvr/core/Team.js");
 require("modules/bvr/storage/TeamFileStore.js");
-require("modules/bvr/storage/LegacySeasonStore.js");
 require("modules/bvr/storage/FormLinkStore.js");
 
 const test = new TestAssertions("Season storage");
@@ -52,8 +51,6 @@ function mockBVR(teamFilePath, ui = mockBVRUI()) {
   return {
     ui,
     globalTags: {},
-    recordsFile: "../Tests/fixtures/bvr/no-records.json",
-    ppData: savable({}),
     staff: new Staff({ AG: { cell: "555-0101" }, HM: { cell: "555-0102" }, WK: { cell: "555-0103" }, AN: { cell: "555-0104" } }),
     pinned: [],
     pinDraft(workingDraft) {
@@ -115,6 +112,9 @@ function mockTeam(bvr, overrides = {}) {
 const infoMessages = (ui) =>
   ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "info").map((m) => m.message);
 
+const errorMessages = (ui) =>
+  ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message);
+
 function fakeGame(draftID, result = "Win") {
   return {
     draftID,
@@ -130,7 +130,7 @@ test.section("storage selection");
 
 let bvr = mockBVR(teamFixturePath);
 let team = mockTeam(bvr);
-test.assertEqual(team.season.usesTeamFile, true, "uses the team file when it exists");
+test.assertEqual(team.season.store.hasFile, true, "uses the team file when it exists");
 test.assertEqual(team.season.currentSeasonID, "2026-fall", "season ID comes from currentSeason");
 test.assertEqual(team.season.currentSeasonLabel, "2026 Fall", "label comes from the season entry");
 test.assertEqual(team.season.currentSeasonRecord.length, 2, "games come from the current season only");
@@ -140,14 +140,18 @@ test.assertDeepEqual(infoMessages(bvr.ui), [], "no migration message for a migra
 
 bvr = mockBVR(missingTeamFilePath);
 team = mockTeam(bvr);
-test.assertEqual(team.season.usesTeamFile, false, "falls back to the old files without a team file");
-test.assertEqual(team.season.currentSeasonID, thisYear, "old files keep the calendar year as the season");
-test.assertEqual(team.season.currentSeasonLabel, `${thisYear}`, "old files label the season with the year");
-test.assertEqual(team.season.startDate, "2026-08-31", "old files use the start date from teams.yaml");
-team.season.currentSeasonRecord;
-const messages = infoMessages(bvr.ui);
-test.assertEqual(messages.length, 1, "shows the not-migrated message once per run");
-test.assert(messages[0].includes("has not been migrated"), "message says the team has not been migrated");
+test.assertEqual(team.season.store.hasFile, false, "without a team file, the season starts from a new, unsaved one");
+test.assertEqual(team.season.currentSeasonID, null, "which has no current season");
+test.assertDeepEqual(team.season.currentSeasonRecord, [], "and no games");
+test.assertDoesNotThrow(() => new PracticePlan(team.dependencies).create(), "Create Practice Plan without a team file does not throw");
+test.assertDoesNotThrow(() => new Game(team.dependencies, "ANY-DRAFT").submitReport(), "nor does Submit Game Report");
+test.assertDeepEqual(
+  errorMessages(bvr.ui),
+  ["Test Team has no team file. Run Start New Season first.", "Test Team has no team file. Run Start New Season first."],
+  "each says the team has no team file and to run Start New Season",
+);
+test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 0, "before any prompt");
+test.assertDeepEqual(infoMessages(bvr.ui), [], "and there is no records.json fallback");
 
 test.section("TeamFileStore");
 
@@ -206,57 +210,6 @@ test.assertDeepEqual(
 test.assertEqual("formURL" in file.seasons["2026-fall"], false, "and drops the old null formURL key");
 test.assertEqual(file.saves, 1, "and saves the team file");
 
-test.section("LegacySeasonStore");
-
-let loads = 0;
-const legacyRecords = savable({
-  "test-team": {
-    2024: [{ draftID: "BARE" }],
-    2026: { seasonRecordDraftID: "REC-2026", seasonRecordData: [{ draftID: "L-1" }] },
-  },
-});
-const legacyPlans = savable({ "test-team": { "2026W2": "LP-2" } });
-const legacy = (year, records = legacyRecords, plans = legacyPlans) =>
-  new LegacySeasonStore({
-    teamID: "test-team",
-    year,
-    startDate: "2026-03-02",
-    loadRecords: () => {
-      loads++;
-      return records;
-    },
-    loadPracticePlans: () => plans,
-  });
-
-const legacyStore = legacy(2026);
-test.assertEqual(loads, 0, "records load on first use, not on construction");
-test.assertEqual(legacyStore.games.length, 1, "games come from seasonRecordData");
-test.assertEqual(loads, 1, "records load once");
-test.assertEqual(legacyStore.seasonRecordDraftID, "REC-2026", "season record draft ID from records.json");
-test.assertEqual(legacyStore.practicePlanKey("W2"), "2026W2", "practice plans are keyed by year and week");
-test.assertEqual(legacyStore.practicePlans["2026W2"], "LP-2", "reads plans from practicePlans.json");
-legacyStore.savePracticePlan("2026W3", "LP-3");
-test.assertEqual(legacyPlans["test-team"]["2026W3"], "LP-3", "saves plans into practicePlans.json");
-test.assertEqual(legacyPlans.saves, 1, "saving a plan writes practicePlans.json");
-legacyStore.deletePracticePlan("2026W3");
-test.assertEqual(legacyPlans["test-team"]["2026W3"], undefined, "deletes plans from practicePlans.json");
-test.assertEqual(legacyPlans["test-team"]["2026W2"], "LP-2", "and leaves the other weeks");
-test.assertEqual(legacyPlans.saves, 2, "deleting a plan writes practicePlans.json");
-test.assertDeepEqual(legacy(2024).games, [], "a bare-array season shows no games, as before");
-test.assertEqual(legacyStore.hasTeamData, true, "hasTeamData sees the team's records");
-test.assertEqual(legacy(2026, savable({}), savable({})).hasTeamData, false, "hasTeamData is false for a new team");
-
-const linkRecords = savable({ "test-team": { 2026: { seasonRecordDraftID: "R", seasonRecordData: [] } } });
-const linkStore = legacy(2026, linkRecords);
-test.assertDeepEqual(linkStore.formURLs, {}, "an unmigrated season starts with no form links");
-linkStore.saveFormURL("varsity-score-report", "https://docs.google.com/forms/d/e/OLD");
-test.assertDeepEqual(
-  linkRecords["test-team"][2026].formURLs,
-  { "varsity-score-report": "https://docs.google.com/forms/d/e/OLD" },
-  "an unmigrated team keeps form links on its records.json season",
-);
-test.assertEqual(linkRecords.saves, 1, "and saves records.json");
-
 test.section("Season.updateWith");
 
 bvr = mockBVR(teamFixturePath);
@@ -291,6 +244,7 @@ test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 8, 13)), 1
 test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 9, 18)), 6, "Oct 18 is week 6");
 test.assertEqual(PracticePlan.weekNumber("2026-11-16", new Date(2027, 0, 4)), 8, "weeks keep counting into January");
 test.assertEqual(PracticePlan.weekNumber("2026-11-16", new Date(2026, 10, 9)), 0, "the week before the start is week 0");
+test.assertThrows(() => PracticePlan.weekNumber("", new Date(2026, 8, 7)), "an empty start date is refused by name", "not a start date");
 
 bvr = mockBVR(teamFixturePath);
 team = mockTeam(bvr);
@@ -305,11 +259,6 @@ file = teamFixture();
 file.seasons["2026-fall"].startDate = null;
 team.season.store = new TeamFileStore(file);
 test.assertEqual(new PracticePlan(team.dependencies).teamStartDate, "2026-08-31", "no season start date falls back to teams.yaml");
-
-bvr = mockBVR(missingTeamFilePath);
-team = mockTeam(bvr);
-plan = new PracticePlan(team.dependencies);
-test.assertEqual(plan.planID, `${thisYear}W${PracticePlan.weekNumber("2026-08-31", planMonday)}`, "old files keep <year>W<week>");
 
 test.section("Start New Season");
 
@@ -356,12 +305,6 @@ file = teamFixture();
 team.season.store = new TeamFileStore(file);
 team.season.startNewSeason();
 test.assertEqual(file.saves, 0, "cancelling the prompt changes nothing");
-
-bvr = mockBVR(missingTeamFilePath, mockBVRUI(startResponse("2026-winter")));
-team = mockTeam(bvr);
-team.season.store = legacy(2026);
-team.season.startNewSeason();
-test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 0, "an unmigrated team with history keeps the old flow");
 
 function teamFixtureWithWinter(startDate = null) {
   const winterFile = teamFixture();
@@ -418,6 +361,18 @@ test.assertEqual(
   "each says the season has no start date",
 );
 
+bvr = mockBVR(teamFixturePath);
+team = mockTeam(bvr, { startDate: "" });
+file = teamFixture();
+file.seasons["2026-fall"].startDate = null;
+team.season.store = new TeamFileStore(file);
+test.assertDoesNotThrow(() => new PracticePlan(team.dependencies).create(), "an empty start date in teams.yaml does not throw");
+test.assertEqual(
+  infoMessages(bvr.ui).filter((m) => m.includes("has no start date")).length,
+  1,
+  "it counts as no start date",
+);
+
 test.section("unusable team file");
 
 bvr = mockBVR("../Tests/fixtures/bvr/team-file-half-synced.json");
@@ -427,7 +382,7 @@ test.assert(
   bvr.ui.getInteractionsByType("appMessage").some((m) => m.messageType == "error" && m.message.includes("Nothing was changed")),
   "shows an error saying nothing was changed",
 );
-test.assertDeepEqual(infoMessages(bvr.ui), [], "does not fall back to records.json");
+test.assertDeepEqual(infoMessages(bvr.ui), [], "and shows nothing else");
 
 file = savable({ teamID: "test-team", seasons: {} });
 test.assertThrows(() => new TeamFileStore(file).save(), "refuses to save a file that would not load back", "not saved");
@@ -490,14 +445,6 @@ test.assertEqual(sharedSettings.menuSettings.menuItems.length, 1, "the shared ui
 test.assertEqual(TeamFileStore.isValidSeasonID("2026-27"), true, "2026-27 is a valid name");
 test.assertEqual(TeamFileStore.isValidSeasonID("2026"), false, "a bare year needs a name");
 test.assertEqual(TeamFileStore.isValidSeasonID("2026-fall/x"), false, "no slashes");
-
-test.section("legacy flows");
-
-bvr = mockBVR(missingTeamFilePath, mockBVRUI());
-team = mockTeam(bvr);
-team.season.store = legacy(2026);
-team.season.startNewSeason();
-test.assert(infoMessages(bvr.ui).some((m) => m.includes("already has a season record draft")), "says the record draft exists");
 
 test.section("form links");
 
@@ -794,10 +741,9 @@ test.assertDeepEqual(team.linksFile.terms, {}, "and nothing is shared");
 
 bvr = mockBVR(missingTeamFilePath, mockBVRUI(editAnswers()));
 team = mockTeam(bvr);
-team.season.store = legacy(2026);
 team.season.editCurrentSeason();
-test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 0, "an unmigrated team gets no prompt");
-test.assert(infoMessages(bvr.ui).some((m) => m.includes("Run bun run bvr:migrate first")), "and is told to migrate first");
+test.assertEqual(bvr.ui.getInteractionsByType("buildMenu").length, 0, "a team without a team file gets no prompt");
+test.assert(errorMessages(bvr.ui).includes("Test Team has no team file. Run Start New Season first."), "and is told to run Start New Season");
 
 test.section("Start New Season recipients");
 
@@ -1103,5 +1049,33 @@ test.assertDeepEqual(startPromptOn(2026, 9, 25), { seasonID: "2026-fall", firstD
 test.assertDeepEqual(startPromptOn(2026, 9, 24), { seasonID: "2026-fall", firstDay: "2026-10-26" }, "on a Saturday: two days later");
 test.assertDeepEqual(startPromptOn(2026, 11, 31), { seasonID: "2026-fall", firstDay: "2027-01-04" }, "on Dec 31: the Monday in the new year, with this year's season name");
 test.assertDeepEqual(startPromptOn(2027, 0, 1), { seasonID: "2027-fall", firstDay: "2027-01-04" }, "on Jan 1: the new year's season name");
+
+test.section("a stored game with no date");
+
+bvr = mockBVR(teamFixturePath);
+team = mockTeam(bvr);
+file = teamFixture();
+file.seasons["2026-fall"].games.push({ draftID: "UNDATED", opponent: "Milton", recorded: true });
+team.season.store = new TeamFileStore(file);
+const undated = new Game(team.dependencies, "UNDATED");
+test.assertEqual(Number.isNaN(undated.date.getTime()), false, "loading it never makes an Invalid Date");
+test.assertDoesNotThrow(() => undated.submitReport(), "Submit Game Report does not throw");
+test.assertDoesNotThrow(() => undated.editGame(), "nor does Edit Game");
+const undatedMessage = "A game in the season record has no date (vs Milton). Add its date to the team file, then try again.";
+test.assertDeepEqual(errorMessages(bvr.ui), [undatedMessage, undatedMessage], "each names the game and stops");
+test.assertEqual(file.saves, 0, "and nothing is saved");
+
+test.section("no calendar or report draft to look up");
+
+const lookups = [];
+/** @type {any} */ (globalThis).Calendar = { find: (name) => lookups.push(`Calendar ${name}`) && undefined };
+/** @type {any} */ (globalThis).Draft = { find: (uuid) => lookups.push(`Draft ${uuid}`) && undefined };
+bvr = mockBVR(teamFixturePath, mockBVRUI({ "Day of Game": { button: "today" } }));
+bvr.formatDateMDY = () => "10-14-2026";
+team = mockTeam(bvr);
+new Game(team.dependencies, "NOT-RECORDED").recordResult();
+new Game(team.dependencies, "NOT-RECORDED").submitReport();
+test.assertDeepEqual(lookups, [], "a team with no calendar and a game with no report draft look nothing up");
+test.assert(errorMessages(bvr.ui).includes("gameReportDraft could not be found"), "Submit Game Report still says the report draft could not be found");
 
 test.summary();

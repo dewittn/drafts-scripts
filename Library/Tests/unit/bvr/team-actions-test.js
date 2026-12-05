@@ -55,8 +55,8 @@ function makeTeam(teamID, promptResponses = {}) {
     levelSettings: () => ({}),
     formatDateMDY: () => "10-21-2026",
     formatDateYMD: () => "2026-10-21",
+    pinDraft: () => {},
     defaultTemplateFile: "practice-plan.md",
-    ppData: { practicePlanFile: "an-old-template.md" },
     cleanUpName: (line) => line.replace(/^- \[[ x]\]/, "").replace(/\(.*$/, "").trim(),
   };
   ServiceContainer.getInstance().register("bvr", () => bvr, true);
@@ -389,6 +389,64 @@ for (const [label, content] of [
   test.assertEqual(busDraft.content, content, `${label}: the draft is left alone`);
   test.assert(infoMessages(ui).includes("Submit today's attendance before making the bus list."), `${label}: and says to submit first`);
 }
+
+test.section("Attendance with no roster draft");
+
+/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
+({ team, ui } = makeTeam("fixture-ms"));
+/** @type {any} */ (team.season).currentSeasonData = { attendanceDraftID: null };
+editorText.length = 0;
+test.assertEqual(team.takeAttendance(), false, "Record Attendance stops, so nothing is submitted");
+test.assertDoesNotThrow(() => team.toggleBusList(), "Bus Ride Home stops without a script error");
+test.assertDoesNotThrow(() => team.clearAttendance(), "Clear Attendance stops without a script error");
+test.assertDoesNotThrow(() => team.copyPlayerNames(), "Copy Player Names stops without a script error");
+test.assertEqual(ui.getInteractionsByType("error").length, 4, "each shows the missing roster error");
+test.assertDeepEqual(editorText, [], "and nothing reaches the editor");
+
+test.section("roster date line");
+
+const rosterWithDateLine = (dateLine) =>
+  ["# Attendance: FM 2026 Fall", "[[BVR Coaching]]", dateLine, "- [ ] Recorded", "- [ ] Submitted", "---", "", "- [ ] Here Player (7)"]
+    .filter((line) => line != null)
+    .join("\n");
+const repairedLines = (dateLine) => Attendance.withDate(rosterWithDateLine(dateLine), "2026-12-05").split("\n");
+const repairedHead = ["_For: 2026-12-05_", "- [ ] Recorded", "- [ ] Submitted"];
+
+for (const [label, dateLine] of [
+  ["_For_", "_For_"],
+  ["_for_", "_for_"],
+  ["For:", "For:"],
+  ["_For:", "_For:"],
+  ["_For:_", "_For:_"],
+  ["_For: _", "_For: _"],
+  ["a blank line", ""],
+]) {
+  test.assertDeepEqual(repairedLines(dateLine).slice(2, 5), repairedHead, `${label} on line 3 becomes today's date line`);
+}
+test.assertDeepEqual(repairedLines(null).slice(2, 5), repairedHead, "a deleted date line is put back above Recorded and Submitted");
+test.assertEqual(repairedLines(null).length, rosterWithDateLine("_For: _").split("\n").length, "without losing a line");
+test.assertEqual(repairedLines("_For: 2026-12-04 · Bus home_")[2], "_For: 2026-12-05 · Bus home_", "an old date is replaced where it sits");
+
+/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
+({ team, ui } = makeTeam("fixture-ms"));
+const undatedRoster = { ...fakeDraft("ROSTER", attendanceTaken("2026-10-21").replace("_For: 2026-10-21_", "_For: _")), tasks: [], resetTask: () => true };
+/** @type {any} */ (globalThis).draft = undatedRoster;
+test.assertEqual(team.takeAttendance(), false, "Record Attendance on a roster with no date starts a new day");
+test.assertEqual(undatedRoster.content.split("\n")[2], "_For: 2026-10-21_", "and writes today's date on the _For: line");
+
+const rosterLines = attendanceTaken("2026-10-21").split("\n");
+const rosterWithoutDateLine = Object.assign(fakeDraft("ROSTER", rosterLines.filter((line, index) => index != 2).join("\n")), { tasks: [], resetTask: () => true });
+/** @type {any} */ (globalThis).draft = rosterWithoutDateLine;
+test.assertEqual(team.takeAttendance(), false, "Record Attendance on a roster whose date line was deleted starts a new day");
+test.assertDeepEqual(
+  rosterWithoutDateLine.content.split("\n"),
+  [...rosterLines.slice(0, 2), "_For: 2026-10-21_", ...rosterLines.slice(3)],
+  "and puts the date line back, with Recorded and Submitted below it",
+);
+const repairedRoster = rosterWithoutDateLine.content;
+test.assertEqual(team.takeAttendance(), false, "the next run the same day reads it as a normal roster");
+test.assertEqual(rosterWithoutDateLine.content, repairedRoster, "so it is not reset again");
+test.assert(infoMessages(ui).includes("Addendace has already been submitted today."), "and says today's attendance was already submitted");
 
 test.section("Copy Player Names");
 

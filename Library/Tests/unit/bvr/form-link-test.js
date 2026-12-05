@@ -23,7 +23,7 @@ test.assertEqual(FormLinkStore.termFor("2026-Winter"), "2026-winter", "case does
 test.assertEqual(FormLinkStore.termFor("2027-spring"), "2027-spring", "2027-spring is a term");
 test.assertEqual(FormLinkStore.termFor("2026-27"), undefined, "2026-27 has no term");
 test.assertEqual(FormLinkStore.termFor("2026-summer"), undefined, "summer is not a term");
-test.assertEqual(FormLinkStore.termFor(2026), undefined, "a bare year (old files) has no term");
+test.assertEqual(FormLinkStore.termFor("2026"), undefined, "a bare-year season has no term");
 
 test.section("validation");
 

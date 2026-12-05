@@ -11,10 +11,6 @@ interface BVRSettings {
   dirPrefix?: string;
   uiSettingsFile: string;
   teamSettingsFile: string;
-  ppSettingsFile: string;
-  recordsFile: string;
-  ppDataFile?: string;
-  ppData?: DataFile;
   teamFilesDir?: string;
   formLinksFile?: string;
   staffFile: string;
@@ -41,6 +37,12 @@ interface MessageSettings {
   ccRecipients?: string[];
   bodyText?: string;
   subjectLine?: string;
+}
+
+interface MessageConfig extends MessageSettings {
+  templateTags?: TemplateTags;
+  msgTemplateTag?: string;
+  attendanceDraft?: Draft;
 }
 
 interface TeamData {
@@ -92,6 +94,34 @@ interface FormSettings {
 }
 
 type FormsFile = Record<string, FormSettings>;
+
+interface NamedFormSettings extends FormSettings {
+  name: string;
+}
+
+interface GoogleFormSubmission extends NamedFormSettings {
+  url: string;
+}
+
+type GoogleFormAnswers = Record<string, string | undefined>;
+
+interface AbsenceAnswers {
+  allPresent: string | undefined;
+  excused: string | undefined;
+  unexcused: string | undefined;
+}
+
+interface AttendanceSettings {
+  absencesMsgConfig?: MessageSettings;
+  noAbsencesMsgConfig?: MessageSettings;
+  formSettings?: NamedFormSettings;
+  formTeam?: string;
+}
+
+interface GameReportSettings {
+  messageSettings: MessageSettings[];
+  googleFormSettings: NamedFormSettings[];
+}
 
 interface LevelSettings {
   attendance?: { absences?: MessageSettings; noAbsences?: MessageSettings; form?: string; formTeam?: string };
@@ -149,6 +179,12 @@ interface PickerData {
 interface WeekPrompts {
   weekMenu: MenuPrompt;
   datePrompt: MenuPrompt;
+}
+
+interface PracticePlanMark {
+  flag: string;
+  tags?: string[];
+  message?: string;
 }
 
 interface PlayerPicker {
@@ -218,7 +254,7 @@ interface BVRUISections {
   deletePracticePlan: { pickPlan: PromptText; confirmPrompt: PromptText };
   practicePlanWeek: WeekPrompts;
   practicePlanTodos: { dialog: MenuPrompt };
-  practicePlanMarks: Record<"plan" | "test", { flag: string; tags?: string[]; message?: string }>;
+  practicePlanMarks: { plan: PracticePlanMark; test: PracticePlanMark & { message: string } };
   weeklySchedule: WeekPrompts & {
     lastWeekPage: { menuTitle: string };
     wording: Record<string, string>;
@@ -248,3 +284,74 @@ interface StaffMember {
 interface StaffFile {
   people: Record<string, StaffMember>;
 }
+
+type GameResult = "Win" | "Loss" | "Draw";
+
+interface GameRecord {
+  calOpponent?: string;
+  calLocation?: string;
+  opponent?: string;
+  location?: string;
+  date: string | Date;
+  score?: string[];
+  result?: GameResult;
+  formattedDate?: string;
+  draftID?: string;
+  highlights?: string;
+  comments?: string;
+  recorded?: boolean;
+  appended?: boolean;
+  submitted?: boolean;
+}
+
+interface GameData extends Omit<GameRecord, "date"> {
+  date: Date;
+}
+
+interface CalendarGameTitle {
+  location: string;
+  opponent: string | undefined;
+}
+
+interface CalendarGame {
+  date: Date;
+  opponent: string;
+  location: string;
+}
+
+type ScheduleTags = Record<string, string>;
+
+type ScheduleEvent = Pick<Event, "title" | "notes" | "startDate" | "endDate">;
+
+type RecordRebuildOutcome ="missing" | "noTable" | "declined" | "rebuilt";
+
+type FormURLs = Record<string, string>;
+
+type PracticePlanIDs = Record<string, string>;
+
+interface SeasonRecipients {
+  attendance?: string[];
+  gameReport?: string[];
+}
+
+interface SeasonCoaches {
+  head?: string;
+  assistants?: string[];
+}
+
+interface SeasonData {
+  label: string;
+  startDate: string | null;
+  endDate: string | null;
+  formURLs?: FormURLs;
+  formURL?: null;
+  recipients: SeasonRecipients | null;
+  coaches?: SeasonCoaches | null;
+  ccStaff?: string[] | null;
+  attendanceDraftID: string | null;
+  teamEmailsDraftID: string | null;
+  seasonRecordDraftID: string | null;
+  games: GameRecord[];
+  practicePlans?: PracticePlanIDs;
+}
+

@@ -40,6 +40,7 @@ class WeeklySchedule {
   }
 
   create(date) {
+    if (!this.#team.season.ensureDatedGames()) return;
     const monday = date == undefined ? WeeklySchedule.pickWeek(this.ui, "weeklySchedule") : WeeklySchedule.scheduleMonday(date);
     if (monday == undefined) return;
 

@@ -42,12 +42,6 @@ class SeasonEditor {
 
   edit() {
     const season = this.#season;
-    if (!season.usesTeamFile) {
-      return this.#ui.displayAppMessage(
-        "info",
-        `${season.teamName} still uses records.json. Run bun run bvr:migrate first, then edit its season.`,
-      );
-    }
     if (!season.ensureCurrentSeason()) return;
 
     const entry = season.currentSeasonData;

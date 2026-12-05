@@ -1,65 +1,48 @@
 class Season {
-  /** @type {BVR} */
-  #bvr;
-  /** @type {Team} */
-  #team;
-  /** @type {TeamTemplateSettings} */
-  #tmplSettings;
-  #store;
-  #formLinks;
-  #seasonFormLinks;
-  /** @type {BVRDependencies} */
-  #dependencies;
+  #bvr: BVR;
+  #team: Team;
+  #tmplSettings: TeamTemplateSettings;
+  #store: TeamFileStore | undefined;
+  #formLinks: FormLinkStore | undefined;
+  #seasonFormLinks: SeasonFormLinks | undefined;
+  #dependencies: BVRDependencies;
+  declare recordsDraft: Draft | undefined;
 
-  /**
-   * @param {BVRDependencies} [dependencies]
-   */
-  constructor(dependencies) {
+  constructor(dependencies: BVRDependencies) {
     this.#dependencies = dependencies;
-
-    if (dependencies != undefined) {
-      this.#bvr = dependencies.bvr;
-      this.#team = dependencies.team;
-      this.#tmplSettings = dependencies.tmplSettings;
-    }
+    this.#bvr = dependencies.bvr;
+    this.#team = dependencies.team;
+    this.#tmplSettings = dependencies.tmplSettings;
   }
 
   // **********************
   // Getters/Setters
   // **********************
 
-  get bvr() {
-    if (!this.#bvr && this.#dependencies == undefined) {
-      if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
-      this.#bvr = new BVR();
-    }
+  get bvr(): BVR {
     return this.#bvr;
   }
 
-  get team() {
-    if (!this.#team && this.#dependencies == undefined) {
-      if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
-      this.#team = new Team();
-    }
+  get team(): Team {
     return this.#team;
   }
 
-  get store() {
+  get store(): TeamFileStore {
     if (!this.#store) this.#store = this.#selectStore();
     return this.#store;
   }
 
-  set store(value) {
+  set store(value: TeamFileStore) {
     this.#store = value;
   }
 
-  get formLinks() {
+  get formLinks(): FormLinkStore {
     if (!this.#formLinks) {
       if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
       try {
         this.#formLinks = FormLinkStore.load(this.bvr.formLinksFile);
       } catch (error) {
-        const message = `${error.message}. Nothing was changed. If iCloud is still syncing, wait and try again.`;
+        const message = `${error instanceof Error ? error.message : error}. Nothing was changed. If iCloud is still syncing, wait and try again.`;
         this.ui.displayAppMessage("error", message);
         throw new Error(message);
       }
@@ -67,11 +50,11 @@ class Season {
     return this.#formLinks;
   }
 
-  set formLinks(value) {
+  set formLinks(value: FormLinkStore) {
     this.#formLinks = value;
   }
 
-  get seasonFormLinks() {
+  get seasonFormLinks(): SeasonFormLinks {
     if (!this.#seasonFormLinks) {
       if (typeof SeasonFormLinks == "undefined") require("modules/bvr/utils/SeasonFormLinks.js");
       this.#seasonFormLinks = new SeasonFormLinks(this);
@@ -79,82 +62,73 @@ class Season {
     return this.#seasonFormLinks;
   }
 
-  get term() {
-    if (!this.usesTeamFile) return undefined;
+  get term(): string | undefined {
     if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
     return FormLinkStore.termFor(this.currentSeasonID);
   }
 
-  get usesTeamFile() {
-    return this.store.isTeamFile;
-  }
-
-  get ui() {
+  get ui(): UIService<BVRUISections> {
     return this.bvr.ui;
   }
 
-  get globalTemplateTags() {
+  get globalTemplateTags(): TemplateTags {
     return this.bvr.globalTags;
   }
 
-  get defaultDraftTags() {
+  get defaultDraftTags(): string[] {
     return [this.team.defaultTag];
   }
 
-  get recordsFile() {
-    return this.bvr.recordsFile;
-  }
-
-  get teamFilePath() {
+  get teamFilePath(): string {
     return this.bvr.teamFilePath(this.teamID);
   }
 
-  get teamID() {
+  get teamID(): string {
     return this.team.id;
   }
 
-  get teamName() {
+  get teamName(): string {
     return this.team.name;
   }
 
-  get currentSeasonID() {
+  get currentSeasonID(): string | null {
     return this.store.seasonID;
   }
 
-  get currentSeasonLabel() {
+  get currentSeasonLabel(): string | null {
     return this.store.label;
   }
 
-  get currentSeasonData() {
+  get currentSeasonData(): SeasonData | undefined {
     return this.store.season;
   }
 
-  get currentSeasonRecord() {
+  get currentSeasonRecord(): GameRecord[] {
     return this.store.games;
   }
 
-  set currentSeasonRecord(arry) {
+  set currentSeasonRecord(arry: GameRecord[]) {
     this.store.games = arry;
   }
 
-  get seasonRecordDraftID() {
+  get seasonRecordDraftID(): string | undefined {
     return this.store.seasonRecordDraftID;
   }
 
-  get startDate() {
+  get startDate(): string | undefined {
     const seasonStart = this.store.startDate;
     return seasonStart != undefined ? seasonStart : this.team.startDate;
   }
 
-  get gblTmplSettings() {
+  get gblTmplSettings(): GlobalTemplateSettings {
     return this.team.gblTmplSettings;
   }
 
-  get tmplSettingsSeasonRecord() {
+  get tmplSettingsSeasonRecord(): TmplSettings {
     if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
     return new TmplSettings(
       this.gblTmplSettings,
-      this.#tmplSettings?.seasonRecord,
+      this.#tmplSettings.seasonRecord,
     );
   }
 
@@ -162,19 +136,26 @@ class Season {
   // Public Functions
   // **********************
 
-  ensureCurrentSeason() {
+  ensureCurrentSeason(): boolean {
     if (this.currentSeasonData != undefined) return true;
 
-    this.ui.displayAppMessage(
-      "error",
-      `${this.teamName} has no current season. Run Start New Season first.`,
-    );
+    const problem = this.store.hasFile ? "has no current season" : "has no team file";
+    this.ui.displayAppMessage("error", `${this.teamName} ${problem}. Run Start New Season first.`);
     return false;
   }
 
-  ensureFormURL(formName) {
+  ensureDatedGames(): boolean {
+    const undated = this.currentSeasonRecord.find((game) => game.date == undefined);
+    if (undated == undefined) return true;
+
+    const game = undated.opponent ? `vs ${undated.opponent}` : `draft ${undated.draftID}`;
+    this.ui.displayAppMessage("error", `A game in the season record has no date (${game}). Add its date to the team file, then try again.`);
+    return false;
+  }
+
+  ensureFormURL(formName: string): string | undefined {
     const links = this.seasonFormLinks;
-    if (this.usesTeamFile) links.liftSeasonLinks(this.currentSeasonID);
+    links.liftSeasonLinks(this.currentSeasonID);
 
     const effective = links.effective(formName, this.store.formURLs, this.term);
     if (effective.url) return effective.url;
@@ -187,7 +168,7 @@ class Season {
     return url;
   }
 
-  updateWith(game) {
+  updateWith(game: Game): void {
     if (game == undefined) {
       return this.ui.displayAppMessage("error", "Game data missing!");
     }
@@ -196,7 +177,7 @@ class Season {
     this.#saveRecordsData(game);
   }
 
-  rebuildRecordWith(game, oldRow) {
+  rebuildRecordWith(game: Game, oldRow: string): RecordRebuildOutcome | void {
     if (game == undefined) {
       return this.ui.displayAppMessage("error", "Game data missing!");
     }
@@ -206,17 +187,17 @@ class Season {
     return outcome;
   }
 
-  recordRow(game) {
+  recordRow(game: Game): string {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     return new Template(game.tmplSettingsRecordRow).content;
   }
 
-  startNewSeason() {
+  startNewSeason(): void {
     if (typeof SeasonSetup == "undefined") require("modules/bvr/core/SeasonSetup.js");
     return new SeasonSetup(this, this.#tmplSettings).start();
   }
 
-  editCurrentSeason() {
+  editCurrentSeason(): void {
     if (typeof SeasonSetup == "undefined") require("modules/bvr/core/SeasonSetup.js");
     if (typeof SeasonEditor == "undefined") require("modules/bvr/core/SeasonEditor.js");
     return new SeasonEditor(this, new SeasonSetup(this, this.#tmplSettings)).edit();
@@ -226,11 +207,11 @@ class Season {
   // Forms (also used by SeasonSetup and SeasonEditor)
   // **********************
 
-  formTitle(formName) {
+  formTitle(formName: string): string {
     return this.team.form(formName).title || formName;
   }
 
-  promptForFormURL(formName, seasonLabel = this.currentSeasonLabel) {
+  promptForFormURL(formName: string, seasonLabel: string | null = this.currentSeasonLabel): string | undefined {
     if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
     const section = this.ui.settingsCopy("formURLPrompt");
     const { menuSettings, urlField } = section;
@@ -255,40 +236,20 @@ class Season {
   // Private Functions
   // **********************
 
-  #selectStore() {
+  #selectStore(): TeamFileStore {
     if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
     let teamFile;
     try {
       teamFile = TeamFileStore.load(this.teamFilePath);
     } catch (error) {
-      const message = `${error.message}. Nothing was changed. If iCloud is still syncing, wait and try again; otherwise restore it from ~/Backups/drafts-bvr.`;
+      const message = `${error instanceof Error ? error.message : error}. Nothing was changed. If iCloud is still syncing, wait and try again; otherwise restore it from ~/Backups/drafts-bvr.`;
       this.ui.displayAppMessage("error", message);
       throw new Error(message);
     }
-    if (teamFile != undefined) return teamFile;
-
-    this.ui.displayAppMessage(
-      "info",
-      `${this.teamName} has not been migrated to a team file yet. Using records.json.`,
-    );
-    return this.#legacyStore();
+    return teamFile ?? TeamFileStore.create(this.teamFilePath, this.teamID);
   }
 
-  #legacyStore() {
-    if (typeof LegacySeasonStore == "undefined") require("modules/bvr/storage/LegacySeasonStore.js");
-    return new LegacySeasonStore({
-      teamID: this.teamID,
-      year: new Date().getFullYear(),
-      startDate: this.team.startDate,
-      loadRecords: () => {
-        if (typeof DataFile == "undefined") require("modules/cp/filesystems/CloudFS.js");
-        return new DataFile(this.recordsFile);
-      },
-      loadPracticePlans: () => this.bvr.ppData,
-    });
-  }
-
-  #appendToRecordsDraft(game) {
+  #appendToRecordsDraft(game: Game): boolean {
     if (game.appended == true) return true;
     if (
       this.seasonRecordDraftID == undefined ||
@@ -311,7 +272,7 @@ class Season {
     return true;
   }
 
-  #rebuildRecordsDraft(game, oldRow) {
+  #rebuildRecordsDraft(game: Game, oldRow: string): RecordRebuildOutcome {
     if (typeof SeasonRecordTable == "undefined") require("modules/bvr/utils/SeasonRecordTable.js");
     const recordsDraft = this.#findRecordsDraft();
     if (recordsDraft == undefined) return "missing";
@@ -332,7 +293,7 @@ class Season {
     return "rebuilt";
   }
 
-  #recordedGames(editedGame) {
+  #recordedGames(editedGame: Game): { entry: GameRecord; game: Game }[] {
     if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
     return this.currentSeasonRecord
       .map((entry) => {
@@ -342,21 +303,21 @@ class Season {
       .filter(({ game }) => game.recorded);
   }
 
-  #findRecordsDraft() {
+  #findRecordsDraft(): Draft | undefined {
     if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
     const draftID = this.seasonRecordDraftID;
     if (draftID == undefined) return undefined;
     return DraftsRuntime.findDraft(draftID);
   }
 
-  #confirmRemoveRows(rows) {
+  #confirmRemoveRows(rows: string[]): boolean {
     const { removeRowsPrompt } = this.ui.settings("editGame");
     const count = rows.length == 1 ? "1 row" : `${rows.length} rows`;
     const menuMessage = `${removeRowsPrompt.menuMessage}\n\n${count}:\n${rows.join("\n")}`;
     return this.ui.yesNoPrompt({ ...removeRowsPrompt, menuMessage }) == "yes";
   }
 
-  #saveRecordsData(game) {
+  #saveRecordsData(game: Game): void {
     if (game == undefined) {
       return this.ui.displayAppMessage(
         "error",
@@ -368,7 +329,7 @@ class Season {
     this.store.save();
   }
 
-  #gamesWith(game) {
+  #gamesWith(game: Game): GameRecord[] {
     const games = this.currentSeasonRecord;
     const index = games.findIndex((recordItem) => recordItem.draftID == game.draftID);
     if (index == -1) return [...games, game.toJSON()];
