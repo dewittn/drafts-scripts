@@ -2,19 +2,19 @@ if (typeof EmailDraft == "undefined") require("modules/nr/EmailDraft.js");
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 
 class NewEmail {
-  #settings;
-  #ui;
+  #settings: NewEmailSettings;
+  #ui: UIService;
 
-  constructor(settings, ui) {
+  constructor(settings: NewEmailSettings, ui: UIService) {
     this.#settings = settings;
     this.#ui = ui;
   }
 
-  get settings() {
+  get settings(): NewEmailSettings {
     return this.#settings;
   }
 
-  create() {
+  create(): Template | false | undefined {
     const { templateFile, draftTags } = this.settings;
     if (Template.load(templateFile) == undefined) {
       return this.#ui.displayErrorMessage(`Email template "${templateFile}" could not be read!`, {
@@ -30,7 +30,7 @@ class NewEmail {
     return new Template({ templateFile, templateTags: person, draftTags }).archive().save().activate();
   }
 
-  #promptForPerson(entered = {}, problem = "") {
+  #promptForPerson(entered: Record<string, string> = {}, problem: string = ""): NewEmailPerson | undefined {
     const prompt = this.#ui.buildMenu(this.#personMenu(entered, problem));
     if (prompt.show() == false) return undefined;
 
@@ -41,7 +41,7 @@ class NewEmail {
     return newProblem ? this.#promptForPerson(person, newProblem) : person;
   }
 
-  #personMenu(entered, problem) {
+  #personMenu(entered: Record<string, string>, problem: string): MenuPrompt {
     const { menuSettings } = this.settings;
     const menuItems = menuSettings.menuItems.map((item) =>
       item.type == "textField" ? { ...item, data: { ...item.data, initialText: entered[item.data.name] ?? "" } } : item,
@@ -49,7 +49,7 @@ class NewEmail {
     return { ...menuSettings, menuMessage: problem || menuSettings.menuMessage, menuItems };
   }
 
-  #problemWith({ name, email }) {
+  #problemWith({ name, email }: NewEmailPerson): string {
     const { messages } = this.settings;
     if (name == "") return messages.missingName;
     if (email != "" && EmailDraft.parseAddress(email) == undefined) {

@@ -2,22 +2,22 @@ if (typeof LinkShortener == "undefined") require("shared/libraries/kutt.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class ShortLinks {
-  #settings;
-  #ui;
-  #shortener;
+  #settings: KuttSettings;
+  #ui: UIService;
+  #shortener: LinkShortener | undefined;
 
-  constructor(settings, ui, shortener) {
+  constructor(settings: KuttSettings, ui: UIService, shortener?: LinkShortener) {
     this.#settings = settings;
     this.#ui = ui;
     this.#shortener = shortener;
   }
 
-  get shortener() {
+  get shortener(): LinkShortener {
     if (this.#shortener == undefined) this.#shortener = new LinkShortener();
     return this.#shortener;
   }
 
-  shortenPrompted() {
+  shortenPrompted(): string | false {
     const answer = this.#askForLink();
     if (answer == undefined) return false;
 
@@ -32,12 +32,12 @@ class ShortLinks {
     return this.#deliver(result.link);
   }
 
-  findPrompted() {
+  findPrompted(): string | false {
     const link = this.#pickLink();
     return link ? this.#deliver(link.link) : false;
   }
 
-  editPrompted() {
+  editPrompted(): string | false {
     const link = this.#pickLink();
     if (!link) return false;
 
@@ -62,7 +62,7 @@ class ShortLinks {
     return result.link;
   }
 
-  sync() {
+  sync(): number | false {
     const result = this.shortener.sync();
     if (!result.success) return this.#fail(result.error);
 
@@ -70,7 +70,7 @@ class ShortLinks {
     return result.count;
   }
 
-  #pickLink() {
+  #pickLink(): KuttLink | undefined {
     this.#syncIfStale();
     const links = this.shortener.links;
     if (links.length == 0) {
@@ -85,8 +85,8 @@ class ShortLinks {
     return link;
   }
 
-  #deleteLink(link) {
-    const confirm = JSON.parse(JSON.stringify(this.#settings.deleteConfirm));
+  #deleteLink(link: KuttLink): false {
+    const confirm: PromptText = JSON.parse(JSON.stringify(this.#settings.deleteConfirm));
     confirm.menuMessage = confirm.menuMessage.replaceAll("[[link]]", () => link.link);
     if (this.#ui.yesNoPrompt(confirm) != "yes") {
       DraftsRuntime.cancel();
@@ -100,8 +100,8 @@ class ShortLinks {
     return false;
   }
 
-  #askForChanges(link) {
-    const menuSettings = JSON.parse(JSON.stringify(this.#settings.editPrompt));
+  #askForChanges(link: KuttLink): ShortLinkChanges | undefined {
+    const menuSettings: MenuSettings = JSON.parse(JSON.stringify(this.#settings.editPrompt));
     menuSettings.menuMessage = menuSettings.menuMessage.replaceAll("[[link]]", () => link.link);
     const fields = menuSettings.menuItems.filter((item) => item.type == "textField");
     fields.forEach((item) => (item.data.initialText = link[item.data.name] ?? ""));
@@ -112,7 +112,7 @@ class ShortLinks {
       return undefined;
     }
 
-    const changes = {};
+    const changes: Record<string, string> = {};
     for (const { data } of fields) {
       const value = String(menu.fieldValues[data.name] ?? "").trim();
       if (value && value != (link[data.name] ?? "")) changes[data.name] = value;
@@ -120,29 +120,29 @@ class ShortLinks {
     return { button: menu.buttonPressed, changes };
   }
 
-  #deliver(link) {
+  #deliver(link: string): string {
     this.#ui.insertAtCursor(link);
     app.setClipboard(link);
     this.#ui.displayAppMessage("success", this.#message("shortened", { link }));
     return link;
   }
 
-  #findLinkHTML(links) {
+  #findLinkHTML(links: KuttLink[]): string {
     const newestFirst = [...links].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const data = newestFirst.map(({ link, target, description }) => ({ link, target, description }));
     const json = JSON.stringify(data).replaceAll("<", "\\u003c");
     return fetchTemplate(this.#settings.findLink.template).replace("[[links]]", () => json);
   }
 
-  #syncIfStale() {
+  #syncIfStale(): void {
     if (!this.shortener.needsSync(this.#settings.syncAfterDays)) return;
 
     const result = this.shortener.sync();
     if (!result.success) console.log(`Automatic Kutt sync failed: ${result.error}`);
   }
 
-  #askForLink() {
-    const menuSettings = JSON.parse(JSON.stringify(this.#settings.shortenPrompt));
+  #askForLink(): ShortLinkRequest | undefined {
+    const menuSettings: MenuSettings = JSON.parse(JSON.stringify(this.#settings.shortenPrompt));
     const field = menuSettings.menuItems.find((item) => item.type == "textField");
     const clipboard = app.getClipboard();
     if (LinkShortener.isURL(clipboard) && !this.shortener.isShortLink(clipboard)) field.data.initialText = clipboard.trim();
@@ -162,7 +162,7 @@ class ShortLinks {
     return { target, domain: domains[pickedRow ?? 0], description };
   }
 
-  #fillDomainMenu(menuSettings, domains) {
+  #fillDomainMenu(menuSettings: MenuSettings, domains: string[]): MenuItem | undefined {
     const index = menuSettings.menuItems.findIndex((item) => item.data.name == "domain");
     if (index == -1) return undefined;
 
@@ -177,14 +177,14 @@ class ShortLinks {
     return item;
   }
 
-  #message(name, values) {
+  #message(name: keyof KuttMessages, values: Record<string, string | number>): string {
     return Object.entries(values).reduce(
       (text, [key, value]) => text.replaceAll(`[[${key}]]`, () => String(value)),
       this.#settings.messages[name],
     );
   }
 
-  #fail(message) {
+  #fail(message: string): false {
     DraftsRuntime.fail(message);
     return false;
   }

@@ -3,7 +3,7 @@ class LunchMenu {
 
   static imageOnly = /^\(image only/i;
 
-  static find({ menuTag, menuDraftUUID }) {
+  static find({ menuTag, menuDraftUUID }: LunchMenuSettings): Draft | undefined {
     const openDraft = typeof draft == "undefined" ? undefined : draft;
     if (openDraft?.hasTag(menuTag)) return openDraft;
 
@@ -11,11 +11,11 @@ class LunchMenu {
     return byUUID ?? Draft.query("", "all", [menuTag], [], "created", true)[0];
   }
 
-  static dayOn(days, date) {
+  static dayOn(days: LunchDay[], date: Date): LunchDay | undefined {
     return days.find((day) => day.date.toDateString() == date.toDateString());
   }
 
-  static parse(content = "") {
+  static parse(content: string = ""): LunchDay[] {
     const week = LunchMenu.week(content);
     if (week == undefined) return [];
 
@@ -24,7 +24,7 @@ class LunchMenu {
       .filter(Boolean);
   }
 
-  static week(content) {
+  static week(content: string): LunchWeek | undefined {
     const match = content.match(/^#\s.*?(\w{3})\w*\s+\d+\s+to\s+(\w{3})\w*\s+\d+,\s*(\d{4})/m);
     if (match == null) return undefined;
 
@@ -34,18 +34,18 @@ class LunchMenu {
     return { startMonth, startYear: Number(year) - (wraps ? 1 : 0) };
   }
 
-  static monthIndex(name = "") {
+  static monthIndex(name: string = ""): number {
     return LunchMenu.months.indexOf(name.slice(0, 3).toLowerCase());
   }
 
-  static daySections(content) {
+  static daySections(content: string): string[] {
     return content
       .split(/^(?=##\s)/m)
       .filter((section) => section.startsWith("## "))
       .map((section) => section.split("\n----")[0]);
   }
 
-  static #day(section, { startMonth, startYear }) {
+  static #day(section: string, { startMonth, startYear }: LunchWeek): LunchDay | null {
     const [header, ...lines] = section.trim().split("\n");
     const match = header.match(/^##\s+(\w+),\s+(\w+)\s+(\d+)/);
     if (match == null) return null;
@@ -63,7 +63,7 @@ class LunchMenu {
     };
   }
 
-  static #blocks(lines) {
+  static #blocks(lines: string[]): LunchBlock[] {
     return lines
       .join("\n")
       .split(/\n\s*\n/)

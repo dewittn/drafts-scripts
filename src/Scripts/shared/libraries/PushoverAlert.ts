@@ -2,38 +2,38 @@ if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
 
 class PushoverAlert {
   static apiURL = "https://api.pushover.net/1/messages.json";
-  /** @type {Record<string, string>} */
-  #params = {};
+  declare ["constructor"]: typeof PushoverAlert;
+  #params: Record<string, string> = {};
 
   constructor() {
     this.#authorize();
   }
 
-  get apiURL() {
+  get apiURL(): string {
     return this.constructor.apiURL;
   }
 
-  set message(text) {
+  set message(text: string) {
     this.#params["message"] = text;
   }
 
-  set title(text) {
+  set title(text: string) {
     this.#params["title"] = text;
   }
 
-  set url(text) {
+  set url(text: string) {
     this.#params["url"] = text;
   }
 
-  set urlTitle(text) {
+  set urlTitle(text: string) {
     this.#params["url_title"] = text;
   }
 
-  set priority(value) {
+  set priority(value: string) {
     this.#params["priority"] = value;
   }
 
-  send() {
+  send(): boolean {
     if (this.#params?.message == undefined) return false;
 
     const http = HTTP.create();
@@ -50,7 +50,7 @@ class PushoverAlert {
     return false;
   }
 
-  #authorize() {
+  #authorize(): void {
     const credential = Credential.create("Pushover", "Pushover API token and user key.");
     credential.addPasswordField("apiKey", "API Key");
     credential.addPasswordField("userKey", "User Key");

@@ -47,7 +47,7 @@ class Bear {
   // * Bear API Functions
   // ***********
 
-  create(title: string | undefined, text: string = "", tags: string = "", options: BearCreateOptions = {}): BearNote | BearReply | boolean | undefined {
+  create(title: string | null | undefined, text: string = "", tags: string = "", options: BearCreateOptions = {}): BearNote | BearReply | boolean | undefined {
     const { openNote, showWindow, returnToDrafts = true } = options;
     let params: Record<string, string> = {};
     if (title) params["title"] = title;

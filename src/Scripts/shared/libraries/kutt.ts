@@ -4,24 +4,24 @@
 class Kutt {
   static pageSize = 50;
 
-  #apiKey;
-  #domain;
-  #endPointURL;
+  #apiKey: string;
+  #domain: string;
+  #endPointURL: string;
 
   constructor() {
     this.#authorize();
     this.#endPointURL = `${this.#domain}/api/v2`;
   }
 
-  static hostOf(url) {
+  static hostOf(url: string | undefined): string {
     return String(url ?? "").trim().replace(/^https?:\/\//i, "").split("/")[0].toLowerCase();
   }
 
-  get host() {
+  get host(): string {
     return Kutt.hostOf(this.#domain);
   }
 
-  #authorize() {
+  #authorize(): void {
     const credential = Credential.create("Kutt", "Kutt.it API");
     credential.addTextField("domain", "Kutt address (e.g., https://lnk.example.com)");
     credential.addPasswordField("api_key", "API Key");
@@ -30,30 +30,30 @@ class Kutt {
     this.#apiKey = credential.getValue("api_key");
   }
 
-  static #baseURL(domain) {
+  static #baseURL(domain: string | undefined): string {
     const trimmed = String(domain ?? "").trim().replace(/\/+$/, "");
     if (trimmed == "") throw new Error("No Kutt address saved. Reset the Kutt credential in Drafts settings.");
     return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   }
 
-  createLink(target, options = {}) {
+  createLink(target: string, options: KuttCreateOptions = {}): KuttLink | KuttFailure {
     return this.#request("POST", "/links", "Create Link Failed", { target, reuse: true, ...options });
   }
 
-  updateLink(id, changes) {
+  updateLink(id: string, changes: KuttLinkChanges): KuttLink | KuttFailure {
     return this.#request("PATCH", `/links/${id}`, "Update Link Failed", changes);
   }
 
-  deleteLink(id) {
+  deleteLink(id: string): KuttDeleted | KuttFailure {
     return this.#request("DELETE", `/links/${id}`, "Delete Link Failed");
   }
 
-  getLinks({ limit = Kutt.pageSize, skip = 0 } = {}) {
+  getLinks({ limit = Kutt.pageSize, skip = 0 }: { limit?: number; skip?: number } = {}): KuttLinkPage | KuttFailure {
     return this.#request("GET", `/links?limit=${limit}&skip=${skip}`, "Get Links Failed");
   }
 
-  getAllLinks() {
-    const links = [];
+  getAllLinks(): KuttLinkPage | KuttFailure {
+    const links: KuttLink[] = [];
 
     while (true) {
       const page = this.getLinks({ skip: links.length });
@@ -67,13 +67,12 @@ class Kutt {
     return { data: links, total: links.length };
   }
 
-  getUserInfo() {
+  getUserInfo(): KuttUser | KuttFailure {
     return this.#request("GET", "/users", "Get User Info Failed");
   }
 
-  #request(method, path, failMessage, data) {
-    /** @type {any} */
-    const request = { url: `${this.#endPointURL}${path}`, method, headers: { "X-API-Key": this.#apiKey } };
+  #request<Reply>(method: string, path: string, failMessage: string, data?: KuttRequestData): Reply | KuttFailure {
+    const request: Parameters<HTTP["request"]>[0] = { url: `${this.#endPointURL}${path}`, method, headers: { "X-API-Key": this.#apiKey } };
     if (data) Object.assign(request, { encoding: "json", data });
 
     const response = HTTP.create().request(request);
@@ -86,14 +85,14 @@ class Kutt {
     }
   }
 
-  #requestError(response, message) {
+  #requestError(response: HTTPResponse, message: string): KuttFailure {
     const reason = Kutt.#errorReason(response);
     const errorMessage = `Kutt Error: ${response.statusCode} - ${message}${reason ? `: ${reason}` : ""}`;
     console.log(`${errorMessage}\n${response.responseText}`);
     return { success: false, error: errorMessage, statusCode: response.statusCode };
   }
 
-  static #errorReason(response) {
+  static #errorReason(response: HTTPResponse): string | undefined {
     try {
       return JSON.parse(response.responseText).error ?? response.error;
     } catch (error) {
@@ -108,53 +107,53 @@ class Kutt {
 class LinkShortener {
   static cacheFile = "/Library/Data/links.json";
 
-  #kutt;
-  #files;
-  #links = new Map();
-  #customDomains = [];
-  #syncedAt;
+  #kutt: Kutt;
+  #files: FileManager;
+  #links = new Map<string, KuttLink>();
+  #customDomains: string[] = [];
+  #syncedAt: string | undefined;
 
-  constructor(kutt = new Kutt(), fileManager = FileManager.createCloud()) {
+  constructor(kutt: Kutt = new Kutt(), fileManager: FileManager = FileManager.createCloud()) {
     this.#kutt = kutt;
     this.#files = fileManager;
     this.#loadCache();
   }
 
-  static isURL(text) {
+  static isURL(text: string | undefined): boolean {
     return /^https?:\/\/\S+$/i.test(String(text ?? "").trim());
   }
 
-  static normalizeURL(url) {
+  static normalizeURL(url: string | undefined): string {
     const trimmed = String(url ?? "").trim().replace(/\/+$/, "");
     return trimmed.replace(/^(https?:\/\/[^/?#]+)/i, (origin) => origin.toLowerCase());
   }
 
-  get domains() {
+  get domains(): string[] {
     return [...new Set([this.#kutt.host, ...this.#customDomains])];
   }
 
-  get links() {
+  get links(): KuttLink[] {
     return Array.from(this.#links.values());
   }
 
-  isShortLink(url) {
+  isShortLink(url: string): boolean {
     return this.domains.includes(Kutt.hostOf(url));
   }
 
-  needsSync(days, now = new Date()) {
+  needsSync(days: number, now: Date = new Date()): boolean {
     if (this.#syncedAt == undefined) return true;
     return now.getTime() - Date.parse(this.#syncedAt) > days * 24 * 60 * 60 * 1000;
   }
 
-  byShortLink(url) {
+  byShortLink(url: string): KuttLink | undefined {
     return this.links.find((link) => link.link == url);
   }
 
-  lookup(target) {
+  lookup(target: string): KuttLink | undefined {
     return this.#links.get(LinkShortener.normalizeURL(target));
   }
 
-  shorten(target, { domain = this.#kutt.host, description = "" } = {}) {
+  shorten(target: string, { domain = this.#kutt.host, description = "" }: KuttCreateOptions = {}): KuttLink | KuttFailure {
     target = target.trim();
 
     const found = this.lookup(target) ?? this.#lookupNewest(target);
@@ -170,14 +169,14 @@ class LinkShortener {
     return result;
   }
 
-  #createOptions(domain, description) {
-    const options = {};
+  #createOptions(domain: string, description: string): KuttCreateOptions {
+    const options: KuttCreateOptions = {};
     if (domain != this.#kutt.host) options.domain = domain;
     if (description.trim()) options.description = description.trim();
     return options;
   }
 
-  update(link, changes) {
+  update(link: KuttLink, changes: KuttLinkChanges): KuttLink | KuttFailure {
     const result = this.#kutt.updateLink(link.id, changes);
     if (result.success === false) return result;
 
@@ -191,7 +190,7 @@ class LinkShortener {
     return updated;
   }
 
-  delete(link) {
+  delete(link: KuttLink): KuttFailure | { success: true } {
     const result = this.#kutt.deleteLink(link.id);
     if (result.success === false) return result;
 
@@ -201,7 +200,7 @@ class LinkShortener {
     return { success: true };
   }
 
-  sync(now = new Date()) {
+  sync(now: Date = new Date()): KuttSyncResult {
     const result = this.#kutt.getAllLinks();
     if (result.success === false) return result;
 
@@ -217,7 +216,7 @@ class LinkShortener {
     return { success: true, count: this.#links.size };
   }
 
-  #lookupNewest(target) {
+  #lookupNewest(target: string): KuttLink | undefined {
     const page = this.#kutt.getLinks();
     if (!Array.isArray(page.data)) return undefined;
 
@@ -227,7 +226,7 @@ class LinkShortener {
     return found;
   }
 
-  #remember(link) {
+  #remember(link: KuttLink): void {
     if (!link?.target || !link?.link) return;
 
     const key = LinkShortener.normalizeURL(link.target);
@@ -236,9 +235,9 @@ class LinkShortener {
     this.#links.set(key, link);
   }
 
-  #loadCache() {
+  #loadCache(): void {
     const file = LinkShortener.cacheFile;
-    const data = this.#files.exists(file) ? this.#files.readJSON(file) : undefined;
+    const data: KuttLinkCache | undefined = this.#files.exists(file) ? this.#files.readJSON(file) : undefined;
     if (!Array.isArray(data?.links)) return;
 
     this.#syncedAt = data.syncedAt;
@@ -246,7 +245,7 @@ class LinkShortener {
     data.links.forEach((link) => this.#remember(link));
   }
 
-  #saveCache() {
+  #saveCache(): boolean {
     const data = { syncedAt: this.#syncedAt, domains: this.#customDomains, links: this.links };
     const saved = this.#files.writeJSON(LinkShortener.cacheFile, data);
     if (!saved) console.log(`Could not save ${LinkShortener.cacheFile}`);

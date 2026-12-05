@@ -4,7 +4,7 @@
       "count": 1
     }
   },
-  "src/Scripts/shared/libraries/kutt.js": {
+  "src/Scripts/shared/libraries/kutt.ts": {
     "drafts/write-json": {
       "count": 1
     }

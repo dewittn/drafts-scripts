@@ -5,50 +5,51 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 
 class BeyondTheBook {
   static settingsFile = "cp/templates.json";
-  #settings;
-  #ui;
+  declare ["constructor"]: typeof BeyondTheBook;
+  #settings: Settings & CPTemplateEntry;
+  #ui: DraftsUI<CPTemplateEntry["uiSettings"]>;
+  declare template: Template | undefined;
 
   constructor() {
-    this.#settings = /** @type {Settings & CPTemplateEntry} */ (new Settings(this.settingsFile, "beyondTheBook"));
+    this.#settings = new Settings(this.settingsFile, "beyondTheBook") as Settings & CPTemplateEntry;
     this.#ui = new DraftsUI(this.#settings.uiSettings);
 
     this.#createTemplate();
   }
 
-  get draft() {
+  get draft(): Draft | undefined {
     return this.template?.draft;
   }
 
-  get settingsFile() {
+  get settingsFile(): string {
     return this.constructor.settingsFile;
   }
 
-  get templateSettings() {
+  get templateSettings(): CPTemplateEntry["templateSettings"] {
     return this.#settings.templateSettings;
   }
 
-  get templateTag() {
+  get templateTag(): string {
     return this.#settings?.templateSettings?.templateTag;
   }
 
-  save() {
+  save(): this {
     if (this.template != undefined) this.template.activate();
     return this;
   }
 
-  activate() {
+  activate(): this {
     if (this.template != undefined) this.template.activate();
     return this;
   }
 
-  addToPipeline() {
+  addToPipeline(): this {
     if (this.template != undefined) this.template.queueNextAction();
     return this;
   }
 
-  #createTemplate() {
-    /** @type {Record<string, string>} */
-    const templateTags = {};
+  #createTemplate(): void {
+    const templateTags: Record<string, string> = {};
     const workingTitle = this.#getTitleFromPrompt();
     if (workingTitle == undefined) return DraftsRuntime.cancel();
 
@@ -61,7 +62,7 @@ class BeyondTheBook {
     this.template = new Template(settings);
   }
 
-  #getTitleFromPrompt() {
+  #getTitleFromPrompt(): string | undefined {
     const { menuSettings } = this.#ui.settings("getTitleFromPrompt");
     const menu = this.#ui.buildMenu(menuSettings);
     if (menu.show() == false) return undefined;

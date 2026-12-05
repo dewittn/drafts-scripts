@@ -1,6 +1,6 @@
 class LanguageModel {
-  static create(settings = {}) {
-    const providers = { apple: AppleLanguageModel, anthropic: AnthropicLanguageModel };
+  static create(settings: LanguageModelSettings = {}): AppleLanguageModel | AnthropicLanguageModel {
+    const providers: Record<string, typeof AppleLanguageModel | typeof AnthropicLanguageModel> = { apple: AppleLanguageModel, anthropic: AnthropicLanguageModel };
     const Provider = providers[settings.provider];
     if (Provider == undefined) {
       throw new Error(`Unknown language model provider "${settings.provider}" (use apple or anthropic)`);
@@ -10,18 +10,18 @@ class LanguageModel {
 }
 
 class AppleLanguageModel {
-  #settings;
-  lastError;
+  #settings: LanguageModelSettings;
+  lastError: string | undefined;
 
-  constructor(settings) {
+  constructor(settings: LanguageModelSettings) {
     this.#settings = settings;
   }
 
-  get mode() {
+  get mode(): modelSessionMode {
     return this.#settings.mode || "onDevice";
   }
 
-  respond(prompt) {
+  respond(prompt: string): string | undefined {
     if (typeof ModelSession == "undefined") return this.#fail("ModelSession needs iOS or macOS 27.");
 
     const session = ModelSession.create(this.mode);
@@ -36,38 +36,38 @@ class AppleLanguageModel {
     return `${response}`.trim();
   }
 
-  #fail(message) {
+  #fail(message: string | undefined): undefined {
     this.lastError = message;
     return undefined;
   }
 }
 
 class AnthropicLanguageModel {
-  #settings;
-  lastError;
+  #settings: LanguageModelSettings;
+  lastError: string | undefined;
 
-  constructor(settings) {
+  constructor(settings: LanguageModelSettings) {
     this.#settings = settings;
   }
 
-  get options() {
+  get options(): AnthropicOptions {
     const { model, maxTokens = 4096, instructions = [], temperature, thinking } = this.#settings;
-    const options = { model, max_tokens: maxTokens };
+    const options: AnthropicOptions = { model, max_tokens: maxTokens };
     if (thinking === false) options.thinking = { type: "disabled" };
     if (instructions.length > 0) options.system = instructions.join("\n");
     if (temperature != undefined) options.temperature = temperature;
     return options;
   }
 
-  respond(prompt) {
+  respond(prompt: string): string | undefined {
     if (!this.#settings.model) return this.#fail("Set a model for the anthropic provider.");
 
     const ai = new AnthropicAI();
     const data = { ...this.options, messages: [{ role: "user", content: prompt }] };
-    const response = ai.request({ path: "/messages", method: "POST", data: /** @type {any} */ (data) });
+    const response = ai.request({ path: "/messages", method: "POST", data });
     if (!response.success) return this.#fail(AnthropicLanguageModel.errorMessage(response));
 
-    const reply = response.responseData || {};
+    const reply: AnthropicReply = response.responseData || {};
     if (reply.stop_reason == "max_tokens") {
       return this.#fail(`The reply was cut off at ${this.options.max_tokens} tokens. Raise maxTokens.`);
     }
@@ -76,7 +76,7 @@ class AnthropicLanguageModel {
     return text == "" ? this.#fail("The reply had no text.") : text;
   }
 
-  static replyText(reply) {
+  static replyText(reply: AnthropicReply): string {
     const blocks = Array.isArray(reply?.content) ? reply.content : [];
     return blocks
       .filter((block) => block.type == "text")
@@ -85,12 +85,12 @@ class AnthropicLanguageModel {
       .trim();
   }
 
-  static errorMessage(response) {
+  static errorMessage(response: HTTPResponse): string {
     const apiMessage = response.responseData?.error?.message;
     return apiMessage ? `Anthropic: ${apiMessage}` : `Anthropic request failed (HTTP ${response.statusCode}).`;
   }
 
-  #fail(message) {
+  #fail(message: string): undefined {
     this.lastError = message;
     return undefined;
   }

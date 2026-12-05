@@ -1,42 +1,34 @@
 if (typeof EmailDraft == "undefined") require("modules/nr/EmailDraft.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
-class EmailSender {
-  static promptFields = { subject: ["subject"], recipient: ["to", "email"] };
+class EmailSender<Settings extends EmailSenderSettings = EmailSenderSettings> {
+  static promptFields: Record<string, string[]> = { subject: ["subject"], recipient: ["to", "email"] };
 
-  #settings;
-  #ui;
+  #settings: Settings;
+  #ui: UIService;
 
-  constructor(settings, ui) {
+  constructor(settings: Settings, ui: UIService) {
     this.#settings = settings;
     this.#ui = ui;
   }
 
-  get settings() {
+  get settings(): Settings {
     return this.#settings;
   }
 
-  get ui() {
+  get ui(): UIService {
     return this.#ui;
   }
 
-  get serviceName() {
+  get serviceName(): string {
     return "Email";
   }
 
-  /**
-   * @returns {any}
-   */
-  createClient() {
+  createClient(): EmailClient {
     throw new Error("EmailSender subclasses must supply createClient()");
   }
 
-  /**
-   * @param {string} content
-   * @param {string} [title]
-   * @returns {any}
-   */
-  send(content, title = "") {
+  send(content: string, title: string = ""): EmailDraftResult | false {
     const email = new EmailDraft(content);
     if (email.invalidAddresses.length > 0) {
       return this.#fail(`Invalid email address: ${email.invalidAddresses.join(", ")}`);
@@ -58,14 +50,14 @@ class EmailSender {
     return result;
   }
 
-  #wantsSignature() {
+  #wantsSignature(): boolean {
     const { signature, signaturePrompt } = this.settings;
     if (!signature) return false;
     return this.#ui.yesNoPrompt({ ...signaturePrompt }) == "yes";
   }
 
-  #promptForMissingFields(email, title, error = "") {
-    const missing = { subject: email.subject == "", recipient: email.recipients.length == 0 };
+  #promptForMissingFields(email: EmailDraft, title: string, error: string = ""): boolean {
+    const missing: Record<string, boolean> = { subject: email.subject == "", recipient: email.recipients.length == 0 };
     if (!missing.subject && !missing.recipient) return true;
 
     const prompt = this.#ui.buildMenu(this.#missingFieldsMenu(email, missing, title, error));
@@ -80,12 +72,12 @@ class EmailSender {
     return this.#promptForMissingFields(email, title, this.#invalidAddressMessage(address.trim()));
   }
 
-  #missingFieldsMenu(email, missing, title, error) {
+  #missingFieldsMenu(email: EmailDraft, missing: Record<string, boolean>, title: string, error: string): MenuPrompt {
     const { menuSettings } = this.settings.missingFields;
     const shown = Object.keys(missing)
       .filter((part) => missing[part])
       .flatMap((part) => EmailSender.promptFields[part]);
-    const initialText = { subject: this.#subjectFromTitle(title), to: email.to };
+    const initialText: Record<string, string> = { subject: this.#subjectFromTitle(title), to: email.to };
 
     const menuItems = menuSettings.menuItems
       .filter((item) => item.type == "button" || shown.includes(item.data.name))
@@ -96,32 +88,32 @@ class EmailSender {
     return { ...menuSettings, menuMessage: error || this.#missingMessage(missing), menuItems };
   }
 
-  #subjectFromTitle(title) {
+  #subjectFromTitle(title: string): string {
     const trimmed = title.trim();
     return EmailDraft.fieldPattern.test(trimmed) ? "" : trimmed;
   }
 
-  #missingMessage(missing) {
+  #missingMessage(missing: Record<string, boolean>): string {
     const { messages } = this.settings.missingFields;
     if (missing.subject && missing.recipient) return messages.both;
     return missing.subject ? messages.subject : messages.recipient;
   }
 
-  #invalidAddressMessage(address) {
+  #invalidAddressMessage(address: string): string {
     return this.settings.missingFields.invalidAddress.replace("[[address]]", () => address);
   }
 
-  #successMessage(recipients) {
+  #successMessage(recipients: EmailRecipient[]): string {
     const names = recipients.map((item) => item.name ?? item.email).join(", ");
     return `${this.serviceName} draft created${names ? ` for ${names}` : ""}`;
   }
 
-  #fail(message) {
+  #fail(message: string): false {
     DraftsRuntime.fail(message);
     return false;
   }
 
-  #cancel(message) {
+  #cancel(message: string): false {
     DraftsRuntime.cancel(message);
     return false;
   }

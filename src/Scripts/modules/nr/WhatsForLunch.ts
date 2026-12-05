@@ -1,34 +1,34 @@
 if (typeof LunchMenu == "undefined") require("modules/nr/LunchMenu.js");
 
 class WhatsForLunch {
-  #settings;
-  #ui;
-  #menuDraft;
+  #settings: WhatsForLunchSettings;
+  #ui: UIService;
+  #menuDraft: Draft | undefined;
 
-  constructor(settings, ui, menuDraft) {
+  constructor(settings: WhatsForLunchSettings, ui: UIService, menuDraft?: Draft) {
     this.#settings = settings;
     this.#ui = ui;
     this.#menuDraft = menuDraft;
   }
 
-  static isWeekend(date) {
+  static isWeekend(date: Date): boolean {
     return [0, 6].includes(date.getDay());
   }
 
-  static dialogText(day) {
+  static dialogText(day: LunchDay): string {
     return day.notes.replace(/\*\*/g, "");
   }
 
-  get settings() {
+  get settings(): WhatsForLunchSettings {
     return this.#settings;
   }
 
-  get menuDraft() {
+  get menuDraft(): Draft | undefined {
     this.#menuDraft ??= LunchMenu.find(this.settings);
     return this.#menuDraft;
   }
 
-  show(now = new Date()) {
+  show(now: Date = new Date()): boolean | undefined {
     const { messages } = this.settings;
     if (this.menuDraft == undefined) {
       return this.#ui.displayErrorMessage(messages.noMenu, {
@@ -52,7 +52,7 @@ class WhatsForLunch {
     return true;
   }
 
-  openMenu() {
+  openMenu(): boolean {
     editor.load(this.menuDraft);
     return true;
   }

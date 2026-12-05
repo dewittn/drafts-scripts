@@ -1,7 +1,7 @@
 class TestRecentRecords {
   constructor() {}
 
-  save(obj) {
+  save(obj: unknown): boolean {
     return true;
   }
 }

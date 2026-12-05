@@ -65,6 +65,21 @@ interface HTTP {
 }
 
 /**
+ * Upstream types the body `data` as a map of strings, as it does for HTTP, but
+ * the Messages API takes nested JSON (`messages`, `thinking`), and the doc
+ * comment says the data is encoded as JSON.
+ */
+interface AnthropicAI {
+  request(settings: {
+    path: string;
+    method: string;
+    headers?: { [x: string]: string };
+    parameters?: { [x: string]: string };
+    data?: { [x: string]: unknown };
+  }): HTTPResponse;
+}
+
+/**
  * Methods src/Scripts/vendor/nr.js adds to Draft.prototype. TypeScript does
  * not pick up prototype assignments on an ambient class, so they are declared
  * here. They exist at runtime only after `require("vendor/nr.js")`.
@@ -92,8 +107,17 @@ declare namespace MustacheTemplate {
  * CommonJS module, so its top-level `var birchoutline` is not seen as global.
  * Only the part ThingsParser uses is typed.
  */
+interface BirchItem {
+  bodyString: string;
+  bodyContentString: string;
+  children: BirchItem[];
+  descendants: BirchItem[];
+  hasAttribute(name: string): boolean;
+  getAttribute(name: string): string | undefined;
+}
+
 declare var birchoutline: {
-  Outline: { createTaskPaperOutline(text: string): any };
+  Outline: { createTaskPaperOutline(text: string): { root: BirchItem } };
 };
 
 /**

@@ -282,14 +282,32 @@ on `Record<string, unknown>`; and the one-line fixes listed under "Checker limit
 New tests: `messages-test.js` covers text, email and system messages, and `season-storage-test.js`
 checks the missing season errors. No flow recording moved.
 
+Updated 2026-12-05 (remaining scripts round, `feature/shared-library-types`): 372 errors in 335
+entries, 5 cleared and 149 added, with 3 more moved to the `.ts` paths unchanged. The last 28 `.js`
+files under `src/Scripts/` outside `vendor/` are `.ts` and transpile to the same code as their `.js`
+did: `kutt`, `fastmail`, `gmail`, `LanguageModel`, `MustachePrompt`, `CriticMarkup`,
+`MarkdownEmphasis`, `LineMover`, `SelectAround` and `PushoverAlert` in `shared/libraries/`, the 15
+classes in `modules/nr/`, `AuthorUpdate`, `BeyondTheBook` and `TestRecentRecords`. The Kutt,
+Fastmail, Gmail and Anthropic reply shapes and the editor edit shapes are in `services.d.ts`, and
+the new `modules/nr/nr.d.ts` holds the `nr-settings.yaml` sections and the shapes the nr classes
+pass around. `nr-settings.yaml` is now a settings source, checked against `NRSettings`, with no
+findings. Where a type disagreed with the code, the type changed: `Bear.create()` takes a `null`
+title, which `BearSender` passes and the code already handles; `CPTemplateEntry` requires
+`templateTag`, which both entries in `templates.yaml` have and both classes use as a key; and
+`types/drafts-extensions.d.ts` widens `AnthropicAI.request()` the way it widens `HTTP.request()` and
+types the `birchoutline` outline `ThingsParser` reads. Cleared: the five `this.constructor.X` reads
+in `AuthorUpdate`, `BeyondTheBook`, `fastmail` and `PushoverAlert`. Added: 3 real-bug candidates, 39
+checker limitations and 107 test fakes, each under "Remaining scripts (2026-12-05)" in its group
+below. No behaviour changed and no flow recording moved.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 6 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, which wait on the owner |
+| Real-bug candidates | 9 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, which wait on the owner. The remaining scripts of 2026-12-05 brought 3 |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 28 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 were rewritten in its fix round) |
+| Checker limitations in source | 62 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 were rewritten in its fix round; 39 from the remaining scripts of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 187 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 294 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -369,6 +387,17 @@ email attendance message, so email is meant to work.
 | 2 | `email_message.ts:53,54`, `mail.subject` and `mail.body` | `EmailMessage.compose()` returns early when there are no names, so an email game report message, which always has none, is sent with no subject and no body | Should game report messages support email? Default: yes; build the subject and body with no names, as `TextMessage` does |
 | 1 | `email_message.ts:71`, `subjectLine` | An email message with no `subjectLine` in its settings gets the subject "undefined" or none | Is a subject line required for every email message? Default: yes; require it in the settings type when `type` is email |
 
+### Remaining scripts (2026-12-05)
+
+All three are a template file that cannot be read. `fetchTemplate()` in `vendor/nr.js` returns
+`undefined` for a missing file, and `Template.load()` reports one the same way.
+
+| Errors | Where | What goes wrong | Owner question |
+|--------|-------|-----------------|----------------|
+| 1 | `BearSender.ts:22`, `d.processTemplate(fetchTemplate(templateName))` | With the template missing, the Bear note is made from whatever `processTemplate(undefined)` returns, and the draft is then trashed | None. Default fix: show an error naming the template and stop before creating the note |
+| 1 | `ShortLinks.ts:134`, `fetchTemplate(...).replace(...)` | A missing `kutt-find-link.html` throws a TypeError instead of naming the file | None. Default fix: show an error naming the template and stop |
+| 1 | `QueryLetter.ts:73`, `letter.activate()` | When the template cannot be read, `#createLetter()` shows its error and returns `false`, but `create()` checks `letter == undefined`, so it marks the agent queried and then throws on `false.activate()` | None. Default fix: `create()` stops on any falsy `letter` before marking the agent |
+
 ## Settings sources
 
 The 8 found on 2026-12-04 were settled the same day (see the update note under Error counts). A
@@ -382,9 +411,9 @@ the "Eval Draft" action.
 
 | Location | Error | Question |
 |----------|-------|----------|
-| `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
+| `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.ts:36` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
 | `src/Scripts/modules/bvr/core/Game.ts:550` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
-| `src/Scripts/modules/cp/templates/AuthorUpdate.js:82,85` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
+| `src/Scripts/modules/cp/templates/AuthorUpdate.ts:84,87` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
 | `src/Scripts/shared/libraries/DraftsUI.ts:42,43` | `prompt.title` and `prompt.message` get `undefined` when a menu has none | Menus without a message exist (CriticMarkup). Does Drafts show an empty message or the word "undefined"? If empty, pass `?? ""` or loosen the definition. |
 
 ## Checker limitations in source
@@ -394,7 +423,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| `this.constructor.X` | 5 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents, `CloudFS` and since 2026-12-05 the shared libraries, `Sport` and `GoogleForm` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. |
+| `this.constructor.X` | 0 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents, `CloudFS` and since 2026-12-05 the shared libraries, `Sport` and `GoogleForm` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. The last five, in `AuthorUpdate`, `BeyondTheBook`, `fastmail` and `PushoverAlert`, cleared when those files became `.ts` on 2026-12-05. |
 | `Settings` fields | 0 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. `Settings` declares the three it reads itself since 2026-12-05, and `AuthorUpdate` and `BeyondTheBook` name their settings shape where the file loads since the shared libraries round of 2026-12-05. |
 | Setters that return a value | 2 | `TestDocument.ts:25,41`, left with `TestDoc` for the Phase 7 test audit. The three document setters were rewritten 2026-12-05. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. The two date sorts in `WeeklySchedule.ts` compare `.getTime()` since the BVR module fix round of 2026-12-05. |
@@ -406,6 +435,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
 | Shared libraries (2026-12-05) | 10 | 11 were rewritten in the fix round of 2026-12-05. The rest are below the table. |
 | BVR module (2026-12-05) | 0 | All 46, and the 4 date sorts in the Date arithmetic row, were rewritten in the fix round of 2026-12-05. See the update note under Error counts. |
+| Remaining scripts (2026-12-05) | 39 | Below the table, grouped by fix. |
 
 The BVR line checker limitation (`Template.draft` in `PracticePlan`) cleared when `Template`
 became `.ts` on 2026-12-05.
@@ -434,10 +464,59 @@ two-step object and caller-guard groups were rewritten in the fix round of 2026-
   no settings, which the checker cannot match to a section. No caller reads settings from such a
   UI. Leave it, or give a settings-less `DraftsUI` its own type.
 
+The remaining scripts checker limitations, by fix. "Neutral" means the rewrite changes nothing on
+any path that runs today.
+
+- **Credential fields set in `#authorize()` (7, `fastmail.ts:9,10`, `gmail.ts:5,6`,
+  `kutt.ts:7,8,13`).** The constructor calls `#authorize()`, which sets the fields, so the checker
+  sees them unassigned. Neutral: `#authorize()` returns the credential's values and the
+  constructor assigns them, as `NocoDB` does since 2026-12-05.
+- **A failure tested by `.error` (6, `fastmail.ts:36,39,40,43,46,55`).** After
+  `if (x.error) return x;` the checker cannot rule out an `EmailFailure` whose message is empty
+  text. Neutral: test `x.success === false`, with `success?: undefined` on the internal shapes, as
+  the Kutt replies have. The two `result.email` reads then show as possibly missing; a JMAP reply
+  answers every call ID, so the default fix is an error when it does not.
+- **A field read before the checker knows it is set (1, `fastmail.ts:101`).** `#call()` reads
+  `#session`, which `#getSession()` always sets first. Neutral: pass the session to `#call()`.
+- **Filters that do not narrow (7).** `.filter(Boolean)` in `EmailDraft.ts:70`, `LunchMenu.ts:22`
+  and `ThingsParser.ts:23`; `.filter(({ found }) => found)` in `CriticMarkup.ts:32` (2); and
+  `.filter((tag) => tag.offset)` in `MustachePrompt.ts:88,89`. Neutral: explicit type-predicate
+  filters, as the shared libraries fix round wrote.
+- **A pattern that always matches (3).** `ThingsTags.ts:3` (`/^\s*/`) and `SelectAround.ts:35`
+  (`prefix` can match nothing) read `[0]` of a match the checker thinks may be `null`; neutral:
+  `?.[0] ?? ""`. `MustachePrompt.ts:57` matches an offset that came from `variablePattern`;
+  neutral: return the date unchanged when it does not match.
+- **Property names held in variables (4).** `ShortLinks.ts:107,118` read `link[item.data.name]`
+  for the edit prompt's text fields; neutral: type those names as `"target" | "address" |
+  "description"` and look them up through that. `ThingsParser.ts:115,124` set `thing[field]` and
+  `thing[status]` from its static name lists; neutral: `Object.assign(thing, { [field]: value })`.
+- **A value the caller checked, read again (4).** `QueryLetter.ts:44,134,135` read
+  `this.sourceDraft` in `remainingAgents` and `#markQueried()`, which run only after `create()`
+  checked it; `WhatsForLunch.ts:56` loads `this.menuDraft`, which `show()` checked. Neutral:
+  `create()` reads the draft once and passes it on, and `openMenu()` takes the draft.
+- **A prompt value of unknown shape (1, `QueryLetter.ts:113`).** Each `tagFields` value goes to
+  `convertTitleToSlug()`. Tag fields are select fields, whose values are lists. Default fix: skip
+  a value that is not a list; every `tagFields` entry in `nr-settings.yaml` is a select.
+- **A setting that always has the item (2, `ShortLinks.ts:148,159`).** `shortenPrompt` always has
+  a text field. Default fix: stop with an error naming the setting when it has none, a setup
+  mistake.
+- **Three one-line rewrites (3).** `LanguageModel.ts:4` looks up a provider that may be missing;
+  neutral: `providers[settings.provider ?? ""]`, and the error still names it. `LunchReminders.ts:63`
+  passes a number to `replace()`; neutral: `String(todos.length)`. `ThingsProjects.ts:13` passes a
+  reply that may be missing to `JSON.parse()` inside `try` on purpose; neutral: `output ?? ""`,
+  which throws and returns `null` the same way.
+- **An upstream definition (1, `ShortLinks.ts:82`).** `types/drafts.d.ts` declares
+  `context.previewValues` as `{ string: any }`, a typo for a string map (`appleScriptResponses`
+  beside it is `{ [x: string]: any }`). A merged interface cannot change a property's type, so the
+  fix is a second patch in `scripts/update-drafts-types.ts` (see `types/README.md`).
+
 ## Code nothing calls
 
 None left. The 8 found by the BVR module round of 2026-12-05 (the message getters nothing read and
 `BVRUtilities`' instance methods) were deleted in its fix round the same day.
+
+`modules/cp/records/TestRecentRecords.ts` has no checker error, but nothing requires it or names
+it (found 2026-12-05). Default fix: delete it.
 
 ## JSDoc does not match the code
 
@@ -462,6 +541,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 | Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (2, down from 4 on 2026-12-05 because that test no longer loads `BVR` and `Team`), `weekly-schedule-test.js` passes one to `Game.fromJSON` (1, 2026-12-05), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1), and `edit-game-test.js` assigns a fake `Sport` to `game.sport` (1, 2026-12-05). Since 2026-12-05 two of the `season-storage-test.js` stubs report their `currentSeasonData` against the season types instead. A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
 | Fakes and mocks against the typed Content Pipeline (2026-12-04) | 16 | Left after type-only annotations, because clearing them would change what the test does. Added 2026-12-05: `document-factory-test.js` loads a record with an unknown `docIDType` and one with extra fields, on purpose (2), and `workspace-guard-test.js:99` builds a `DraftsDoc` from a partial dependency fake (3). Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Two partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches). `recent-records-match-test.js` was cleared when `RecentRecords` stopped taking the database |
 | Shared libraries (2026-12-05) | 1 | `bear-note-test.js:62` reuses `note`, typed `BearNote`, for `readNote()`, which can also return a reply or `false`. |
+| Remaining scripts (2026-12-05) | 107 | Partial UI fakes where `UIService` is expected (60: `short-links-test.js` 30, `fastmail-sender-test.js` 15, `gmail-sender-test.js` 7, `things-parser-test.js` 4, `lunch-reminders-test.js` 2, `query-letter-test.js` 1, `whats-for-lunch-test.js` 1). Settings fakes (13): `query-letter-test.js` leaves out `sourceDraftUUID` and `sourceTag` because it passes the agent list draft (7), and its `menuItems` (5) and those of `new-email-test.js:65` (1) widen `type` to text. Things fakes (18): `things-parser-test.js` reads `kind`, `headings`, `todos` and `checklist` that its fake `TJS*` classes add, reads `list`, `listID` and `area` on `TJSProject \| TJSTodo` without narrowing, and adds text to an item list (15); `things-tags-test.js:45,97,99` reads `list` and `listID` the same way (3). Reused or unnarrowed results (11): `short-links-test.js` keeps one `result` for link, page and sync replies (6) and reads `description` on a reply that may be a failure (1); `gmail-sender-test.js:61` reads `result?.success` when `send()` may return `false` (1); `language-model-test.js:61,94,99` reads `mode` and `options` on the union `LanguageModel.create()` returns (3). Editor fakes (4): `line-mover-test.js:123,126,127` and `select-around-test.js:60` pass an object with only the editor methods used. `markdown-emphasis-test.js:7` (1): its helper's `style = "bold"` default widens to text. |
 | BVR module (2026-12-05) | 12 | Partial fakes now meet typed parameters: `team-config-test.js` builds a forms fixture whose fields have no `title` (8), a season with only `coaches` (1) and `GlobalTemplateSettings` with two fields (1); `season-storage-test.js:419` passes a partial `GlobalTemplateSettings` (1); `game-calendar-test.js:11` passes a fake calendar with only `events()` (1). |
 | Other | 7 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 

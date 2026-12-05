@@ -318,7 +318,7 @@ interface CPTemplateSettings {
 
 interface CPTemplateEntry {
   dateFormat?: string;
-  templateSettings: CPTemplateSettings;
+  templateSettings: CPTemplateSettings & { templateTag: string };
   uiSettings: Record<string, { menuSettings: MenuPrompt }>;
 }
 

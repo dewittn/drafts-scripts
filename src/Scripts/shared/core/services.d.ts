@@ -156,3 +156,229 @@ interface BearCreateOptions {
 }
 
 type DataFileCheck = (file: DataFile) => string | undefined;
+
+type EditorSelection = [number, number];
+
+interface TextEdit {
+  location: number;
+  length: number;
+  replacement: string;
+  selection: EditorSelection;
+}
+
+type CriticMark =
+  | { label: string; open: string; close: string; leaves: "text" | "nothing"; middle?: undefined }
+  | { label: string; open: string; close: string; leaves: "newText"; middle: string };
+
+interface CriticMarkFound {
+  location: number;
+  length: number;
+  textStart: number;
+  inner: string;
+}
+
+type EmphasisStyle = "bold" | "italic";
+
+interface EmphasisFound {
+  location: number;
+  length: number;
+  run: string;
+  textStart: number;
+  inner: string;
+}
+
+type LineDirection = "up" | "down";
+
+interface SentenceSpan {
+  start: number;
+  end: number;
+  next: number;
+}
+
+interface MustacheTag {
+  tag: string;
+  type: string | undefined;
+  offset: string | undefined;
+}
+
+interface MustacheVariable {
+  name: string;
+  type?: string;
+  isSection?: boolean;
+  tags: MustacheTag[];
+}
+
+interface MustachePromptOptions {
+  dateFormat?: string;
+  title?: string;
+}
+
+interface LanguageModelSettings {
+  provider?: string;
+  mode?: modelSessionMode;
+  model?: string;
+  maxTokens?: number;
+  instructions?: string[];
+  temperature?: number;
+  thinking?: boolean;
+}
+
+interface AnthropicOptions {
+  model: string | undefined;
+  max_tokens: number;
+  thinking?: { type: string };
+  system?: string;
+  temperature?: number;
+}
+
+interface AnthropicBlock {
+  type: string;
+  text?: string;
+}
+
+interface AnthropicReply {
+  stop_reason?: string;
+  content?: AnthropicBlock[];
+}
+
+interface EmailRecipient {
+  name: string | null;
+  email: string;
+}
+
+interface EmailFields {
+  to?: EmailRecipient[];
+  cc?: EmailRecipient[];
+  subject?: string;
+  text?: string;
+  html?: string;
+}
+
+interface EmailFailure {
+  success: false;
+  error: string;
+}
+
+type EmailDraftResult = EmailFailure | { success: true; error?: undefined; id?: string; email?: JmapCreated };
+
+interface EmailClient {
+  createDraft(fields: EmailFields): EmailDraftResult;
+}
+
+interface GmailReply {
+  success?: true;
+  id?: string;
+  cc?: string;
+  error?: string;
+}
+
+interface FastmailSession {
+  apiUrl: string;
+  accountId: string;
+  error?: undefined;
+}
+
+interface JmapSessionReply {
+  apiUrl: string;
+  primaryAccounts: Record<string, string>;
+}
+
+type JmapCall = [string, Record<string, unknown>, string];
+
+interface JmapCreated {
+  id: string;
+  blobId?: string;
+  threadId?: string;
+  size?: number;
+}
+
+interface JmapSetError {
+  type: string;
+  description?: string;
+}
+
+interface JmapArgs {
+  type?: string;
+  description?: string;
+  ids?: string[];
+  created?: Record<string, JmapCreated>;
+  notCreated?: Record<string, JmapSetError>;
+}
+
+type JmapResults = { error?: undefined } & Record<string, JmapArgs | undefined>;
+
+interface JmapReply {
+  methodResponses: [string, JmapArgs, string][];
+}
+
+interface JmapEmailPart {
+  partId: string;
+  type: string;
+}
+
+interface JmapEmail {
+  mailboxIds: Record<string, boolean>;
+  keywords: Record<string, boolean>;
+  from: { email: string }[];
+  to: EmailRecipient[];
+  cc?: EmailRecipient[];
+  subject: string;
+  bodyValues: Record<string, { value: string }>;
+  textBody: JmapEmailPart[];
+  htmlBody?: JmapEmailPart[];
+}
+
+interface KuttFailure {
+  success: false;
+  error: string;
+  statusCode?: number;
+  link?: undefined;
+  data?: undefined;
+}
+
+interface KuttLink {
+  success?: undefined;
+  error?: undefined;
+  id: string;
+  link: string;
+  target: string;
+  address?: string;
+  description?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface KuttLinkPage {
+  success?: undefined;
+  data: KuttLink[];
+  total: number;
+}
+
+interface KuttDomain {
+  address: string;
+  banned?: boolean;
+}
+
+interface KuttUser {
+  success?: undefined;
+  domains?: KuttDomain[];
+}
+
+interface KuttDeleted {
+  success?: undefined;
+  message?: string;
+}
+
+type KuttCreateOptions = { domain?: string; description?: string };
+
+type KuttLinkChanges = { target?: string; address?: string; description?: string };
+
+type KuttRequestData = Record<string, unknown>;
+
+interface KuttLinkCache {
+  syncedAt?: string;
+  domains?: string[];
+  links?: KuttLink[];
+}
+
+type KuttSyncResult = KuttFailure | { success: true; count: number };

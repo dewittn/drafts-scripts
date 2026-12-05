@@ -4,20 +4,21 @@
 class Fastmail {
   static hostname = "api.fastmail.com";
   static capabilities = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+  declare ["constructor"]: typeof Fastmail;
 
-  #username;
-  #token;
-  #session;
+  #username: string;
+  #token: string;
+  #session: FastmailSession | undefined;
 
   constructor() {
     this.#authorize();
   }
 
-  get isAuthorized() {
+  get isAuthorized(): boolean {
     return Boolean(this.#username && this.#token);
   }
 
-  #authorize() {
+  #authorize(): void {
     let credential = Credential.create("Fastmail", "Fastmail JMAP API token (Settings → Privacy & Security → API tokens)");
     credential.addTextField("username", "Fastmail email address");
     credential.addPasswordField("token", "API Token");
@@ -26,11 +27,7 @@ class Fastmail {
     this.#token = credential.getValue("token");
   }
 
-  /**
-   * @param {{ to?: { name: string | null, email: string }[], cc?: { name: string | null, email: string }[], subject?: string, text?: string, html?: string }} fields
-   * @returns {any}
-   */
-  createDraft({ to = [], cc = [], subject = "", text = "", html }) {
+  createDraft({ to = [], cc = [], subject = "", text = "", html }: EmailFields): EmailDraftResult {
     if (!this.isAuthorized) return this.#error("Missing Fastmail credentials");
 
     const session = this.#getSession();
@@ -49,7 +46,7 @@ class Fastmail {
     return { success: true, email: result.email.created.draft };
   }
 
-  #draftsMailboxId(session) {
+  #draftsMailboxId(session: FastmailSession): { id: string; error?: undefined } | EmailFailure {
     const lookup = this.#call([
       ["Mailbox/query", { accountId: session.accountId, filter: { role: "drafts" } }, "mailbox"],
     ]);
@@ -60,11 +57,11 @@ class Fastmail {
     return { id };
   }
 
-  #buildEmail(mailboxId, { to, cc, subject, text, html }) {
+  #buildEmail(mailboxId: string, { to, cc, subject, text, html }: Required<Omit<EmailFields, "html">> & Pick<EmailFields, "html">): JmapEmail {
     const from = [{ email: this.#username }];
 
-    const bodyValues = { text: { value: text } };
-    const email = {
+    const bodyValues: Record<string, { value: string }> = { text: { value: text } };
+    const email: JmapEmail = {
       mailboxIds: { [mailboxId]: true },
       keywords: { $draft: true, $seen: true },
       from,
@@ -81,7 +78,7 @@ class Fastmail {
     return email;
   }
 
-  #getSession() {
+  #getSession(): FastmailSession | EmailFailure {
     if (this.#session) return this.#session;
 
     const response = HTTP.create().request({
@@ -91,7 +88,7 @@ class Fastmail {
     });
     if (!response.success) return this.#requestError(response, "Session Request Failed");
 
-    const session = JSON.parse(response.responseText);
+    const session: JmapSessionReply = JSON.parse(response.responseText);
     this.#session = {
       apiUrl: session.apiUrl,
       accountId: session.primaryAccounts["urn:ietf:params:jmap:mail"],
@@ -99,7 +96,7 @@ class Fastmail {
     return this.#session;
   }
 
-  #call(methodCalls) {
+  #call(methodCalls: JmapCall[]): JmapResults | EmailFailure {
     const response = HTTP.create().request({
       url: this.#session.apiUrl,
       method: "POST",
@@ -112,20 +109,20 @@ class Fastmail {
     });
     if (!response.success) return this.#requestError(response, "API Request Failed");
 
-    const results = {};
-    for (const [name, args, callId] of JSON.parse(response.responseText).methodResponses) {
+    const results: JmapResults = {};
+    for (const [name, args, callId] of (JSON.parse(response.responseText) as JmapReply).methodResponses) {
       if (name == "error") return this.#error(`JMAP ${args.type}: ${args.description ?? callId}`);
       results[callId] = args;
     }
     return results;
   }
 
-  #requestError(response, message) {
+  #requestError(response: HTTPResponse, message: string): EmailFailure {
     console.log(`${message}\n${response.responseText}`);
     return this.#error(`${response.statusCode} - ${message}`);
   }
 
-  #error(message) {
+  #error(message: string): EmailFailure {
     const errorMessage = `Fastmail Error: ${message}`;
     console.log(errorMessage);
     return { success: false, error: errorMessage };

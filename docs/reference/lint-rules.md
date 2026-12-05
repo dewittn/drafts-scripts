@@ -132,7 +132,7 @@ new CloudFS("/Library/Data").write("itj.json", showDict);
 
 **Allowed in:** `modules/cp/filesystems/CloudFS.ts` (configured as `CloudFS.js`; an exemption follows its file's rename to `.ts`).
 
-**Baselined:** `src/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.js`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
+**Baselined:** `src/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.ts`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
 
 **Limits:** The rule checks the method name, not the receiver. Telling a `FileManager` apart from anything else would mean following values through constructor defaults and private fields, which is how `kutt.js` gets its `FileManager`, and a receiver-tracking rule would miss exactly that case. No class in `src/Scripts` or `src/Actions` defines a `writeJSON` method, so the name alone has no false positives today. A new wrapper should name its method `write`, as `CloudFS` does, rather than `writeJSON`.
 

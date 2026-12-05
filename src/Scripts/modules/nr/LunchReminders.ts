@@ -3,44 +3,44 @@ if (typeof ThingsParser == "undefined") require("modules/nr/ThingsParser.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class LunchReminders {
-  #settings;
-  #ui;
-  #menuDraft;
+  #settings: LunchRemindersSettings;
+  #ui: UIService;
+  #menuDraft: Draft | undefined;
 
-  constructor(settings, ui, menuDraft) {
+  constructor(settings: LunchRemindersSettings, ui: UIService, menuDraft?: Draft) {
     this.#settings = settings;
     this.#ui = ui;
     this.#menuDraft = menuDraft;
   }
 
-  static upcomingDays(days, now, reminderTime) {
+  static upcomingDays(days: LunchDay[], now: Date, reminderTime: string): LunchDay[] {
     return days.filter((day) => day.items.length > 0 && LunchReminders.reminderAt(day.date, reminderTime) > now);
   }
 
-  static reminderAt(date, reminderTime) {
+  static reminderAt(date: Date, reminderTime: string): Date {
     const [hours, minutes] = reminderTime.split(":").map(Number);
     return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hours, minutes);
   }
 
-  static thingsWhen(date, reminderTime) {
-    const pad = (n) => String(n).padStart(2, "0");
+  static thingsWhen(date: Date, reminderTime: string): string {
+    const pad = (n: number) => String(n).padStart(2, "0");
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}@${reminderTime}`;
   }
 
-  static dayLabel(day) {
+  static dayLabel(day: LunchDay): string {
     return `${day.weekday}: ${day.items[0]}`;
   }
 
-  get settings() {
+  get settings(): LunchRemindersSettings {
     return this.#settings;
   }
 
-  get menuDraft() {
+  get menuDraft(): Draft | undefined {
     this.#menuDraft ??= LunchMenu.find(this.settings);
     return this.#menuDraft;
   }
 
-  create(now = new Date()) {
+  create(now: Date = new Date()): boolean | void {
     const { messages, reminderTime } = this.settings;
     if (this.menuDraft == undefined) {
       return this.#ui.displayErrorMessage(messages.noMenu, {
@@ -64,9 +64,9 @@ class LunchReminders {
     return true;
   }
 
-  #promptForDays(days) {
+  #promptForDays(days: LunchDay[]): LunchDay[] {
     const labels = days.map(LunchReminders.dayLabel);
-    const menuItems = [
+    const menuItems: MenuItem[] = [
       { type: "select", data: { name: "days", label: "", values: labels, allowMultiple: true } },
       { type: "button", data: { name: "Add Reminders", value: "add", isDefault: true } },
     ];
@@ -78,7 +78,7 @@ class LunchReminders {
     return days.filter((day) => chosen.includes(LunchReminders.dayLabel(day)));
   }
 
-  #todo(day) {
+  #todo(day: LunchDay): TJSTodo {
     const todo = TJSTodo.create();
     todo.title = this.settings.taskTitle;
     todo.when = LunchReminders.thingsWhen(day.date, this.settings.reminderTime);

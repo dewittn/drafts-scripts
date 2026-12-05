@@ -2,10 +2,10 @@
 // * Gmail Class
 // ***************
 class Gmail {
-  #url;
-  #secret;
+  #url: string;
+  #secret: string;
 
-  static formatRecipient({ name, email }) {
+  static formatRecipient({ name, email }: EmailRecipient): string {
     if (!name) return email;
     const quoted = name.replace(/(["\\])/g, "\\$1");
     return `"${quoted}" <${email}>`;
@@ -15,11 +15,11 @@ class Gmail {
     this.#authorize();
   }
 
-  get isAuthorized() {
+  get isAuthorized(): boolean {
     return Boolean(this.#url && this.#secret);
   }
 
-  #authorize() {
+  #authorize(): void {
     const credential = Credential.create("Gmail Drafts", "The Apps Script web app that creates Gmail drafts");
     credential.addTextField("url", "Web app URL");
     credential.addPasswordField("secret", "Secret key");
@@ -28,11 +28,7 @@ class Gmail {
     this.#secret = credential.getValue("secret");
   }
 
-  /**
-   * @param {{ to?: { name: string | null, email: string }[], cc?: { name: string | null, email: string }[], subject?: string, text?: string, html?: string }} fields
-   * @returns {any}
-   */
-  createDraft({ to = [], cc = [], subject = "", text = "", html }) {
+  createDraft({ to = [], cc = [], subject = "", text = "", html }: EmailFields): EmailDraftResult {
     if (!this.isAuthorized) return this.#error("Missing Gmail credentials");
 
     const response = HTTP.create().request({
@@ -60,11 +56,11 @@ class Gmail {
     return { success: true, id: result.id };
   }
 
-  static #formatList(recipients) {
+  static #formatList(recipients: EmailRecipient[]): string {
     return recipients.map((recipient) => Gmail.formatRecipient(recipient)).join(", ");
   }
 
-  #parseResult(response) {
+  #parseResult(response: HTTPResponse): GmailReply | undefined {
     try {
       return JSON.parse(response.responseText);
     } catch {
@@ -72,12 +68,12 @@ class Gmail {
     }
   }
 
-  #requestError(response) {
+  #requestError(response: HTTPResponse): EmailFailure {
     console.log(`Gmail Request Failed\n${response.responseText}`);
     return this.#error(`${response.statusCode} - The web app did not create a draft`);
   }
 
-  #error(message) {
+  #error(message: string): EmailFailure {
     const errorMessage = `Gmail Error: ${message}`;
     console.log(errorMessage);
     return { success: false, error: errorMessage };

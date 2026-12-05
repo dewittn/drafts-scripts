@@ -1,5 +1,5 @@
 class LineMover {
-  static moveInEditor(editor, direction) {
+  static moveInEditor(editor: Editor, direction: LineDirection): void {
     const edit = LineMover.move(editor.getText(), editor.getSelectedRange(), direction);
     if (!edit) return;
 
@@ -7,7 +7,7 @@ class LineMover {
     editor.setSelectedRange(...edit.selection);
   }
 
-  static move(text, [start, length], direction) {
+  static move(text: string, [start, length]: textRange, direction: LineDirection): TextEdit | null {
     const lines = text.split("\n");
     const lineCount = LineMover.countLines(text, lines);
     const first = LineMover.lineIndex(text, start);
@@ -26,21 +26,21 @@ class LineMover {
     return { location, length: replacement.length, replacement, selection: [start + shift, length] };
   }
 
-  static countLines(text, lines) {
+  static countLines(text: string, lines: string[]): number {
     return text.endsWith("\n") ? lines.length - 1 : lines.length;
   }
 
-  static lineIndex(text, position) {
+  static lineIndex(text: string, position: number): number {
     return text.slice(0, position).split("\n").length - 1;
   }
 
-  static lastSelectedPosition(text, start, length) {
+  static lastSelectedPosition(text: string, start: number, length: number): number {
     const end = start + length;
     const endsAfterLineBreak = length > 0 && text[end - 1] == "\n";
     return endsAfterLineBreak ? end - 1 : end;
   }
 
-  static lineStart(lines, index) {
+  static lineStart(lines: string[], index: number): number {
     return lines.slice(0, index).reduce((position, line) => position + line.length + 1, 0);
   }
 }

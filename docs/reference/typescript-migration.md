@@ -8,8 +8,9 @@ documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-
 The shared libraries the converted classes call are typed on `feature/shared-library-types`
 (2026-12-05, 262c83d), with a fix round on top waiting for the owner's test in Drafts. The rest of
 `modules/bvr/` is typed on the same branch (2026-12-05), so every BVR file is now `.ts`, with a fix
-round on top for the findings that needed no owner answer. Decisions
-are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+round on top for the findings that needed no owner answer. The last 28 `.js` files under
+`src/Scripts/` are typed on the same branch (2026-12-05), so only `vendor/` and the actions are
+still `.js`. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -121,19 +122,21 @@ Three limits to keep in view:
   branch, not yet synced. The fourth round, the rest of `modules/bvr/` (24 files: the season,
   schedule, email, game edit and cancel classes, `Sport`, the two stores, `utils/`, `GoogleForm` and
   `messages/`), is typed on the same branch and not yet synced. Its fix round is on the same branch
-  too, not yet synced.
+  too, not yet synced. The fifth round, the last 28 `.js` files under `src/Scripts/` (ten shared
+  libraries, the 15 classes in `modules/nr/`, `AuthorUpdate`, `BeyondTheBook` and
+  `TestRecentRecords`), is typed on the same branch and not yet synced.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 61 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
-  `NocoController`, `CloudFS`, `TestFS`, `Template`, `template_factory`, `TextUtilities`, every file
-  in `modules/bvr/`, and the eight shared libraries above. Every other file is still `.js` and
-  becomes `.ts` in the round that types it.
-- `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 228 errors on the shared libraries branch after the BVR
-  module fix round (`typecheck-findings.md` groups them): 187 in tests, 28 checker limitations, 6
-  real-bug candidates and 7 that depend on Drafts behaviour. It was 290 after the BVR module
-  round, 216 after the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+- 89 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
+  `.js`. The 83 actions in `src/Actions/` are still `.js` and become `.ts` in the round that types
+  them.
+- `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 372 errors
+  on the shared libraries branch after the remaining scripts round (`typecheck-findings.md` groups
+  them): 294 in tests, 62 checker limitations, 9 real-bug candidates and 7 that depend on Drafts
+  behaviour. It was 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -933,12 +936,14 @@ Incremental. Can stop at any point — each module is independent. Start with th
 Then `DocumentFactory` and the document classes, `NocoController`, and `Settings` and
 `DataFile` in `CloudFS`, whose looseness hides the most.
 
-- [ ] Convert `shared/libraries/`. `DraftsUI`, `DraftsRuntime`, `nocodb`, `ulysses-v2`, `bear`,
-  `UIUtilities`, `ActionMenu` and `MarkdownSections` done 2026-12-05
+- [x] Convert `shared/libraries/`. `DraftsUI`, `DraftsRuntime`, `nocodb`, `ulysses-v2`, `bear`,
+  `UIUtilities`, `ActionMenu` and `MarkdownSections` done 2026-12-05, and the other ten the same
+  day
 - [x] Convert `modules/cp/documents/` (DocumentFactory + document types) (2026-12-05)
-- [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
+- [x] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
   `filesystems/` done 2026-12-05, and `Template` and `template_factory` the same day (with
-  `utils/TextUtilities`)
+  `utils/TextUtilities`), then `AuthorUpdate`, `BeyondTheBook` and `records/TestRecentRecords`
+- [x] Convert `modules/nr/` (2026-12-05)
 - [x] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
   `PracticePlan`, `Game` and `Attendance` done 2026-12-05, and the other 24 files the same day
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
@@ -1050,6 +1055,27 @@ file and season instead of a TypeError. `team-config-test.js` gives its base tea
 field, which cleared 4 test fakes. New tests: `messages-test.js` and the missing season errors in
 `season-storage-test.js`. No flow recording moved. Left: the four message real-bug candidates,
 which wait on the owner, and 12 BVR test fakes for the Phase 7 audit.
+
+**Result (2026-12-05), on `feature/shared-library-types`, the remaining scripts.** The last 28
+`.js` files under `src/Scripts/` outside `vendor/` are `.ts` and transpile to the same code as their
+`.js` did: `kutt`, `fastmail`, `gmail`, `LanguageModel`, `MustachePrompt`, `CriticMarkup`,
+`MarkdownEmphasis`, `LineMover`, `SelectAround` and `PushoverAlert` in `shared/libraries/`, the 15
+classes in `modules/nr/`, `AuthorUpdate`, `BeyondTheBook` and `TestRecentRecords`. Only `vendor/`
+and the actions in `src/Actions/` are still `.js`. `modules/nr/nr.d.ts` is new and holds the
+`nr-settings.yaml` sections, which the settings check now reads as `NRSettings`, and the shapes the
+nr classes pass around; the Kutt, Fastmail, Gmail and Anthropic reply shapes and the editor edit
+shapes went into `services.d.ts`. The editor tools changed nothing but types. `EmailSender` is
+generic over its settings, so `GmailSender` reads its own. Where a type disagreed with the code, the
+type changed: `Bear.create()` takes a `null` title, `CPTemplateEntry` requires `templateTag`, and
+`types/drafts-extensions.d.ts` widens `AnthropicAI.request()` and types the `birchoutline` outline.
+Four `as` casts name a shape where it is first read: the two template settings files, the Fastmail
+JMAP reply and the Things Projects callback reply. The `drafts/write-json` suppression for `kutt`
+moved to the `.ts` name. No behaviour changed and no flow recording moved. The baseline went from
+228 to 372: 5 cleared, 3 moved to the `.ts` paths, and 149 new (3 real-bug candidates, all a
+template file that cannot be read; 39 checker limitations; 107 test fakes), each in
+`typecheck-findings.md` with a default fix. `bun run community` now inlines the transpiled
+`BoldListItems.ts`, so rebuilding the Bold List Items bundle reformats it; the committed bundle was
+left as it was, since its behaviour is the same.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

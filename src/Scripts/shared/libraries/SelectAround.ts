@@ -5,7 +5,7 @@ class SelectAround {
 
   static sentenceEnd = /[.!?…]+["'”’)\]*_]*(\s+|$)/g;
 
-  static selectInEditor(editor) {
+  static selectInEditor(editor: Editor): void {
     const selection = SelectAround.around(editor.getText(), editor.getSelectedRange());
     if (!selection) return;
 
@@ -13,12 +13,7 @@ class SelectAround {
     editor.activate();
   }
 
-  /**
-   * @param {string} text
-   * @param {[number, number]} selection
-   * @returns {[number, number] | null}
-   */
-  static around(text, [start]) {
+  static around(text: string, [start]: textRange): EditorSelection | null {
     const lineStart = text.lastIndexOf("\n", start - 1) + 1;
     const lineEnd = text.indexOf("\n", start);
     const line = text.slice(lineStart, lineEnd < 0 ? text.length : lineEnd);
@@ -30,13 +25,13 @@ class SelectAround {
     return [lineStart + sentence.start, sentence.end - sentence.start];
   }
 
-  static sentenceAt(line, position) {
+  static sentenceAt(line: string, position: number): SentenceSpan {
     const sentences = SelectAround.sentences(line);
     return sentences.find(({ next }) => position < next) || sentences[sentences.length - 1];
   }
 
-  static sentences(line) {
-    const sentences = [];
+  static sentences(line: string): SentenceSpan[] {
+    const sentences: SentenceSpan[] = [];
     let start = line.match(SelectAround.prefix)[0].length;
 
     for (const match of line.matchAll(SelectAround.sentenceEnd)) {

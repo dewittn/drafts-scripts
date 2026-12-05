@@ -80,7 +80,7 @@ NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.ts`, `module
 
 ## Kutt
 
-`shared/libraries/kutt.js` is the link shortener behind Shorten Link, Find Short Link, Edit Short Link and Sync Kutt Links.
+`shared/libraries/kutt.ts` is the link shortener behind Shorten Link, Find Short Link, Edit Short Link and Sync Kutt Links.
 
 - The Kutt address in Drafts' Credentials should be Kutt's default domain (its `DEFAULT_DOMAIN`), because the address's host is treated as the default short-link domain.
 - Kutt returns at most 50 links per list request.
@@ -110,14 +110,14 @@ To deploy, at script.google.com:
 
 Other behaviour:
 
-- The web app replies in JSON, but Google answers with an HTML page when the deployment is wrong or the script crashed. `gmail.js` then logs the page and reports that the web app did not create a draft.
+- The web app replies in JSON, but Google answers with an HTML page when the deployment is wrong or the script crashed. `gmail.ts` then logs the page and reports that the web app did not create a draft.
 - A `CC:` line in the draft, read like `To:`, becomes the draft's CC (`cc` in the request). Fastmail sends it as the JMAP `cc` field. The web app echoes `cc` back. A web app deployed before 2026-12-01 ignores it, so Send to Gmail reports an error when CC was asked for and not confirmed: redeploy `Code.gs`.
 - Recipient names are quoted in the To header, because a comma in a name would otherwise split the recipient list.
 - After creating the draft, Send to Gmail asks whether to open Gmail. Yes opens the Gmail app on iPhone and iPad (`gmail.draftsAppURL` in `nr-settings.yaml`) and the web Drafts folder on a Mac (`gmail.draftsURL`, ending `/mail/u/0/#drafts`). The number after `/u/` is the account's position among those signed in to the browser, from 0.
 
 ## Language models
 
-`shared/libraries/LanguageModel.js` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`. Removing that key skips generated text.
+`shared/libraries/LanguageModel.ts` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`. Removing that key skips generated text.
 
 - `{ provider: "apple", mode }` uses Drafts' `ModelSession` (iOS and macOS 27, Apple Intelligence) with Drafts' tools turned off. `mode` is `onDevice` (the default), `pcc` (Private Cloud Compute), or another mode `ModelSession.availableModes()` lists.
 - `{ provider: "anthropic", model, maxTokens, thinking }` uses Drafts' `AnthropicAI`. The API key lives in Drafts' credentials. `thinking: false` turns thinking off.

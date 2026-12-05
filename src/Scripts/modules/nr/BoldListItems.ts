@@ -1,5 +1,5 @@
 class BoldListItems {
-  static defaults = {
+  static defaults: BoldListOptions = {
     separators: ".:-",
     periodNamesOnly: true,
     maxWords: null,
@@ -14,10 +14,12 @@ class BoldListItems {
     "a an and as at but by de del el en for from in into la las los nor of on or the to vs with y".split(" ")
   );
 
-  constructor(options = {}) {
+  declare rules: BoldRule[];
+
+  constructor(options: Partial<BoldListOptions> = {}) {
     const { separators, periodNamesOnly, maxWords } = { ...BoldListItems.defaults, ...options };
     const words = BoldListItems.wordsPattern(maxWords);
-    const rules = {
+    const rules: Record<string, BoldRule> = {
       ".": {
         pattern: new RegExp(`^(${words})\\.(?=\\s+\\S)`, "u"),
         accepts: (label) => !periodNamesOnly || BoldListItems.isName(label),
@@ -30,18 +32,18 @@ class BoldListItems {
       .map((symbol) => rules[symbol]);
   }
 
-  static wordsPattern(maxWords) {
+  static wordsPattern(maxWords: number | null): string {
     const more = maxWords ? `{0,${maxWords - 1}}` : "*";
     return `${BoldListItems.word}(?: ${BoldListItems.word})${more}`;
   }
 
-  static isName(label) {
+  static isName(label: string): boolean {
     return label
       .split(" ")
       .every((word, index) => /^\p{N}|\p{Lu}/u.test(word) || (index > 0 && BoldListItems.smallWords.has(word)));
   }
 
-  text(text) {
+  text(text: string): string {
     let inCode = false;
     return text
       .split("\n")
@@ -52,7 +54,7 @@ class BoldListItems {
       .join("\n");
   }
 
-  line(line) {
+  line(line: string): string {
     const marker = line.match(BoldListItems.marker)?.[1];
     if (marker == null) return line;
 
@@ -63,7 +65,7 @@ class BoldListItems {
     return `${marker}**${label}**${rest.slice(label.length)}`;
   }
 
-  labelIn(rest) {
+  labelIn(rest: string): string | null {
     for (const { pattern, accepts } of this.rules) {
       const match = rest.match(pattern);
       if (match && accepts(match[1])) return match[0];

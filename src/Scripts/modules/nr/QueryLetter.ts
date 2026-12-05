@@ -2,17 +2,17 @@ if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 if (typeof TextUtilities == "undefined") require("modules/cp/utils/TextUtilities.js");
 
 class QueryLetter {
-  #settings;
-  #ui;
-  #sourceDraft;
+  #settings: QueryLetterSettings;
+  #ui: UIService;
+  #sourceDraft: Draft | undefined;
 
-  constructor(settings, ui, sourceDraft) {
+  constructor(settings: QueryLetterSettings, ui: UIService, sourceDraft?: Draft) {
     this.#settings = settings;
     this.#ui = ui;
     this.#sourceDraft = sourceDraft;
   }
 
-  static parseAgentLabel(label = "") {
+  static parseAgentLabel(label: string = ""): AgentName {
     const plain = label
       .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
       .replace(/[*_`]/g, "")
@@ -25,11 +25,11 @@ class QueryLetter {
     return { name: match[1].trim(), note };
   }
 
-  get settings() {
+  get settings(): QueryLetterSettings {
     return this.#settings;
   }
 
-  get sourceDraft() {
+  get sourceDraft(): Draft | undefined {
     if (this.#sourceDraft != undefined) return this.#sourceDraft;
 
     const { sourceDraftUUID, sourceTag } = this.settings;
@@ -40,14 +40,14 @@ class QueryLetter {
     return this.#sourceDraft;
   }
 
-  get remainingAgents() {
+  get remainingAgents(): QueryAgent[] {
     return this.sourceDraft.incompleteTasks.map((task) => ({
       task,
       ...QueryLetter.parseAgentLabel(task.label),
     }));
   }
 
-  create() {
+  create(): Template | false | undefined {
     if (this.sourceDraft == undefined) {
       return this.#ui.displayErrorMessage("Agent list draft could not be found!", {
         class: "QueryLetter",
@@ -75,7 +75,7 @@ class QueryLetter {
     return letter;
   }
 
-  #promptForAgent(agents) {
+  #promptForAgent(agents: QueryAgent[]): AgentSelection | undefined {
     const { menuSettings, pickerData } = this.settings;
     const names = agents.map((agent) => (agent.note ? `${agent.name} (${agent.note})` : agent.name));
 
@@ -92,8 +92,8 @@ class QueryLetter {
     return { agent, templateTags, choiceTags: this.#choiceTags(fieldValues) };
   }
 
-  #templateTagsFrom(fieldValues) {
-    const templateTags = {};
+  #templateTagsFrom(fieldValues: Record<string, unknown>): QueryTemplateTags {
+    const templateTags: QueryTemplateTags = {};
     for (const [key, value] of Object.entries(fieldValues)) {
       if (typeof value == "string" || typeof value == "boolean") templateTags[key] = value;
       if (Array.isArray(value)) {
@@ -105,7 +105,7 @@ class QueryLetter {
     return templateTags;
   }
 
-  #choiceTags(fieldValues) {
+  #choiceTags(fieldValues: Record<string, unknown>): string[] {
     const { tagFields = [] } = this.settings;
     const text = new TextUtilities();
     return tagFields
@@ -113,7 +113,7 @@ class QueryLetter {
       .map((choice) => text.convertTitleToSlug(choice));
   }
 
-  #createLetter(agent, templateTags, choiceTags = []) {
+  #createLetter(agent: QueryAgent, templateTags: QueryTemplateTags, choiceTags: string[] = []): Template | false {
     const { templateFile, workspaceName, flag } = this.settings;
     const draftTags = [...(this.settings.draftTags ?? []), ...choiceTags];
 
@@ -130,7 +130,7 @@ class QueryLetter {
     return letter.archive().save();
   }
 
-  #markQueried(agent) {
+  #markQueried(agent: QueryAgent): void {
     this.sourceDraft.completeTask(agent.task);
     this.sourceDraft.update();
   }

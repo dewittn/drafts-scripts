@@ -5,21 +5,21 @@ class EmailDraft {
   static markdownLinkPattern = /\[[^\]]*\]\(\s*(?:mailto:)?([^)\s]*)\s*\)/gi;
   static addressSeparatorPattern = /[\s,;:<>()\[\]"]+/;
 
-  #subject;
-  #to;
-  #recipients;
-  #ccRecipients;
-  #body;
-  #invalidAddresses;
+  #subject: string;
+  #to: string;
+  #recipients: EmailRecipient[];
+  #ccRecipients: EmailRecipient[];
+  #body: string;
+  #invalidAddresses: string[];
 
-  constructor(content = "") {
+  constructor(content: string = "") {
     const lines = content.split("\n");
     let index = 0;
 
     while (index < lines.length && lines[index].trim() == "") index++;
     if (/^\s*#/.test(lines[index] ?? "")) index++;
 
-    const fields = {};
+    const fields: Record<string, string> = {};
     for (; index < lines.length; index++) {
       if (lines[index].trim() == "") continue;
 
@@ -38,14 +38,14 @@ class EmailDraft {
     this.#body = lines.slice(index).join("\n").trim();
   }
 
-  static parseAddress(text = "") {
+  static parseAddress(text: string = ""): EmailRecipient | undefined {
     const cleaned = text.replace(this.markdownLinkPattern, "$1").replace(/mailto:/gi, "");
     const match = this.addressPattern.exec(cleaned);
     if (match == null || !this.validEmailPattern.test(match[2])) return undefined;
     return { name: match[1]?.trim() || null, email: match[2] };
   }
 
-  static extractAddresses(text = "") {
+  static extractAddresses(text: string = ""): { addresses: string[]; invalid: string[] } {
     const cleaned = text.replace(this.markdownLinkPattern, " $1 ").replace(/mailto:/gi, " ");
     const candidates = cleaned
       .split(this.addressSeparatorPattern)
@@ -58,15 +58,15 @@ class EmailDraft {
     };
   }
 
-  static findInvalidAddresses(to = "", email = "", cc = "") {
+  static findInvalidAddresses(to: string = "", email: string = "", cc: string = ""): string[] {
     return [to, email, cc]
       .flatMap((text) => text.split(/[,;]/))
       .map((part) => part.trim())
       .filter((part) => part.includes("@") && this.parseAddress(part) == undefined);
   }
 
-  static parseRecipients(to = "", email = "") {
-    const parseList = (text) =>
+  static parseRecipients(to: string = "", email: string = ""): EmailRecipient[] {
+    const parseList = (text: string): EmailRecipient[] =>
       text
         .split(/[,;]/)
         .map((part) => this.parseAddress(part))
@@ -81,48 +81,48 @@ class EmailDraft {
     return recipients;
   }
 
-  get subject() {
+  get subject(): string {
     return this.#subject;
   }
 
-  set subject(subject) {
+  set subject(subject: string) {
     this.#subject = subject;
   }
 
-  get to() {
+  get to(): string {
     return this.#to;
   }
 
-  get ccRecipients() {
+  get ccRecipients(): EmailRecipient[] {
     return this.#ccRecipients;
   }
 
-  get invalidAddresses() {
+  get invalidAddresses(): string[] {
     return this.#invalidAddresses;
   }
 
-  get recipients() {
+  get recipients(): EmailRecipient[] {
     return this.#recipients;
   }
 
-  set recipients(recipients) {
+  set recipients(recipients: EmailRecipient[]) {
     this.#recipients = recipients;
   }
 
-  addSignature(signature = "") {
+  addSignature(signature: string = ""): void {
     if (signature.trim() == "") return;
     this.#body = `${this.#body}\n\n${signature.trim()}`;
   }
 
-  get body() {
+  get body(): string {
     return this.#body;
   }
 
-  get text() {
+  get text(): string {
     return this.#body.replace(/\\([!-\/:-@\[-`{-~])/g, "$1");
   }
 
-  get html() {
+  get html(): string {
     const markdown = GitHubMarkdown.create();
     markdown.hardBreaks = true;
     return markdown.render(this.#body);
