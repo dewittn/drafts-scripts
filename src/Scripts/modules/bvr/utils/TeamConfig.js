@@ -158,6 +158,9 @@ class TeamConfig {
     return [...this.coaches.assistants];
   }
 
+  /**
+   * @returns {AttendanceSettings}
+   */
   get attendanceSettings() {
     const { absences, noAbsences, form, formTeam } = this.attendance;
     const seasonList = this.#seasonRecipients.attendance;
@@ -169,6 +172,9 @@ class TeamConfig {
     return { ...settings, formSettings: this.form(form), formTeam };
   }
 
+  /**
+   * @returns {GameReportSettings}
+   */
   get gameReportSettings() {
     const messages = this.gameReport.messages || [];
     return {
@@ -177,6 +183,10 @@ class TeamConfig {
     };
   }
 
+  /**
+   * @param {string} name
+   * @returns {NamedFormSettings}
+   */
   form(name) {
     const form = this.#forms[name];
     if (form == undefined) {

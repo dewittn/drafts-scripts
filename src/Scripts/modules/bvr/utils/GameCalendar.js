@@ -22,7 +22,7 @@ class GameCalendar {
 
   /**
    * @param {{ title: string, startDate: Date }[]} events
-   * @returns {{ date: Date, opponent: string, location: string }[]}
+   * @returns {CalendarGame[]}
    */
   static gamesIn(events) {
     return events.flatMap((event) => {
@@ -50,7 +50,7 @@ class GameCalendar {
 
   /**
    * @param {{ date: Date, opponent: string }} game
-   * @param {{ date: any, opponent?: string }[]} recordedGames
+   * @param {GameRecord[]} recordedGames
    * @returns {boolean}
    */
   static isRecorded(game, recordedGames) {
@@ -65,9 +65,9 @@ class GameCalendar {
 
   /**
    * @param {any} ui
-   * @param {{ date: Date, opponent: string, location: string }[]} games
+   * @param {CalendarGame[]} games
    * @param {{ menuSettings: any, button: string }} menu
-   * @returns {{ game?: { date: Date, opponent: string, location: string }, choice?: string } | undefined}
+   * @returns {{ game?: CalendarGame, choice?: string } | undefined}
    */
   static pick(ui, games, { menuSettings, button }) {
     const gameButtons = games.map((game, index) => {
@@ -84,7 +84,7 @@ class GameCalendar {
 
   /**
    * @param {Date} date
-   * @returns {{ date: Date, opponent: string, location: string }[]}
+   * @returns {CalendarGame[]}
    */
   gamesOn(date) {
     const start = GameCalendar.startOfDay(date);
@@ -94,7 +94,7 @@ class GameCalendar {
   /**
    * @param {Date} now
    * @param {{ count: number, daysAhead: number }} limits
-   * @returns {{ date: Date, opponent: string, location: string }[]}
+   * @returns {CalendarGame[]}
    */
   upcoming(now, { count, daysAhead }) {
     const start = GameCalendar.startOfDay(now);
@@ -107,9 +107,9 @@ class GameCalendar {
 
   /**
    * @param {Date} now
-   * @param {{ date: any, opponent?: string }[]} recordedGames
+   * @param {GameRecord[]} recordedGames
    * @param {{ count: number, daysBack: number }} limits
-   * @returns {{ date: Date, opponent: string, location: string }[]}
+   * @returns {CalendarGame[]}
    */
   unreported(now, recordedGames, { count, daysBack }) {
     const start = WeeklySchedule.addDays(GameCalendar.startOfDay(now), -daysBack);

@@ -11,6 +11,12 @@ class SeasonFormLinks {
     this.#season = season;
   }
 
+  /**
+   * @param {string} formName
+   * @param {FormURLs | undefined} seasonURLs
+   * @param {string | undefined} term
+   * @returns {{ url: string | undefined, source: "season" | "term" | undefined }}
+   */
   effective(formName, seasonURLs, term) {
     const own = (seasonURLs || {})[formName];
     if (own) return { url: own, source: "season" };
@@ -19,6 +25,12 @@ class SeasonFormLinks {
     return { url: undefined, source: undefined };
   }
 
+  /**
+   * @param {string | undefined} term
+   * @param {FormURLs | undefined} seasonURLs
+   * @param {FormURLs} links
+   * @returns {{ season: FormURLs, shared: string[] }}
+   */
   place(term, seasonURLs, links) {
     const placed = { season: {}, shared: [] };
     for (const [formName, url] of Object.entries(links)) {
@@ -32,6 +44,10 @@ class SeasonFormLinks {
     return placed;
   }
 
+  /**
+   * @param {string | number | null} seasonID
+   * @returns {void}
+   */
   liftSeasonLinks(seasonID) {
     const term = FormLinkStore.termFor(seasonID);
     if (term == undefined) return;

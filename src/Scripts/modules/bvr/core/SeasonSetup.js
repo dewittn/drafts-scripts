@@ -222,6 +222,7 @@ class SeasonSetup {
   }
 
   #promptForFormURLs(formNames, seasonLabel) {
+    /** @type {FormURLs} */
     const formURLs = {};
     for (const formName of formNames) {
       const url = this.#season.promptForFormURL(formName, seasonLabel);

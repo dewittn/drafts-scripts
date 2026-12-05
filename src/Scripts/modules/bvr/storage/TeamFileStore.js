@@ -8,6 +8,10 @@ class TeamFileStore {
     this.#file = file;
   }
 
+  /**
+   * @param {string} path
+   * @returns {TeamFileStore | undefined}
+   */
   static load(path) {
     const file = DataFile.loadValidated(path, (data) => this.validate(data));
     return file == undefined ? undefined : new TeamFileStore(file);
@@ -71,30 +75,51 @@ class TeamFileStore {
     };
   }
 
+  /**
+   * @returns {true}
+   */
   get isTeamFile() {
     return true;
   }
 
+  /**
+   * @returns {string | null}
+   */
   get seasonID() {
     return this.#file.currentSeason;
   }
 
+  /**
+   * @returns {string | null}
+   */
   get label() {
     return this.season?.label != undefined ? this.season.label : this.seasonID;
   }
 
+  /**
+   * @returns {SeasonData | undefined}
+   */
   get season() {
     return this.#file.seasons?.[this.seasonID];
   }
 
+  /**
+   * @returns {GameRecord[]}
+   */
   get games() {
     return this.season?.games != undefined ? this.season.games : [];
   }
 
+  /**
+   * @param {GameRecord[]} list
+   */
   set games(list) {
     this.season.games = list;
   }
 
+  /**
+   * @returns {string | undefined}
+   */
   get seasonRecordDraftID() {
     const draftID = this.season?.seasonRecordDraftID;
     return draftID ? draftID : undefined;
@@ -104,6 +129,9 @@ class TeamFileStore {
     this.season.seasonRecordDraftID = draftID;
   }
 
+  /**
+   * @returns {string | undefined}
+   */
   get startDate() {
     return this.season?.startDate ? this.season.startDate : undefined;
   }
@@ -114,29 +142,53 @@ class TeamFileStore {
     return endDate == undefined || endDate >= today;
   }
 
+  /**
+   * @returns {PracticePlanIDs | undefined}
+   */
   get practicePlans() {
     return this.season?.practicePlans;
   }
 
+  /**
+   * @returns {FormURLs}
+   */
   get formURLs() {
     return this.season?.formURLs ? this.season.formURLs : {};
   }
 
+  /**
+   * @param {string} formName
+   * @param {string} url
+   * @returns {void}
+   */
   saveFormURL(formName, url) {
     this.updateSeason(this.seasonID, { formURLs: { ...this.formURLs, [formName]: url } });
     this.save();
   }
 
+  /**
+   * @param {string} weekID
+   * @returns {string}
+   */
   practicePlanKey(weekID) {
     return weekID;
   }
 
+  /**
+   * @param {string} key
+   * @param {string} draftID
+   * @returns {void}
+   */
   savePracticePlan(key, draftID) {
     if (this.season.practicePlans == undefined) this.season.practicePlans = {};
     this.season.practicePlans[key] = draftID;
     this.save();
   }
 
+  /**
+   * @param {string} key
+   * @returns {void}
+   */
   deletePracticePlan(key) {
     if (this.practicePlans?.[key] == undefined) return;
     delete this.season.practicePlans[key];
@@ -169,6 +221,9 @@ class TeamFileStore {
     if ("formURLs" in fields && entry.formURL === null) delete entry.formURL;
   }
 
+  /**
+   * @returns {boolean}
+   */
   save() {
     return DataFile.saveValidated(this.#file, (data) => TeamFileStore.validate(data), "Team file");
   }

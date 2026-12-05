@@ -1,22 +1,15 @@
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class PracticePlan {
-  /** @type {BVR} */
-  #bvr;
-  /** @type {Team} */
-  #team;
-  #settings;
-  /** @type {TeamTemplateSettings} */
-  #tmplSettings;
-  #weekID;
-  #monday;
-  /** @type {BVRDependencies} */
-  #dependencies;
+  #bvr: BVR | undefined;
+  #team: Team | undefined;
+  #settings: unknown;
+  #tmplSettings: TeamTemplateSettings | undefined;
+  #weekID: string | undefined;
+  #monday: Date | undefined;
+  #dependencies: BVRDependencies | undefined;
 
-  /**
-   * @param {BVRDependencies} [dependencies]
-   */
-  constructor(dependencies) {
+  constructor(dependencies?: BVRDependencies) {
     this.#dependencies = dependencies;
 
     if (dependencies != undefined) {
@@ -26,7 +19,7 @@ class PracticePlan {
     }
   }
 
-  get bvr() {
+  get bvr(): BVR {
     if (!this.#bvr && this.#dependencies == undefined) {
       if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
       this.#bvr = new BVR();
@@ -34,7 +27,7 @@ class PracticePlan {
     return this.#bvr;
   }
 
-  get team() {
+  get team(): Team {
     if (!this.#team && this.#dependencies == undefined) {
       if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
       this.#team = new Team();
@@ -42,80 +35,76 @@ class PracticePlan {
     return this.#team;
   }
 
-  static create() {
+  static create(): PracticePlan {
     return new PracticePlan();
   }
 
-  get settingsFile() {
+  get settingsFile(): string {
     return this.bvr.ppSettingsFile;
   }
 
-  get ppTmplSettings() {
+  get ppTmplSettings(): TeamTemplateSettings["practicePlan"] | undefined {
     return this.#tmplSettings?.practicePlan;
   }
 
-  get store() {
+  get store(): SeasonStore {
     return this.team.season.store;
   }
 
-  get practicePlans() {
+  get practicePlans(): PracticePlanIDs | undefined {
     return this.store.practicePlans;
   }
 
-  get planID() {
+  get planID(): string {
     return this.store.practicePlanKey(this.weekID);
   }
 
-  get weekID() {
+  get weekID(): string {
     if (this.#weekID == undefined) this.#weekID = `W${this.#getCurrentWeek()}`;
     return this.#weekID;
   }
 
-  get monday() {
+  get monday(): Date {
     return this.#monday ?? PracticePlan.planMonday(new Date());
   }
 
-  get teamID() {
+  get teamID(): string {
     return this.team.id;
   }
 
-  get teamName() {
+  get teamName(): string {
     return this.team.name;
   }
-  get teamStartDate() {
+  get teamStartDate(): string | undefined {
     return this.team.season.startDate;
   }
 
-  get ppTemplateFile() {
+  get ppTemplateFile(): string {
     return `${this.bvr.dirPrefix}${this.templateFile}`;
   }
 
-  get defaultTemplateFile() {
+  get defaultTemplateFile(): string {
     return this.bvr.defaultTemplateFile;
   }
 
-  get templateFile() {
+  get templateFile(): string {
     return `${this.teamID}-${this.defaultTemplateFile}`;
   }
 
-  get defaultTag() {
+  get defaultTag(): string {
     return this.team.defaultTag;
   }
 
-  get weekIDTemplateTag() {
+  get weekIDTemplateTag(): string {
     return this.bvr.weekIDTemplateTag;
   }
 
-  get coachingDocument() {
+  get coachingDocument(): CoachingDocument {
     if (typeof CoachingDocument == "undefined") require("modules/bvr/core/CoachingDocument.js");
     return new CoachingDocument(this.bvr);
   }
 
-  /**
-   * @param {{ dryRun?: boolean }} [options]
-   * @returns {false | void}
-   */
-  create({ dryRun = false } = {}) {
+  create({ dryRun = false }: { dryRun?: boolean } = {}): false | void {
     if (!this.team.season.ensureCurrentSeason() || !this.#hasStartDate()) return;
     if (this.ppTmplSettings == undefined) {
       return this.bvr.ui.displayErrorMessage("ppTmplSettings is undefined!", {
@@ -149,7 +138,7 @@ class PracticePlan {
     this.#insertPracticePlanLink(newPlan.displayTitle);
   }
 
-  load() {
+  load(): void {
     if (!this.team.season.ensureCurrentSeason() || !this.#hasStartDate()) return;
     const draftID = this.practicePlans?.[this.planID];
     if (draftID == undefined) {
@@ -161,7 +150,7 @@ class PracticePlan {
     this.#showOutstandingTodos(practicePlan);
   }
 
-  #showOutstandingTodos(plan) {
+  #showOutstandingTodos(plan: Draft): void {
     if (typeof PracticePlanTodos == "undefined") require("modules/bvr/core/PracticePlanTodos.js");
     const groups = PracticePlanTodos.outstanding(plan?.content);
     if (groups.length == 0) return;
@@ -170,7 +159,7 @@ class PracticePlan {
     this.bvr.ui.buildMenu({ ...dialog, menuMessage: PracticePlanTodos.message(groups) }).show();
   }
 
-  delete() {
+  delete(): void {
     if (!this.team.season.ensureCurrentSeason()) return;
     const planID = this.#pickPlan();
     if (planID == undefined) return;
@@ -188,7 +177,7 @@ class PracticePlan {
     this.bvr.ui.displayAppMessage("success", `Deleted ${title}.`);
   }
 
-  #savePracticePlan(plan, dryRun) {
+  #savePracticePlan(plan: Template, dryRun: boolean): void {
     const { flag, tags = [] } = this.#planMarks(dryRun);
     tags.forEach((tag) => plan.draft.addTag(tag));
     plan.flag(flag);
@@ -196,11 +185,11 @@ class PracticePlan {
     if (!dryRun) this.store.savePracticePlan(this.planID, plan.draftID);
   }
 
-  #planMarks(dryRun) {
+  #planMarks(dryRun: boolean): PracticePlanMark {
     return this.bvr.ui.settings("practicePlanMarks")[dryRun ? "test" : "plan"];
   }
 
-  #unflagPreviousPlan() {
+  #unflagPreviousPlan(): void {
     const previousID = this.store.practicePlanKey(`W${this.#getCurrentWeek() - 1}`);
     const draftID = this.practicePlans?.[previousID];
     if (draftID == undefined) return;
@@ -211,14 +200,14 @@ class PracticePlan {
     previous.update();
   }
 
-  #insertPracticePlanLink(title) {
+  #insertPracticePlanLink(title: string): void {
     if (title == undefined) {
       return this.bvr.ui.displayAppMessage("error", "The new practice plan has no title.");
     }
     this.coachingDocument.addPlanLink(this.teamName, title);
   }
 
-  #pickPlan() {
+  #pickPlan(): string | undefined {
     const planIDs = PracticePlan.newestFirst(Object.keys(this.practicePlans || {}));
     if (planIDs.length == 0) {
       this.bvr.ui.displayAppMessage("info", `${this.teamName} has no practice plans this season.`);
@@ -226,27 +215,27 @@ class PracticePlan {
     }
 
     const { pickPlan } = this.bvr.ui.settingsCopy("deletePracticePlan");
-    const menuItems = planIDs.map((planID) => {
+    const menuItems = planIDs.map((planID): MenuItem => {
       const plan = Draft.find(this.practicePlans[planID]);
       const name = plan == undefined ? `${planID} (draft not found)` : plan.displayTitle;
-      return /** @type {MenuItem} */ ({ type: "button", data: { name, value: planID } });
+      return { type: "button", data: { name, value: planID } };
     });
     const prompt = this.bvr.ui.buildMenu({ ...pickPlan, menuItems });
     if (prompt.show() == false) return undefined;
     return prompt.buttonPressed;
   }
 
-  #confirmDelete(title) {
+  #confirmDelete(title: string): boolean {
     const { confirmPrompt } = this.bvr.ui.settingsCopy("deletePracticePlan");
     const menuMessage = `${confirmPrompt.menuMessage}\n\n${title}`;
     return this.bvr.ui.yesNoPrompt({ ...confirmPrompt, menuMessage }) == "yes";
   }
 
-  #removePracticePlanLink(title) {
+  #removePracticePlanLink(title: string): void {
     this.coachingDocument.removePlanLink(title);
   }
 
-  #scheduleTags() {
+  #scheduleTags(): ScheduleTags {
     const monday = this.monday;
     const calendarName = this.team.calendar;
     const calendar = calendarName == undefined ? undefined : Calendar.find(calendarName);
@@ -258,7 +247,7 @@ class PracticePlan {
     return PracticePlan.scheduleTags(events, monday);
   }
 
-  #pickWeek() {
+  #pickWeek(): boolean {
     PracticePlan.#requireWeeklySchedule();
     const monday = WeeklySchedule.pickWeek(this.bvr.ui, "practicePlanWeek");
     if (monday == undefined) return false;
@@ -267,7 +256,7 @@ class PracticePlan {
     return true;
   }
 
-  #hasStartDate() {
+  #hasStartDate(): boolean {
     if (this.teamStartDate != undefined) return true;
 
     this.bvr.ui.displayAppMessage(
@@ -277,7 +266,7 @@ class PracticePlan {
     return false;
   }
 
-  #getCurrentWeek() {
+  #getCurrentWeek(): number {
     return PracticePlan.weekNumber(this.teamStartDate, this.monday);
   }
 
@@ -285,28 +274,28 @@ class PracticePlan {
   // Static Functions
   // **********************
 
-  static planMonday(date) {
+  static planMonday(date: Date): Date {
     PracticePlan.#requireWeeklySchedule();
     return WeeklySchedule.scheduleMonday(date);
   }
 
-  static scheduleTags(events, monday) {
+  static scheduleTags(events: ScheduleEvent[], monday: Date): ScheduleTags {
     PracticePlan.#requireWeeklySchedule();
-    const tags = {};
+    const tags: ScheduleTags = {};
     WeeklySchedule.dayNames.forEach((day, index) => {
       const lines = WeeklySchedule.eventsOn(events, WeeklySchedule.addDays(monday, index))
-        .filter((event) => !PracticePlan.isPractice(event))
-        .map((event) => `- ${PracticePlan.describeEvent(event)}`);
+        .filter((event: ScheduleEvent) => !PracticePlan.isPractice(event))
+        .map((event: ScheduleEvent) => `- ${PracticePlan.describeEvent(event)}`);
       tags[`${day.toLowerCase()}_schedule`] = lines.length > 0 ? lines.join("\n") : "- ";
     });
     return tags;
   }
 
-  static isPractice(event) {
+  static isPractice(event: ScheduleEvent): boolean {
     return `${event.title || ""}`.trim().toLowerCase() == "practice";
   }
 
-  static describeEvent(event) {
+  static describeEvent(event: ScheduleEvent): string {
     const calendarTitle = `${event.title || ""}`.trim();
     const title = PracticePlan.isHighlighted(calendarTitle) ? `**${calendarTitle}**` : calendarTitle;
     const notes = `${event.notes || ""}`
@@ -317,25 +306,25 @@ class PracticePlan {
     return notes == "" ? title : `${title} (${notes})`;
   }
 
-  static isHighlighted(title) {
+  static isHighlighted(title: string): boolean {
     if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
     return title.toLowerCase() == "no practice" || Game.parseCalendarTitle(title) != undefined;
   }
 
-  static newestFirst(planIDs) {
-    const week = (planID) => Number(`${planID}`.split("W").pop());
+  static newestFirst(planIDs: string[]): string[] {
+    const week = (planID: string) => Number(`${planID}`.split("W").pop());
     return [...planIDs].sort((a, b) => week(b) - week(a));
   }
 
-  static #requireTemplate() {
+  static #requireTemplate(): void {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
   }
 
-  static #requireWeeklySchedule() {
+  static #requireWeeklySchedule(): void {
     if (typeof WeeklySchedule == "undefined") require("modules/bvr/core/WeeklySchedule.js");
   }
 
-  static weekNumber(startDate, currentDate = new Date()) {
+  static weekNumber(startDate: string, currentDate: Date = new Date()): number {
     if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
     const start = BVRUtilities.parseDateYMD(startDate);
     const msPerWeek = 7 * 24 * 60 * 60 * 1000;
@@ -343,14 +332,14 @@ class PracticePlan {
     return Math.floor(weeks) + 1;
   }
 
-  static isoMonday(date) {
+  static isoMonday(date: Date): number {
     const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
     const day = d.getUTCDay() || 7;
     d.setUTCDate(d.getUTCDate() - day + 1);
     return d.getTime();
   }
 
-  #getNextWeek() {
+  #getNextWeek(): number {
     return this.#getCurrentWeek() + 1;
   }
 }

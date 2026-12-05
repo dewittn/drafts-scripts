@@ -1,8 +1,10 @@
 # TypeScript Migration Reference
 
 Status: Phases 1 to 4 and the core of Phase 5 are complete and merged into `dev` (2026-12-04).
-Next is the LSP gate, which needs the in-between BVR classes converted first (see "Add the LSP
-plugin"), then the rest of Phase 6. Decisions are under "Decided on 2026-12-04".
+The in-between BVR classes are typed on `feature/bvr-line-types` (2026-12-05), and a stock
+language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
+owner's answers for that round, the plugin install, then the rest of Phase 6. Decisions are
+under "Decided on 2026-12-04".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -81,26 +83,30 @@ Three limits to keep in view:
   the baseline holds hundreds of errors, diagnostics after each edit are noise, so the baseline
   has to shrink as files convert before the LSP's live feedback is switched on.
 
-### Where things stand (2026-12-04)
+### Where things stand (2026-12-05)
 
-- Phases 1 to 4 and the core of Phase 5 are done and on `dev`. Nothing is open on a branch.
+- Phases 1 to 4 and the core of Phase 5 are done and on `dev`. The first round of Phase 6, the
+  BVR line, is on `feature/bvr-line-types`, not yet synced or merged.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 14 files are `.ts`: `ServiceContainer`, the Content Pipeline core and managers, `BVR` and
-  `Team`. Every other file is still `.js` and becomes `.ts` in the round that types it.
+- 18 files are `.ts`: `ServiceContainer`, the Content Pipeline core and managers, `BVR`,
+  `Team`, `Season`, `PracticePlan`, `Game` and `Attendance`. Every other file is still `.js` and
+  becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 226 errors (`typecheck-findings.md` groups them): 169 in
-  tests, 53 checker limitations in unconverted files, 6 that depend on Drafts behaviour, 1
-  JSDoc mismatch.
+  against their types. The baseline is 304 errors (`typecheck-findings.md` groups them): 170 in
+  tests, 93 checker limitations, 31 real-bug candidates from the BVR line round, 9 that depend
+  on Drafts behaviour, 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
 ### Next steps, in order
 
-1. **Convert the in-between BVR classes first:** `Season`, `PracticePlan`, `Game`,
-   `Attendance`. They are the start of Phase 6 and what the LSP gate is waiting on.
-2. **Re-test the LSP gate** with a stock language server (see "Add the LSP plugin"). When it
-   passes, give the user the two install commands, since the plugin is per machine.
+1. [x] **Convert the in-between BVR classes first:** `Season`, `PracticePlan`, `Game`,
+   `Attendance` (2026-12-05, `feature/bvr-line-types`). Next for this round: the owner's
+   answers, the fix rounds for its 31 real-bug candidates, then sync and merge.
+2. [x] **Re-test the LSP gate** with a stock language server (2026-12-05, passed; see "Add
+   the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7.
 
 How a conversion round goes (settled with the user on 2026-12-04):
@@ -852,12 +858,27 @@ it, so a class such as `Season` named in a JSDoc type resolves to nothing. The g
 one of: the intermediate BVR classes converted to `.ts` (at least `Season`, `PracticePlan`,
 `Game`, `Attendance`), or a language-server plugin that applies the rewrite. Not decided.
 
+**Checked 2026-12-05 with a stock TypeScript language service** (the repo's `tsconfig.json`,
+no `require` rewrite), after `Season`, `PracticePlan`, `Game` and `Attendance` became `.ts`.
+References to `BVR.pinDraft`, `Team.loadPracticePlan`, `PracticePlan.load`,
+`Team.takeAttendance`, `Season.ensureCurrentSeason`, `Season.recordRow`,
+`Game.readReportComments` and `Game.parseCalendarTitle` match `git grep` over `src/` exactly,
+including `pinDraft` in `SeasonEditor` and `SeasonSetup`, the callers in the actions, and the
+`.js` callers `GameEditor`, `TeamEmail`, `WeeklySchedule` and `GameCalendar`. A `.js` file is
+still a module to the server, but the classes it names are now `.ts` scripts in the global
+scope, so its JSDoc types and calls resolve. In `Library/Tests` one call is missed:
+`edit-game-test.js:238` calls `team.season.recordRow()` on a fake team the test casts to `any`,
+which nothing can resolve. The gate passes.
+
 - [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`
 - [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
   it and type the missing dependencies first
 - [ ] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
   language server puts them in one, so their shared top-level names (`const team`) clash.
-  Exclude them or give them their own `tsconfig`
+  Exclude them or give them their own `tsconfig`. Checked 2026-12-05 against `src/Actions`: no
+  clashes, because every action but `cabin23/itj-generate-show-links.js` calls `require()`, so
+  the server treats each as its own module. Its only redeclaration errors were 76 in
+  `vendor/birchoutline.js`, which the server loads through `ThingsParser` despite the exclude
 - [ ] Update `drafts-change-workflow` section 2 to use the `LSP` tool alongside `grep`
 
 **Gate**: references to a method reached through BVR dependencies come back complete.
@@ -872,15 +893,31 @@ Then `DocumentFactory` and the document classes, `NocoController`, and `Settings
 - [ ] Convert `shared/libraries/` (ulysses-v2, bear, DraftsUI, etc.)
 - [ ] Convert `modules/cp/documents/` (DocumentFactory + document types)
 - [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`
-- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5)
+- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
+  `PracticePlan`, `Game` and `Attendance` done 2026-12-05
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
+
+**Result (2026-12-05), on `feature/bvr-line-types`.** `Season`, `PracticePlan`, `Game` and
+`Attendance` are `.ts` and transpile to the same code as their `.js` did. `bvr.d.ts` gained the
+season, game, form link, attendance and game report shapes, and the `.js` classes they call got
+JSDoc tags on the members they use. No behaviour changed and no flow recording moved. The
+baseline went from 226 to 304: 31 real-bug candidates (27 of them one `Attendance` path that
+carries on after a missing roster ID), 3 Drafts behaviours to verify, 43 checker limitations
+(19 of them the `records.json` fallback in the season store) and 1 test fake.
+`typecheck-findings.md` lists each, with the rewrites. The stock LSP check passes (see "Add the
+LSP plugin").
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 
 Purely additive — doesn't touch production scripts.
 
+- [ ] **Audit the tests first** (user, 2026-12-05), before converting any. The flow suite now
+  covers what many unit tests were written for, and agents write tests that add no value. For
+  each test ask: does a flow already cover it, does it test the code or only a fake, could it
+  fail for a real reason, and can it run under Bun or is it a "needs Drafts" test nothing
+  runs. Delete what fails these, so the 170 baselined test errors shrink before any typing
 - [ ] Add interfaces for mock classes (MockUI, MockDatabase, MockFileSystem, MockUlysses)
 - [x] ~~Set up Bun test runner for outside-Drafts testing~~ Replaced by the Phase 3b simulator
 - [ ] Convert test files to TypeScript
