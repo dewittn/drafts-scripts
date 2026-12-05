@@ -213,6 +213,44 @@ Three limits to keep in view:
    settle first with the user: what counts as "in use" (Drafts keeps an action log; check what
    it records and for how long before promising usage counts).
 
+### Questions waiting on the owner (written 2026-12-05, evening)
+
+None of these blocks test audit rounds 5 to 7. Each has a default; say "defaults" to take them all.
+
+1. **The `ManagerContext` test builder** (2 of the 7 test errors left). The type names concrete
+   classes with `#private` fields, so no fake can match it. Default: a types-only change in
+   `cp.d.ts` that declares `ManagerContext` over what the managers read, so tests pass a
+   checked fake. The other way is one cast in a fixture.
+2. **Slugs** (`bug-backlog.md`, found in round 2). `convertTitleToSlug` keeps curly apostrophes
+   and quotes, turns spaces at either end into hyphens, and gives `title---subtitle` for
+   "Title - Subtitle". Default: fix those three, also drop `!`, `&`, `/`, `.`, dashes, tabs
+   and newlines, keep accented letters, each with a test. Only new slugs change.
+3. **`scrubTitle` and `titleCase`** (same list). The scrub text is read as a regex and matches
+   anywhere in the title; an accented first letter is skipped. Default: match the scrub text
+   literally at the start only, and capitalize accented letters, each with a test.
+4. **The actions audit's eight questions** (`actions-audit.md`, section 8), each with its own
+   default. The one that unlocks the rest is question 7: build the read-only action-log probe,
+   since the export holds no usage data.
+5. **Stale prompts.** `.claude/prompts/write-integration-tests.md` (440 lines) teaches the test
+   pattern the audit removed, and nothing references it. `standardize-servicecontainer.md` and
+   `implement-singleton-pattern.md` are prompts for a refactor that was reverted. Default:
+   delete all three.
+6. **Live type errors in the editor.** The plan held the LSP's live diagnostics back until the
+   baseline shrank. It is at 31. Default: switch them on. Separately, the `BVR.pinDraft`
+   references check in item 5 below still has not run: the session of 2026-12-05 had no `LSP`
+   tool.
+
+By hand, when convenient:
+
+- In Drafts, remove the Content Pipeline group's Unit and Integration test actions (nine). Their
+  files are gone or now run under `bun run test`.
+- In the iCloud Drafts folder, delete `Library/Data/tests/`. `cp-test-data.json` there is no
+  longer built from anything, and sync keeps copying it back. `hash-probe.json` beside it is
+  untracked and nothing references it.
+
+For information: two lines of `drafts-change-workflow` changed (`cad101a`). It now points at
+`testing.md` for the test rules and says no test should report "needs Drafts".
+
 How a conversion round goes (settled with the user on 2026-12-04):
 
 - Work on a feature branch and do not sync it until the user has answered that round's
