@@ -1827,34 +1827,6 @@
     "count": 1
   },
   {
-    "file": "src/Actions/cp/beyond-the-book.js",
-    "code": 2339,
-    "message": "Property 'save' does not exist on type 'Draft'.",
-    "line": "draft.save().activate().addToPipeline();",
-    "count": 1
-  },
-  {
-    "file": "src/Actions/cp/beyond-the-book.js",
-    "code": 2451,
-    "message": "Cannot redeclare block-scoped variable 'draft'.",
-    "line": "const draft = new BeyondTheBook();",
-    "count": 1
-  },
-  {
-    "file": "src/Actions/nr/author-update.js",
-    "code": 2339,
-    "message": "Property 'save' does not exist on type 'Draft'.",
-    "line": "draft.save().activate().addToPipeline();",
-    "count": 1
-  },
-  {
-    "file": "src/Actions/nr/author-update.js",
-    "code": 2451,
-    "message": "Cannot redeclare block-scoped variable 'draft'.",
-    "line": "const draft = new AuthorUpdate();",
-    "count": 1
-  },
-  {
     "file": "src/Actions/nr/morning-pages.js",
     "code": 2339,
     "message": "Property 'isMorningPage' does not exist on type 'Draft'.",

@@ -12,6 +12,8 @@ Caching or singletons that rely on state surviving between runs cannot work. Wit
 
 The October 2025 singleton work (`getInstance()` on BVR, Team, ContentPipeline) assumed otherwise and was removed in PR #7.
 
+Within one run, an action and every file it requires share one global scope, so a top-level `draft`, `editor` or other Drafts global name hides that global from all of them (`drafts/no-shadow-drafts-global`). Shown in the simulator on 2026-12-05; in Drafts it is inferred from required classes being visible to the action and from two test files clashing on `const test` in one Eval run, not probed directly.
+
 ## Drafts writes the global `draft` back when a script step ends
 
 When an action runs on a draft that is open in the editor, Drafts writes the global `draft` object back to the editor when the script step finishes. Changes made to the same draft through a separate `Draft.find()` copy appear briefly and then revert, even after `editor.setText()`.

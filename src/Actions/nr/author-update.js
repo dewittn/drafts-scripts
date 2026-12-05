@@ -1,4 +1,4 @@
 require("modules/cp/templates/AuthorUpdate.js");
 
-const draft = new AuthorUpdate();
-draft.save().activate().addToPipeline();
+const authorUpdate = new AuthorUpdate();
+authorUpdate.save().activate().addToPipeline();
