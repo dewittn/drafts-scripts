@@ -55,7 +55,7 @@ Where things usually live:
 | Pickers built from records, action menus | `shared/libraries/UIUtilities.ts`, `ActionMenu.ts` |
 | Text and date helpers | `modules/cp/utils/TextUtilities.ts`, `modules/bvr/utils/BVRUtilities.ts` (`parseDateYMD`, `yearCount`, `ordinal`), `BVR.formatDateYMD()` in `modules/bvr/core/BVR.ts` |
 | How a similar action is put together | Sibling files in `src/Actions/<area>/` |
-| Test mocks | `Library/Tests/fixtures/mocks.js` |
+| Test fakes (UI, database, BVR, Ulysses) and the rules a new test follows | `Library/Tests/fixtures/`, listed in `docs/reference/testing.md` |
 
 Whether you use the agent or search yourself, search by what the new code does. Reading the module you're changing shows its own patterns but misses helpers that live elsewhere. For example, a tag change should look for existing tag and slug code (`TextUtilities.convertTitleToSlug()`), not just grep for "query".
 
@@ -101,7 +101,7 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 
 ## 4. Verify, then sync
 
-1. `bun run test`. When pure logic changes, add or extend a unit test in `Library/Tests/unit/<area>/` (see `unit/nr/email-draft-test.js`). Tests reported as "needs Drafts" run through Eval Draft (step 5).
+1. `bun run test`. When pure logic changes, add or extend a unit test in `Library/Tests/unit/<area>/` (see `unit/nr/email-draft-test.js`), following the rules in `docs/reference/testing.md`. No test should be reported as "needs Drafts": that means the file stopped at a Drafts global nothing stands in for and never reached its assertions, so give it the fake it lacks.
 
    It also runs the flow tests in `Library/Tests/flows/`, which replay whole production workflows in the Drafts simulator and compare each run with its recording (`<flow>.events`). A failing flow is how a change to shared code shows its reach, so read its diff before anything else. If the change is intended, re-record with `bun run test --record <flow>` and read the new recording, because a recording of wrong behavior makes the bug the expected result. If it isn't intended, your edit reached a caller you didn't plan for (section 2). When a round adds or changes a production workflow, add or extend its flow (the Drafts simulator section of `docs/reference/build-tooling.md` shows how).
 
