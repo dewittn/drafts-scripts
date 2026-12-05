@@ -12,7 +12,9 @@ class NocoDB {
   #defaultBaseID: string;
 
   constructor() {
-    this.#authorize();
+    const credential = this.#authorize();
+    this.#apiToken = credential.getValue("api_token");
+    this.#defaultBaseID = credential.getValue("baseID");
   }
 
   get endPointDomain(): string {
@@ -31,19 +33,18 @@ class NocoDB {
     return new NocoBase(this, baseID);
   }
 
-  #authorize(): void {
+  #authorize(): Credential {
     let credential = Credential.create("NocoDB", "NocoDB API");
     credential.addPasswordField("api_token", "API Token");
     credential.addTextField("baseID", "Default Base ID");
     credential.addTextField("endpoint_domain", "Endpoint Domain");
     credential.authorize();
-    this.#apiToken = credential.getValue("api_token");
-    this.#defaultBaseID = credential.getValue("baseID");
 
     const customEndpoint = credential.getValue("endpoint_domain");
     if (customEndpoint && customEndpoint.trim() !== "") {
       this.constructor.endPointDomain = customEndpoint.trim();
     }
+    return credential;
   }
 
 }
@@ -304,7 +305,11 @@ class NocoTable {
       };
 
       const response = this.#makeHTTPRequest(payload);
-      if (response.success) this.#addRecord(response.responseData.records);
+      if (response.success) {
+        response.responseData.records.forEach((record: NocoRecordData) =>
+          this.#addRecord(record)
+        );
+      }
 
       return response.success;
     });
@@ -330,16 +335,8 @@ class NocoTable {
   saveRecords(records: NocoRecord | NocoRecord[]): boolean {
     let success = false;
     if (this.#checkForArrayOrRecord(records)) records = [records];
-    const recordsToUpdate = records
-      .map((record) => {
-        if (record.id) return record;
-      })
-      .filter(Boolean);
-    const recordsToCreate = records
-      .map((record) => {
-        if (record.id == undefined || record.id == null) return record;
-      })
-      .filter(Boolean);
+    const recordsToUpdate = records.filter((record) => record.id);
+    const recordsToCreate = records.filter((record) => record.id == undefined || record.id == null);
 
     if (recordsToUpdate?.length > 0) success = this.update(recordsToUpdate);
     if (recordsToCreate?.length > 0) {
@@ -351,10 +348,6 @@ class NocoTable {
 
   getParam(key: string): string | undefined {
     return this.#params[key];
-  }
-
-  newRecord(): NocoRecord {
-    return new NocoRecord();
   }
 
   // ***********

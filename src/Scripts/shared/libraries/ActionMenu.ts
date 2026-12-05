@@ -12,14 +12,13 @@ class ActionMenu {
     this.menuSettings = {
       menuTitle: "Select Next Action",
       menuMessage: "Which action would you like to run next?",
+      menuItems: this.groupActions.map((action, index) => {
+        return {
+          type: "button",
+          data: { name: this.#cleanActionName(action.name), value: index },
+        };
+      }),
     };
-
-    this.menuSettings.menuItems = this.groupActions.map((action, index) => {
-      return {
-        type: "button",
-        data: { name: this.#cleanActionName(action.name), value: index },
-      };
-    });
   }
 
   static createFromGroup(actionGroupName: string): ActionMenu {
@@ -47,7 +46,7 @@ class ActionMenu {
     const linkMenu = this.#ui.buildMenu(this.menuSettings);
     if (linkMenu.show() == false) return;
 
-    this.#queueAction(linkMenu.buttonPressed);
+    this.#queueAction(Number(linkMenu.buttonPressed));
   }
 
   selectAction(actionName: string): void {
@@ -73,7 +72,7 @@ class DynamicActionGroup {
 
   constructor(actionNames: string[]) {
     this.#missing = actionNames.filter((name) => Action.find(name) == undefined);
-    this.#actions = actionNames.map((name) => Action.find(name)).filter(Boolean);
+    this.#actions = actionNames.map((name) => Action.find(name)).filter((action) => action != undefined);
   }
 
   get actions(): Action[] {

@@ -37,6 +37,34 @@ interface FileManager {
 }
 
 /**
+ * Upstream types a button's value as `object`, but its own doc comment calls
+ * `prompt.addButton("First Button", 1)` and says `buttonPressed` then holds the
+ * number 1. The scripts pass text and numbers.
+ */
+interface Prompt {
+  addButton(name: string, value?: string | number | object, isDefault?: boolean, isDestructive?: boolean, tintColor?: tintColor): void;
+}
+
+/**
+ * Upstream types the body `data` as a map of strings, while its doc comment
+ * calls it "an object containing data to be encoded into the HTTP body". With
+ * JSON encoding the values can be any JSON, such as the nested `fields` of a
+ * NocoDB record.
+ */
+interface HTTP {
+  request(settings: {
+    url: string;
+    method: string;
+    headers?: { [x: string]: string };
+    parameters?: { [x: string]: string };
+    data?: { [x: string]: unknown };
+    encoding?: "json" | "form";
+    username?: string;
+    password?: string;
+  }): HTTPResponse;
+}
+
+/**
  * Methods src/Scripts/vendor/nr.js adds to Draft.prototype. TypeScript does
  * not pick up prototype assignments on an ambient class, so they are declared
  * here. They exist at runtime only after `require("vendor/nr.js")`.

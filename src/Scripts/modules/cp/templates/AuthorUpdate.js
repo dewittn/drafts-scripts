@@ -16,7 +16,7 @@ class AuthorUpdate {
   }
 
   get draft() {
-    return this.template.draft;
+    return this.template?.draft;
   }
 
   get settingsFile() {

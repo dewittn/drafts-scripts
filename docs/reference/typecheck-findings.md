@@ -227,12 +227,28 @@ settings are now typed where the file loads), and `Template.draft` in `PracticeP
 listed under "Shared libraries (2026-12-05)" in each group: 6 real-bug candidates, 2 to verify in
 Drafts, 21 checker limitations and 1 test fake. No behaviour changed and no flow recording moved.
 
+Updated 2026-12-05 (shared libraries fix round, `feature/shared-library-types`): 216 errors in
+197 entries, 17 cleared and none added. Behaviour fixes, each with a unit test that fails on
+262c83d: Ulysses shows one error and stops when its authorize callback brings back no access
+token, and makes no further authorize calls that run (`ulysses-test.js`); a cancelled Author Update
+or Beyond the Book prompt creates no draft, queues nothing and no longer throws when the pipeline
+reads `.draft` (`template-cancel-test.js`); `NocoTable.update()` adds each record of NocoDB's
+PATCH reply, as a create does, so it no longer adds an empty record (`nocodb-test.js`). Type and
+neutral fixes: `CPSettings.defaultWorkspace` is required, `NocoTable.newRecord()` is deleted,
+`#createRecord()` takes `NocoRecordFields` (with `destinationName` typed `string | undefined`
+instead of `void`), `types/drafts-extensions.d.ts` widens `Prompt.addButton()` and
+`HTTP.request()` to what their doc comments describe, `ActionMenu` reads its index with `Number()`
+and builds its settings in one literal, the `.filter(Boolean)` calls became explicit filters,
+`NocoDB` assigns its credential in the constructor, `yesNoPrompt()` passes its buttons through
+`Object.assign()`, `Attendance.loadDraft()` takes the checked ID, and `PushoverAlert` types its
+parameters. No flow recording moved.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 7 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6 |
+| Real-bug candidates | 2 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day |
 | Ambiguous, verify in Drafts | 8 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 42 | Valid JavaScript TypeScript cannot follow (21 from the shared libraries of 2026-12-05) |
-| JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
+| Checker limitations in source | 31 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05) |
+| JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
 | Test-only | 175 | Test patterns TypeScript cannot follow (214 at baseline) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
@@ -292,26 +308,13 @@ the same day. One is left.
 
 ### Shared libraries (2026-12-05)
 
+Five were fixed in the fix round the same day (see the update note under Error counts), and the
+two found by reading: `NocoTable.update()` now adds each record of the PATCH reply, and a cancelled
+Author Update prompt no longer makes `.draft` throw. One is left.
+
 | Errors | Where | What goes wrong | Owner question |
 |--------|-------|-----------------|----------------|
-| 1 | `ulysses-v2.ts:346` `#authorize()` | When the Ulysses authorize callback brings back no reply, `response["access-token"]` throws | None. Default fix: show one error and stop when there is no reply |
-| 1 | `BeyondTheBook.js:52` | Cancelling the title prompt still creates the draft, with no title tag | None. Default fix: stop quietly before creating the template, as `AuthorUpdate` does |
-| 1 | `ContentPipeline.ts:475` `loadWorkspace(defaultWorkspace)` | `CPSettings.defaultWorkspace` is optional, and with none the window resets to Default | None. Default fix: make `defaultWorkspace` required in `CPSettings` (the settings file always has it) |
-| 1 | `nocodb.ts:357` `newRecord()` | Builds a record with no id and no fields. Nothing calls it | None. Default fix: delete it |
-| 1 | `nocodb.ts:441` constructor `data = {}` | A record built with no fields has no `Title`. Reached from `update()` (next row) | Clears with the next row |
-| 1 | `NocoDB.ts:256` `#createRecord(fields: Record<string, unknown>)` | The fields `updateUsingDoc()` saves are typed loosely, so nothing checks they hold a `Title` | None. Default fix: type the parameter `NocoRecordFields` and fix what that shows |
-
-Found by reading, not by the checker:
-
-- **`NocoTable.update()` (`nocodb.ts:307`)** passes `responseData.records`, a list, to `#addRecord()`,
-  which expects one record, so the saved record it adds has no fields. `NocoController` reads
-  `firstRecord`, which is still the record fetched before the save, so this works by accident.
-  `responseData` is `any`, so the checker cannot see it. Owner question: does NocoDB's PATCH reply
-  hold a `records` list, like the create reply? Default: yes, add each record as `createRecords()` does.
-- **`AuthorUpdate.js:19`**: when the month prompt is cancelled, `TemplateFactory.create()` still
-  returns the `AuthorUpdate`, and `DraftsDocument` then reads `.draft`, which throws because
-  `this.template` was never set. Default fix: return nothing from `create()` when the prompt was
-  cancelled.
+| 1 | `nocodb.ts` `NocoRecord` constructor, `data = {}` | A record in a NocoDB reply that has no `fields` becomes a record with no `Title` | Does every record in NocoDB's replies carry `fields`? The simulator's replies assume so. If yes, leave it |
 
 ## Settings sources
 
@@ -347,9 +350,9 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 0 | The `doc == false` comparison in `DocumentFactory` was dropped 2026-12-05. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
-| BVR line conversion (2026-12-05) | 1 | Checker limitation. The other 42 were rewritten or deleted on 2026-12-05. The one left is below the table. |
+| BVR line conversion (2026-12-05) | 0 | The other 42 were rewritten or deleted on 2026-12-05, and the last, `Template.draft`, cleared when `Template` became `.ts`. |
 | Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
-| Shared libraries (2026-12-05) | 21 | Listed below the table, grouped by fix. |
+| Shared libraries (2026-12-05) | 10 | 11 were rewritten in the fix round of 2026-12-05. The rest are below the table. |
 
 The BVR line checker limitation (`Template.draft` in `PracticePlan`) cleared when `Template`
 became `.ts` on 2026-12-05.
@@ -360,42 +363,27 @@ The Content Pipeline document checker limitation left:
 - **`TestDoc` (1, `DocumentFactory.ts:48`)** is not a `PipelineDoc`. Only tests load `TestID`;
   either give `TestDoc` the members the pipeline reads or move it to the test fixtures. Left for the Phase 7 test audit.
 
-The shared library checker limitations, by fix:
+The shared library checker limitations left, by fix (the definitions, filter, constructor,
+two-step object and caller-guard groups were rewritten in the fix round of 2026-12-05):
 
 - **One menu item shape for every type (8, `DraftsUI.ts:68-89`).** `MenuItemData` makes `label`
   optional because buttons have none, so every `prompt.add...()` call gets `string | undefined`.
-  Rewrite (types only): make `MenuItem` a union with one member per `type`, `label` required on
-  fields. That may surface `selectedRows` and `initialValue` on the same lines, hidden today
-  behind the first error.
-- **Drafts definitions narrower than Drafts (3).** `Prompt.addButton()` types `value` as `object`,
-  but every caller passes text or a number (`DraftsUI.ts:65`); `buttonPressed` is typed text, but
-  it returns the button's value, which `ActionMenu` sets to a number (`ActionMenu.ts:50`);
-  `HTTP.request()` types `data` as a map of text, but NocoDB writes send nested JSON
-  (`nocodb.ts:387`). Fix: override `addButton` and `request` in `types/drafts-extensions.d.ts`, and
-  for `ActionMenu` read the index with `Number(linkMenu.buttonPressed)`.
-- **`.filter(Boolean)` (3, `ActionMenu.ts:76`, `nocodb.ts:344,346`).** TypeScript does not narrow
-  with `Boolean`. Rewrite: `.filter((action) => action != undefined)`, and in `saveRecords()` filter
-  the records directly instead of mapping to `undefined` first.
-- **Fields set by a private method the constructor calls (2, `nocodb.ts:11,12`).** `#apiToken`
-  and `#defaultBaseID` are set in `#authorize()`. Rewrite: have `#authorize()` return the
-  credential and assign both in the constructor.
-- **Object built in two steps (2).** `ActionMenu.ts:12` adds `menuItems` after the literal;
-  `DraftsUI.ts:120` adds them to the parameter, then passes it on. Rewrite: build `ActionMenu`'s
-  settings in one literal; in `yesNoPrompt` pass `Object.assign(menuSettings, { menuItems: [...] })`,
-  which still adds the buttons to the caller's object.
-- **Guard in the caller (1, `Attendance.ts:138`).** `#loadAttendanceDraft()` checks
-  `attendanceDraftID`, then `loadDraft()` reads it again. Rewrite: pass the checked ID to
-  `loadDraft()`.
+  A union per item type does not clear them without a behaviour change: `buildMenu()` gives every
+  item the same defaults, so a switch still gets `initialValue = ""` and a picker an undefined
+  `selectedRows`, which the union would report on the same lines. Settle those two defaults
+  first, then split the type.
 - **A file read with no shape (1, `ContentPipeline.ts:115`).** `settings.ui` is `unknown`, and
-  the pipeline's `UIService` has no section types. Fix: type `cpUI` as `UIService<CPUISettings>`
-  through `ServiceMap` and `DependencyProvider`, as BVR does with `BVRUISections`.
+  the pipeline's `UIService` has no section types. Typing `cpUI` as `UIService<CPUISettings>`
+  changes the type of every pipeline `#ui` and re-keys four baselined test casts, and no pipeline
+  code reads a section through it (only `AuthorUpdate` and `BeyondTheBook` do, through their own
+  `DraftsUI`). Left until Phase 7 types the mocks.
 - **A generic return (1, `DraftsUI.ts:32`).** `settings()` returns `{}` when the UI was built with
   no settings, which the checker cannot match to a section. No caller reads settings from such a
   UI. Leave it, or give a settings-less `DraftsUI` its own type.
 
 ## JSDoc does not match the code
 
-1 error where a `@returns` or `@param` tag disagrees with what the code does. The
+No errors left where a `@returns` or `@param` tag disagrees with what the code does. The
 code is the source of truth. Since 2026-11-20, a change that touches one of these files corrects
 its tags (see "JSDoc on shared public methods" in the `drafts-change-workflow` skill); the rest
 wait for Phase 5 of the migration plan (renumbered 2026-12-03).
@@ -404,7 +392,8 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
   sweep: the `@returns` tags in `StatusManager`, `NavigationManager`, `MenuOrchestrator`,
   `DocumentManager` and `PipelineManager` now name the `{ action: ... }` objects and the
   `void` from `context.cancel()`, which cleared 13 baseline errors.
-- **`PushoverAlert.js:39`** passes `{}` where JSDoc expects a string map.
+- **`PushoverAlert.js:39`** passed `{}` where a string map is expected. Fixed 2026-12-05: its
+  parameters are typed `Record<string, string>`.
 
 ## Test-only
 

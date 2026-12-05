@@ -16,7 +16,7 @@ class BeyondTheBook {
   }
 
   get draft() {
-    return this.template.draft;
+    return this.template?.draft;
   }
 
   get settingsFile() {
@@ -32,24 +32,27 @@ class BeyondTheBook {
   }
 
   save() {
-    this.template.activate();
+    if (this.template != undefined) this.template.activate();
     return this;
   }
 
   activate() {
-    this.template.activate();
+    if (this.template != undefined) this.template.activate();
     return this;
   }
 
   addToPipeline() {
-    this.template.queueNextAction();
+    if (this.template != undefined) this.template.queueNextAction();
     return this;
   }
 
   #createTemplate() {
     /** @type {Record<string, string>} */
     const templateTags = {};
-    templateTags[this.templateTag] = this.#getTitleFromPrompt();
+    const workingTitle = this.#getTitleFromPrompt();
+    if (workingTitle == undefined) return DraftsRuntime.cancel();
+
+    templateTags[this.templateTag] = workingTitle;
     const settings = {
       templateTags: templateTags,
       ...this.templateSettings,
@@ -61,7 +64,7 @@ class BeyondTheBook {
   #getTitleFromPrompt() {
     const { menuSettings } = this.#ui.settings("getTitleFromPrompt");
     const menu = this.#ui.buildMenu(menuSettings);
-    if (menu.show() == false) return DraftsRuntime.cancel();
+    if (menu.show() == false) return undefined;
 
     return this.#ui.utilities.getTextFieldValueFromMenu(menu);
   }

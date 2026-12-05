@@ -221,7 +221,7 @@ interface CPSettings {
   uiSettingsFile: string;
   draftLogUUID: string;
   defaultTable: string;
-  defaultWorkspace?: string;
+  defaultWorkspace: string;
   recentDocsFile: string;
   defaultTag?: string | Record<string, string>;
   destinations: DestinationSettings;

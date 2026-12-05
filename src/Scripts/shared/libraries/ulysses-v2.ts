@@ -6,6 +6,7 @@ class Ulysses implements UlyssesService {
   declare ["constructor"]: typeof Ulysses;
   declare accessToken: string;
   #debug = false;
+  #authorizationFailed = false;
   #errorCode: string | undefined;
   #errorMessage: string | undefined;
 
@@ -33,7 +34,7 @@ class Ulysses implements UlyssesService {
   }
 
   get error(): boolean {
-    return this.#errorCode != undefined;
+    return this.#errorCode != undefined || this.#errorMessage != undefined;
   }
 
   get errorCode(): string | undefined {
@@ -98,7 +99,7 @@ class Ulysses implements UlyssesService {
   updateNote(id: string, text: string, index?: number, textFormat?: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "updateNote")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     let params: CallbackParams = {
       id: id,
       text: text,
@@ -113,7 +114,7 @@ class Ulysses implements UlyssesService {
   removeNote(id: string, index?: number): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "removeNote")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     let params: CallbackParams = {
       id: id,
       "access-token": this.accessToken,
@@ -150,7 +151,7 @@ class Ulysses implements UlyssesService {
   removeKeywords(id: string, keywords: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "removeKeywords")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     const params = {
       id: id,
       keywords: keywords,
@@ -163,7 +164,7 @@ class Ulysses implements UlyssesService {
   setGroupTitle(group: string, title: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(group, "setGroupTitle")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     const params = {
       group: group,
       title: title,
@@ -176,7 +177,7 @@ class Ulysses implements UlyssesService {
   setSheetTitle(id: string, title: string, type?: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "setSheetTitle")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     let params: CallbackParams = {
       id: id,
       title: title,
@@ -190,7 +191,7 @@ class Ulysses implements UlyssesService {
   move(id: string, targetGroup: string, index?: number): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "move")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     let params: CallbackParams = {
       id: id,
       targetGroup: targetGroup,
@@ -216,7 +217,7 @@ class Ulysses implements UlyssesService {
   trash(id: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "trash")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     const params = {
       id: id,
       "access-token": this.accessToken,
@@ -228,7 +229,7 @@ class Ulysses implements UlyssesService {
   getItem(id: string, recursive: string = "Yes"): unknown {
     if (!this.#typeCheckString(id, "getItem")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     const params = {
       id: id,
       recursive: recursive,
@@ -240,7 +241,7 @@ class Ulysses implements UlyssesService {
   }
 
   getRootItems(recursive: string = "No"): unknown {
-    this.#authorize();
+    if (!this.#authorize()) return;
     const params = {
       recursive: recursive,
       "access-token": this.accessToken,
@@ -253,7 +254,7 @@ class Ulysses implements UlyssesService {
   readSheet(id: string, text: string = "No"): UlyssesSheet | UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "readSheet")) return;
 
-    this.#authorize();
+    if (!this.#authorize()) return;
     const params = {
       id: id,
       text: text,
@@ -333,17 +334,24 @@ class Ulysses implements UlyssesService {
     if (imageFormat) return imageFormat.match(/^(png|pdf|jpg|raw|gif)$/);
   }
 
-  #authorize(): void {
+  #authorize(): boolean {
+    if (this.#authorizationFailed) return false;
+
     const model = device.model;
     const credential = Credential.create(`Ulysses (${model})`, "Ulysses API");
     credential.addPasswordField("access-token", "Access Token");
     this.accessToken = credential.getValue("access-token");
-    if (this.accessToken) return;
+    if (this.accessToken) return true;
 
     const response = this.#openCallback("authorize", {
       appname: `Drafts App (${model})`,
     });
-    app.setClipboard(response["access-token"]);
+    if (this.error) return this.#stopAuthorizing();
+
+    const token = response?.["access-token"];
+    if (token == undefined) return this.#reportNoAccessToken(model);
+
+    app.setClipboard(token);
     new DraftsUI()
       .buildMenu({
         ...DraftsUI.debugDialog,
@@ -355,6 +363,18 @@ class Ulysses implements UlyssesService {
     app.setClipboard("");
 
     this.accessToken = credential.getValue("access-token");
+    return true;
+  }
+
+  #reportNoAccessToken(model: string): false {
+    this.#errorMessage = `Ulysses sent no access token for this device (${model}).`;
+    this.#displayErrorMessage(this.#errorMessage);
+    return this.#stopAuthorizing();
+  }
+
+  #stopAuthorizing(): false {
+    this.#authorizationFailed = true;
+    return false;
   }
 
   #openURL(callbackAction: string, params: Record<string, string> = {}): boolean {

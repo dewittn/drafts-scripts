@@ -252,7 +252,7 @@ class NocoController implements PipelineDatabase {
     DraftsRuntime.cancel();
   }
 
-  #createRecord(fields: Record<string, unknown>): NocoRecord {
+  #createRecord(fields: NocoRecordFields): NocoRecord {
     return NocoRecord.create({ id: null, fields: fields });
   }
 

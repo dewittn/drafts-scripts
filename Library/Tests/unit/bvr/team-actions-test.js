@@ -332,9 +332,9 @@ const foundRoster = fakeDraft("ROSTER", "# found");
 /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "ROSTER" ? foundRoster : undefined) };
 ({ team } = makeTeam("fixture-ms"));
 /** @type {any} */ (globalThis).draft = openRoster;
-test.assertEqual(new Attendance(team.dependencies).loadDraft(), openRoster, "the open draft is used when it is the roster");
+test.assertEqual(new Attendance(team.dependencies).loadDraft(team.attendanceDraftID), openRoster, "the open draft is used when it is the roster");
 /** @type {any} */ (globalThis).draft = fakeDraft("OTHER", "# other");
-test.assertEqual(new Attendance(team.dependencies).loadDraft(), foundRoster, "otherwise the roster comes from Draft.find");
+test.assertEqual(new Attendance(team.dependencies).loadDraft(team.attendanceDraftID), foundRoster, "otherwise the roster comes from Draft.find");
 
 test.section("Bus Ride Home");
 

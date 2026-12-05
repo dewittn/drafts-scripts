@@ -18,7 +18,6 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 | Where | What goes wrong |
 |---|---|
 | `TeamConfig.coachTags()` and `Staff.coachName()` | The `hc_coach_name` tag stops the template instead of rendering blank. `Staff.coachName()` throws for unknown initials, or for a head coach with neither `coachName` nor `name`, so the `\|\| ""` fallback never runs. |
-| `errorMessage` getter in `shared/libraries/ulysses-v2.js` | Returns `this.errorMessage`, so it calls itself and overflows the stack. Callers read only `errorCode` today. |
 
 ## Wrong result
 

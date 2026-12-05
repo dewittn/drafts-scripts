@@ -100,7 +100,7 @@ class DraftsUI<Sections = Record<string, unknown>> implements UIService<Sections
         function: "yesNoPrompt()",
       });
 
-    menuSettings["menuItems"] = [
+    const menuItems: MenuItem[] = [
       {
         type: "button",
         data: {
@@ -117,7 +117,7 @@ class DraftsUI<Sections = Record<string, unknown>> implements UIService<Sections
       },
     ];
 
-    const yesNo = this.buildMenu(menuSettings);
+    const yesNo = this.buildMenu(Object.assign(menuSettings, { menuItems }));
     yesNo.isCancellable = false;
     yesNo.show();
     return yesNo.buttonPressed;

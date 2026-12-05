@@ -2,6 +2,7 @@ if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
 
 class PushoverAlert {
   static apiURL = "https://api.pushover.net/1/messages.json";
+  /** @type {Record<string, string>} */
   #params = {};
 
   constructor() {

@@ -87,7 +87,7 @@ class Destinations {
     return this.data[destination]?.groupID;
   }
 
-  lookupDestinationName(destination: string): string | void {
+  lookupDestinationName(destination: string): string | undefined {
     const errorMessage = "Destination not found!";
     const destData = this.data[destination.toLowerCase()];
     if (destData == undefined) {

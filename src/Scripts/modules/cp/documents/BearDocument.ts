@@ -174,7 +174,7 @@ class BearDoc {
     return this.#currentDest == "";
   }
 
-  get destinationName(): string | void {
+  get destinationName(): string | undefined {
     return this.#destinations.lookupDestinationName(this.destination);
   }
 
