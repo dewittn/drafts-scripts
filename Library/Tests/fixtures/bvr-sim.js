@@ -31,6 +31,16 @@ function bvrSimFiles() {
   };
 }
 
+/**
+ * @param {Record<string, unknown>} seasonFields
+ * @returns {Record<string, unknown>}
+ */
+function bvrSimTeamFileWith(seasonFields) {
+  const teamFile = JSON.parse(bvrSimFixture("fixture-us.json"));
+  Object.assign(teamFile.seasons[teamFile.currentSeason], seasonFields);
+  return { "/Library/Data/bvr/teams/fixture-us.json": teamFile };
+}
+
 function bvrSimDrafts() {
   return [
     { uuid: "SIM-ATTENDANCE-FU", content: bvrSimFixture("attendance.md"), tags: ["bvr/fixture/us"] },

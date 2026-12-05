@@ -1,0 +1,15 @@
+run: Delete Practice Plan
+workspace: BVR
+prompt: Delete Practice Plan
+    message: Which plan should be deleted?
+    buttons: FU Practice Plan W6
+prompt: Delete Practice Plan
+    message: Move this plan to the trash and remove it from the team file and the coaching draft?
+
+             FU Practice Plan W6
+    buttons: Yes, No
+draft: update FU Practice Plan W6
+draft: update BVR Coaching
+file: write /Library/Data/bvr/teams/fixture-us.json
+message(success): Deleted FU Practice Plan W6.
+script end: Delete Practice Plan

@@ -111,7 +111,7 @@ Check here, and in the tests beside yours, before writing a new fake.
 | `things-fakes.js` | `useThingsFakes()`: typed `TJSProject`, `TJSTodo`, `TJSHeading`, `TJSChecklistItem` and `TJSContainer` fakes plus `strftime`. `thingsProject(item)` and `thingsTodo(item)` narrow an item and throw on the wrong kind | `ThingsParser` and anything that builds Things items |
 | `bvr-stubs.js` | `calendarEvent(title, start, options)`, `FakeCalendar` and `useCalendars({ name: events })`: typed events and calendars whose `events(start, end)` returns what overlaps the window | BVR code that reads a calendar |
 | `ulysses-fake.js` | `ulyssesWith({ newSheet, readSheet, error })`: a Ulysses service that returns real `UlyssesSheet` objects and records every call in `calls` | Content Pipeline documents that talk to Ulysses |
-| `bvr-sim.js`, `cp-sim.js`, `nr-sim.js` | `bvrSimulation()`, `cpSimulation()`, `nrSimulation()`: simulator worlds with fictional settings, drafts, credentials and clock, from the data in `fixtures/<area>/sim/` | Flow tests, and `bun run drafts` |
+| `bvr-sim.js`, `cp-sim.js`, `nr-sim.js` | `bvrSimulation()`, `cpSimulation()`, `nrSimulation()`: simulator worlds with fictional settings, drafts, credentials and clock, from the data in `fixtures/<area>/sim/`. `bvrSimTeamFileWith(seasonFields)` gives the `files` entry for the fixture team file with fields of its current season replaced (`{ files: bvrSimTeamFileWith({ practicePlans: {} }) }`) | Flow tests, and `bun run drafts` |
 
 ## Writing a flow test
 

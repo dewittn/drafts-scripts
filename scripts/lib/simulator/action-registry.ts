@@ -7,6 +7,7 @@ export const actionRegistry: ActionRegistry = {
   "Record Attendance": { file: "bvr/record-attendance.js" },
   "Create Practice Plan": { file: "bvr/practice-plan-create.js" },
   "Load Practice Plan": { file: "bvr/practice-plan-load.js" },
+  "Delete Practice Plan": { file: "bvr/practice-plan-delete.js" },
   "Email Team": { file: "bvr/email-team.js" },
   "Game Canceled": { file: "bvr/cancel-game.js" },
   "Record Game Score": { file: "bvr/record-score.js" },
