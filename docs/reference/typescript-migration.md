@@ -187,7 +187,12 @@ Three limits to keep in view:
      today; tidy it with a test in a Phase 7 round.
    - "Add from Ulysses Sheet ID" in the pipeline menu calls `addDocToPipeline()` with no
      arguments. It predates the migration and is not fixed.
-6. **Proposed by the user on 2026-12-05, not started: an audit of the Drafts actions** in the
+6. **The Drafts actions audit is written (2026-12-05): `actions-audit.md`.** It covers the
+   static half: 341 actions in 27 groups, 81 running repo code, 105 with inline script, 33 with a
+   broken `require`, and seven repo action files no action uses. The export holds no usage
+   data, so "which are used" still needs the action-log probe the audit describes (its
+   section 7). Its eight open questions wait on the owner; nothing in Drafts was changed. The
+   original proposal, for the record: an audit of the Drafts actions in the
    most recent action backup file. The aim is to know which actions are in use and which are
    rarely used. One key: actions whose script step requires a file from this repo, against
    actions with the script inline, which mostly came from the internet and may be little used.
