@@ -248,6 +248,12 @@ Rounds 1 to 3 also update `docs/reference/testing.md` and retire `docs/Testing-G
 
 ## 6. Open questions for the owner
 
+**Decided 2026-12-05: the owner took the default on all four.** Settings-pinning tests move into
+the settings check when they guard a shape the code needs and are deleted otherwise; the owner
+removes the Content Pipeline Unit and Integration test actions by hand after round 3; a `null`
+override in `teams.yaml` keeps the level's default, with a test that says so; the dead production
+code goes in the round that deletes its tests. Nothing in section 5 has started.
+
 1. **Tests that pin your real settings.** `attendance-form-test.js` 40-86 (form entry IDs, recipients, team IDs), `drafts-ui-test.js` 46-54 (your Things areas), `gmail-sender-test.js` 118-122, `whats-for-lunch-test.js` 44-46, `things-tags-test.js` 52-61 and 116-118, and `query-letter-test.js` 257 fail whenever you edit those YAML files, not when code breaks. Default: move the ones that guard a shape the code needs into `scripts/lib/settings-check.ts`, and delete the ones that only copy a value.
 2. **The Drafts "Tests" action groups.** The Content Pipeline group's four Unit and five Integration actions run files this plan deletes or rewrites. Default: remove them by hand after round 3, and keep "Welcome" (`cp/test-pipeline.js`) and the "Other" actions. The BVR group's "Test: Create Practice Plan" is run by a flow and stays. "Addendance Dry Run" (`bvr/record-attendance-dry-run.js`, 2 baselined errors, no test) stays unless you no longer use it.
 3. **`key: null` in `teams.yaml`.** Should a `null` override clear a level's default, or keep it? Nothing pins it today. Default: keep the level's default (current behavior), and add a test that says so.

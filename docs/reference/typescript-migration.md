@@ -10,7 +10,8 @@ into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `ven
 The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
 `.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done. Of the two small real-bug
 candidates left in `typecheck-findings.md`, `UlyssesDoc.save()` was fixed on 2026-12-05 and the
-`NocoRecord` default is left on purpose. Next is Phase 7, starting with the test audit. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`) and its round 1 is next (see
+"Next steps", items 4 to 6, for everything left open). Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -161,6 +162,31 @@ Three limits to keep in view:
      `nr-settings.yaml` (`601bc2b`), so that setting is now used. It stays optional, because
      `Template`, where it goes, treats it so.
    - [x] **The actions** (`src/Actions/`, 83 files): they stay `.js` (2026-12-05, see Phase 6).
+4. **Phase 7, from `test-audit.md` section 5.** Round 1 deletes 6 test files and 19 sections
+   (about 1,630 lines, test errors 294 to 188). Nothing in it has started. Use a fresh builder
+   for each round: on 2026-12-05 a builder ran out of context in its fifth round and left a
+   half-edited tree.
+5. **Small things left open on 2026-12-05:**
+   - The LSP plugin is installed on the user's Mac. In a new session, ask the `LSP` tool for
+     references to `BVR.pinDraft` and expect `Attendance`, `PracticePlan`, `SeasonEditor` and
+     `SeasonSetup`. If it passes, tick the two boxes under "Add the LSP plugin" and add the tool
+     to `drafts-change-workflow` section 2, beside `grep`.
+   - Not yet run by the user in Drafts after 2026-12-05's changes: Record Attendance then
+     Submit Game Report on a normal day (message types), Edit Season and Start New Season on an
+     existing season, and one Send to Bear. All are simulator-tested.
+   - `bun run community` rewrites `community/bold-list-items/bold-list-items.js` (formatting
+     only, since the bundle is built from transpiled TypeScript). Commit the rebuilt bundle or
+     leave it, the user's call.
+   - `DraftsUI.yesNoPrompt` writes its buttons into the settings object it is given. Harmless
+     today; tidy it with a test in a Phase 7 round.
+   - "Add from Ulysses Sheet ID" in the pipeline menu calls `addDocToPipeline()` with no
+     arguments. It predates the migration and is not fixed.
+6. **Proposed by the user on 2026-12-05, not started: an audit of the Drafts actions** in the
+   most recent action backup file. The aim is to know which actions are in use and which are
+   rarely used. One key: actions whose script step requires a file from this repo, against
+   actions with the script inline, which mostly came from the internet and may be little used.
+   To settle first with the user: where the backup file is, and what counts as "in use" (Drafts
+   keeps an action log; check what it records and for how long before promising usage counts).
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -1111,7 +1137,10 @@ left as it was, since its behaviour is the same.
 
 Purely additive — doesn't touch production scripts.
 
-- [ ] **Audit the tests first** (user, 2026-12-05), before converting any. The flow suite now
+- [x] **Audit the tests first** (user, 2026-12-05), before converting any. Done the same day:
+  `test-audit.md` has the verdict for each of the 81 files, the shared fakes to consolidate, the
+  gaps, and seven rounds of work. The owner took the default on its four questions. **Start
+  with its round 1.** The original ask: The flow suite now
   covers what many unit tests were written for, and agents write tests that add no value. For
   each test ask: does a flow already cover it, does it test the code or only a fake, could it
   fail for a real reason, and can it run under Bun or is it a "needs Drafts" test nothing
