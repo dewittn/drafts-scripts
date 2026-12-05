@@ -10,17 +10,6 @@ require("modules/bvr/core/Team.js");
 
 const test = new TestAssertions("Team actions");
 
-class RecordingTemplate {
-  static basePath = "/Library/Templates";
-  static made = [];
-
-  constructor(settings) {
-    this.settings = settings;
-    this.draft = { uuid: `PROJECT-${RecordingTemplate.made.length + 1}` };
-    RecordingTemplate.made.push(this);
-  }
-}
-
 const queued = [];
 const loadedInEditor = [];
 /** @type {any} */ (globalThis).Template = RecordingTemplate;
@@ -29,38 +18,24 @@ const loadedInEditor = [];
 /** @type {any} */ (globalThis).Calendar = { find: () => undefined };
 /** @type {any} */ (globalThis).adjustDate = (date) => date;
 /** @type {any} */ (globalThis).editor = { load: (target) => loadedInEditor.push(target.uuid) };
-/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
 
-const stubSeason = (overrides = {}) => ({
-  currentSeasonID: "2026-fall",
-  currentSeasonLabel: "2026 Fall",
-  currentSeasonData: { attendanceDraftID: "ROSTER" },
-  currentSeasonRecord: [],
-  ensureCurrentSeason: () => true,
-  ...overrides,
-});
+const teamBVR = {
+  globalTags: { hc_name: "Coach Test" },
+  staff: new Staff({ ATT: { email: "attendance@example.com" } }),
+  formatDateMDY: () => "10-21-2026",
+  formatDateYMD: () => "2026-10-21",
+  pinDraft: () => {},
+  defaultTemplateFile: "practice-plan.md",
+  cleanUpName: (line) => line.replace(/^- \[[ x]\]/, "").replace(/\(.*$/, "").trim(),
+};
 
-function makeTeam(teamID, answersByTitle = {}) {
+/** @type {Partial<SeasonData>} */
+const withRoster = { attendanceDraftID: "ROSTER" };
+const noRoster = { attendanceDraftID: null };
+
+function makeTeam(teamID, answersByTitle = {}, season = withRoster) {
   const ui = mockBVRUI(answersByTitle);
-  const bvr = {
-    ui,
-    teamSettingsFile: "../Tests/fixtures/bvr/teams-levels.json",
-    globalTags: { hc_name: "Coach Test" },
-    settings: {},
-    staff: new Staff({ ATT: { email: "attendance@example.com" } }),
-    attendanceOffice: "ATT",
-    forms: {},
-    levelSettings: () => ({}),
-    formatDateMDY: () => "10-21-2026",
-    formatDateYMD: () => "2026-10-21",
-    pinDraft: () => {},
-    defaultTemplateFile: "practice-plan.md",
-    cleanUpName: (line) => line.replace(/^- \[[ x]\]/, "").replace(/\(.*$/, "").trim(),
-  };
-  ServiceContainer.getInstance().register("bvr", () => bvr, true);
-  const team = new Team(teamID);
-  team.season = stubSeason();
-  return { team, ui };
+  return { team: bvrTeam(teamID, { ui, bvr: teamBVR, season }), ui };
 }
 
 function splitLevelTags(templateTags) {
@@ -111,7 +86,7 @@ team.createEndOfSeasonTasks();
 made = RecordingTemplate.made[0]?.settings;
 test.assertEqual(made?.templateFile, "bvr/end-of-season-project.mustache", "End of Season Tasks renders the default end-of-season project");
 test.assertDeepEqual(made?.draftTags, ["bvr/fixture/us"], "tagged for the team");
-test.assertDeepEqual(queued, [{ action: "Things Parser", draftID: "PROJECT-1" }], "and queues Things Parser on the new draft");
+test.assertDeepEqual(queued, [{ action: "Things Parser", draftID: "NEW-1" }], "and queues Things Parser on the new draft");
 
 RecordingTemplate.made = [];
 queued.length = 0;
@@ -154,7 +129,7 @@ test.assertDeepEqual(
   ["Day of Game", "Name of Opponent", "Location of Game"],
   "asking for the day, opponent, and location",
 );
-test.assertDeepEqual(queued, [{ action: "Things Parser", draftID: "PROJECT-1" }], "and queues Things Parser on the new draft");
+test.assertDeepEqual(queued, [{ action: "Things Parser", draftID: "NEW-1" }], "and queues Things Parser on the new draft");
 
 const scoredDay = new Date();
 scoredDay.setDate(scoredDay.getDate() - 2);
@@ -229,14 +204,12 @@ const draftLookups = [];
   },
 };
 
-({ team, ui } = makeTeam("fixture-ms"));
-Object.assign(team.season, { currentSeasonData: {} });
+({ team, ui } = makeTeam("fixture-ms", {}, noRoster));
 team.updateRoster();
 test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft."], "Update Roster on a team with no roster draft ID says so");
 test.assertDeepEqual(draftLookups, [], "without looking up a draft with no ID");
 
-({ team, ui } = makeTeam("fixture-ms"));
-Object.assign(team.season, { currentSeasonData: {} });
+({ team, ui } = makeTeam("fixture-ms", {}, noRoster));
 team.insertPlayerName();
 test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft."], "Insert Player Name gives the same message");
 test.assertEqual(ui.menus.length, 0, "and shows no player picker");
@@ -269,12 +242,8 @@ test.assertDeepEqual(inserted, ["Another Player "], "and inserts the picked name
 
 test.section("Things project that makes no draft");
 
-class DraftlessTemplate {
-  static basePath = "/Library/Templates";
-
-  constructor(settings) {
-    this.settings = settings;
-  }
+class DraftlessTemplate extends RecordingTemplate {
+  draft = undefined;
 }
 /** @type {any} */ (globalThis).Template = DraftlessTemplate;
 queued.length = 0;
@@ -316,7 +285,6 @@ test.assertEqual(Attendance.flipBusList(busList), attendanceTaken("2026-10-21"),
 const editorText = [];
 /** @type {any} */ (globalThis).editor = { load: () => {}, setText: (text) => editorText.push(text) };
 function busRideHomeWith(attendanceDraft) {
-  /** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
   ({ team, ui } = makeTeam("fixture-ms"));
   /** @type {any} */ (globalThis).draft = attendanceDraft;
   editorText.length = 0;
@@ -344,9 +312,7 @@ for (const [label, content] of [
 
 test.section("Attendance with no roster draft");
 
-/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
-({ team, ui } = makeTeam("fixture-ms"));
-/** @type {any} */ (team.season).currentSeasonData = { attendanceDraftID: null };
+({ team, ui } = makeTeam("fixture-ms", {}, noRoster));
 editorText.length = 0;
 test.assertEqual(team.takeAttendance(), false, "Record Attendance stops, so nothing is submitted");
 test.assertDoesNotThrow(() => team.toggleBusList(), "Bus Ride Home stops without a script error");
@@ -379,7 +345,6 @@ test.assertDeepEqual(repairedLines(null).slice(2, 5), repairedHead, "a deleted d
 test.assertEqual(repairedLines(null).length, rosterWithDateLine("_For: _").split("\n").length, "without losing a line");
 test.assertEqual(repairedLines("_For: 2026-12-04 · Bus home_")[2], "_For: 2026-12-05 · Bus home_", "an old date is replaced where it sits");
 
-/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
 ({ team, ui } = makeTeam("fixture-ms"));
 const undatedRoster = { ...fakeDraft("ROSTER", attendanceTaken("2026-10-21").replace("_For: 2026-10-21_", "_For: _")), tasks: [], resetTask: () => true };
 /** @type {any} */ (globalThis).draft = undatedRoster;

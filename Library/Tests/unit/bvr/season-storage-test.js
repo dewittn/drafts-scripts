@@ -18,26 +18,16 @@ const teamFixturePath = "../Tests/fixtures/bvr/team-file.json";
 const missingTeamFilePath = "../Tests/fixtures/bvr/no-such-team.json";
 const thisYear = new Date().getFullYear();
 
-class StubTemplate {
-  static rendered = [];
-
+class SeasonTemplate extends RecordingTemplate {
+  /** @param {CPTemplateSettings} settings */
   constructor(settings) {
-    this.settings = settings;
-    const isRoster = settings.templateFile == "bvr/attendance.md";
-    this.draftID = isRoster ? "NEW-ROSTER-DRAFT" : "NEW-RECORD-DRAFT";
+    super(settings);
+    this.draftID = settings.templateFile == "bvr/attendance.md" ? "NEW-ROSTER-DRAFT" : "NEW-RECORD-DRAFT";
     this.draft = { uuid: this.draftID, content: "" };
-    StubTemplate.rendered.push(settings);
-  }
-
-  archive() {
-    return this;
-  }
-
-  save() {
-    return this;
   }
 }
-/** @type {any} */ (globalThis).Template = StubTemplate;
+/** @type {any} */ (globalThis).Template = SeasonTemplate;
+const rendered = () => RecordingTemplate.made.map((template) => template.settings);
 
 /** @type {any} */ (globalThis).Draft = { find: (uuid) => ({ uuid, displayTitle: `Roster ${uuid}` }) };
 
@@ -267,7 +257,7 @@ bvr = mockBVR(teamFixturePath, mockBVRUI(startResponse(" 2026-winter ")));
 team = mockTeam(bvr);
 file = teamFixture();
 team.season.store = new TeamFileStore(file);
-StubTemplate.rendered = [];
+RecordingTemplate.made = [];
 team.season.startNewSeason();
 const menu = bvr.ui.menus[0];
 test.assertEqual(menu?.menuItems[1]?.data?.initialText, `${thisYear}-fall`, "suggests <year>-<season> from teams.yaml");
@@ -277,8 +267,8 @@ test.assertEqual(file.seasons["2026-winter"]?.startDate, "2026-11-16", "stores t
 test.assertEqual(file.seasons["2026-winter"]?.seasonRecordDraftID, "NEW-RECORD-DRAFT", "stores the new season record draft");
 test.assertEqual(file.seasons["2026-fall"].games.length, 2, "the previous season keeps its games");
 test.assert(file.saves >= 1, "the team file is saved");
-test.assertEqual(StubTemplate.rendered[0]?.templateTags?.current_season, "2026-winter", "record draft gets the season ID tag");
-test.assertEqual(StubTemplate.rendered[0]?.templateTags?.current_season_label, "2026 Winter", "record draft gets the label tag");
+test.assertEqual(rendered()[0]?.templateTags?.current_season, "2026-winter", "record draft gets the season ID tag");
+test.assertEqual(rendered()[0]?.templateTags?.current_season_label, "2026 Winter", "record draft gets the label tag");
 
 bvr = mockBVR(teamFixturePath, mockBVRUI(startResponse("2026-fall")));
 team = mockTeam(bvr);
@@ -314,13 +304,13 @@ bvr = mockBVR(teamFixturePath, mockBVRUI(startResponse("2026-winter")));
 team = mockTeam(bvr);
 file = teamFixtureWithWinter();
 team.season.store = new TeamFileStore(file);
-StubTemplate.rendered = [];
+RecordingTemplate.made = [];
 team.season.startNewSeason();
 test.assertEqual(file.currentSeason, "2026-winter", "an existing season without a draft becomes current");
 test.assertEqual(file.seasons["2026-winter"].seasonRecordDraftID, "NEW-RECORD-DRAFT", "and gets its record draft");
 test.assertEqual(file.seasons["2026-winter"].startDate, "2026-11-16", "and takes the prompted start date when it has none");
 test.assert(file.saves >= 1, "and is saved");
-test.assertEqual(StubTemplate.rendered[0]?.templateTags?.current_season, "2026-winter", "the draft is for that season");
+test.assertEqual(rendered()[0]?.templateTags?.current_season, "2026-winter", "the draft is for that season");
 test.assert(!bvr.ui.messages("info").some((m) => m.includes("already has")), "is not reported as already existing");
 
 bvr = mockBVR(teamFixturePath, mockBVRUI(startResponse("2026-winter")));
@@ -336,10 +326,10 @@ file = teamFixture();
 file.seasons["2025-fall"].seasonRecordDraftID = "REC-2025-FALL";
 file.seasons["2025-fall"].startDate = "2025-09-01";
 team.season.store = new TeamFileStore(file);
-StubTemplate.rendered = [];
+RecordingTemplate.made = [];
 team.season.startNewSeason();
 test.assertEqual(file.currentSeason, "2025-fall", "an existing season with a draft is made current");
-test.assertEqual(StubTemplate.rendered.length, 0, "without a second record draft");
+test.assertEqual(rendered().length, 0, "without a second record draft");
 test.assertEqual(file.saves, 1, "and the switch is saved");
 test.assert(bvr.ui.messages("info").some((m) => m.includes("now the current season")), "says it is now current");
 
@@ -404,12 +394,7 @@ test.assertEqual(
   "each says to run Start New Season",
 );
 
-/** @type {any} */
-const noSeasonSettings = new TmplSettings(
-  { currentSeasonID: null, currentSeasonLabel: null, defaultDraftTags: [] },
-  {},
-);
-const noSeasonTags = noSeasonSettings.templateTags;
+const noSeasonTags = new TmplSettings(bvrTeam("fixture-ms", { season: null }).gblTmplSettings, {}).templateTags;
 test.assertEqual(noSeasonTags.current_season, "", "current_season is empty, never \"null\"");
 test.assertEqual(noSeasonTags.current_season_label, "", "current_season_label is empty too");
 
@@ -785,11 +770,11 @@ function startWithRoster(rosterBefore, responses) {
   team.attendanceDraftID = rosterBefore;
   const rosterFile = teamFixture();
   team.season.store = new TeamFileStore(rosterFile);
-  StubTemplate.rendered = [];
+  RecordingTemplate.made = [];
   team.season.startNewSeason();
   return rosterFile;
 }
-const rosterRenders = () => StubTemplate.rendered.filter((settings) => settings.templateFile == "bvr/attendance.md");
+const rosterRenders = () => rendered().filter((settings) => settings.templateFile == "bvr/attendance.md");
 
 file = startWithRoster("OLD-ROSTER", rosterResponse("keep"));
 test.assertEqual(file.seasons["2026-winter"].attendanceDraftID, "OLD-ROSTER", "keeping the roster saves its ID on the new season");
@@ -912,16 +897,10 @@ test.assertDeepEqual(bvr.ui.messages("success"), ["Updated 2026 Fall: roster dra
 
 test.section("Team.attendanceDraftID");
 
-/** @type {any} */ (globalThis).draft = { hasTag: () => false };
-const teamBVR = { ...mockBVR(teamFixturePath), teamSettingsFile: "../Tests/fixtures/bvr/teams.json" };
-ServiceContainer.getInstance().register("bvr", () => teamBVR, true);
-const realTeam = new Team("fixture-team");
-realTeam.season = { currentSeasonData: { attendanceDraftID: "ROSTER-FROM-SEASON" } };
-test.assertEqual(realTeam.attendanceDraftID, "ROSTER-FROM-SEASON", "the current season's roster draft comes first");
-realTeam.season = { currentSeasonData: { attendanceDraftID: null } };
-test.assertEqual(realTeam.attendanceDraftID, "ROSTER-FROM-TEAMS-YAML", "else the one in teams.yaml");
-realTeam.season = { currentSeasonData: undefined };
-test.assertEqual(realTeam.attendanceDraftID, "ROSTER-FROM-TEAMS-YAML", "also when there is no current season");
+const rosterOf = (season) => bvrTeam("fixture-team", { bvr: { teamSettingsFile: "../Tests/fixtures/bvr/teams.json" }, season }).attendanceDraftID;
+test.assertEqual(rosterOf({ attendanceDraftID: "ROSTER-FROM-SEASON" }), "ROSTER-FROM-SEASON", "the current season's roster draft comes first");
+test.assertEqual(rosterOf({ attendanceDraftID: null }), "ROSTER-FROM-TEAMS-YAML", "else the one in teams.yaml");
+test.assertEqual(rosterOf(null), "ROSTER-FROM-TEAMS-YAML", "also when there is no current season");
 
 test.section("Team.promoteRoster");
 

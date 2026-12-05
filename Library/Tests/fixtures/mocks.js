@@ -151,6 +151,54 @@ class MockUI {
   }
 }
 
+class RecordingTemplate {
+  static basePath = "/Library/Templates";
+  /** @type {RecordingTemplate[]} */
+  static made = [];
+  /** @type {string | undefined} */
+  static text = "template text";
+
+  static load() {
+    return RecordingTemplate.text;
+  }
+
+  /** @param {CPTemplateSettings} settings */
+  constructor(settings) {
+    this.settings = settings;
+    this.draftID = `NEW-${RecordingTemplate.made.length + 1}`;
+    /** @type {{ uuid: string, content: string } | undefined} */
+    this.draft = { uuid: this.draftID, content: "" };
+    this.displayTitle = `New draft ${this.draftID}`;
+    /** @type {string[]} */
+    this.steps = [];
+    /** @type {string | undefined} */
+    this.flaggedWith = undefined;
+    RecordingTemplate.made.push(this);
+  }
+
+  archive() {
+    this.steps.push("archive");
+    return this;
+  }
+
+  /** @param {string} color */
+  flag(color) {
+    this.flaggedWith = color;
+    this.steps.push("flag");
+    return this;
+  }
+
+  save() {
+    this.steps.push("save");
+    return this;
+  }
+
+  activate() {
+    this.steps.push("activate");
+    return this;
+  }
+}
+
 class MockDatabase {
   constructor(testRecords = [], options = {}) {
     this.records = new Map(testRecords.map(r => [r.docID, r]));
@@ -300,6 +348,7 @@ function createMockDatabase(testRecords = [], options = {}) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     MockUI,
+    RecordingTemplate,
     MockDatabase,
     createMockUI,
     createMockDatabase,

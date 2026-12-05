@@ -283,10 +283,18 @@ hand.
 a member the interface gains fails the type check in the fixture. It answers prompts by title or
 in order, records menus, yes/no prompts, pages, inserted text and messages, and gives
 `messages(type)`. The old Proxy fallbacks (partial-title matching, a `default` answer) are gone.
-It replaced the eight `makeUI()` copies and the hand-written message filters. Still to do from
-section 3: the BVR builders and season stub, Template stubs, the `ManagerContext` builder, the
-editor fake, the Drafts service globals, the Things and calendar fakes, and the `forms` titles.
-Rounds 5 to 7 have not started.
+It replaced the eight `makeUI()` copies and the hand-written message filters. The BVR row
+went further than planned: `bvrTeam()` in `bvr-stubs.js` builds a real `Team` whose season is the
+real `Season` over a fixture team file, so tests assert on the saved file, not on what a stub was
+told. `RecordingTemplate` in `mocks.js` replaced five Template stubs, and the `forms` fixture has
+titles. Left hand-rolled on purpose: the `mockBVR` and `mockTeam` of `season-storage-test.js`,
+whose team lists one form name but two form settings, which a real `TeamConfig` cannot produce
+(worth a look: the fake supplies something production cannot), and the setup of
+`edit-game-test.js`, which swaps in raw addresses a real team would reject. Still to do from
+section 3: the editor fake, the Drafts service globals, and the Things and calendar fakes. The
+`ManagerContext` builder waits on the owner, because the type names concrete classes with
+`#private` fields: a fake needs a types-only change to `cp.d.ts` or one cast. Rounds 5 to 7 have
+not started.
 
 1. **Tests that pin your real settings.** `attendance-form-test.js` 40-86 (form entry IDs, recipients, team IDs), `drafts-ui-test.js` 46-54 (your Things areas), `gmail-sender-test.js` 118-122, `whats-for-lunch-test.js` 44-46, `things-tags-test.js` 52-61 and 116-118, and `query-letter-test.js` 257 fail whenever you edit those YAML files, not when code breaks. Default: move the ones that guard a shape the code needs into `scripts/lib/settings-check.ts`, and delete the ones that only copy a value.
 2. **The Drafts "Tests" action groups.** The Content Pipeline group's four Unit and five Integration actions run files this plan deletes or rewrites. Default: remove them by hand after round 3, and keep "Welcome" (`cp/test-pipeline.js`) and the "Other" actions. The BVR group's "Test: Create Practice Plan" is run by a flow and stays. "Addendance Dry Run" (`bvr/record-attendance-dry-run.js`, 2 baselined errors, no test) stays unless you no longer use it.

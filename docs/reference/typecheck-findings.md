@@ -380,6 +380,13 @@ the eight `makeUI()` copies in `unit/nr/`, which cleared the 57 partial-UI-fake 
 1 in `workspace-guard-test.js`. Four `query-letter-test.js` settings-literal entries were re-keyed
 because their line text changed; they are the same errors.
 
+Updated 2026-12-05 (test audit round 4, the BVR builder and Template stub, `dev`): 90 errors, 66
+in tests and 24 in source. `bvrTeam()` in `fixtures/bvr-stubs.js` builds a real `Team` with a
+real `Season` over a fixture team file, and `RecordingTemplate` in `fixtures/mocks.js` replaced
+five Template stubs. That cleared 18: the partial BVR dependency fakes, the season stubs and the
+`forms` fixture without titles. One `query-letter-test.js` entry was re-keyed. The pattern
+table under "Test-only" is recounted when round 4 ends.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
@@ -387,7 +394,7 @@ because their line text changed; they are the same errors.
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 84 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and the shared UI fake of round 4 another 58) |
+| Test-only | 66 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and the shared UI fake of round 4 another 58) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.

@@ -1,20 +1,9 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/bvr-stubs.js");
 require("modules/cp/filesystems/CloudFS.js");
 require("modules/bvr/storage/FormLinkStore.js");
 
 const test = new TestAssertions("FormLinkStore");
-
-function savable(data) {
-  const file = JSON.parse(JSON.stringify(data));
-  Object.defineProperty(file, "saves", { value: 0, writable: true, enumerable: false });
-  Object.defineProperty(file, "save", {
-    value() {
-      this.saves++;
-    },
-    enumerable: false,
-  });
-  return file;
-}
 
 test.section("terms");
 

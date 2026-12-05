@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("modules/bvr/storage/TeamFileStore.js");
 require("modules/bvr/utils/Staff.js");
 require("modules/bvr/utils/TeamConfig.js");
 require("modules/bvr/utils/TmplSettings.js");
@@ -26,8 +27,8 @@ const level = {
 };
 
 const forms = {
-  "short-form": { title: "Short form", postData: true, fields: [{ key: "teamName", entryID: 1 }] },
-  "long-form": { title: "Long form", postData: false, fields: [{ key: "opponent", entryID: 2 }] },
+  "short-form": { title: "Short form", postData: true, fields: [{ key: "teamName", title: "Team", entryID: 1 }] },
+  "long-form": { title: "Long form", postData: false, fields: [{ key: "opponent", title: "Opponent", entryID: 2 }] },
 };
 
 /** @type {TeamData} */
@@ -67,7 +68,7 @@ test.assertDeepEqual(team.gameReportSettings.messageSettings[0].recipients, ["55
 test.assertDeepEqual(team.formNames, ["short-form"], "forms come from the level");
 test.assertDeepEqual(
   team.gameReportSettings.googleFormSettings,
-  [{ name: "short-form", title: "Short form", postData: true, fields: [{ key: "teamName", entryID: 1 }] }],
+  [{ name: "short-form", title: "Short form", postData: true, fields: [{ key: "teamName", title: "Team", entryID: 1 }] }],
   "form settings carry the name and field map, no URL",
 );
 
@@ -112,7 +113,7 @@ test.assertDeepEqual(tmpl.gameReport.draftTags, ["bvr/hoops/girls/game/recap"], 
 test.assertDeepEqual(tmpl.welcomeLetter, { templateFile: "bvr/welcome-letter.md" }, "welcome letter override");
 
 const levelLetter = (team) =>
-  new TeamConfig({ team: { ...baseTeam, ...team }, level: { ...level, templates: { welcomeLetter: "bvr/ms-letter.mustache" } }, forms, staff });
+  new TeamConfig({ team: { ...baseTeam, ...team }, level: { ...level, templates: { welcomeLetter: "bvr/ms-letter.mustache" } }, forms, staff, attendanceOffice: "ATT" });
 test.assertDeepEqual(levelLetter({}).templateSettings.welcomeLetter, { templateFile: "bvr/ms-letter.mustache" }, "welcome letter from the level");
 test.assertDeepEqual(
   levelLetter({ templates: { welcomeLetter: "bvr/own.mustache" } }).templateSettings.welcomeLetter,
@@ -146,7 +147,7 @@ const coachConfig = (team, seasonCoaches) =>
   new TeamConfig({
     team: { ...baseTeam, sport: "ultimate", ...team },
     level, forms, staff: coachStaff, attendanceOffice: "ATT", headCoach: "HC",
-  }).withSeason({ coaches: seasonCoaches });
+  }).withSeason({ ...TeamFileStore.emptySeason("2026-fall"), coaches: seasonCoaches });
 const yearTag = (date) => BVRUtilities.ordinal(BVRUtilities.yearCount(date));
 
 test.assertDeepEqual(coachConfig({}).coaches, { head: "HC", assistants: [] }, "no headCoach in teams.yaml → the usual head coach");
@@ -231,6 +232,7 @@ team = new TeamConfig({
   level: { attendance: { absences: { type: "email", recipients: ["ATT"], ccRecipients: ["AA", "BB"], subjectLine: "S", bodyText: "B" } } },
   forms,
   staff,
+  attendanceOffice: "ATT",
 });
 test.assertDeepEqual(
   team.attendanceSettings.absencesMsgConfig,
@@ -248,13 +250,14 @@ team = new TeamConfig({
   level: { attendance: { form: "long-form" } },
   forms,
   staff,
+  attendanceOffice: "ATT",
 });
 test.assertDeepEqual(
   team.attendanceSettings,
   {
     absencesMsgConfig: undefined,
     noAbsencesMsgConfig: undefined,
-    formSettings: { name: "long-form", title: "Long form", postData: false, fields: [{ key: "opponent", entryID: 2 }] },
+    formSettings: { name: "long-form", title: "Long form", postData: false, fields: [{ key: "opponent", title: "Opponent", entryID: 2 }] },
     formTeam: "Varsity Hoops",
   },
   "the level's form and the team's dropdown value, with no messages",
@@ -305,6 +308,7 @@ const emailTeam = new TeamConfig({
   level: { attendance: { absences: { type: "email", recipients: ["ATT"], ccRecipients: ["AA"], subjectLine: "S", bodyText: "B" } } },
   forms,
   staff,
+  attendanceOffice: "ATT",
 }).withSeasonRecipients({ attendance: ["BB"] });
 test.assertDeepEqual(
   emailTeam.attendanceSettings.absencesMsgConfig,

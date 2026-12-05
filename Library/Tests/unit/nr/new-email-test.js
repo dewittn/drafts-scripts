@@ -1,32 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 
-let createdTemplates = [];
-let templateFound = true;
-/** @type {any} */ (globalThis).Template = class {
-  static load() {
-    return templateFound ? "template text" : undefined;
-  }
-  constructor(settings) {
-    this.settings = settings;
-    this.archived = false;
-    this.saved = false;
-    this.activated = false;
-    createdTemplates.push(this);
-  }
-  archive() {
-    this.archived = true;
-    return this;
-  }
-  save() {
-    this.saved = true;
-    return this;
-  }
-  activate() {
-    this.activated = true;
-    return this;
-  }
-};
+/** @type {any} */ (globalThis).Template = RecordingTemplate;
 require("modules/nr/NewEmail.js");
 
 const test = new TestAssertions("NewEmail");
@@ -47,10 +22,10 @@ const settings = {
 };
 
 function run(replies) {
-  createdTemplates = [];
+  RecordingTemplate.made = [];
   const ui = createMockUI({ answers: replies });
   const result = new NewEmail(settings, ui).create();
-  return { ui, result, made: createdTemplates[0] };
+  return { ui, result, made: RecordingTemplate.made[0] };
 }
 
 const initialText = (menu, name) => menu.menuItems.find((item) => item.data.name == name).data.initialText;
@@ -58,7 +33,7 @@ const initialText = (menu, name) => menu.menuItems.find((item) => item.data.name
 test.section("create()");
 
 let outcome = run([{ fieldValues: { name: " Jane Smith ", email: " jane@example.com " } }]);
-test.assertEqual(createdTemplates.length, 1, "creates one draft");
+test.assertEqual(RecordingTemplate.made.length, 1, "creates one draft");
 test.assertEqual(outcome.made?.settings.templateFile, "nr/new-email.mustache", "uses the configured template");
 test.assertDeepEqual(
   outcome.made?.settings.templateTags,
@@ -66,9 +41,9 @@ test.assertDeepEqual(
   "trimmed name and address become template tags",
 );
 test.assertDeepEqual(outcome.made?.settings.draftTags, ["email"], "tags the draft");
-test.assertTruthy(outcome.made?.archived, "archives the draft");
-test.assertTruthy(outcome.made?.saved, "saves the draft");
-test.assertTruthy(outcome.made?.activated, "opens the draft");
+test.assertIncludes(outcome.made?.steps, "archive", "archives the draft");
+test.assertIncludes(outcome.made?.steps, "save", "saves the draft");
+test.assertIncludes(outcome.made?.steps, "activate", "opens the draft");
 test.assertEqual(outcome.ui.menus.length, 1, "asks once when the answers are fine");
 
 outcome = run([{ fieldValues: { name: "Jane", email: "" } }]);
@@ -95,26 +70,26 @@ outcome = run([
   { fieldValues: { name: "Jane", email: "jane@example.com" } },
 ]);
 test.assertEqual(outcome.ui.menus[1].menuMessage, "Enter the name.", "asks again for a blank name");
-test.assertEqual(createdTemplates.length, 1, "creates one draft after the retry");
+test.assertEqual(RecordingTemplate.made.length, 1, "creates one draft after the retry");
 test.assertEqual(settings.menuSettings.menuItems[0].data.initialText, undefined, "the settings are not changed");
 
 test.section("Stopping early");
 
 outcome = run([{ shown: false }]);
 test.assertEqual(outcome.result, false, "cancel returns false");
-test.assertEqual(createdTemplates.length, 0, "cancel creates no draft");
+test.assertEqual(RecordingTemplate.made.length, 0, "cancel creates no draft");
 
 outcome = run([
   { fieldValues: { name: "", email: "" } },
   { shown: false },
 ]);
-test.assertEqual(createdTemplates.length, 0, "cancel on a retry creates no draft");
+test.assertEqual(RecordingTemplate.made.length, 0, "cancel on a retry creates no draft");
 
-templateFound = false;
+RecordingTemplate.text = undefined;
 outcome = run([{ fieldValues: { name: "Jane", email: "" } }]);
 test.assertEqual(outcome.ui.menus.length, 0, "a missing template stops before prompting");
 test.assertEqual(outcome.ui.messages("error").length, 1, "a missing template shows an error");
-templateFound = true;
+RecordingTemplate.text = "template text";
 
 test.section("EmailDraft reads the result");
 

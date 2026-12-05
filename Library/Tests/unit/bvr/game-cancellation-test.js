@@ -34,21 +34,28 @@ test.assert(message.body.includes("Our game on Wednesday 12/2 against Applewild"
 test.section("picking a game");
 
 let created = [];
-const teamEmail = { create: (email) => created.push(email) };
+class RecordingTeamEmail extends TeamEmail {
+  /** @param {Partial<TeamEmailMessage>} email */
+  create(email) {
+    created.push(email);
+  }
+}
 let calendarEvents = [];
 /** @type {any} */ (globalThis).Calendar = {
   find: (name) =>
-    name == "MSG Soccer"
+    name == "Fixture Calendar"
       ? { events: (start, end) => calendarEvents.filter((e) => e.startDate >= start && e.startDate < end) }
       : undefined,
 };
 
-function run({ events = [], responses = {}, calendar = "MSG Soccer" } = {}) {
+const coaches = new Staff({ NE: { coachName: "Coach Nelson" }, AM: { coachName: "Coach Amy" } });
+
+function run({ events = [], responses = {}, teamID = "fixture-ms" } = {}) {
   created = [];
   calendarEvents = events;
   const ui = mockBVRUI(responses);
-  const team = { calendar, coachNames: ["Coach Nelson", "Coach Amy"] };
-  new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));
+  const team = bvrTeam(teamID, { ui, bvr: { staff: coaches }, season: { coaches: { head: "NE", assistants: ["AM"] } } });
+  new GameCancellation(team.dependencies, new RecordingTeamEmail(team.dependencies)).create(new Date(2026, 11, 1, 12));
   return ui;
 }
 const twoGames = [
@@ -76,7 +83,7 @@ test.assert(
   "and says so",
 );
 
-ui = run({ calendar: "Missing" });
+ui = run({ teamID: "fixture-us" });
 test.assert(ui.messages("error").length > 0, "a missing calendar is an error");
 
 test.summary();

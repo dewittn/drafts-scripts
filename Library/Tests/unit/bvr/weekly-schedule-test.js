@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/bvr-stubs.js");
 require("modules/bvr/core/WeeklySchedule.js");
 
 const test = new TestAssertions("WeeklySchedule");
@@ -109,7 +110,7 @@ test.assertEqual(
 
 test.section("lastWeek");
 
-const gameDependencies = { bvr: {}, team: {}, tmplSettings: {} };
+const gameDependencies = bvrTeam("fixture-ms").dependencies;
 const played = ([year, month, day], opponent, score, extra = {}) =>
   Game.fromJSON(gameDependencies, {
     date: new Date(year, month - 1, day, 17).toISOString(),

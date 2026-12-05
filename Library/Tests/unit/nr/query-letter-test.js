@@ -30,37 +30,7 @@ test.assertDeepEqual(
 test.section("create()");
 
 const originalTemplate = Template;
-let createdTemplates = [];
-let templateText = "Dear [[agent]],";
-Template = class {
-  static load() {
-    return templateText;
-  }
-  constructor(settings) {
-    this.settings = settings;
-    this.archived = false;
-    this.flaggedWith = undefined;
-    this.saved = false;
-    this.activated = false;
-    createdTemplates.push(this);
-  }
-  archive() {
-    this.archived = true;
-    return this;
-  }
-  flag(color) {
-    this.flaggedWith = color;
-    return this;
-  }
-  save() {
-    this.saved = true;
-    return this;
-  }
-  activate() {
-    this.activated = true;
-    return this;
-  }
-};
+Template = RecordingTemplate;
 
 function makeTask(label, isCompleted) {
   return { label, line: `- [${isCompleted ? "x" : " "}] ${label}`, isCompleted };
@@ -100,7 +70,7 @@ const settings = {
   },
 };
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 let source = makeSourceDraft([
   makeTask("Alice Agent", true),
   makeTask("Bob Books (Bookish Lit)", false),
@@ -121,80 +91,80 @@ test.assertDeepEqual(
 );
 test.assertEqual(ui.menus[0].menuItems.length, 2, "picker is prepended to configured menu items");
 test.assertEqual(settings.menuSettings.menuItems.length, 1, "shared menu settings are not mutated");
-test.assertEqual(createdTemplates.length, 1, "one template draft created");
-test.assertEqual(createdTemplates[0].settings.templateTags.agent, "Carol Cover", "agent tag set from picker");
-test.assertEqual(createdTemplates[0].settings.templateTags.represented, "SOME TITLE", "extra field becomes template tag");
-test.assertEqual(createdTemplates[0].settings.templateTags.genre, "upmarket literary fiction", "select field becomes lowercase template tag");
-test.assertEqual(createdTemplates[0].settings.templateTags.email, "carol@example.com", "email field becomes template tag");
-test.assertEqual(createdTemplates[0].settings.templateTags.queryType_email, "email", "chosen select value sets a lowercase section tag");
-test.assertEqual(createdTemplates[0].settings.templateTags.queryType_query_manager, undefined, "unchosen select value sets no section tag");
-test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query", "email"], "draft tagged with query type");
-test.assert(createdTemplates[0].archived, "new draft is archived");
-test.assertEqual(createdTemplates[0].flaggedWith, "red", "new draft is flagged with the settings' color");
-test.assert(createdTemplates[0].saved, "new draft is saved");
-test.assert(createdTemplates[0].activated, "new draft is loaded in editor");
+test.assertEqual(RecordingTemplate.made.length, 1, "one template draft created");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.agent, "Carol Cover", "agent tag set from picker");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.represented, "SOME TITLE", "extra field becomes template tag");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.genre, "upmarket literary fiction", "select field becomes lowercase template tag");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.email, "carol@example.com", "email field becomes template tag");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.queryType_email, "email", "chosen select value sets a lowercase section tag");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.queryType_query_manager, undefined, "unchosen select value sets no section tag");
+test.assertDeepEqual(RecordingTemplate.made[0].settings.draftTags, ["authoring/wfid/query", "email"], "draft tagged with query type");
+test.assertIncludes(RecordingTemplate.made[0].steps, "archive", "new draft is archived");
+test.assertEqual(RecordingTemplate.made[0].flaggedWith, "red", "new draft is flagged with the settings' color");
+test.assertIncludes(RecordingTemplate.made[0].steps, "save", "new draft is saved");
+test.assertIncludes(RecordingTemplate.made[0].steps, "activate", "new draft is loaded in editor");
 test.assertDeepEqual(source.completed, ["Carol Cover"], "selected agent checked off in source");
 test.assertEqual(source.updated, 1, "source draft updated once");
 test.assertDeepEqual(ui.allMessages.map(([type]) => type), ["success"], "success message shown");
-test.assertEqual(result, createdTemplates[0], "create() returns the template");
+test.assertEqual(result, RecordingTemplate.made[0], "create() returns the template");
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 ui = createMockUI(pickAgent(0, { genre: ["literary fiction", "magical realism"] }));
 new QueryLetter(settings, ui, source).create();
-test.assertEqual(createdTemplates[0].settings.templateTags.genre, "literary fiction, magical realism", "multi-select values are joined");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.genre, "literary fiction, magical realism", "multi-select values are joined");
 test.assertDeepEqual(
   ui.menus[0].menuItems[0].data.columns,
   [["Bob Books (Bookish Lit)"]],
   "completed agent excluded on next run",
 );
-test.assertEqual(createdTemplates[0].settings.templateTags.agentNote, "Bookish Lit", "agentNote tag carries parenthetical");
-test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query"], "no query type chosen adds no extra tag");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.agentNote, "Bookish Lit", "agentNote tag carries parenthetical");
+test.assertDeepEqual(RecordingTemplate.made[0].settings.draftTags, ["authoring/wfid/query"], "no query type chosen adds no extra tag");
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 source = makeSourceDraft([makeTask("Hal Hyphen", false)]);
 ui = createMockUI(pickAgent(0, { queryType: ["Query Manager"] }));
 new QueryLetter(settings, ui, source).create();
-test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query", "query-manager"], "multi-word choice tags with hyphens");
-test.assertEqual(createdTemplates[0].settings.templateTags.queryType, "query manager", "multi-word choice fills its tag lowercased");
-test.assertEqual(createdTemplates[0].settings.templateTags.queryType_query_manager, "query manager", "and sets a section tag with underscores");
+test.assertDeepEqual(RecordingTemplate.made[0].settings.draftTags, ["authoring/wfid/query", "query-manager"], "multi-word choice tags with hyphens");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.queryType, "query manager", "multi-word choice fills its tag lowercased");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.queryType_query_manager, "query manager", "and sets a section tag with underscores");
 test.assertDeepEqual(settings.draftTags, ["authoring/wfid/query"], "shared draftTags setting is not mutated");
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 source = makeSourceDraft([makeTask("Sam Switch", false), makeTask("Ola Off", false)]);
 ui = createMockUI(pickAgent(0, { offerSample: true }));
 new QueryLetter(settings, ui, source).create();
-test.assertEqual(createdTemplates[0].settings.templateTags.offerSample, true, "switch on sets a true tag");
+test.assertEqual(RecordingTemplate.made[0].settings.templateTags.offerSample, true, "switch on sets a true tag");
 ui = createMockUI(pickAgent(0, { offerSample: false }));
 new QueryLetter(settings, ui, source).create();
-test.assertEqual(createdTemplates[1].settings.templateTags.offerSample, false, "switch off sets a false tag");
+test.assertEqual(RecordingTemplate.made[1].settings.templateTags.offerSample, false, "switch off sets a false tag");
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 source = makeSourceDraft([makeTask("Dan Deal", false)]);
 ui = createMockUI({ answers: [{ shown: false }] });
 result = new QueryLetter(settings, ui, source).create();
 test.assertEqual(result, false, "cancelled prompt returns false");
-test.assertEqual(createdTemplates.length, 0, "no draft created when cancelled");
+test.assertEqual(RecordingTemplate.made.length, 0, "no draft created when cancelled");
 test.assertDeepEqual(source.completed, [], "no task completed when cancelled");
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 source = makeSourceDraft([makeTask("Tia Template", false)]);
 ui = createMockUI(pickAgent(0, { queryType: ["Email"] }));
-templateText = undefined;
+RecordingTemplate.text = undefined;
 test.assertDoesNotThrow(() => {
   result = new QueryLetter(/** @type {any} */ (settings), ui, /** @type {any} */ (source)).create();
 }, "a template that cannot be read does not throw");
-templateText = "Dear [[agent]],";
+RecordingTemplate.text = "template text";
 test.assertEqual(result, false, "returns false when the template cannot be read");
 test.assertDeepEqual(ui.allMessages, [["error", 'Query letter template "nr/query-letter.mustache" could not be read!']], "shows one error naming the template");
-test.assertEqual(createdTemplates.length, 0, "no draft created without a template");
+test.assertEqual(RecordingTemplate.made.length, 0, "no draft created without a template");
 test.assertDeepEqual(source.completed, [], "the agent is not marked queried");
 test.assertEqual(source.updated, 0, "the agent list is left unchanged");
 
-createdTemplates = [];
+RecordingTemplate.made = [];
 source = makeSourceDraft([makeTask("Lou List", false)]);
 ui = createMockUI(pickAgent(0, { queryType: "Email" }));
 new QueryLetter(/** @type {any} */ (settings), ui, /** @type {any} */ (source)).create();
-test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query"], "a tag field value that is not a list adds no tag");
+test.assertDeepEqual(RecordingTemplate.made[0].settings.draftTags, ["authoring/wfid/query"], "a tag field value that is not a list adds no tag");
 
 source = makeSourceDraft([makeTask("Eve Everyone", true)]);
 ui = createMockUI();
@@ -250,15 +220,15 @@ const choiceCases = [
 ];
 for (const { field, choice, draftTags, sectionTag } of choiceCases) {
   test.assertIncludes(realChoices[field], choice, `${field} offers "${choice}"`);
-  createdTemplates = [];
+  RecordingTemplate.made = [];
   source = makeSourceDraft([makeTask("Ivy Index", false)]);
   new QueryLetter(realSettings, createMockUI(pickAgent(0, { [field]: [choice] })), source).create();
-  const made = createdTemplates[0]?.settings;
+  const made = RecordingTemplate.made[0]?.settings;
   test.assertDeepEqual(made?.draftTags, draftTags, `"${choice}": draft tags`);
   test.assertEqual(made?.templateTags[field], choice.toLowerCase(), `"${choice}": ${field} tag`);
   test.assertEqual(made?.templateTags[sectionTag], choice.toLowerCase(), `"${choice}": ${sectionTag} tag`);
 }
-test.assertEqual(createdTemplates[0]?.settings.workspaceName, "Query Letters", "the letter opens in the Query Letters workspace");
+test.assertEqual(RecordingTemplate.made[0]?.settings.workspaceName, "Query Letters", "the letter opens in the Query Letters workspace");
 test.assertDeepEqual(realSettings.draftTags, ["authoring/wfid/query"], "the settings' draftTags are not mutated");
 
 Template = originalTemplate;
