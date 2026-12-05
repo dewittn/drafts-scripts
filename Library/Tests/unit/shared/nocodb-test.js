@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("modules/cp/filesystems/CloudFS.js");
 require("shared/libraries/nocodb.js");
 
@@ -9,39 +10,24 @@ const test = new TestAssertions("NocoDB");
     readJSON: (path) => (path == "/Library/Data/cp/tables.json" ? { BASE: { Content: "TABLE" } } : undefined),
   }),
 };
-const credentialValues = { api_token: "TOKEN", baseID: "BASE", endpoint_domain: "nocodb.example.com" };
-/** @type {any} */ (globalThis).Credential = {
-  create: () => ({
-    addPasswordField: () => {},
-    addTextField: () => {},
-    authorize: () => true,
-    getValue: (key) => credentialValues[key],
-  }),
-};
-
-const replies = [];
-const requests = [];
-/** @type {any} */ (globalThis).HTTP = {
-  create: () => ({
-    request: (request) => {
-      requests.push(request);
-      const body = replies.shift();
-      return { success: true, statusCode: 200, responseData: body, responseText: JSON.stringify(body), headers: {} };
-    },
-  }),
-};
+const http = new FakeHTTP([
+  { body: { records: [{ id: 101, fields: { Title: "Essay", Status: "Drafting" } }] } },
+  { body: { records: [{ id: 101, fields: { Title: "Essay", Status: "Editing" } }] } },
+]);
+setDraftsGlobals({
+  Credential: new FakeCredentials({ api_token: "TOKEN", baseID: "BASE", endpoint_domain: "nocodb.example.com" }),
+  HTTP: http,
+});
 
 test.section("update");
 
 const table = new NocoDB().base().table("Content");
-replies.push({ records: [{ id: 101, fields: { Title: "Essay", Status: "Drafting" } }] });
 table.findFirstByField("docID", "ESSAY");
 
-replies.push({ records: [{ id: 101, fields: { Title: "Essay", Status: "Editing" } }] });
 const saved = table.saveRecords(NocoRecord.create({ id: 101, fields: { Title: "Essay", Status: "Editing" } }));
 
 test.assertEqual(saved, true, "a saved update succeeds");
-test.assertEqual(requests[1].method, "PATCH", "with PATCH");
+test.assertEqual(http.requests[1].method, "PATCH", "with PATCH");
 test.assertDeepEqual(
   table.records.map((record) => [record.id, record.fields.Title, record.fields.Status]),
   [

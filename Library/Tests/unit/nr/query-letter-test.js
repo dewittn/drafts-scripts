@@ -1,5 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
+setDraftsGlobals({ Template: RecordingTemplate });
 require("modules/nr/QueryLetter.js");
 
 const test = new TestAssertions("QueryLetter");
@@ -29,9 +31,6 @@ test.assertDeepEqual(
 
 test.section("create()");
 
-const originalTemplate = Template;
-Template = RecordingTemplate;
-
 function makeTask(label, isCompleted) {
   return { label, line: `- [${isCompleted ? "x" : " "}] ${label}`, isCompleted };
 }
@@ -58,7 +57,10 @@ function makeSourceDraft(tasks) {
 
 const pickAgent = (row, fields = {}) => ({ answers: [{ fieldValues: { agent: [row], ...fields } }] });
 
+/** @type {QueryLetterSettings} */
 const settings = {
+  sourceDraftUUID: "AGENT-LIST",
+  sourceTag: "query/agents",
   templateFile: "nr/query-letter.mustache",
   draftTags: ["authoring/wfid/query"],
   flag: "red",
@@ -151,7 +153,7 @@ source = makeSourceDraft([makeTask("Tia Template", false)]);
 ui = createMockUI(pickAgent(0, { queryType: ["Email"] }));
 RecordingTemplate.text = undefined;
 test.assertDoesNotThrow(() => {
-  result = new QueryLetter(/** @type {any} */ (settings), ui, /** @type {any} */ (source)).create();
+  result = new QueryLetter(settings, ui, source).create();
 }, "a template that cannot be read does not throw");
 RecordingTemplate.text = "template text";
 test.assertEqual(result, false, "returns false when the template cannot be read");
@@ -163,7 +165,7 @@ test.assertEqual(source.updated, 0, "the agent list is left unchanged");
 RecordingTemplate.made = [];
 source = makeSourceDraft([makeTask("Lou List", false)]);
 ui = createMockUI(pickAgent(0, { queryType: "Email" }));
-new QueryLetter(/** @type {any} */ (settings), ui, /** @type {any} */ (source)).create();
+new QueryLetter(settings, ui, source).create();
 test.assertDeepEqual(RecordingTemplate.made[0].settings.draftTags, ["authoring/wfid/query"], "a tag field value that is not a list adds no tag");
 
 source = makeSourceDraft([makeTask("Eve Everyone", true)]);
@@ -174,7 +176,7 @@ test.assertEqual(ui.menus.length, 0, "no prompt when every agent queried");
 
 ui = createMockUI();
 const missing = new QueryLetter({ ...settings, sourceDraftUUID: "nope", sourceTag: "none" }, ui, null);
-Draft = { find: () => undefined, query: () => [] };
+setDraftsGlobals({ Draft: { find: () => undefined, query: () => [] } });
 missing.create();
 test.assertDeepEqual(ui.allMessages.map(([type]) => type), ["error"], "error when source draft missing");
 
@@ -182,23 +184,25 @@ test.section("sourceDraft lookup");
 
 const storedCopy = { uuid: "LIST-1", ...makeSourceDraft([makeTask("Fay Find", false)]) };
 const taggedCopy = { uuid: "LIST-2", ...makeSourceDraft([makeTask("Gus Gone", false)]) };
-Draft = {
-  find: (uuid) => (uuid == "LIST-1" ? storedCopy : undefined),
-  query: () => [taggedCopy],
-};
-
-draft = undefined;
+setDraftsGlobals({
+  Draft: {
+    find: (uuid) => (uuid == "LIST-1" ? storedCopy : undefined),
+    query: () => [taggedCopy],
+  },
+  draft: undefined,
+});
 let lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, storedCopy, "finds source draft by UUID when nothing is open");
 
 lookup = new QueryLetter({ ...settings, sourceDraftUUID: "missing", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, taggedCopy, "falls back to tag query when UUID is missing");
 
-draft = { uuid: "LIST-1", ...makeSourceDraft([makeTask("Fay Find", false)]) };
+const openList = { uuid: "LIST-1", ...makeSourceDraft([makeTask("Fay Find", false)]) };
+setDraftsGlobals({ draft: openList });
 lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, createMockUI(), null);
-test.assertEqual(lookup.sourceDraft, draft, "uses the global draft when the agent list is the open draft");
+test.assertEqual(lookup.sourceDraft, openList, "uses the global draft when the agent list is the open draft");
 
-draft = { uuid: "OTHER", ...makeSourceDraft([]) };
+setDraftsGlobals({ draft: { uuid: "OTHER", ...makeSourceDraft([]) } });
 lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, storedCopy, "ignores the global draft when a different draft is open");
 
@@ -231,7 +235,7 @@ for (const { field, choice, draftTags, sectionTag } of choiceCases) {
 test.assertEqual(RecordingTemplate.made[0]?.settings.workspaceName, "Query Letters", "the letter opens in the Query Letters workspace");
 test.assertDeepEqual(realSettings.draftTags, ["authoring/wfid/query"], "the settings' draftTags are not mutated");
 
-Template = originalTemplate;
+require("modules/cp/templates/Template.js");
 
 test.section("Template.flag");
 

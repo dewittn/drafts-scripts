@@ -40,28 +40,18 @@ class RecordingTeamEmail extends TeamEmail {
     created.push(email);
   }
 }
-let calendarEvents = [];
-/** @type {any} */ (globalThis).Calendar = {
-  find: (name) =>
-    name == "Fixture Calendar"
-      ? { events: (start, end) => calendarEvents.filter((e) => e.startDate >= start && e.startDate < end) }
-      : undefined,
-};
 
 const coaches = new Staff({ NE: { coachName: "Coach Nelson" }, AM: { coachName: "Coach Amy" } });
 
 function run({ events = [], responses = {}, teamID = "fixture-ms" } = {}) {
   created = [];
-  calendarEvents = events;
+  useCalendars({ "Fixture Calendar": events });
   const ui = mockBVRUI(responses);
   const team = bvrTeam(teamID, { ui, bvr: { staff: coaches }, season: { coaches: { head: "NE", assistants: ["AM"] } } });
   new GameCancellation(team.dependencies, new RecordingTeamEmail(team.dependencies)).create(new Date(2026, 11, 1, 12));
   return ui;
 }
-const twoGames = [
-  { title: "Game: Home vs Milton", startDate: tuesday },
-  { title: "Game: Away vs Applewild", startDate: wednesday },
-];
+const twoGames = [calendarEvent("Game: Home vs Milton", tuesday), calendarEvent("Game: Away vs Applewild", wednesday)];
 const pick = (button) => ({ "Cancel Game": { button } });
 
 let ui = run({ events: twoGames, responses: pick("game-1") });

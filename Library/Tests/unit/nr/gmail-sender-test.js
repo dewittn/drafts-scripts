@@ -1,5 +1,6 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
 
 /** @type {any} */ (globalThis).Gmail = class {
   createDraft() {
@@ -14,17 +15,14 @@ const test = new TestAssertions("GmailSender");
   create: () => ({ render: (markdown) => `<p>${markdown}</p>` }),
 };
 
-let openedURLs = [];
-/** @type {any} */ (globalThis).app = { openURL: (url) => openedURLs.push(url) };
+let fakeApp = new RecordingApp();
+const runContext = new RecordingContext();
+setDraftsGlobals({ app: fakeApp, context: runContext, device: { systemName: "macOS" } });
 
-/** @type {any} */ (globalThis).device = { systemName: "macOS" };
-
-let cancelled = [];
-let failed = [];
-/** @type {any} */ (globalThis).context = {
-  cancel: (message) => cancelled.push(message),
-  fail: (message) => failed.push(message),
-};
+function resetApp() {
+  fakeApp = new RecordingApp();
+  setDraftsGlobals({ app: fakeApp });
+}
 
 const allSettings = loadRepoYAML("nr-settings.yaml");
 const settings = allSettings.gmail;
@@ -43,32 +41,32 @@ const complete = "To: Jane\nEmail: jane@example.com\nSubject: Lunch\n\nHi Jane";
 
 const openPromptShown = (ui) => ui.yesNos.some((menu) => menu.menuMessage == settings.openPrompt.menuMessage);
 
-openedURLs = [];
+resetApp();
 ui = createMockUI({ answers: [skipSignature, { button: "no" }] });
 new GmailSender(settings, ui).send(complete);
 test.assert(openPromptShown(ui), "asks whether to open Gmail");
-test.assertDeepEqual(openedURLs, [], "no opens nothing");
+test.assertDeepEqual(fakeApp.opened, [], "no opens nothing");
 test.assertEqual(settings.openPrompt.menuItems, undefined, "the open prompt settings are not changed");
 
-openedURLs = [];
+resetApp();
 new GmailSender(settings, createMockUI({ answers: [skipSignature, { button: "yes" }] })).send(complete);
-test.assertDeepEqual(openedURLs, [settings.draftsURL], "yes on a Mac opens the web Drafts folder");
+test.assertDeepEqual(fakeApp.opened, [settings.draftsURL], "yes on a Mac opens the web Drafts folder");
 
-openedURLs = [];
+resetApp();
 ui = createMockUI();
 const failedResult = new GmailSender(settings, ui).send("Email: bad@host.\n\nHi Jane");
-test.assertEqual(failed.length, 1, "a bad address fails the action");
+test.assertEqual(runContext.fails.length, 1, "a bad address fails the action");
 test.assertEqual(failedResult, false, "and returns false");
 test.assert(!openPromptShown(ui), "a failed draft does not ask");
-test.assertDeepEqual(openedURLs, [], "a failed draft opens nothing");
+test.assertDeepEqual(fakeApp.opened, [], "a failed draft opens nothing");
 
-openedURLs = [];
+resetApp();
 const cancellingUI = createMockUI({ answers: [skipSignature, { shown: false }] });
 const cancelledResult = new GmailSender(settings, cancellingUI).send("Hi Jane");
-test.assertEqual(cancelled.length, 1, "cancelling the prompt cancels the action");
+test.assertEqual(runContext.cancels.length, 1, "cancelling the prompt cancels the action");
 test.assertEqual(cancelledResult, false, "and returns false");
 test.assert(!openPromptShown(cancellingUI), "a cancelled draft does not ask");
-test.assertDeepEqual(openedURLs, [], "a cancelled draft opens nothing");
+test.assertDeepEqual(fakeApp.opened, [], "a cancelled draft opens nothing");
 
 test.section("settings");
 

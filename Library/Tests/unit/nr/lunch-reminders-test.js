@@ -1,5 +1,6 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/things-fakes.js");
 require("modules/nr/LunchReminders.js");
 
 const test = new TestAssertions("LunchReminders");
@@ -55,14 +56,14 @@ test.assertEqual(LunchReminders.thingsWhen(new Date(2026, 10, 3), "11:00"), "202
 test.section("create()");
 
 const settings = loadRepoYAML("nr-settings.yaml").lunchReminders;
-const sent = [];
-/** @type {any} */ (globalThis).TJSTodo = { create: () => ({}) };
-ThingsParser.prototype.send = (items) => sent.push(...items) > 0;
+useThingsFakes();
+setDraftsGlobals({ CallbackURL: new FakeCallbacks() });
 
 const sunday = new Date(2026, 10, 15, 9);
 const menuDraft = /** @type {any} */ ({ content: menu });
 const ui = createMockUI({ answers: [{ fieldValues: { days: ["Friday: Pork Carnitas"] } }] });
 new LunchReminders(settings, ui, menuDraft).create(sunday);
+const sent = FakeThingsContainer.made.flatMap((container) => container.items).map(thingsTodo);
 test.assertDeepEqual(ui.menus[0].menuItems[0].data.values, ["Tuesday: Roasted Chicken Wings", "Friday: Pork Carnitas"], "lists each offered day with its first item");
 test.assertEqual(sent.length, 1, "sends only the picked day");
 test.assertEqual(sent[0].title, "Pack containers to bring home food", "uses the task title from settings");

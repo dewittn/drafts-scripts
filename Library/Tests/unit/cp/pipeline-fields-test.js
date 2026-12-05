@@ -1,14 +1,17 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("modules/cp/documents/DocumentFactory.js");
 require("modules/cp/managers/DocumentManager.js");
 
 const test = new TestAssertions("Pipeline status, destination and title");
 
-/** @type {any} */ (globalThis).context = { cancel: () => {}, fail: () => {} };
-/** @type {any} */ (globalThis).app = { getClipboard: () => "", setClipboard: () => {}, displayErrorMessage: () => {} };
-/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", content: "Some text" };
-/** @type {any} */ (globalThis).Draft = { find: () => undefined };
+setDraftsGlobals({
+  context: new RecordingContext(),
+  app: new RecordingApp(),
+  draft: { uuid: "OPEN-DRAFT", content: "Some text" },
+  Draft: { find: () => undefined },
+});
 
 const settings = loadRepoYAML("cp/ui.yaml");
 

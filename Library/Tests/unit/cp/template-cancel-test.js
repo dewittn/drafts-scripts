@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("modules/cp/templates/AuthorUpdate.js");
 require("modules/cp/templates/BeyondTheBook.js");
 
@@ -44,12 +45,7 @@ let created = [];
 };
 
 let queued = [];
-let cancels = [];
-/** @type {any} */ (globalThis).context = {
-  cancel: (message) => {
-    cancels.push(message);
-  },
-};
+let runContext = new RecordingContext();
 /** @type {any} */ (globalThis).app = {
   queueAction: (action) => queued.push(action.name),
   currentWindow: { currentWorkspace: { name: "default" }, applyWorkspace: () => {} },
@@ -58,16 +54,16 @@ let cancels = [];
 };
 /** @type {any} */ (globalThis).Action = { find: (name) => ({ name }) };
 /** @type {any} */ (globalThis).Workspace = { find: () => undefined };
-let loaded = [];
-/** @type {any} */ (globalThis).editor = { load: (loadedDraft) => loaded.push(loadedDraft), activate: () => {} };
+let fakeEditor = editorWith();
 /** @type {any} */ (Date.prototype).format = () => "December 2026";
 
 function reset(nextAnswer) {
   answer = nextAnswer;
   created = [];
   queued = [];
-  cancels = [];
-  loaded = [];
+  runContext = new RecordingContext();
+  setDraftsGlobals({ context: runContext });
+  fakeEditor = useEditor();
 }
 
 test.section("Author Update, answered");
@@ -77,7 +73,7 @@ test.assertEqual(created.length, 1, "creates the draft");
 test.assertEqual(update.draft, created[0], "and returns it");
 update.save().activate().addToPipeline();
 test.assertEqual(created[0].saves, 1, "saves the draft once");
-test.assertDeepEqual(loaded, [created[0]], "loads it in the editor once");
+test.assertDeepEqual(fakeEditor.loaded, [created[0]], "loads it in the editor once");
 test.assertDeepEqual(queued, ["Add Draft to Pipeline"], "queues the next action");
 
 test.section("Beyond the Book, answered");
@@ -87,9 +83,9 @@ test.assertEqual(created.length, 1, "creates the draft");
 test.assertDeepEqual(created[0].tags, ["beyond the book", "drafting"], "with its tags");
 book.save().activate().addToPipeline();
 test.assertEqual(created[0].saves, 1, "saves the draft once");
-test.assertDeepEqual(loaded, [created[0]], "loads it in the editor once");
+test.assertDeepEqual(fakeEditor.loaded, [created[0]], "loads it in the editor once");
 test.assertDeepEqual(queued, ["Add Draft to Pipeline"], "queues the next action");
-test.assertEqual(cancels.length, 0, "and does not cancel");
+test.assertEqual(runContext.cancels.length, 0, "and does not cancel");
 
 function checkCancelled(name, create) {
   test.section(`${name}, cancelled`);
@@ -100,7 +96,7 @@ function checkCancelled(name, create) {
     cancelled = create();
   }, "cancelling the prompt does not throw");
   test.assertEqual(created.length, 0, "creates no draft");
-  test.assertEqual(cancels.length, 1, "and cancels the run once");
+  test.assertEqual(runContext.cancels.length, 1, "and cancels the run once");
 
   let draftRead;
   test.assertDoesNotThrow(() => {
@@ -110,7 +106,7 @@ function checkCancelled(name, create) {
 
   test.assertDoesNotThrow(() => cancelled.save().activate().addToPipeline(), "the action's save, activate and add do not throw");
   test.assertDeepEqual(queued, [], "and queue nothing");
-  test.assertDeepEqual(loaded, [], "or load anything");
+  test.assertDeepEqual(fakeEditor.loaded, [], "or load anything");
 }
 
 checkCancelled("Author Update", () => new AuthorUpdate());

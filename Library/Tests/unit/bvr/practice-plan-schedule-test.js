@@ -1,17 +1,12 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/bvr-stubs.js");
 require("modules/bvr/core/PracticePlan.js");
 
 const test = new TestAssertions("PracticePlan Schedule");
 
 const ymd = (date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
-const event = (title, [year, month, day], { hour = 14, notes = "" } = {}) => ({
-  title,
-  notes,
-  isAllDay: false,
-  startDate: new Date(year, month - 1, day, hour),
-  endDate: new Date(year, month - 1, day, hour + 1),
-});
+const event = (title, [year, month, day], { hour = 14, notes = "" } = {}) => calendarEvent(title, new Date(year, month - 1, day, hour), { notes });
 
 test.section("planMonday");
 
@@ -65,7 +60,7 @@ test.assertEqual(tags.friday_schedule, "- **No Practice** (Thanksgiving)", "No P
 test.assertEqual(tags.sunday_schedule, "- ", "events from the next week are left out");
 test.assertEqual(PracticePlan.scheduleTags([], monday).monday_schedule, "- ", "no calendar events, every day is a practice day");
 
-const allDay = (title, start, end) => ({ title, notes: "", isAllDay: true, startDate: start, endDate: end });
+const allDay = (title, start, endDate) => calendarEvent(title, start, { endDate, isAllDay: true });
 const longWeekend = [allDay("Winter Break", new Date(2026, 10, 19), new Date(2026, 10, 23, 23, 59, 59))];
 const spanTags = PracticePlan.scheduleTags(longWeekend, monday);
 test.assertEqual(spanTags.wednesday_schedule, "- ", "not shown before it starts");

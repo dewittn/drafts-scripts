@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("shared/libraries/DraftsUI.js");
 
 const test = new TestAssertions("DraftsUI");
@@ -44,55 +45,36 @@ test.assert(shown.every((prompt) => prompt.isCancellable === false), "shows no C
 
 test.section("insertAtCursor");
 
-function makeEditor(text, start, length = 0) {
-  const stub = { text, range: [start, length], activated: false };
-  stub.getSelectedRange = () => stub.range;
-  stub.getSelectedLineRange = () => {
-    const lineStart = stub.text.lastIndexOf("\n", stub.range[0] - 1) + 1;
-    const next = stub.text.indexOf("\n", stub.range[0]);
-    return [lineStart, (next == -1 ? stub.text.length : next + 1) - lineStart];
-  };
-  stub.getTextInRange = (location, count) => stub.text.slice(location, location + count);
-  stub.setSelectedText = (insert) => {
-    const [from, size] = stub.range;
-    stub.text = stub.text.slice(0, from) + insert + stub.text.slice(from + size);
-  };
-  stub.setSelectedRange = (location, count) => (stub.range = [location, count]);
-  stub.activate = () => (stub.activated = true);
-  /** @type {any} */ (globalThis).editor = stub;
-  return stub;
-}
-
-let stub = makeEditor("- Clean gutters", 15);
+let stub = useEditor("- Clean gutters", [15, 0]);
 new DraftsUI().insertAtCursor("@area(Sanity)");
 test.assertEqual(stub.text, "- Clean gutters @area(Sanity)", "adds a space after other text");
 test.assertDeepEqual(stub.range, [29, 0], "leaves the cursor after the insert");
-test.assertEqual(stub.activated, true, "returns focus to the editor");
+test.assertEqual(stub.activations, 1, "returns focus to the editor");
 
-stub = makeEditor("- Clean gutters ", 16);
+stub = useEditor("- Clean gutters ", [16, 0]);
 new DraftsUI().insertAtCursor("@area(Sanity)");
 test.assertEqual(stub.text, "- Clean gutters @area(Sanity)", "adds no space after a space");
 
-stub = makeEditor("", 0);
+stub = useEditor("", [0, 0]);
 new DraftsUI().insertAtCursor("@area(Sanity)");
 test.assertEqual(stub.text, "@area(Sanity)", "adds no space at the start of the draft");
 
-stub = makeEditor("- Task @area(Personal)", 7, 15);
+stub = useEditor("- Task @area(Personal)", [7, 15]);
 new DraftsUI().insertAtCursor("@area(Sanity)");
 test.assertEqual(stub.text, "- Task @area(Sanity)", "replaces the selection");
 
 test.section("insertAtLineEnd");
 
-stub = makeEditor("- Buy milk\n- Call Sam", 4);
+stub = useEditor("- Buy milk\n- Call Sam", [4, 0]);
 test.assertEqual(new DraftsUI().currentLine(), "- Buy milk", "reads the cursor's line without its line break");
 new DraftsUI().insertAtLineEnd("\n\t");
 test.assertEqual(stub.text, "- Buy milk\n\t\n- Call Sam", "inserts at the end of the line, not at the cursor");
 test.assertDeepEqual(stub.range, [12, 0], "leaves the cursor after the insert");
 
-stub = makeEditor("- Buy milk\n\tnote\n- Call Sam", 2, 14);
+stub = useEditor("- Buy milk\n\tnote\n- Call Sam", [2, 14]);
 test.assertEqual(new DraftsUI().currentLine(), "- Buy milk", "reads the first line of a selection across lines");
 
-stub = makeEditor("- Call Sam", 10);
+stub = useEditor("- Call Sam", [10, 0]);
 new DraftsUI().insertAtLineEnd("\n\t");
 test.assertEqual(stub.text, "- Call Sam\n\t", "works on the last line");
 
@@ -110,13 +92,9 @@ const captureConsole = (fn) => {
 
 test.section("displayDebugMessage");
 
-const clipboard = [];
-/** @type {any} */ (globalThis).app = {
-  setClipboard: (text) => clipboard.push(text),
-  displayErrorMessage: () => {},
-  displayWarningMessage: () => {},
-};
-/** @type {any} */ (globalThis).context = { cancel: () => {} };
+const fakeApp = new RecordingApp();
+const clipboard = fakeApp.copied;
+setDraftsGlobals({ app: fakeApp, context: new RecordingContext() });
 
 shown = [];
 presses = ["ok"];

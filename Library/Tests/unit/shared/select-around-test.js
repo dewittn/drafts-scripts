@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("shared/libraries/SelectAround.js");
 
 const test = new TestAssertions("SelectAround");
@@ -49,15 +50,9 @@ test.assertDeepEqual(SelectAround.around(sample, [10, 6]), [9, 4], "uses the sta
 
 test.section("editor");
 
-const fakeEditor = {
-  text: "One. Two.",
-  selection: [6, 0],
-  getText() { return this.text; },
-  getSelectedRange() { return this.selection; },
-  setSelectedRange(start, length) { this.selection = [start, length]; },
-  activate() {},
-};
+const fakeEditor = editorWith("One. Two.", [6, 0]);
 SelectAround.selectInEditor(fakeEditor);
-test.assertDeepEqual(fakeEditor.selection, [5, 4], "selects the sentence in the editor");
+test.assertDeepEqual(fakeEditor.range, [5, 4], "selects the sentence in the editor");
+test.assertEqual(fakeEditor.activations, 1, "and returns focus to the editor");
 
 test.summary();

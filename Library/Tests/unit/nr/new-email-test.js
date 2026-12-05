@@ -1,11 +1,13 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
 
-/** @type {any} */ (globalThis).Template = RecordingTemplate;
+setDraftsGlobals({ Template: RecordingTemplate });
 require("modules/nr/NewEmail.js");
 
 const test = new TestAssertions("NewEmail");
 
+/** @type {NewEmailSettings} */
 const settings = {
   templateFile: "nr/new-email.mustache",
   draftTags: ["email"],

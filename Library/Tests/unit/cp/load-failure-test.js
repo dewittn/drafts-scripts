@@ -1,5 +1,6 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("modules/cp/managers/PipelineManager.js");
 require("modules/cp/managers/StatusManager.js");
 require("modules/cp/managers/DocumentManager.js");
@@ -8,16 +9,9 @@ require("modules/cp/managers/NavigationManager.js");
 
 const test = new TestAssertions("Stopping after a failed load");
 
-const stops = [];
-/** @type {any} */ (globalThis).context = {
-  cancel: (message) => {
-    stops.push(["cancel", message]);
-  },
-  fail: (message) => {
-    stops.push(["fail", message]);
-  },
-};
-/** @type {any} */ (globalThis).draft = { uuid: "DRAFT-1", content: "Some text" };
+const runContext = new RecordingContext();
+const { stops } = runContext;
+setDraftsGlobals({ context: runContext, draft: { uuid: "DRAFT-1", content: "Some text" } });
 
 const settings = loadRepoYAML("cp/ui.yaml");
 const notLoaded = "Error: A valid document cannot be found!";

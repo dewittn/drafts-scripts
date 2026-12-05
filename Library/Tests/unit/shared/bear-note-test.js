@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("shared/libraries/bear.js");
 
 const test = new TestAssertions("BearNote");
@@ -46,25 +47,16 @@ note = new BearNote({ identifier: "NOTE-5", tags: "one, two" });
 test.assertDeepEqual(note.tags, ["one", "two"], "splits a plain comma list");
 
 test.section("Bear.readNote()");
-let opened = [];
-/** @type {any} */ (globalThis).CallbackURL = {
-  create: () => {
-    const cb = { params: {}, waitForResponse: true, callbackResponse: openNoteReply };
-    cb.addParameter = (key, value) => (cb.params[key] = value);
-    cb.open = () => {
-      opened.push(cb);
-      return true;
-    };
-    return cb;
-  },
-};
+const callbacks = new FakeCallbacks({ responses: [openNoteReply] });
+setDraftsGlobals({ CallbackURL: callbacks });
 
-note = Bear.create().readNote("NOTE-1");
-test.assertEqual(opened.length, 1, "makes one call");
-test.assertEqual(opened[0].baseURL, "bear://x-callback-url/open-note", "calls open-note, not grab-url");
-test.assertEqual(opened[0].waitForResponse, true, "waits for the reply");
-test.assertEqual(opened[0].params.show_window, "no", "does not show Bear's window");
-test.assertEqual(opened[0].params.open_note, "no", "does not open the note");
-test.assertEqual(note.title, "Book Review", "returns the note as a BearNote");
+const read = Bear.create().readNote("NOTE-1");
+const [opened] = callbacks.opened;
+test.assertEqual(callbacks.opened.length, 1, "makes one call");
+test.assertEqual(opened.baseURL, "bear://x-callback-url/open-note", "calls open-note, not grab-url");
+test.assertEqual(opened.waitForResponse, true, "waits for the reply");
+test.assertEqual(opened.parameters.show_window, "no", "does not show Bear's window");
+test.assertEqual(opened.parameters.open_note, "no", "does not open the note");
+test.assertEqual(read instanceof BearNote && read.title, "Book Review", "returns the note as a BearNote");
 
 test.summary();

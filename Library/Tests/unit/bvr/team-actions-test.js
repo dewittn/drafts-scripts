@@ -1,6 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("../Tests/fixtures/bvr-stubs.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("modules/cp/filesystems/CloudFS.js");
 require("modules/bvr/utils/Staff.js");
 require("modules/bvr/utils/TeamConfig.js");
@@ -11,13 +12,12 @@ require("modules/bvr/core/Team.js");
 const test = new TestAssertions("Team actions");
 
 const queued = [];
-const loadedInEditor = [];
 /** @type {any} */ (globalThis).Template = RecordingTemplate;
 /** @type {any} */ (globalThis).Action = { find: (name) => ({ name }) };
 /** @type {any} */ (globalThis).app = { queueAction: (action, target) => queued.push({ action: action.name, draftID: target.uuid }) };
-/** @type {any} */ (globalThis).Calendar = { find: () => undefined };
+useCalendars();
 /** @type {any} */ (globalThis).adjustDate = (date) => date;
-/** @type {any} */ (globalThis).editor = { load: (target) => loadedInEditor.push(target.uuid) };
+let fakeEditor = useEditor();
 
 const teamBVR = {
   globalTags: { hc_name: "Coach Test" },
@@ -133,9 +133,7 @@ test.assertDeepEqual(queued, [{ action: "Things Parser", draftID: "NEW-1" }], "a
 
 const scoredDay = new Date();
 scoredDay.setDate(scoredDay.getDate() - 2);
-/** @type {any} */ (globalThis).Calendar = {
-  find: () => ({ events: () => [{ title: "Game: Away vs Applewild", startDate: scoredDay }] }),
-};
+useCalendars({ "Fixture Calendar": [calendarEvent("Game: Away vs Applewild", scoredDay)] });
 ({ team, ui } = makeTeam("fixture-ms", {
   "Day of Game": { button: "today", fieldValues: {} },
   "Name of Opponent": { button: "ok", fieldValues: { opponent: "Old Rivals" } },
@@ -148,7 +146,7 @@ test.assertDeepEqual(
   ["today", "other"],
   "Game Day Tasks does not list games without a score",
 );
-/** @type {any} */ (globalThis).Calendar = { find: () => undefined };
+useCalendars();
 
 RecordingTemplate.made = [];
 queued.length = 0;
@@ -165,7 +163,7 @@ const verify = (button) => ({ "Please Verify": { button, fieldValues: {} } });
 function updateRosterWith(rosterDraft, answersByTitle = {}) {
   ({ team, ui } = makeTeam("fixture-ms", answersByTitle));
   /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "ROSTER" ? rosterDraft : undefined) };
-  loadedInEditor.length = 0;
+  fakeEditor = useEditor();
   team.updateRoster();
 }
 
@@ -176,7 +174,7 @@ test.assertEqual(verifyPrompt?.menuItems.slice(-1)[0]?.data?.label?.split("\n")[
 test.assertEqual(rosterDraft.lines[0], "# Attendance: FM 2026 Fall", "and on yes the title is updated");
 test.assertEqual(rosterDraft.lines.slice(-1)[0], "- [ ] Synthetic Player (8)", "everyone moves up a grade");
 test.assertEqual(rosterDraft.updates, 1, "the draft is saved");
-test.assertDeepEqual(loadedInEditor, ["ROSTER"], "and loaded in the editor");
+test.assertDeepEqual(fakeEditor.loaded.map((loaded) => loaded.uuid), ["ROSTER"], "and loaded in the editor");
 
 rosterDraft = roster("# Attendance: FM 2025 Fall");
 updateRosterWith(rosterDraft, verify("no"));
@@ -217,14 +215,7 @@ test.assertDeepEqual(draftLookups, [], "and looks up nothing");
 
 test.section("Insert Player Name");
 
-const inserted = [];
-const editorBefore = /** @type {any} */ (globalThis).editor;
-/** @type {any} */ (globalThis).editor = {
-  setSelectedText: (text) => inserted.push(text),
-  getSelectedRange: () => [0, 0],
-  setSelectedRange: () => {},
-  activate: () => {},
-};
+fakeEditor = useEditor();
 const playerRoster = {
   ...fakeDraft("ROSTER", "# roster"),
   tasks: ["- [x] Recorded", "- [x] Submitted", "- [ ] Synthetic Player (7)", "- [ ] Another Player (8)"].map((line) => ({ line })),
@@ -237,8 +228,7 @@ test.assertDeepEqual(
   [["Synthetic Player", "Another Player"]],
   "offers the roster's players, without the Recorded and Submitted lines",
 );
-test.assertDeepEqual(inserted, ["Another Player "], "and inserts the picked name");
-/** @type {any} */ (globalThis).editor = editorBefore;
+test.assertEqual(fakeEditor.text, "Another Player ", "and inserts the picked name");
 
 test.section("Things project that makes no draft");
 
@@ -282,12 +272,10 @@ test.assertDeepEqual(
 );
 test.assertEqual(Attendance.flipBusList(busList), attendanceTaken("2026-10-21"), "flipping again restores today's attendance");
 
-const editorText = [];
-/** @type {any} */ (globalThis).editor = { load: () => {}, setText: (text) => editorText.push(text) };
 function busRideHomeWith(attendanceDraft) {
   ({ team, ui } = makeTeam("fixture-ms"));
   /** @type {any} */ (globalThis).draft = attendanceDraft;
-  editorText.length = 0;
+  fakeEditor = useEditor();
   team.toggleBusList();
 }
 
@@ -295,7 +283,7 @@ let busDraft = fakeDraft("ROSTER", attendanceTaken("2026-10-21"));
 busRideHomeWith(busDraft);
 test.assertEqual(busDraft.lines[8], "- [x] Absent Player (8)", "Bus Ride Home flips today's submitted attendance");
 test.assertEqual(busDraft.updates, 1, "the draft is saved");
-test.assertDeepEqual(editorText, [busDraft.content], "and the editor shows the same text");
+test.assertEqual(fakeEditor.text, busDraft.content, "and the editor shows the same text");
 test.assert(ui.messages("info").includes("Bus list: checked players are not riding the bus."), "and says it is now the bus list");
 busRideHomeWith(busDraft);
 test.assert(ui.messages("info").includes("Back to today's attendance."), "running it again says it is back to attendance");
@@ -313,13 +301,13 @@ for (const [label, content] of [
 test.section("Attendance with no roster draft");
 
 ({ team, ui } = makeTeam("fixture-ms", {}, noRoster));
-editorText.length = 0;
+fakeEditor = useEditor();
 test.assertEqual(team.takeAttendance(), false, "Record Attendance stops, so nothing is submitted");
 test.assertDoesNotThrow(() => team.toggleBusList(), "Bus Ride Home stops without a script error");
 test.assertDoesNotThrow(() => team.clearAttendance(), "Clear Attendance stops without a script error");
 test.assertDoesNotThrow(() => team.copyPlayerNames(), "Copy Player Names stops without a script error");
 test.assertEqual(ui.messages("error").length, 4, "each shows the missing roster error");
-test.assertDeepEqual(editorText, [], "and nothing reaches the editor");
+test.assertEqual(fakeEditor.text, "", "and nothing reaches the editor");
 
 test.section("roster date line");
 

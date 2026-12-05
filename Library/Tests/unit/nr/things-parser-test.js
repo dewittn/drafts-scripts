@@ -1,15 +1,12 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/things-fakes.js");
 require("shared/libraries/MustachePrompt.js");
 require("modules/nr/ThingsParser.js");
 
 const test = new TestAssertions("Things Parser");
 
-// --- Drafts stand-ins ---
-
-const pad = (n) => String(n).padStart(2, "0");
-/** @type {any} */ (globalThis).strftime = (date, format) =>
-  format.replace("%Y", date.getFullYear()).replace("%m", pad(date.getMonth() + 1)).replace("%d", pad(date.getDate()));
+useThingsFakes();
 
 /** @type {any} */
 let rendered;
@@ -21,21 +18,6 @@ let rendered;
     },
   }),
 };
-
-const thing = (kind, lists = {}) => ({
-  create: () => {
-    const item = { kind };
-    for (const [method, field] of Object.entries(lists)) {
-      item[field] = [];
-      item[method] = (child) => item[field].push(child);
-    }
-    return item;
-  },
-});
-/** @type {any} */ (globalThis).TJSProject = thing("project", { addTodo: "todos", addHeading: "headings" });
-/** @type {any} */ (globalThis).TJSTodo = thing("todo", { addChecklistItem: "checklist" });
-/** @type {any} */ (globalThis).TJSHeading = thing("heading");
-/** @type {any} */ (globalThis).TJSChecklistItem = thing("checklistItem");
 
 const fieldsOf = (ui) => ui.menus[0].menuItems.filter((item) => item.type != "button");
 
@@ -110,9 +92,10 @@ const outline = [
 ].join("\n");
 
 const items = new ThingsParser().parse(outline);
-test.assertDeepEqual(items.map((item) => item.kind), ["project", "todo"], "keeps top-level projects and to-dos, skips notes");
+test.assertDeepEqual(items.map(thingsKind), ["project", "todo"], "keeps top-level projects and to-dos, skips notes");
 
-const [project, passport] = items;
+const project = thingsProject(items[0]);
+const passport = thingsTodo(items[1]);
 test.assertEqual(project.title, "Trip", "sets the project title");
 test.assertEqual(project.area, "Personal", "sets the area");
 test.assertEqual(project.when, "today", "sets when");
@@ -135,9 +118,9 @@ test.assertEqual(passport.list, "Errands", "sets the list");
 test.assertEqual(passport.listID, "abc123", "reads @listid as listID");
 test.assertDeepEqual(passport.tags, ["admin"], "reads a single @tag");
 
-const [sanity] = new ThingsParser().parse("- Clean the gutters @area(Sanity)");
+const sanity = thingsTodo(new ThingsParser().parse("- Clean the gutters @area(Sanity)")[0]);
 test.assertEqual(sanity.list, "Sanity", "files a to-do with @area in that area, through its list");
-test.assertEqual(new ThingsParser().parse("- Plan @area(Personal) @list(Move)")[0].list, "Move", "prefers @list over @area on a to-do");
+test.assertEqual(thingsTodo(new ThingsParser().parse("- Plan @area(Personal) @list(Move)")[0]).list, "Move", "prefers @list over @area on a to-do");
 test.assertEqual(passport.notes, undefined, "leaves notes unset when there are none");
 test.assertEqual(project.headings[0].archived, true, "reads @done on a heading as archived");
 
@@ -178,7 +161,7 @@ const page = [
 
 const todoHeading = loadRepoYAML("nr-settings.yaml").things.todoHeading;
 const section = MarkdownSections.body(page, todoHeading);
-const [milk, sam, ...extra] = new ThingsParser().parse(section.join("\n"));
+const [milk, sam, ...extra] = new ThingsParser().parse(section.join("\n")).map(thingsTodo);
 test.assertEqual(todoHeading, "### To-Dos", "reads the To-Dos heading from settings");
 test.assertEqual(extra.length, 0, "skips the blank \"- \" line the template leaves");
 test.assertEqual(milk.title, "Buy milk", "sends each to-do in the section");
@@ -198,7 +181,7 @@ const blankPage = ["## Today's Agenda", "", "### To-Dos", "", "- ", "", "## Thou
 const blankSection = MarkdownSections.body(blankPage, todoHeading).join("\n");
 test.assertDeepEqual(new ThingsParser().parse(blankSection), [], "sends nothing from the template's blank To-Dos section");
 test.assertDeepEqual(new ThingsParser().unsent(blankSection), [], "finds nothing left over in a blank section, so it is removed");
-test.assertDeepEqual(new ThingsParser().parse("-").concat(new ThingsParser().unsent("-")), [], "treats a lone \"-\" with its space trimmed the same way");
+test.assertDeepEqual([...new ThingsParser().parse("-"), ...new ThingsParser().unsent("-")], [], "treats a lone \"-\" with its space trimmed the same way");
 test.assertEqual(
   MarkdownSections.removeSection(blankPage, todoHeading).join("\n"),
   "## Today's Agenda\n\n## Thoughts\nSlept well.",
@@ -218,25 +201,17 @@ test.assertEqual(remember.notes, "Remember:\nthe charger\nAnd snacks", "keeps a 
 
 test.section("sending");
 
-let callbacks = [];
-let opened = true;
-/** @type {any} */ (globalThis).TJSContainer = { create: (items) => ({ url: `things:///json?count=${items.length}` }) };
-/** @type {any} */ (globalThis).CallbackURL = {
-  create: () => {
-    const callback = { parameters: {}, opened: false };
-    callback.addParameter = (key, value) => (callback.parameters[key] = value);
-    callback.open = () => (callback.opened = true) && opened;
-    callbacks.push(callback);
-    return callback;
-  },
-};
+const callbacks = new FakeCallbacks();
+setDraftsGlobals({ CallbackURL: callbacks });
 
 test.assertEqual(new ThingsParser().send([milk, sam]), true, "reports when Things added the items");
-test.assertEqual(callbacks[0].baseURL, "things:///json?count=2", "sends every item in one Things link");
-test.assertEqual(callbacks[0].opened, true, "waits for Things through the callback");
-test.assertDeepEqual(callbacks[0].parameters, {}, "does not ask Things to reveal, so it returns to Drafts");
+const [sent] = callbacks.opened;
+test.assertEqual(sent?.baseURL, "things:///json?count=2", "sends every item in one Things link");
+test.assertDeepEqual(FakeThingsContainer.made[0]?.items, [milk, sam], "with the parsed items");
+test.assertEqual(callbacks.opened.length, 1, "waits for Things through the callback");
+test.assertDeepEqual(sent?.parameters, {}, "does not ask Things to reveal, so it returns to Drafts");
 
-opened = false;
+callbacks.succeeds = false;
 test.assertEqual(new ThingsParser().send([milk]), false, "reports when Things did not add the items");
 
 test.summary();

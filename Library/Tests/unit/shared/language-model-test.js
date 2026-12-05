@@ -58,7 +58,8 @@ test.assertEqual(session.mode, "pcc", "uses the mode from settings");
 test.assertDeepEqual(session.toolSets, [], "turns Drafts' tools off");
 test.assertDeepEqual(session.instructions, ["Be brief."], "adds the instructions");
 test.assertEqual(session.temperature, 0.4, "sets the temperature");
-test.assertEqual(LanguageModel.create({ provider: "apple" }).mode, "onDevice", "mode defaults to onDevice");
+const defaultApple = LanguageModel.create({ provider: "apple" });
+test.assertEqual(defaultApple instanceof AppleLanguageModel && defaultApple.mode, "onDevice", "mode defaults to onDevice");
 
 sessionReply = undefined;
 const refused = LanguageModel.create({ provider: "apple", mode: "pcc" });
@@ -73,6 +74,12 @@ test.assertEqual(unavailable.lastError, "The pcc model is not available on this 
 sessionAvailable = true;
 
 test.section("anthropic");
+
+function anthropicOptions(settings) {
+  const model = LanguageModel.create({ provider: "anthropic", ...settings });
+  if (model instanceof AnthropicLanguageModel) return model.options;
+  throw new Error("the anthropic provider did not give the Anthropic model");
+}
 
 const anthropic = LanguageModel.create({ provider: "anthropic", model: "claude-haiku-5-5", instructions: ["Be brief.", "No emoji."] });
 test.assertEqual(anthropic.respond("Sum up the week."), "A great week.", "returns the reply's text, trimmed");
@@ -91,12 +98,12 @@ test.assertDeepEqual(
   "posts to /messages with model, max_tokens, the instructions as the system prompt, and the prompt",
 );
 test.assertDeepEqual(
-  LanguageModel.create({ provider: "anthropic", model: "m", maxTokens: 50, temperature: 0.2 }).options,
+  anthropicOptions({ model: "m", maxTokens: 50, temperature: 0.2 }),
   { model: "m", max_tokens: 50, temperature: 0.2 },
   "maxTokens and temperature come from settings; no system prompt without instructions",
 );
 test.assertDeepEqual(
-  LanguageModel.create({ provider: "anthropic", model: "m", thinking: false }).options,
+  anthropicOptions({ model: "m", thinking: false }),
   { model: "m", max_tokens: 4096, thinking: { type: "disabled" } },
   "thinking: false turns thinking off",
 );

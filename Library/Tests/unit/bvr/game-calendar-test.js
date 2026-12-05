@@ -5,15 +5,7 @@ require("modules/bvr/utils/GameCalendar.js");
 const test = new TestAssertions("GameCalendar");
 
 const at = (day, hour = 16) => new Date(2026, 11, day, hour);
-const event = (title, day, hour) => ({ title, startDate: at(day, hour) });
-let requested = [];
-const calendarWith = (events) =>
-  new GameCalendar({
-    events: (start, end) => {
-      requested.push([start, end]);
-      return events.filter((e) => e.startDate >= start && e.startDate <= end);
-    },
-  });
+const event = (title, day, hour) => calendarEvent(title, at(day, hour));
 
 test.section("reading events");
 
@@ -36,13 +28,14 @@ const season = [
   event("Game: Away vs Brooks", 10),
 ];
 let now = at(1, 12);
-let calendar = calendarWith(season);
+const fakeCalendar = new FakeCalendar("Games", season);
+const calendar = new GameCalendar(fakeCalendar);
 test.assertDeepEqual(
   calendar.upcoming(now, { count: 4, daysAhead: 21 }).map((g) => g.opponent),
   ["Applewild", "Rivers", "Groton", "Pingree"],
   "the next four games, with today's game listed until it starts",
 );
-test.assertEqual(requested[0][0].getHours(), 0, "reading from the start of today");
+test.assertEqual(fakeCalendar.requests[0][0].getHours(), 0, "reading from the start of today");
 test.assertEqual(
   calendar.upcoming(at(1, 17), { count: 4, daysAhead: 21 })[0].opponent,
   "Rivers",

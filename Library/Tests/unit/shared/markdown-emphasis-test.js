@@ -3,6 +3,11 @@ require("shared/libraries/MarkdownEmphasis.js");
 
 const test = new TestAssertions("MarkdownEmphasis");
 
+/**
+ * @param {string} text
+ * @param {textRange} selection
+ * @param {EmphasisStyle} [style]
+ */
 function press(text, selection, style = "bold") {
   const edit = MarkdownEmphasis.toggle(text, selection, style);
   const changed = text.slice(0, edit.location) + edit.replacement + text.slice(edit.location + edit.length);
@@ -132,7 +137,9 @@ test.assertDeepEqual(
 
 test.section("toggling");
 
-for (const style of ["bold", "italic"]) {
+/** @type {EmphasisStyle[]} */
+const styles = ["bold", "italic"];
+for (const style of styles) {
   const once = press("say hello there", [4, 5], style);
   test.assertDeepEqual(
     press(once.text, once.selection, style),

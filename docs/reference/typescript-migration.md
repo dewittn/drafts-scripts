@@ -10,7 +10,7 @@ into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `ven
 The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
 `.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done. Of the two small real-bug
 candidates left in `typecheck-findings.md`, `UlyssesDoc.save()` was fixed on 2026-12-05 and the
-`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its rounds 1 to 3 and the UI fake of round 4 are done on `dev`; the rest of round 4 is next (see
+`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its rounds 1 to 4 are done on `dev` and its round 5 is next (see
 "Next steps", items 4 to 6, for everything left open). Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -127,10 +127,10 @@ Three limits to keep in view:
 - 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
   `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
-  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 90 errors
-  on `dev` after the BVR builder of test audit round 4 (`typecheck-findings.md` groups them): 66 in tests, 16
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 31 errors
+  on `dev` after test audit round 4 (`typecheck-findings.md` groups them): 7 in tests, 16
   checker limitations, 1 real-bug candidate left on purpose and 7 that depend on Drafts
-  behaviour. It was 108 after the UI fake of round 4, 166 after test audit round 3, 200 after round 2, 215 after round 1, 321 after the Ulysses save round, 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  behaviour. It was 90 after the BVR builder of round 4, 108 after its UI fake, 166 after test audit round 3, 200 after round 2, 215 after round 1, 321 after the Ulysses save round, 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -174,8 +174,10 @@ Three limits to keep in view:
    Proxy-based one and the eight `makeUI()` copies (test errors to 84), and `--all` is gone from
    the test runner. The BVR team builder (`bvrTeam()`, a real `Team` and `Season` over a
    fixture team file) and one `RecordingTemplate` followed the same day (test errors to 66).
-   **Left in round 4:** the editor fake, the Drafts service globals, and the Things and calendar
-   fakes. The `ManagerContext` builder waits on the owner: the type names concrete classes with
+   Round 4 finished the same day with typed fakes for the editor, the Drafts service globals,
+   Things and calendars (test errors to 7). **Round 5 is next.** The live LSP diagnostics the
+   plan held back until the baseline shrank can be reconsidered now: 31 errors are left. The
+   `ManagerContext` builder waits on the owner: the type names concrete classes with
    `#private` fields, so a fake needs either a types-only change to `cp.d.ts` or one cast.
    Round 2 also found slug and title behaviour that looks wrong; it is in `bug-backlog.md`. The owner still removes the Drafts test actions for the three deleted integration
    files and Statuses Test by hand (or all nine after round 3). Use a fresh builder

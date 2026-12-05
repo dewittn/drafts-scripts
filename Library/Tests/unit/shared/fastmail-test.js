@@ -1,29 +1,12 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("shared/libraries/fastmail.js");
 
 const test = new TestAssertions("Fastmail");
 
-let credentialValues = { username: "me@example.com", token: "secret" };
-Credential = {
-  create: () => ({
-    addTextField() {},
-    addPasswordField() {},
-    authorize: () => true,
-    getValue: (key) => credentialValues[key],
-  }),
-};
-
-let requests = [];
-let replies = [];
-HTTP = {
-  create: () => ({
-    request(settings) {
-      requests.push(settings);
-      const reply = replies.shift();
-      return { success: reply.status == 200, statusCode: reply.status, responseText: JSON.stringify(reply.body) };
-    },
-  }),
-};
+const credentials = new FakeCredentials({ username: "me@example.com", token: "secret" });
+let http = new FakeHTTP();
+setDraftsGlobals({ Credential: credentials });
 
 const sessionReply = {
   status: 200,
@@ -41,16 +24,16 @@ const createdReply = {
 };
 
 function reset(...queued) {
-  requests = [];
-  replies = queued;
+  http = new FakeHTTP(queued);
+  setDraftsGlobals({ HTTP: http });
 }
 
 test.section("createDraft");
 
 reset(sessionReply, lookupReply, createdReply);
 new Fastmail().createDraft({ subject: "Plain", text: "Body" });
-test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.htmlBody, "omits htmlBody when no HTML is given");
-test.assertFalsy(requests[2].data.methodCalls[0][1].create.draft.cc, "omits cc when no one is copied");
+test.assertFalsy(http.requests[2].data.methodCalls[0][1].create.draft.htmlBody, "omits htmlBody when no HTML is given");
+test.assertFalsy(http.requests[2].data.methodCalls[0][1].create.draft.cc, "omits cc when no one is copied");
 
 test.section("errors");
 
@@ -85,10 +68,10 @@ reset(sessionReply, lookupReply, { status: 200, body: { methodResponses: [["Emai
 result = new Fastmail().createDraft({ subject: "Hi", text: "" });
 test.assertEqual(result.error, "Fastmail Error: Email/set did not return the draft", "fails when Email/set returns no draft");
 
-credentialValues = { username: "", token: "" };
+credentials.values = { username: "", token: "" };
 reset();
 result = new Fastmail().createDraft({ subject: "Hi", text: "" });
 test.assert(result.error?.includes("credentials"), "fails without credentials");
-test.assertEqual(requests.length, 0, "makes no requests without credentials");
+test.assertEqual(http.requests.length, 0, "makes no requests without credentials");
 
 test.summary();

@@ -1,19 +1,11 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/things-fakes.js");
 require("modules/nr/ThingsTags.js");
 require("modules/nr/ThingsParser.js");
 
 const test = new TestAssertions("ThingsTags");
 
-const pad = (n) => String(n).padStart(2, "0");
-/** @type {any} */ (globalThis).strftime = (date, format) =>
-  format
-    .replace("%Y", date.getFullYear())
-    .replace("%m", pad(date.getMonth() + 1))
-    .replace("%d", pad(date.getDate()))
-    .replace("%H", pad(date.getHours()))
-    .replace("%M", pad(date.getMinutes()));
-
-/** @type {any} */ (globalThis).TJSTodo = { create: () => ({ addChecklistItem() {} }) };
+useThingsFakes();
 
 const picked = new Date(2026, 10, 3, 9, 5);
 
@@ -39,7 +31,7 @@ test.assertEqual(ThingsTags.noteBreak("* Starred to-do"), "\n\t", "indents under
 test.section("read back by ThingsParser");
 
 const line = `- Call the vet ${ThingsTags.when(picked, true)} ${ThingsTags.area("Sanity")}`;
-const [todo] = new ThingsParser().parse(line);
+const todo = thingsTodo(new ThingsParser().parse(line)[0]);
 test.assertEqual(todo.title, "Call the vet", "keeps the title clean");
 test.assertEqual(todo.when, "2026-11-03@09:05", "passes the reminder time to Things");
 test.assertEqual(todo.list, "Sanity", "files it in the area");
@@ -93,9 +85,9 @@ test.assertDeepEqual(ThingsProjects.labels(twins), ["Taxes", "Taxes (2)", "Groce
 test.assertEqual(ThingsTags.project(twins[1], twins), "@listID(B2)", "tags by ID when two projects share a title");
 test.assertEqual(ThingsTags.project(twins[2], twins), "@project(Groceries)", "tags by title when it is unique");
 
-const [filed] = new ThingsParser().parse(`- File the receipts ${ThingsTags.project(projects[5], projects)}`);
+const filed = thingsTodo(new ThingsParser().parse(`- File the receipts ${ThingsTags.project(projects[5], projects)}`)[0]);
 test.assertEqual(filed.list, "LLC Taxes", "ThingsParser files the to-do in that project");
-const [twin] = new ThingsParser().parse(`- Pay ${ThingsTags.project(twins[1], twins)}`);
+const twin = thingsTodo(new ThingsParser().parse(`- Pay ${ThingsTags.project(twins[1], twins)}`)[0]);
 test.assertEqual(twin.listID, "B2", "ThingsParser files a shared-title to-do by ID");
 
 test.section("running the shortcut");

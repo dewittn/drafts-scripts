@@ -384,8 +384,14 @@ Updated 2026-12-05 (test audit round 4, the BVR builder and Template stub, `dev`
 in tests and 24 in source. `bvrTeam()` in `fixtures/bvr-stubs.js` builds a real `Team` with a
 real `Season` over a fixture team file, and `RecordingTemplate` in `fixtures/mocks.js` replaced
 five Template stubs. That cleared 18: the partial BVR dependency fakes, the season stubs and the
-`forms` fixture without titles. One `query-letter-test.js` entry was re-keyed. The pattern
-table under "Test-only" is recounted when round 4 ends.
+`forms` fixture without titles. One `query-letter-test.js` entry was re-keyed.
+
+Updated 2026-12-05 (test audit round 4 finished, `dev`): 31 errors, 7 in tests and 24 in source.
+Typed fakes for the editor, the Drafts service globals (`fixtures/drafts-globals.js`), Things
+(`fixtures/things-fakes.js`) and calendars cleared 59 with one new cast and none re-keyed: tests
+assign Drafts globals through `setDraftsGlobals()`, the Things union is narrowed by helpers that
+throw on the wrong kind, and settings literals are typed. 70 `any` casts on global assignments
+went with them. The "Test-only" table below was rewritten for what is left.
 
 | Group | Errors | Meaning |
 |-------|--------|---------|
@@ -394,7 +400,7 @@ table under "Test-only" is recounted when round 4 ends.
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 66 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and the shared UI fake of round 4 another 58) |
+| Test-only | 7 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and round 4's typed fakes another 135) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -568,16 +574,14 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 
 ## Test-only
 
+Seven are left after test audit round 4 (2026-12-05). The 294 of that morning went by deleting
+tests that repeated a flow or tested a fake (152) and by typed shared fakes (135).
+
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| Assigned inside a callback | 0 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. All 133 were in the integration tests and `text-utilities-test.js`, deleted or rewritten in test audit rounds 1 to 3 (was 190 at baseline). |
-| Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
-| Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (2, down from 4 on 2026-12-05 because that test no longer loads `BVR` and `Team`), `weekly-schedule-test.js` passes one to `Game.fromJSON` (1, 2026-12-05), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1), and `edit-game-test.js` assigns a fake `Sport` to `game.sport` (1, 2026-12-05). Since 2026-12-05 two of the `season-storage-test.js` stubs report their `currentSeasonData` against the season types instead. A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
-| Fakes and mocks against the typed Content Pipeline (2026-12-04) | 5 | `workspace-guard-test.js` builds a `DraftsDoc` from a partial dependency fake (2, its settings and text service; the UI one cleared with the shared fake). `servicecontainer-test.js` passes a string as a factory to test the guard (1). `document-delete-test.js` and `pipeline-add-test.js` pass a `ManagerContext` with only what the method touches (2). The other 10 went with the integration tests and `document-factory-test.js` in test audit rounds 1 to 3. |
-| Shared libraries (2026-12-05) | 1 | `bear-note-test.js:62` reuses `note`, typed `BearNote`, for `readNote()`, which can also return a reply or `false`. |
-| Remaining scripts (2026-12-05) | 46 | The 57 partial UI fakes where `UIService` is expected cleared on 2026-12-05, when the typed `MockUI` replaced the eight `makeUI()` copies. Settings fakes (13): `query-letter-test.js` leaves out `sourceDraftUUID` and `sourceTag` because it passes the agent list draft (7), and its `menuItems` (5) and those of `new-email-test.js:65` (1) widen `type` to text. Things fakes (18): `things-parser-test.js` reads `kind`, `headings`, `todos` and `checklist` that its fake `TJS*` classes add, reads `list`, `listID` and `area` on `TJSProject \| TJSTodo` without narrowing, and adds text to an item list (15); `things-tags-test.js:45,97,99` reads `list` and `listID` the same way (3). Reused or unnarrowed results (10): `short-links-test.js` keeps one `result` for link, page and sync replies (6) and reads `description` on a reply that may be a failure (1); `language-model-test.js:61,94,99` reads `mode` and `options` on the union `LanguageModel.create()` returns (3). Editor fakes (4): `line-mover-test.js:123,126,127` and `select-around-test.js:60` pass an object with only the editor methods used. `markdown-emphasis-test.js:7` (1): its helper's `style = "bold"` default widens to text. |
-| BVR module (2026-12-05) | 12 | Partial fakes now meet typed parameters: `team-config-test.js` builds a forms fixture whose fields have no `title` (8), a season with only `coaches` (1) and `GlobalTemplateSettings` with two fields (1); `season-storage-test.js:419` passes a partial `GlobalTemplateSettings` (1); `game-calendar-test.js:11` passes a fake calendar with only `events()` (1). |
-| Other | 2 | `servicecontainer-test.js` adds an undeclared `dependency` field (2). The other 5 went in test audit rounds 1 and 2. |
+| A partial `ManagerContext` | 2 | `document-delete-test.js` and `pipeline-add-test.js` pass a context with only what the method touches. `ManagerContext` names concrete classes with `#private` fields, so a fake cannot match it. Clearing them needs a types-only change to `cp.d.ts` or one cast in a fixture; the owner decides. |
+| `servicecontainer-test.js` | 3 | Adds an undeclared `dependency` field (2) and passes a string as a factory to test the guard (1). Test audit round 5 trims this file. |
+| `workspace-guard-test.js` | 2 | Builds a `DraftsDoc` from partial dependencies (`settings: {}`, `textUtilities: {}`). Test audit round 5 rewrites this file. |
 
 ## Fixed in the definitions
 

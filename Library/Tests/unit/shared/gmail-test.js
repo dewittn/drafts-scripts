@@ -1,36 +1,21 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("shared/libraries/gmail.js");
 
 const test = new TestAssertions("Gmail");
 
-let credentialValues = {};
-/** @type {any} */ (globalThis).Credential = {
-  create: () => ({
-    addTextField() {},
-    addPasswordField() {},
-    authorize: () => true,
-    getValue: (key) => credentialValues[key],
-  }),
-};
-
-let requests = [];
-let reply = {};
-/** @type {any} */ (globalThis).HTTP = {
-  create: () => ({
-    request(settings) {
-      requests.push(settings);
-      return { success: reply.status == 200, statusCode: reply.status, responseText: reply.text };
-    },
-  }),
-};
+const credentials = new FakeCredentials();
+let http = new FakeHTTP();
+setDraftsGlobals({ Credential: credentials });
 
 const originalLog = console.log;
 console.log = () => {};
 
-function reset(status = 200, text = JSON.stringify({ success: true, id: "draft1" })) {
-  credentialValues = { url: "https://script.example.com/exec", secret: "key" };
-  requests = [];
-  reply = { status, text };
+/** @param {FakeHTTPReply} [reply] */
+function reset(reply = { body: { success: true, id: "draft1" } }) {
+  credentials.values = { url: "https://script.example.com/exec", secret: "key" };
+  http = new FakeHTTP([reply]);
+  setDraftsGlobals({ HTTP: http });
 }
 
 const fields = {
@@ -69,12 +54,12 @@ new Gmail().createDraft({
     { name: "Jane", email: "jane@example.com" },
   ],
 });
-test.assertEqual(requests[0].data.to, 'a@b.com, "Jane" <jane@example.com>', "joins several recipients");
+test.assertEqual(http.requests[0].data.to, 'a@b.com, "Jane" <jane@example.com>', "joins several recipients");
 
 const ccFields = { ...fields, cc: [{ name: "Amy Coach", email: "amy@example.com" }, { name: null, email: "ad@example.com" }] };
-reset(200, JSON.stringify({ success: true, id: "draft1", cc: '"Amy Coach" <amy@example.com>, ad@example.com' }));
+reset({ body: { success: true, id: "draft1", cc: '"Amy Coach" <amy@example.com>, ad@example.com' } });
 let result = new Gmail().createDraft(ccFields);
-test.assertEqual(requests[0].data.cc, '"Amy Coach" <amy@example.com>, ad@example.com', "joins CC recipients the same way");
+test.assertEqual(http.requests[0].data.cc, '"Amy Coach" <amy@example.com>, ad@example.com', "joins CC recipients the same way");
 test.assertDeepEqual(result, { success: true, id: "draft1" }, "succeeds when the web app confirms the CC");
 
 reset();
@@ -84,26 +69,26 @@ test.assert(result.error.includes("Redeploy Code.gs"), "and says to redeploy");
 
 reset();
 new Gmail().createDraft({ ...fields, to: [] });
-test.assertEqual(requests[0].data.to, "", "no recipients sends an empty To");
+test.assertEqual(http.requests[0].data.to, "", "no recipients sends an empty To");
 
 test.section("errors");
 
 reset();
-credentialValues = {};
+credentials.values = {};
 result = new Gmail().createDraft(fields);
 test.assertEqual(result.success, false, "missing credentials fail");
-test.assertEqual(requests.length, 0, "missing credentials make no request");
+test.assertEqual(http.requests.length, 0, "missing credentials make no request");
 
-reset(200, JSON.stringify({ error: "Not allowed" }));
+reset({ body: { error: "Not allowed" } });
 result = new Gmail().createDraft(fields);
 test.assertDeepEqual(result, { success: false, error: "Gmail Error: Not allowed" }, "reports the web app's error");
 
-reset(200, "<!DOCTYPE html><html><body>Sign in</body></html>");
+reset({ body: "<!DOCTYPE html><html><body>Sign in</body></html>" });
 result = new Gmail().createDraft(fields);
 test.assertEqual(result.success, false, "an HTML reply fails");
 test.assert(result.error.includes("did not create a draft"), "explains an HTML reply");
 
-reset(500, "Server error");
+reset({ status: 500, body: "Server error" });
 result = new Gmail().createDraft(fields);
 test.assertEqual(result.success, false, "a failed request fails");
 test.assert(result.error.includes("500"), "reports the status code");

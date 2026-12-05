@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("shared/libraries/LineMover.js");
 
 const test = new TestAssertions("LineMover");
@@ -110,19 +111,10 @@ test.assertEqual(selectedText(state), "a", "keeps the selection at the bottom");
 
 test.section("editor");
 
-const fakeEditor = {
-  text: sample,
-  selection: [10, 0],
-  getText() { return this.text; },
-  getSelectedRange() { return this.selection; },
-  setTextInRange(location, length, text) {
-    this.text = this.text.slice(0, location) + text + this.text.slice(location + length);
-  },
-  setSelectedRange(location, length) { this.selection = [location, length]; },
-};
+const fakeEditor = editorWith(sample, [10, 0]);
 LineMover.moveInEditor(fakeEditor, "up");
 test.assertEqual(fakeEditor.text, "one\nthree\ntwo\nfour\n", "edits the editor's text");
-test.assertDeepEqual(fakeEditor.selection, [6, 0], "sets the editor's selection");
+test.assertDeepEqual(fakeEditor.range, [6, 0], "sets the editor's selection");
 LineMover.moveInEditor(fakeEditor, "up");
 LineMover.moveInEditor(fakeEditor, "up");
 test.assertEqual(fakeEditor.text, "three\none\ntwo\nfour\n", "leaves the editor alone at the top");

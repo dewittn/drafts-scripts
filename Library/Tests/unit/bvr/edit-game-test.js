@@ -8,6 +8,7 @@ require("modules/bvr/utils/TmplSettings.js");
 require("modules/bvr/services/GoogleForm.js");
 require("modules/bvr/core/Season.js");
 require("modules/bvr/core/Game.js");
+require("modules/bvr/core/Sport.js");
 require("modules/bvr/storage/TeamFileStore.js");
 require("modules/bvr/storage/FormLinkStore.js");
 require("modules/bvr/messages/message_factory.js");
@@ -175,6 +176,10 @@ class RenderingTemplate {
 /** @type {any} */ (globalThis).Template = RenderingTemplate;
 /** @type {any} */ (globalThis).adjustDate = (date) => date;
 
+class FixtureSport extends Sport {
+  static settingsFile = "../Tests/fixtures/bvr/sports.json";
+}
+
 const gameEntry = (draftID, opponent, location, score, result, formattedDate, extra = {}) => ({
   draftID, opponent, location, score, result, formattedDate,
   date: "2026-10-01T16:00:00.000Z", recorded: true, appended: true, submitted: false, ...extra,
@@ -249,7 +254,7 @@ function setUp({ games, edits, yesNo = {}, openDraftID = "GAME-1", recordDraftID
   /** @type {any} */ (globalThis).app = { openURL: (url) => opened.push(url) };
 
   const game = new Game(team.dependencies, openDraftID);
-  game.sport = { maxScore: 10, selectedValue: 6 };
+  game.sport = new FixtureSport("fixture-sport");
   return { ui, file, team, game, reportDraft, recordDraft, reportText, head, renderGame, sent, opened };
 }
 

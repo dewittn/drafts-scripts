@@ -290,8 +290,15 @@ told. `RecordingTemplate` in `mocks.js` replaced five Template stubs, and the `f
 titles. Left hand-rolled on purpose: the `mockBVR` and `mockTeam` of `season-storage-test.js`,
 whose team lists one form name but two form settings, which a real `TeamConfig` cannot produce
 (worth a look: the fake supplies something production cannot), and the setup of
-`edit-game-test.js`, which swaps in raw addresses a real team would reject. Still to do from
-section 3: the editor fake, the Drafts service globals, and the Things and calendar fakes. The
+`edit-game-test.js`, which swaps in raw addresses a real team would reject. The rest of
+section 3 followed: `fixtures/drafts-globals.js` (a recording editor, `app` and `context`, fake
+credentials, HTTP with queued replies and callbacks, all installed through `setDraftsGlobals()`),
+`fixtures/things-fakes.js`, and calendar fakes in `bvr-stubs.js`. The simulator's service fakes
+were not reused: they live on the other side of the runner's context and match replies by URL,
+while unit tests queue replies in order and assert on whole requests. Test files shrank by about
+200 lines and fixtures grew by about 625, so the round added lines where the audit expected to
+remove 250; a typed fake costs a type tag per member. Test errors went from 142 to 7, where the
+audit expected about 45. The
 `ManagerContext` builder waits on the owner, because the type names concrete classes with
 `#private` fields: a fake needs a types-only change to `cp.d.ts` or one cast. Rounds 5 to 7 have
 not started.

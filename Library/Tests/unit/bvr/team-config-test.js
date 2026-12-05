@@ -330,7 +330,21 @@ test.assertEqual(
 
 test.section("TmplSettings level tags");
 
-const levelTags = (teamLevel) => /** @type {any} */ (new TmplSettings({ teamLevel, defaultDraftTags: [] }, {})).templateTags;
+/** @param {TeamLevel} teamLevel */
+function levelTags(teamLevel) {
+  /** @type {GlobalTemplateSettings} */
+  const team = {
+    teamName: "Fixture",
+    teamAbbr: "FX",
+    teamLevel,
+    defaultDraftTags: [],
+    globalTemplateTags: {},
+    teamTemplateTags: {},
+    currentSeasonID: "2026-fall",
+    currentSeasonLabel: "Fall 2026",
+  };
+  return new TmplSettings(team, {}).templateTags;
+}
 test.assertEqual(levelTags("us").level_us, true, "an upper school team gets level_us");
 test.assertFalsy(levelTags("us").level_ms, "and not level_ms");
 test.assertEqual(levelTags("ms").level_ms, true, "a middle school team gets level_ms");

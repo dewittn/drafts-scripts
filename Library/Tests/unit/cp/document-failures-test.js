@@ -1,5 +1,6 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("../Tests/fixtures/ulysses-fake.js");
 require("modules/cp/documents/DocumentFactory.js");
 require("modules/cp/core/RecentRecords.js");
@@ -7,34 +8,22 @@ require("modules/cp/filesystems/CloudFS.js");
 
 const test = new TestAssertions("Content Pipeline documents that fail stop quietly");
 
-const stops = [];
-/** @type {any} */ (globalThis).context = {
-  cancel: (message) => {
-    stops.push(["cancel", message]);
-  },
-  fail: (message) => {
-    stops.push(["fail", message]);
-  },
-};
+const runContext = new RecordingContext();
+const { stops } = runContext;
+let callbacks = new FakeCallbacks();
 
-const callbacks = [];
+/** @param {Record<string, any>} callbackResponse */
 function replyToCallbacks(callbackResponse) {
-  callbacks.length = 0;
-  /** @type {any} */ (globalThis).CallbackURL = {
-    create: () => {
-      const callback = { baseURL: "", addParameter: () => {}, callbackResponse };
-      return { ...callback, set baseURL(url) { callbacks.push(url); }, open: () => true };
-    },
-  };
+  callbacks = new FakeCallbacks({ fallback: callbackResponse });
+  setDraftsGlobals({ CallbackURL: callbacks });
 }
-/** @type {any} */ (globalThis).app = {
-  getClipboard: () => "",
-  setClipboard: () => {},
-  displayErrorMessage: () => {},
-  displayWarningMessage: () => {},
-};
-/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT" };
-/** @type {any} */ (globalThis).Draft = { find: (uuid) => ({ uuid, displayTitle: "Found", tags: [], hasTag: () => false }) };
+
+setDraftsGlobals({
+  context: runContext,
+  app: new RecordingApp(),
+  draft: { uuid: "OPEN-DRAFT" },
+  Draft: { find: (uuid) => ({ uuid, displayTitle: "Found", tags: [], hasTag: () => false }) },
+});
 
 function dependencies({ ui = createMockUI(), ulysses = undefined, select = () => "blog", groupID = "GROUP" } = {}) {
   return /** @type {any} */ ({
@@ -214,7 +203,7 @@ test.assertDoesNotThrow(() => {
 }, "a note that does not load does not throw when read");
 test.assertDeepEqual(ui.allMessages, [["error", "Bear note NOTE-1 could not be loaded."]], "it shows one error");
 test.assertDeepEqual(stops, [["cancel", undefined]], "cancels the run quietly");
-test.assertEqual(callbacks.filter((url) => url.endsWith("open-note")).length, 1, "and asks Bear only once");
+test.assertEqual(callbacks.opened.filter((callback) => callback.baseURL.endsWith("open-note")).length, 1, "and asks Bear only once");
 
 test.section("RecentRecords");
 
