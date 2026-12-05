@@ -185,8 +185,11 @@ Three limits to keep in view:
    most recent action backup file. The aim is to know which actions are in use and which are
    rarely used. One key: actions whose script step requires a file from this repo, against
    actions with the script inline, which mostly came from the internet and may be little used.
-   To settle first with the user: where the backup file is, and what counts as "in use" (Drafts
-   keeps an action log; check what it records and for how long before promising usage counts).
+   The backup is a folder of 27 `.draftsActionGroup` files, one per action group, exported on
+   2026-12-03: `~/Downloads/2026-12-03-16-41-30/`. It sits in Downloads, so copy it somewhere
+   durable before relying on it, and ask for a fresh export if actions have changed since. To
+   settle first with the user: what counts as "in use" (Drafts keeps an action log; check what
+   it records and for how long before promising usage counts).
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
