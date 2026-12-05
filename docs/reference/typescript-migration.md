@@ -846,7 +846,7 @@ and the three document classes, `NocoController`, `Settings` and `DataFile` in `
 ### Add the LSP plugin (after Phase 5)
 
 Gives agents find-references, go-to-definition and call hierarchy through Claude Code's
-`LSP` tool. Install: `npm install -g typescript-language-server typescript`, then
+`LSP` tool. Install: `bun add -g typescript-language-server typescript`, then
 `/plugin install typescript-lsp@claude-plugins-official` (the plugin and the binary are per
 machine; `--scope project` only records that the repo wants it).
 
