@@ -1,10 +1,9 @@
 # TypeScript Migration Reference
 
 Status: Phases 1 to 4 and the core of Phase 5 are complete and merged into `dev` (2026-12-04).
-The in-between BVR classes are typed on `feature/bvr-line-types` (2026-12-05), and a stock
-language service now finds every caller in `src/` (see "Add the LSP plugin"). The owner's
-answers for that round are in and fixed. Next are the sync and merge of that branch, the plugin
-install, then the rest of Phase 6. Decisions are under "Decided on 2026-12-04" and "Decided on
+The in-between BVR classes are typed and merged into `dev` (2026-12-05, PR #18), and a stock
+language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
+plugin install, which the user does per machine, and the rest of Phase 6. Decisions are under "Decided on 2026-12-04" and "Decided on
 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -99,7 +98,8 @@ Three limits to keep in view:
 ### Where things stand (2026-12-05)
 
 - Phases 1 to 4 and the core of Phase 5 are done and on `dev`. The first round of Phase 6, the
-  BVR line, is on `feature/bvr-line-types`, not yet synced or merged.
+  BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). Nothing is
+  open on a branch.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
@@ -116,9 +116,9 @@ Three limits to keep in view:
 ### Next steps, in order
 
 1. [x] **Convert the in-between BVR classes first:** `Season`, `PracticePlan`, `Game`,
-   `Attendance` (2026-12-05, `feature/bvr-line-types`). The findings that needed no owner
+   `Attendance` (2026-12-05, PR #18). The findings that needed no owner
    answer were fixed the same day, and the rest after the owner's answers (see "Decided on
-   2026-12-05"). Next for this round: sync and merge.
+   2026-12-05").
 2. [x] **Re-test the LSP gate** with a stock language server (2026-12-05, passed; see "Add
    the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7.
@@ -913,7 +913,7 @@ Then `DocumentFactory` and the document classes, `NocoController`, and `Settings
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
 
-**Result (2026-12-05), on `feature/bvr-line-types`.** `Season`, `PracticePlan`, `Game` and
+**Result (2026-12-05), merged into `dev` (PR #18).** `Season`, `PracticePlan`, `Game` and
 `Attendance` are `.ts` and transpile to the same code as their `.js` did. `bvr.d.ts` gained the
 season, game, form link, attendance and game report shapes, and the `.js` classes they call got
 JSDoc tags on the members they use. No behaviour changed and no flow recording moved. The
@@ -929,7 +929,9 @@ baseline to 252. A third round applied the owner's answers: the `records.json` f
 `LegacySeasonStore` are gone, a stored game's date is required, a roster with no date gets
 today's, cancelling the game date stops Record Game Score, and `Game` no longer calls
 `Calendar.find()` or `Draft.find()` with nothing to find. The baseline is 227, with no real-bug
-candidates left from this round.
+candidates left from this round. The user's test in Drafts found the roster date repair missed
+`_For_`, `_for_` and a deleted line; it now rewrites any leftover of the line and puts back a
+deleted one (8bccd80, 3880857).
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 
