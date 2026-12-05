@@ -319,6 +319,7 @@ deleteDoc.save();
 const deleteDocID = deleteDoc.docID;
 test.assertNotNullish(deleteDocID, 'Delete test doc has ID');
 
+/** @type {DocRecord} */
 const deleteRecord = {
   id: 'recDELETE001',
   docID: deleteDocID,
@@ -356,6 +357,7 @@ for (let i = 1; i <= docCount; i++) {
   doc.save();
   doc.inPipeline = true;
 
+  /** @type {DocRecord} */
   const record = {
     id: `recMULTI${i.toString().padStart(3, '0')}`,
     docID: doc.docID,

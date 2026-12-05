@@ -7,6 +7,8 @@ interface ServiceMap {
   cpDatabase: PipelineDatabase;
 }
 
+type ConversionTarget = "sheet" | "note";
+
 type DocIDType = "DraftsID" | "UlyssesID" | "BearID" | "TestID";
 
 type PipelineDoc = DraftsDoc | UlyssesDoc | BearDoc;
@@ -14,6 +16,40 @@ type PipelineDoc = DraftsDoc | UlyssesDoc | BearDoc;
 interface DocLocator {
   docID?: string;
   docIDType?: DocIDType;
+}
+
+interface DocRecord extends DocLocator {
+  id?: RecordID | null;
+  Title?: string;
+  Destination?: string;
+  Status?: string;
+}
+
+interface DocumentText {
+  scrubedTitle?: string;
+  slug?: string;
+}
+
+interface ExternalDocData extends DocumentText {
+  record: DocRecord;
+  docID?: string;
+  content?: string;
+}
+
+interface DraftsDocSettings {
+  createNewDraft: { menuSettings: MenuSettings };
+}
+
+interface UlyssesDocSettings {
+  excerptText?: string;
+  darftsCallbackData: { baseURL: string; runActionParams: string; uuidParams: string };
+  piplineLinks?: { linkText: string; actionName: string }[];
+}
+
+interface DocumentFactorySettings {
+  promptForDocID: { menuSettings: MenuSettings };
+  draftsDoc: DraftsDocSettings;
+  ulyssesDoc: UlyssesDocSettings;
 }
 
 interface ContentRecordFields {
@@ -44,6 +80,11 @@ interface ContentRecord extends TitledRecord {
   Link?: string;
 }
 
+interface PipelineRecord extends ContentRecord {
+  Status: string;
+  Destination: string;
+}
+
 interface RecordSort {
   field: string;
   direction: "asc" | "desc";
@@ -52,15 +93,16 @@ interface RecordSort {
 interface PipelineDatabase {
   debug: boolean;
   readonly databaseError: boolean;
+  readonly errorShown?: boolean;
   readonly stackTrace: ErrorDetails | undefined;
   readonly currentRecord: ContentRecord | undefined;
   docIsInPipeline(doc: DocLocator | null | undefined): boolean;
   updateUsingDoc(doc: ActiveDoc): ContentRecord | false;
   deleteUsingDoc(doc: DocLocator | null | undefined): boolean;
-  retrieveRecordById(recordId: RecordID): ContentRecord | undefined;
-  retrieveRecordByField(field: string, value: string): ContentRecord | undefined;
+  retrieveRecordById(recordId: RecordID): PipelineRecord | undefined;
+  retrieveRecordByField(field: string, value: string): PipelineRecord | undefined;
   retrieveRecordsByField(field: string, value: string, sort?: RecordSort): ContentRecord[] | undefined;
-  retrieveRecordByDocID(doc: DocLocator | null | undefined): ContentRecord | undefined;
+  retrieveRecordByDocID(doc: DocLocator | null | undefined): PipelineRecord | undefined;
 }
 
 interface PipelineFileSystem {
@@ -96,7 +138,7 @@ interface DestinationInfo {
   template?: string;
   scrubText?: string;
   statusWhenToConvert?: string;
-  convertTo?: string;
+  convertTo?: ConversionTarget;
   draftAction?: string;
 }
 
@@ -104,14 +146,13 @@ type DestinationsFile = Record<string, Record<string, DestinationInfo>>;
 
 interface DestinationSettings {
   destinationsFile: string;
-  errorMessage: string;
   errorMessage2: string;
   menuPicker: MenuPicker;
   menuSettings: MenuSettings;
 }
 
 interface StatusSettings {
-  selectStatus: { errorMessage: string; menuSettings: MenuSettings };
+  selectStatus: { menuSettings: MenuSettings };
   statusList: string[];
 }
 
@@ -164,7 +205,7 @@ interface CPSettings {
   destinations: DestinationSettings;
   statuses: StatusSettings;
   nocodb: { defaultPriority: string; defaultFields: string[] };
-  documentFactory: unknown;
+  documentFactory: DocumentFactorySettings;
   welcome: StepPickerMenuSettings & { errorMessage: string };
   openDoc: { docNotFound: string; recentDocsNotSaved: string };
   useCurrentDraft: { menuSettings: StepMenuSettings };
@@ -206,7 +247,7 @@ interface ManagerContext {
 type StatusUpdateResult =
   | true
   | { action: "addToPipeline"; docID: string | undefined; docIDType: DocIDType | undefined }
-  | { action: "convertDoc"; newDocType: string | undefined }
+  | { action: "convertDoc"; newDocType: ConversionTarget | undefined }
   | { action: "back" }
   | void;
 
@@ -219,7 +260,7 @@ type ActiveDoc = PipelineDoc | null | undefined;
 type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubedTitle" | "docID" | "docIDType" | "destination" | "status">;
 
 type CPSettingsSource = Omit<CPSettings, "statuses" | "updateStatusOfDoc"> & {
-  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { errorMessage: string; menuSettings: PromptText } };
+  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { menuSettings: PromptText } };
   updateStatusOfDoc: Omit<CPSettings["updateStatusOfDoc"], "menuSettings"> & { menuSettings: PromptText };
 };
 

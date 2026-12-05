@@ -168,14 +168,62 @@ Another Day's date prompt stops Record Game Score. `Calendar.find()` and `Draft.
 longer called with no name or ID (3, verified in Drafts the same day: both return undefined).
 Two `season-storage-test.js` stubs changed wording again.
 
+Updated 2026-12-05 (Content Pipeline documents, `feature/cp-document-types`): 285 errors in 264
+entries. `DocumentFactory`, the four document classes, `NocoController`, `CloudFS` (with `DataFile`
+and `Settings`) and `TestFS` became `.ts` with strict types. `cp.d.ts` gained `DocRecord`, the
+document data shapes and `DocumentFactorySettings` (the `documentFactory` settings were typed
+`unknown`). `NocoController` implements `PipelineDatabase` and `CloudFS` implements
+`PipelineFileSystem`. `UIService.displayAppMessage()` returns `undefined`, as `DraftsUI` does, so
+a method that returns its result can promise "a value or undefined". A file read now returns
+`unknown`, so every reader names the shape it expects at the read: one new `as` in `BVR` (forms,
+which was an unchecked `any` before) and JSDoc casts in `Template`, `Staff` and four tests. The
+typed `this.constructor` reads and the declared `Settings` fields cleared 13 entries, and 7 moved
+to the `.ts` paths unchanged. New: 50 real-bug candidates, 14 checker limitations, 2 settings
+source findings and 5 test-only errors, each under "Content Pipeline documents" below.
+
+Updated 2026-12-05 (Content Pipeline fix round, `feature/cp-document-types`): 247 errors in 228
+entries. The findings that needed no owner answer were fixed, each with a test that fails on the
+old code (`unit/cp/document-failures-test.js`, `unit/cp/load-failure-test.js`). Cancelling the
+document ID prompt, or the status or destination picker, stops quietly (4). An unknown document
+type names itself in its error (1). A document with no destination is left out of recent records
+the way one with no title already was (1). A sheet or note that does not load shows one error,
+cancels the run and is not asked for again; `UlyssesDoc.save()` and `BearDoc.save()` fail on
+anything that is not a sheet or note, and `ulysses-v2.js` `newSheet()` returns the reply instead
+of throwing, as `readSheet()` already did (8). A file name with no extension is read and written
+as text (2). Setting a missing record on a draft no longer fails while building its error (2). The
+neutral rewrites cleared 18 checker limitations. `Settings.basePath`, `#checkForDocIDType`, the
+unused `#settings` and `#content` fields and the three unread `createNewDraft` settings were
+deleted. Two entries changed wording only: `TestDoc` against `BearDoc`'s members, and the
+`workspace-guard-test.js` fake against `Settings`.
+
+Updated 2026-12-05 (Content Pipeline owner answers, `feature/cp-document-types`): 226 errors in
+207 entries. Status and destination are required once a document is in the pipeline. A record
+read on its own from NocoDB is a `PipelineRecord`: `NocoController` checks it, and one with no
+status or destination shows one error naming it and what is missing, cancels the run, and counts
+as a database error that the managers stop on without a second message. Documents return their
+status and destination as text, `""` until a document being added gets them. A draft that cannot
+be found no longer loads. A missing title is empty text in messages and in the record's title.
+The Welcome menu no longer loads a recent record when none was picked. A destination converts
+only to a sheet or a note (`ConversionTarget`), which the settings-source check enforces, so no
+conversion creates a draft. That cleared 21 entries: the 20 missing values and the conversion
+into a draft. `pipeline-add-test.js` changed wording only.
+
+Updated 2026-12-05 (Content Pipeline cancel and document ID round, `feature/cp-document-types`):
+216 errors in 197 entries. `UlyssesDoc` makes no Ulysses call until the sheet has an ID: each
+call goes through `#withDocID()`, which skips it when there is none, and `save()` looks up the
+group of `destination`, which is text. A record picked from a list that names a document but has
+no document ID shows one error naming it and stops before any call (`DocumentFactory.load()`).
+That cleared 10 of the 11 Ulysses entries. The re-attached notes are typed as text, which the
+old error on the same line had hidden.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 0 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too |
+| Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 51 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 34 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
-| Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
-| Settings sources | 0 | A settings source and its declared type disagree. All settled 2026-12-04 |
+| Test-only | 174 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
 
@@ -196,7 +244,7 @@ These look wrong whatever the runtime does. None was verified in Drafts. They ar
 by how much they matter.
 
 Production data runs through NocoDB (`shared/libraries/nocodb.js`, loaded by
-`ContentPipeline` through `modules/cp/databases/NocoDB.js`). The Content Pipeline and
+`ContentPipeline` through `modules/cp/databases/NocoDB.ts`). The Content Pipeline and
 bvr modules must stay correct.
 
 ### Production paths: Content Pipeline, bvr, NocoDB
@@ -220,11 +268,22 @@ All fixed in the BVR fix round of 2026-12-04. See the update note under Error co
 All fixed on 2026-12-05, the last two after the owner's answers. See the update notes under
 Error counts.
 
+### Content Pipeline documents (2026-12-05)
+
+The 18 that needed no owner answer were fixed in the fix round of 2026-12-05, and the missing
+values (20) and the conversion into a draft (1) after the owner's answers the same day. The
+Ulysses calls made before a sheet has an ID (10) were fixed in the cancel and document ID round
+the same day. One is left.
+
+| Errors | Where | What goes wrong | Owner question |
+|--------|-------|-----------------|----------------|
+| 1 | `UlyssesDoc.save()`: `newSheet(this.content, groupID)` | A document with no content sends none, and a destination with no group ID sends none | None. Default fix: stop before the call when either is missing |
+
 ## Settings sources
 
-None left. The 8 found on 2026-12-04 were settled the same day (see the update note under
-Error counts). A new finding means a settings source and its declared type disagree; see
-"Settings sources" in `build-tooling.md`.
+The 8 found on 2026-12-04 were settled the same day (see the update note under Error counts). A
+new finding means a settings source and its declared type disagree; see "Settings sources" in
+`build-tooling.md`.
 
 ## Ambiguous, verify in Drafts
 
@@ -245,21 +304,28 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
-| `this.constructor.X` | 22 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline` and `BVR` do, 2026-12-04). One instance hides a real gap. `Settings.basePath` at `src/Scripts/modules/cp/filesystems/CloudFS.js:127` reads a static that `Settings` does not define, so it is always undefined. Nothing reads it today. |
-| `Settings` fields | 11 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. A typed settings interface fixes this in Phase 4. |
-| Setters that return a value | 5 | `BearDocument.js:66`, `DraftsDocument.js:63`, `TestDocument.js:24,40`, `UlyssesDocument.js:67`. The return value is discarded. Harmless. |
+| `this.constructor.X` | 15 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents and `CloudFS` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. |
+| `Settings` fields | 5 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. `Settings` declares the three it reads itself since 2026-12-05; the rest are fields of `AuthorUpdate` and `BeyondTheBook` settings. |
+| Setters that return a value | 2 | `TestDocument.ts:25,41`, left with `TestDoc` for the Phase 7 test audit. The three document setters were rewritten 2026-12-05. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. |
 | `const draft` in actions | 4 | `beyond-the-book.js:4` and `author-update.js:3` declare their own `draft`, shadowing the Drafts global. That works at runtime. The checker then types it as the global `Draft`. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
-| Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
+| Other inference | 0 | The `doc == false` comparison in `DocumentFactory` was dropped 2026-12-05. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
 | BVR line conversion (2026-12-05) | 1 | Checker limitation. The other 42 were rewritten or deleted on 2026-12-05. The one left is below the table. |
+| Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
 
 The BVR line checker limitation left:
 
 - **`Template.draft` (1)** in `PracticePlan.#savePracticePlan`. `Template` sets `draft` from a
   private method its constructor calls, so the checker adds `undefined`. Clears when `Template`
   becomes `.ts`.
+
+
+The Content Pipeline document checker limitation left:
+
+- **`TestDoc` (1, `DocumentFactory.ts:48`)** is not a `PipelineDoc`. Only tests load `TestID`;
+  either give `TestDoc` the members the pipeline reads or move it to the test fixtures. Left for the Phase 7 test audit.
 
 ## JSDoc does not match the code
 
@@ -281,7 +347,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 | Assigned inside a callback | 133 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. This happens even with `strictNullChecks` off. A JSDoc `/** @type {MockUI} */` on the `let` fixes it, as in `mockui-test.js` (was 190). |
 | Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
 | Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (2, down from 4 on 2026-12-05 because that test no longer loads `BVR` and `Team`), `weekly-schedule-test.js` passes one to `Game.fromJSON` (1, 2026-12-05), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1), and `edit-game-test.js` assigns a fake `Sport` to `game.sport` (1, 2026-12-05). Since 2026-12-05 two of the `season-storage-test.js` stubs report their `currentSeasonData` against the season types instead. A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
-| Fakes and mocks against the typed Content Pipeline (2026-12-04) | 11 | Left after type-only annotations, because clearing them would change what the test does. Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Two partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches). `recent-records-match-test.js` was cleared when `RecentRecords` stopped taking the database |
+| Fakes and mocks against the typed Content Pipeline (2026-12-04) | 16 | Left after type-only annotations, because clearing them would change what the test does. Added 2026-12-05: `document-factory-test.js` loads a record with an unknown `docIDType` and one with extra fields, on purpose (2), and `workspace-guard-test.js:99` builds a `DraftsDoc` from a partial dependency fake (3). Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Two partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches). `recent-records-match-test.js` was cleared when `RecentRecords` stopped taking the database |
 | Other | 7 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 
 ## Fixed in the definitions

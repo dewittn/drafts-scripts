@@ -46,8 +46,8 @@ class Destinations {
       .toString();
   }
 
-  select(title: string = ""): string | void {
-    const { menuSettings, menuPicker, errorMessage, errorMessage2 } =
+  select(title: string = ""): string | undefined {
+    const { menuSettings, menuPicker, errorMessage2 } =
       this.#settings;
 
     menuSettings.menuMessage = title == ""
@@ -58,9 +58,7 @@ class Destinations {
 
     const choseDestination = this.#ui.buildMenu(menuSettings);
 
-    if (choseDestination.show() == false) {
-      return this.#ui.displayAppMessage("error", errorMessage);
-    }
+    if (choseDestination.show() == false) return undefined;
     const selectedDestination = choseDestination.fieldValues[menuPicker.name];
 
     if (selectedDestination == undefined) {
@@ -108,7 +106,7 @@ class Destinations {
       : this.#text.titleCase(destination);
   }
 
-  lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: string | undefined } {
+  lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: ConversionTarget | undefined } {
     const destData = this.data[destination];
     return {
       covertDoc:

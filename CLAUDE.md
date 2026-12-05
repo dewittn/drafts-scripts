@@ -14,6 +14,8 @@ Scripts and actions live in `src/Scripts/` and `src/Actions/`. `Library/Scripts/
 - `bun run lint` - Project lint rules; fails only on violations not in `eslint-suppressions.json`
 - `bun run checkpoint [promote]` - Which dev commits have settled enough to move to main
 
+Use `bun` for everything here, global tools included: `bun add`, `bun install`, `bunx`. Never `npm` or `npx`.
+
 Every other command, and how each works, is in `docs/reference/build-tooling.md`.
 
 ## Which sources to trust

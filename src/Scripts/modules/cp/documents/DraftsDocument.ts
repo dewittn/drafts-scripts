@@ -2,22 +2,24 @@ require("modules/cp/templates/template_factory.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DraftsDoc {
-  static docIDType = "DraftsID";
-  #dependencyProvider;
-  #ui;
-  #text;
-  #settings;
-  #template_factory;
+  static docIDType: DocIDType = "DraftsID";
+  declare ["constructor"]: typeof DraftsDoc;
+  #dependencyProvider: DependencyProvider;
+  #ui: UIService;
+  #text: TextService;
+  #settings: DraftsDocSettings;
+  #template_factory: TemplateFactory;
 
-  #data = {};
-  #docID;
-  #record;
-  #currentDest;
-  #currentStatus;
-  #currentTitle;
-  #inPipeline;
+  #data: DocumentText = {};
+  #docID: string | undefined;
+  #record: DocRecord;
+  #currentDest: string | undefined;
+  #currentStatus: string | undefined;
+  #currentTitle: string | undefined;
+  #inPipeline: boolean | undefined;
+  declare workingDraft: Draft | undefined;
 
-  constructor(dependencyProvider, settings, record = {}) {
+  constructor(dependencyProvider: DependencyProvider, settings: DraftsDocSettings, record: DocRecord = {}) {
     this.#dependencyProvider = dependencyProvider;
     this.#ui = dependencyProvider.ui;
     this.#text = dependencyProvider.textUtilities;
@@ -28,50 +30,45 @@ class DraftsDoc {
     this.workingDraft = this.#findOrCreateWorkingDraft();
   }
 
-  get #statuses() {
+  get #statuses(): Statuses {
     return this.#dependencyProvider.statuses;
   }
 
-  get #destinations() {
+  get #destinations(): Destinations {
     return this.#dependencyProvider.destinations;
   }
 
-  get #defaultTag() {
+  get #defaultTag(): string {
     return this.#dependencyProvider.defaultTag;
   }
 
-  get id() {
+  get id(): string | undefined {
     return this.docID;
   }
 
-  get docID() {
+  get docID(): string | undefined {
     if (this.#docID == undefined) this.#docID = this.#getIdOfDraft();
 
     return this.#docID;
   }
 
-  get docIDType() {
+  get docIDType(): DocIDType {
     return this.constructor.docIDType;
   }
 
-  get record() {
+  get record(): DocRecord {
     return this.#record;
   }
 
-  set record(record) {
+  set record(record: DocRecord | undefined) {
     if (record?.docID == undefined) {
-      return this.#ui.displayAppMessage(
-        "error",
-        "Record does not have an id!",
-        {
-          class: "DraftsDocument",
-          function: "set record()",
-          record: record,
-          methods: Object.getOwnPropertyNames(record),
-          type: record.constructor.name,
-          docID: record.docID,
-        },
-      );
+      this.#ui.displayAppMessage("error", "Record does not have an id!", {
+        class: "DraftsDocument",
+        function: "set record()",
+        record: record,
+        ...DraftsDoc.#recordShape(record),
+      });
+      return;
     }
 
     if (record.docID != this.docID) {
@@ -82,7 +79,7 @@ class DraftsDoc {
     this.#record = record;
   }
 
-  get title() {
+  get title(): string | undefined {
     if (this.#currentTitle == undefined) {
       this.#currentTitle = this.#getTitleOfDraft();
     }
@@ -90,11 +87,11 @@ class DraftsDoc {
     return this.#currentTitle;
   }
 
-  get Title() {
+  get Title(): string | undefined {
     return this.title;
   }
 
-  get scrubedTitle() {
+  get scrubedTitle(): string {
     if (this.#data.scrubedTitle == undefined) {
       this.#data.scrubedTitle = this.#getScrubedTitleOfDraft();
     }
@@ -102,7 +99,7 @@ class DraftsDoc {
     return this.#data.scrubedTitle;
   }
 
-  get slug() {
+  get slug(): string {
     if (this.#data.slug == undefined) {
       this.#data.slug = this.#text.convertTitleToSlug(this.scrubedTitle);
     }
@@ -110,19 +107,19 @@ class DraftsDoc {
     return this.#data.slug;
   }
 
-  get recordID() {
+  get recordID(): RecordID | null | undefined {
     return this?.record?.id;
   }
 
-  get DraftsID() {
+  get DraftsID(): string | undefined {
     return this.#docID;
   }
 
-  get content() {
+  get content(): string | undefined {
     return this.workingDraft?.content;
   }
 
-  get status() {
+  get status(): string {
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfDraft();
     }
@@ -130,7 +127,7 @@ class DraftsDoc {
     return this.#currentStatus;
   }
 
-  set status(newStatus) {
+  set status(newStatus: string) {
     this.#currentStatus = newStatus;
 
     if (this.workingDraft == undefined) {
@@ -143,11 +140,11 @@ class DraftsDoc {
     this.workingDraft.update();
   }
 
-  get statusIsNotSet() {
+  get statusIsNotSet(): boolean {
     return this.status == "";
   }
 
-  get destination() {
+  get destination(): string {
     if (this.#currentDest == undefined) {
       this.#currentDest = this.#getDestinationOfDraft();
     }
@@ -155,7 +152,7 @@ class DraftsDoc {
     return this.#currentDest;
   }
 
-  set destination(newDest) {
+  set destination(newDest: string) {
     if (this.#destinations.isValidKey(newDest) == false) return;
 
     if (this.workingDraft == undefined) {
@@ -168,15 +165,15 @@ class DraftsDoc {
     this.#currentDest = newDest;
   }
 
-  get destinationIsNotSet() {
+  get destinationIsNotSet(): boolean {
     return this.destination == "" || this.destination == undefined;
   }
 
-  get destinationName() {
+  get destinationName(): string | void {
     return this.#destinations.lookupDestinationName(this.destination);
   }
 
-  get inPipeline() {
+  get inPipeline(): boolean {
     if (this.#inPipeline == undefined) {
       this.#inPipeline = this.#draftIsInPipeline();
     }
@@ -184,7 +181,7 @@ class DraftsDoc {
     return this.#inPipeline;
   }
 
-  set inPipeline(value) {
+  set inPipeline(value: boolean) {
     if (typeof value !== "boolean") return;
 
     if (this.workingDraft == undefined) {
@@ -199,12 +196,12 @@ class DraftsDoc {
       this.workingDraft.isArchived = true;
       this.workingDraft.update();
     } else {
-      this.#leavePipeline();
+      this.#leavePipeline(this.workingDraft);
     }
     this.#inPipeline = value;
   }
 
-  open() {
+  open(): void {
     if (this.workingDraft == undefined) {
       return this.#logMissingDraft("open");
     }
@@ -213,14 +210,14 @@ class DraftsDoc {
     editor.activate();
   }
 
-  save() {
+  save(): void {
     if (this.workingDraft == undefined) {
       return this.#logMissingDraft("save");
     }
     this.workingDraft.update();
   }
 
-  delete() {
+  delete(): void {
     if (this.workingDraft == undefined) {
       return this.#logMissingDraft("delete");
     }
@@ -228,19 +225,24 @@ class DraftsDoc {
     this.workingDraft.update();
   }
 
-  #leavePipeline() {
+  static #recordShape(record: DocRecord | undefined): ErrorDetails {
+    if (record == undefined) return {};
+    return { methods: Object.getOwnPropertyNames(record), type: record.constructor.name };
+  }
+
+  #leavePipeline(workingDraft: Draft): void {
     const defaultTag = this.#defaultTag;
     const statusList = this.#statuses.statusList;
-    const isPipelineTag = (tag) =>
+    const isPipelineTag = (tag: string) =>
       tag == defaultTag || tag.startsWith(`${defaultTag}::`) || statusList.includes(tag);
 
-    this.workingDraft.tags.filter(isPipelineTag).forEach((tag) => this.workingDraft.removeTag(tag));
-    this.workingDraft.isArchived = false;
-    this.workingDraft.update();
+    workingDraft.tags.filter(isPipelineTag).forEach((tag) => workingDraft.removeTag(tag));
+    workingDraft.isArchived = false;
+    workingDraft.update();
     this.#currentStatus = "";
   }
 
-  #logMissingDraft(action) {
+  #logMissingDraft(action: string): void {
     this.#ui.logError(`[DraftsDoc] Cannot ${action}: workingDraft is undefined`, {
       class: "DraftsDoc",
       action: action,
@@ -248,15 +250,20 @@ class DraftsDoc {
     });
   }
 
-  #findOrCreateWorkingDraft() {
+  #findOrCreateWorkingDraft(): Draft | undefined {
     if (this?.record?.docID != undefined) return DraftsRuntime.findDraft(this.record.docID);
 
-    this.#currentDest = this.#destinations.select();
-    if (this.destination == "") return;
+    const destination = this.#destinations.select();
+    if (destination == undefined) {
+      DraftsRuntime.cancel();
+      return undefined;
+    }
+    this.#currentDest = destination;
+    if (destination == "") return;
 
     const templateDraft = this.#template_factory.create({
-      destination: this.destination,
-      templateName: this.#destinations.lookupTemplate(this.destination),
+      destination: destination,
+      templateName: this.#destinations.lookupTemplate(destination),
       uiSettings: this.#settings.createNewDraft,
     });
 
@@ -268,16 +275,16 @@ class DraftsDoc {
     return templateDraft.draft;
   }
 
-  #getIdOfDraft() {
+  #getIdOfDraft(): string | undefined {
     return this.record?.docID != undefined
       ? this.record.docID
       : this.workingDraft?.uuid;
   }
 
-  #getDestinationOfDraft() {
-    if (this.workingDraft == undefined) return undefined;
+  #getDestinationOfDraft(): string {
+    if (this.workingDraft == undefined) return "";
 
-    const checkDestFunction = (testDraft) => (dest) => {
+    const checkDestFunction = (testDraft: Draft) => (dest: string) => {
       return testDraft.hasTag(dest);
     };
     const hasDest = checkDestFunction(this.workingDraft);
@@ -285,11 +292,11 @@ class DraftsDoc {
     return this.#destinations.getCurrentDestination(hasDest);
   }
 
-  #getStatusOfDraft() {
-    if (this.workingDraft == undefined) return undefined;
+  #getStatusOfDraft(): string {
+    if (this.workingDraft == undefined) return "";
 
     const defaultTag = this.#defaultTag;
-    const checkStatusFunction = (testDraft) => (status) => {
+    const checkStatusFunction = (testDraft: Draft) => (status: string) => {
       return (
         testDraft.hasTag(`${defaultTag}::${status}`) || testDraft.hasTag(status)
       );
@@ -299,7 +306,7 @@ class DraftsDoc {
     return this.#statuses.getCurrentStatus(hasStatus);
   }
 
-  #getTitleOfDraft() {
+  #getTitleOfDraft(): string | undefined {
     if (this.workingDraft == undefined) return undefined;
 
     return this.record?.Title != undefined
@@ -307,12 +314,12 @@ class DraftsDoc {
       : this.workingDraft.displayTitle;
   }
 
-  #getScrubedTitleOfDraft() {
+  #getScrubedTitleOfDraft(): string {
     const scrubText = this.#destinations.getScrubText(this.destination);
-    return this.#text.scrubTitle(this.title, scrubText);
+    return this.#text.scrubTitle(this.title ?? "", scrubText);
   }
 
-  #draftIsInPipeline() {
+  #draftIsInPipeline(): boolean {
     if (this.workingDraft == undefined) return false;
     return this.workingDraft.hasTag(`${this.#defaultTag}::${this.status}`);
   }

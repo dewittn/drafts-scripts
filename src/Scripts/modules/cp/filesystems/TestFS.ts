@@ -1,13 +1,15 @@
 class TestFS {
-  constructor(data) {
+  declare data: unknown;
+
+  constructor(data: unknown) {
     this.data = data;
   }
 
-  read() {
+  read(): unknown {
     return this.data;
   }
 
-  write(fileName, fileContent) {
+  write(fileName: string, fileContent: unknown): boolean {
     console.log(JSON.stringify(fileContent));
     return true;
   }

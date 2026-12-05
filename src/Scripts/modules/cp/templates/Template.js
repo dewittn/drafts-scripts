@@ -12,9 +12,13 @@ class Template {
     this.#createDraft();
   }
 
+  /**
+   * @param {string} fileName
+   * @returns {string}
+   */
   static load(fileName) {
     const fs = new CloudFS(this.basePath);
-    return fs.read(fileName);
+    return /** @type {string} */ (fs.read(fileName));
   }
 
   get basePath() {
@@ -115,7 +119,7 @@ class Template {
   #processTemplate() {
     if (this.templateFile == undefined) return;
 
-    const template = this.#fs.read(this.templateFile);
+    const template = /** @type {string} */ (this.#fs.read(this.templateFile));
 
     if (this.templateFile.endsWith(".md")) {
       this.draft.content = this.draft.processTemplate(template);

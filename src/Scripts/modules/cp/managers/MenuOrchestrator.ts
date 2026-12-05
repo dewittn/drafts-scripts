@@ -3,6 +3,8 @@ if (typeof BaseManager == "undefined") {
 }
 
 class MenuOrchestrator extends BaseManager {
+  static #pickedRecordSteps = ["openDoc", "modifyActiveDoc", "deleteContent", "updateStatusOfDoc"];
+
   constructor(context: ManagerContext) {
     super(context);
   }
@@ -24,11 +26,7 @@ class MenuOrchestrator extends BaseManager {
       welcomeScreen,
       menuPicker,
     );
-    const record = this.recent.selectByIndex(index);
-
-    this.activeDoc = this.documentFactory.load(record);
-
-    return nextFunction;
+    return this.#loadPickedRecord(nextFunction, this.recent.selectByIndex(index));
   }
 
   showCurrentDraftMenu(): string | void {
@@ -69,9 +67,7 @@ class MenuOrchestrator extends BaseManager {
     if (menu.show() == false) return "canceled";
 
     const index = menu.fieldValues[menuPicker.name];
-    this.activeDoc = this.documentFactory.load(records[index]);
-
-    return menu.buttonPressed;
+    return this.#loadPickedRecord(menu.buttonPressed, records[index]);
   }
 
   showAddContentMenu(): string {
@@ -81,5 +77,12 @@ class MenuOrchestrator extends BaseManager {
     if (menu.show() == false) return "canceled";
 
     return menu.buttonPressed;
+  }
+
+  #loadPickedRecord(step: string, record: DocRecord | undefined): string {
+    if (record == undefined || !MenuOrchestrator.#pickedRecordSteps.includes(step)) return step;
+
+    this.activeDoc = this.documentFactory.load(record);
+    return this.activeDoc == undefined ? "canceled" : step;
   }
 }

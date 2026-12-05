@@ -121,7 +121,7 @@ class BVR {
   }
 
   get forms(): FormsFile | undefined {
-    if (!this.#forms) this.#forms = DataFile.load(`${this.dirPrefix}${this.settings.formsFile}`);
+    if (!this.#forms) this.#forms = DataFile.load(`${this.dirPrefix}${this.settings.formsFile}`) as FormsFile | undefined;
     return this.#forms;
   }
 

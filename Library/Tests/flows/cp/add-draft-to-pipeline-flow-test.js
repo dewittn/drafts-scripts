@@ -47,4 +47,37 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 
+const entriesOf = (sim, type, start = "") => sim.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
+
+test.section("cancelling a picker");
+
+function cancelledRun(action, answers) {
+  const cancelled = cpSimulation({
+    drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md") }],
+    replies: JSON.parse(cpSimFixture("replies/add-draft.json")),
+    answers: { "Add to Pipeline": "yes", ...answers },
+  });
+  cancelled.run(action, "SIM-ESSAY");
+  return cancelled;
+}
+
+/** @type {[string, string, Record<string, unknown>][]} */
+const cancels = [
+  ["Add Draft to Pipeline", "Chose Status:", {}],
+  ["Add Draft to Pipeline", "Chose destination:", { "Chose Status:": "Drafting" }],
+  ["Update Status of Current Draft", "Chose Status:", {}],
+  ["Update Status of Current Draft", "Chose destination:", { "Chose Status:": "Drafting" }],
+];
+for (const [action, picker, answers] of cancels) {
+  const cancelled = cancelledRun(action, { ...answers, [picker]: { cancel: true } });
+  test.assertEqual(entriesOf(cancelled, "prompt", picker).length, 1, `${action}: "${picker}" can be cancelled`);
+  test.assertEqual(entriesOf(cancelled, "context", "cancel").length > 0, true, "which cancels the run");
+  test.assertDeepEqual(entriesOf(cancelled, "message(error)"), [], "with no error message");
+  test.assertDeepEqual(entriesOf(cancelled, "http", "POST"), [], "nothing is added to NocoDB");
+  test.assertDeepEqual(entriesOf(cancelled, "file", "write"), [], "or to the recent records");
+  test.assertDeepEqual(entriesOf(cancelled, "draft", "update Sample Essay Title"), [], "the draft is not changed");
+  test.assertDeepEqual(cancelled.findDraft("SIM-ESSAY").tags, [], "and keeps no status or destination tag");
+  test.assertDeepEqual(entriesOf(cancelled, "queue"), [], "and nothing is queued");
+}
+
 test.summary();

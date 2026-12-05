@@ -7,7 +7,7 @@ class Staff {
 
   static load(path) {
     if (typeof DataFile == "undefined") require("modules/cp/filesystems/CloudFS.js");
-    const data = DataFile.load(path);
+    const data = /** @type {StaffFile | undefined} */ (DataFile.load(path));
     return new Staff(data?.people);
   }
 

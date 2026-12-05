@@ -1,29 +1,30 @@
-class CloudFS {
+class CloudFS implements PipelineFileSystem {
   static regEx = /[^\\]*\.(\w+)$/;
-  #fmCloud;
-  #basePath;
+  declare ["constructor"]: typeof CloudFS;
+  #fmCloud: FileManager;
+  #basePath: string;
 
-  constructor(basePath) {
+  constructor(basePath: string) {
     this.#basePath = basePath;
     this.#fmCloud = FileManager.createCloud();
   }
 
-  get regEx() {
+  get regEx(): RegExp {
     return this.constructor.regEx;
   }
 
-  get lastError() {
+  get lastError(): string | undefined {
     return this.#fmCloud.lastError;
   }
 
-  get basePath() {
+  get basePath(): string {
     return this.#basePath;
   }
 
-  read(fileName) {
+  read(fileName: string | undefined): unknown {
     if (fileName == undefined) return undefined;
 
-    const extention = this.regEx.exec(fileName)[1];
+    const extention = this.regEx.exec(fileName)?.[1];
     let filePath = `${this.basePath}/${fileName}`;
 
     switch (extention) {
@@ -41,8 +42,8 @@ class CloudFS {
     }
   }
 
-  write(fileName, data) {
-    const extention = this.regEx.exec(fileName)[1];
+  write(fileName: string, data: unknown): boolean {
+    const extention = this.regEx.exec(fileName)?.[1];
     let filePath = `${this.basePath}/${fileName}`;
 
     switch (extention) {
@@ -57,16 +58,16 @@ class CloudFS {
         return this.#fmCloud.writeJSON(filePath, scrubbedData);
         break;
       default:
-        return this.#fmCloud.writeString(filePath, data);
+        return this.#fmCloud.writeString(filePath, String(data));
     }
   }
 
-  exists(fileName) {
+  exists(fileName: string | undefined): boolean {
     if (fileName == undefined) return false;
     return this.#fmCloud.exists(`${this.basePath}/${fileName}`);
   }
 
-  ensureDirectory(dirPath) {
+  ensureDirectory(dirPath: string): void {
     let parent = this.basePath;
     for (const name of dirPath.split("/").filter((part) => part != "")) {
       const path = `${parent}/${name}`;
@@ -75,7 +76,7 @@ class CloudFS {
     }
   }
 
-  static warnDeprecatedYAML(fileName, source = "CloudFS") {
+  static warnDeprecatedYAML(fileName: string, source: string = "CloudFS"): void {
     const message = `Deprecated .yaml reference: ${fileName} (use .json)`;
     console.log(`[${source}] ${message}`);
     if (typeof app != "undefined") app.displayWarningMessage(message);
@@ -84,41 +85,42 @@ class CloudFS {
 
 class DataFile {
   static basePath = "/Library/Data";
-  #fs;
-  #file;
+  declare ["constructor"]: typeof DataFile;
+  #fs: CloudFS;
+  #file: string;
   #needsFolder = false;
 
-  constructor(file) {
+  constructor(file: string) {
     this.#fs = new CloudFS(this.basePath);
     this.#file = file;
 
     Object.assign(this, this.#load(this.#file));
   }
 
-  get basePath() {
+  get basePath(): string {
     return this.constructor.basePath;
   }
 
-  static load(fileName) {
+  static load(fileName: string): unknown {
     const fs = new CloudFS(this.basePath);
     return fs.read(fileName);
   }
 
-  static exists(fileName) {
+  static exists(fileName: string): boolean {
     const fs = new CloudFS(this.basePath);
     return fs.exists(fileName);
   }
 
-  static ensureDirectoryFor(fileName) {
+  static ensureDirectoryFor(fileName: string): void {
     const fs = new CloudFS(this.basePath);
     fs.ensureDirectory(fileName.split("/").slice(0, -1).join("/"));
   }
 
-  static isObject(value) {
+  static isObject(value: unknown): value is Record<string, unknown> {
     return typeof value == "object" && value != null && !Array.isArray(value);
   }
 
-  static loadValidated(fileName, validate) {
+  static loadValidated(fileName: string, validate: DataFileCheck): DataFile | undefined {
     if (!this.exists(fileName)) return undefined;
 
     const file = new DataFile(fileName);
@@ -127,24 +129,24 @@ class DataFile {
     return file;
   }
 
-  static create(fileName, data) {
+  static create(fileName: string, data: object): DataFile {
     const file = new DataFile(fileName);
     Object.assign(file, data);
     file.#needsFolder = true;
     return file;
   }
 
-  static saveValidated(file, validate, what) {
+  static saveValidated(file: DataFile, validate: DataFileCheck, what: string): boolean {
     const problem = validate(file);
     if (problem != undefined) throw new Error(`${what} not saved: ${problem}`);
     return file.save();
   }
 
-  #load(fileName) {
+  #load(fileName: string): unknown {
     return this.#fs.read(fileName);
   }
 
-  save() {
+  save(): boolean {
     if (this.#needsFolder) DataFile.ensureDirectoryFor(this.#file);
     this.#needsFolder = false;
     return this.#fs.write(this.#file, this);
@@ -152,28 +154,27 @@ class DataFile {
 }
 
 class Settings {
-  #source;
+  #source: string;
+  declare uiSettingsFile?: string;
+  declare dirPrefix?: string;
+  declare uiSettings?: unknown;
 
-  constructor(fileName, section) {
-    const data = DataFile.load(fileName);
+  constructor(fileName: string, section?: string) {
+    const data = DataFile.load(fileName) as Record<string, unknown>;
     const keys = section == undefined ? data : data[section];
     this.#source = section == undefined ? fileName : `${fileName} [${section}]`;
 
     Object.assign(this, keys);
   }
 
-  load(key) {
+  load(key: string): unknown {
     if (!Object.hasOwn(this, key)) {
       throw new Error(`[Settings] "${key}" not found in ${this.#source}`);
     }
-    return this[key];
+    return Reflect.get(this, key);
   }
 
-  get basePath() {
-    return this.constructor.basePath;
-  }
-
-  get ui() {
+  get ui(): unknown {
     if (this.uiSettingsFile) {
       return DataFile.load(`${this.dirPrefix}${this.uiSettingsFile}`);
     }
@@ -181,7 +182,7 @@ class Settings {
     return this.uiSettings;
   }
 
-  static load(fileName) {
+  static load(fileName: string): unknown {
     return DataFile.load(fileName);
   }
 }

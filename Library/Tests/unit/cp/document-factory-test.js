@@ -27,6 +27,7 @@ test.assertType(documentFactory, 'DocumentFactory', 'Is DocumentFactory instance
 
 test.section('Load Document - DraftsID');
 
+/** @type {DocRecord} */
 const draftsRecord = {
   docID: 'TEST-DRAFT-UUID-001',
   docIDType: 'DraftsID'
@@ -41,6 +42,7 @@ test.assertDoesNotThrow(() => {
 
 test.section('Load Document - UlyssesID');
 
+/** @type {DocRecord} */
 const ulyssesRecord = {
   docID: 'TEST-ULYSSES-UUID-001',
   docIDType: 'UlyssesID',
@@ -59,6 +61,7 @@ test.assertDoesNotThrow(() => {
 
 test.section('Load Document - BearID');
 
+/** @type {DocRecord} */
 const bearRecord = {
   docID: 'TEST-BEAR-UUID-001',
   docIDType: 'BearID'
@@ -73,6 +76,7 @@ test.assertDoesNotThrow(() => {
 
 test.section('Load Document - TestID');
 
+/** @type {DocRecord} */
 const testRecord = {
   docID: 'TEST-DOC-UUID-001',
   docIDType: 'TestID'
@@ -171,6 +175,7 @@ test.info('Empty string type triggers error message');
 
 test.section('Document Properties After Load');
 
+/** @type {DocRecord} */
 const fullRecord = {
   docID: 'TEST-FULL-UUID-001',
   docIDType: 'UlyssesID',
@@ -196,6 +201,7 @@ test.assertNotNullish(doc1, 'First document created');
 test.assertNotNullish(doc2, 'Second document created');
 test.assert(doc1 !== doc2, 'Factory creates separate instances');
 
+/** @type {DocRecord} */
 const loadRecord = {
   docID: 'TEST-MULTI-UUID',
   docIDType: 'UlyssesID'

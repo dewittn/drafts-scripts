@@ -33,4 +33,23 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 
+test.section("a NocoDB record with no destination");
+
+const replies = JSON.parse(cpSimFixture("replies/update-status.json"));
+delete replies.http[0].body.records[0].fields.Destination;
+const incomplete = cpSimulation({
+  drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Drafting"], isArchived: true }],
+  replies,
+  answers: { "Choose New Status": "Editing" },
+});
+incomplete.run("Update Status of Current Draft", "SIM-ESSAY");
+test.assertDeepEqual(
+  incomplete.entries.filter((entry) => entry.type == "message(error)").map((entry) => entry.text),
+  ['"Sample Essay Title" has no destination in NocoDB. Add it there, then try again.'],
+  "shows one error naming the document and what is missing",
+);
+test.assert(incomplete.entries.some((entry) => entry.type == "context" && entry.text.startsWith("cancel")), "then cancels the run");
+test.assertEqual(incomplete.entries.filter((entry) => entry.type == "prompt").length, 0, "before asking for a new status");
+test.assertEqual(incomplete.entries.some((entry) => entry.type == "http" && entry.text.startsWith("PATCH ")), false, "and nothing is saved");
+
 test.summary();

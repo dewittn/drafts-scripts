@@ -19,13 +19,12 @@ class Statuses {
     return this.#statusList.filter((status) => testFunction(status)).toString();
   }
 
-  select(title: string = ""): string | void {
-    const { menuSettings, errorMessage } = this.#settings.selectStatus;
+  select(title: string = ""): string | undefined {
+    const { menuSettings } = this.#settings.selectStatus;
 
     menuSettings.menuMessage = title == ""
       ? `${menuSettings.menuMessage} to work with.`
       : `${menuSettings.menuMessage} for: ${title}`;
-    menuSettings.isCancellable = false;
     menuSettings.menuItems = [];
 
     this.statusList.forEach((status) =>
@@ -40,13 +39,7 @@ class Statuses {
 
     const choseStatus = this.#ui.buildMenu(menuSettings);
 
-    if (choseStatus.show() == false) {
-      return this.#ui.displayAppMessage("error", errorMessage, {
-        errorMessage: errorMessage,
-        class: "Statuses",
-        function: "select",
-      });
-    }
+    if (choseStatus.show() == false) return undefined;
 
     return choseStatus.buttonPressed;
   }

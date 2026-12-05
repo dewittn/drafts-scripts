@@ -828,7 +828,7 @@ test.assertDeepEqual(
 );
 
 const rosterSettings = rosterRenders()[0];
-const rosterTitle = new CloudFS("/Library/Templates").read(rosterSettings?.templateFile).split("\n")[0]
+const rosterTitle = /** @type {string} */ (new CloudFS("/Library/Templates").read(rosterSettings?.templateFile)).split("\n")[0]
   .replace(/\[\[(\w+)\]\]/g, (match, tag) => `${rosterSettings.templateTags[tag]}`);
 test.assertEqual(rosterTitle, "# Attendance: TT 2026 Winter", "the new roster draft is titled for the team and new season");
 test.assertEqual(
@@ -1011,7 +1011,7 @@ TeamFileStore.load = realLoad;
 
 test.section("shared schema fixture");
 
-const cases = DataFile.load("../Tests/fixtures/bvr/schema-cases.json");
+const cases = /** @type {{ labels: Record<string, string>, seasonKeys: string[], teamFiles: { name: string, valid: boolean, data: unknown }[] }} */ (DataFile.load("../Tests/fixtures/bvr/schema-cases.json"));
 for (const [id, label] of Object.entries(cases.labels)) {
   test.assertEqual(TeamFileStore.seasonLabel(id), label, `label of ${id}`);
 }

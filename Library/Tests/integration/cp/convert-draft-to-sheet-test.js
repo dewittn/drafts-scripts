@@ -71,6 +71,7 @@ test.info(`Test draft UUID: ${testDraft.uuid}`);
 
 test.section('Load Draft as Document');
 
+/** @type {DocRecord} */
 const record = {
   docID: testDraft.uuid,
   docIDType: 'DraftsID',

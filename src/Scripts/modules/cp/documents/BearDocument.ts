@@ -1,73 +1,74 @@
 require("shared/libraries/bear.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class BearDoc {
-  static docIDType = "BearID";
-  #dependencyProvider;
-  #ui;
-  #text;
-  #bear;
-  #settings;
+  static docIDType: DocIDType = "BearID";
+  declare ["constructor"]: typeof BearDoc;
+  #dependencyProvider: DependencyProvider;
+  #ui: UIService;
+  #text: TextService;
+  #bear: Bear;
 
-  #data = {};
-  #content;
-  #stackTrace;
-  #inPipeline;
-  #currentDest;
-  #currentStatus;
-  #currentTitle;
+  #data: ExternalDocData;
+  #stackTrace: ErrorDetails | undefined;
+  #inPipeline: boolean | undefined;
+  #currentDest: string | undefined;
+  #currentStatus: string | undefined;
+  #currentTitle: string | undefined;
+  #loadFailed = false;
+  declare note: BearNote | undefined;
 
-  constructor(dependencyProvider, settings, record = {}) {
+  constructor(dependencyProvider: DependencyProvider, record: DocRecord = {}) {
     this.#dependencyProvider = dependencyProvider;
     this.#ui = dependencyProvider.ui;
     this.#text = dependencyProvider.textUtilities;
-    this.#settings = settings;
     this.#bear = new Bear();
 
-    this.#data.record = record;
-    this.#data.docID = this.#getIdOfNote();
+    this.#data = { record, docID: record.docID };
   }
 
-  get #statuses() {
+  get #statuses(): Statuses {
     return this.#dependencyProvider.statuses;
   }
 
-  get #destinations() {
+  get #destinations(): Destinations {
     return this.#dependencyProvider.destinations;
   }
 
-  get #defaultTag() {
+  get #defaultTag(): string {
     return this.#dependencyProvider.defaultTag;
   }
 
-  get stackTrace() {
+  get stackTrace(): ErrorDetails | undefined {
     return this.#stackTrace;
   }
 
-  get id() {
+  get id(): string | undefined {
     return this.#data.docID;
   }
 
-  get docID() {
+  get docID(): string | undefined {
     return this.#data.docID;
   }
 
-  get docIDType() {
+  get docIDType(): DocIDType {
     return this.constructor.docIDType;
   }
 
-  get record() {
+  get record(): DocRecord {
     return this.#data.record;
   }
 
-  set record(record) {
+  set record(record: DocRecord | undefined) {
     const errorMessage = "Record does not have an id!";
     if (record?.docID == undefined) {
-      return this.#ui.displayAppMessage("error", errorMessage, {
+      this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
         class: "BearDoc",
         function: "set record()",
         record: record,
       });
+      return;
     }
 
     if (record.docID != this.docID) {
@@ -78,11 +79,11 @@ class BearDoc {
     this.#data.record = record;
   }
 
-  get recordID() {
+  get recordID(): RecordID | null | undefined {
     return this.record.id;
   }
 
-  get title() {
+  get title(): string | undefined {
     if (this.#currentTitle == undefined) {
       this.#currentTitle = this.#getTitleOfNote();
     }
@@ -90,14 +91,14 @@ class BearDoc {
     return this.#currentTitle;
   }
 
-  get Title() {
+  get Title(): string | undefined {
     return this.title;
   }
 
-  get scrubedTitle() {
+  get scrubedTitle(): string {
     if (this.#data?.scrubedTitle == undefined) {
       this.#data.scrubedTitle = this.#text.scrubTitle(
-        this.title,
+        this.title ?? "",
         this.#destinations.getScrubText(this.destination),
       );
     }
@@ -105,7 +106,7 @@ class BearDoc {
     return this.#data.scrubedTitle;
   }
 
-  get slug() {
+  get slug(): string {
     if (this.#data.slug == undefined) {
       this.#data.slug = this.#text.convertTitleToSlug(this.scrubedTitle);
     }
@@ -113,19 +114,19 @@ class BearDoc {
     return this.#data.slug;
   }
 
-  get BearID() {
+  get BearID(): string | undefined {
     return this.#data.docID;
   }
 
-  get content() {
+  get content(): string | undefined {
     return this.#data.content;
   }
 
-  set content(newContent) {
+  set content(newContent: string) {
     this.#data.content = this.#text.convertMarkdown(newContent);
   }
 
-  get status() {
+  get status(): string {
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfNote();
     }
@@ -133,7 +134,7 @@ class BearDoc {
     return this.#currentStatus;
   }
 
-  set status(newStatus) {
+  set status(newStatus: string) {
     if (newStatus == undefined) return;
     if (this.#currentStatus == undefined) {
       this.#currentStatus = this.#getStatusOfNote();
@@ -146,11 +147,11 @@ class BearDoc {
     this.#currentStatus = newStatus;
   }
 
-  get statusIsNotSet() {
+  get statusIsNotSet(): boolean {
     return this.status == "";
   }
 
-  get destination() {
+  get destination(): string {
     if (this.#currentDest == undefined) {
       this.#currentDest = this.#getDestinationOfNote();
     }
@@ -158,7 +159,7 @@ class BearDoc {
     return this.#currentDest;
   }
 
-  set destination(newDest) {
+  set destination(newDest: string) {
     if (this.#destinations.isValidKey(newDest) == false) return;
     if (this.#currentDest == undefined) this.#currentDest = this.#getDestinationOfNote();
     if (this.#currentDest == newDest) return;
@@ -169,15 +170,15 @@ class BearDoc {
     this.#currentDest = newDest;
   }
 
-  get destinationIsNotSet() {
+  get destinationIsNotSet(): boolean {
     return this.#currentDest == "";
   }
 
-  get destinationName() {
+  get destinationName(): string | void {
     return this.#destinations.lookupDestinationName(this.destination);
   }
 
-  get inPipeline() {
+  get inPipeline(): boolean {
     if (this.#inPipeline == undefined) {
       this.#inPipeline = this.#noteIsInPipeline();
     }
@@ -185,7 +186,7 @@ class BearDoc {
     return this.#inPipeline;
   }
 
-  set inPipeline(value) {
+  set inPipeline(value: boolean) {
     if (typeof value !== "boolean") return;
 
     if (value && this.docID != undefined) {
@@ -198,21 +199,21 @@ class BearDoc {
     this.#inPipeline = value;
   }
 
-  open() {
+  open(): unknown {
     return this.#bear.open(this.docID);
   }
 
-  save() {
+  save(): boolean {
     if (this.docID != undefined) return false;
 
     const tags = this.#buildTags();
-    this.note = this.#bear.create(this.title, this.content, tags);
+    const note = this.#bear.create(this.title, this.content, tags);
 
-    if (this.#bear.error) {
+    if (!(note instanceof BearNote)) {
       this.#stackTrace = {
         class: "BearDoc",
         function: "save()",
-        note: this.note,
+        note: note,
         content: this.content,
         tags: tags,
         error: this.#bear.errorMessage,
@@ -220,85 +221,90 @@ class BearDoc {
       return false;
     }
 
-    this.#data.docID = this.note.identifier;
+    this.note = note;
+    this.#data.docID = note.identifier;
     return true;
   }
 
-  delete() {
+  delete(): void {
     this.#bear.trash(this.docID);
   }
 
   // **************
   // * Private Functions
   // **************
-  #loadNote() {
-    if (this.note == undefined) {
-      this.note = this.#bear.readNote(this.docID);
+  #loadNote(): BearNote | undefined {
+    if (this.note != undefined) return this.note;
+    if (this.#loadFailed) return undefined;
+
+    const note = this.#bear.readNote(this.docID);
+    if (note instanceof BearNote) {
+      this.note = note;
+      return note;
     }
 
-    if (this.#bear.error) {
-      this.#ui.displayAppMessage(
-        "error",
-        `Bear Error - ${this.#bear.errorMessage} : Note not loaded!`,
-      );
-    }
+    this.#loadFailed = true;
+    if (!this.#bear.error && note !== false) this.#reportNoteNotLoaded();
+    return undefined;
   }
 
-  #getIdOfNote() {
-    return this.#data.record.docID;
+  #reportNoteNotLoaded(): void {
+    this.#ui.displayAppMessage("error", `Bear note ${this.docID} could not be loaded.`, {
+      class: "BearDoc",
+      function: "#loadNote()",
+      docID: this.docID,
+    });
+    DraftsRuntime.cancel();
   }
 
-  #getTitleOfNote() {
+  #getTitleOfNote(): string | undefined {
     if (this.record?.Title != undefined) return this.record.Title;
 
-    this.#loadNote();
-
-    return this.note?.title;
+    return this.#loadNote()?.title;
   }
 
-  #getDestinationOfNote() {
+  #getDestinationOfNote(): string {
     if (this.record?.Destination != undefined) return this.record.Destination;
     if (this.docID == undefined) return "";
 
-    this.#loadNote();
-    if (this.note == undefined) return "";
+    const note = this.#loadNote();
+    if (note == undefined) return "";
 
-    const checkDestFunction = (testNote) => (dest) => {
+    const checkDestFunction = (testNote: BearNote) => (dest: string) => {
       return testNote.hasTag(dest);
     };
 
-    const hasDest = checkDestFunction(this.note);
+    const hasDest = checkDestFunction(note);
 
     return this.#destinations.getCurrentDestination(hasDest);
   }
 
-  #getStatusOfNote() {
+  #getStatusOfNote(): string {
     if (this.record?.Status != undefined) return this.record.Status;
     if (this.docID == undefined) return "";
 
-    this.#loadNote();
-    if (this.note == undefined) return "";
+    const note = this.#loadNote();
+    if (note == undefined) return "";
 
-    const checkStatusFunction = (testNote) => (status) => {
+    const checkStatusFunction = (testNote: BearNote) => (status: string) => {
       return testNote.hasTag(status);
     };
-    const hasStatus = checkStatusFunction(this.note);
+    const hasStatus = checkStatusFunction(note);
 
     return this.#statuses.getCurrentStatus(hasStatus);
   }
 
-  #updateTags(tagToRemove, tagToAdd) {
+  #updateTags(tagToRemove: string | undefined, tagToAdd: string): void {
     if (this.docID == undefined) return;
 
-    this.#loadNote();
-    if (this.note == undefined) return;
+    if (this.#loadNote() == undefined) return;
 
     const newTag = tagToAdd.startsWith('#') ? tagToAdd : `#${tagToAdd}`;
     this.#bear.addText(this.docID, null, `\n${newTag}`, "append", "no");
   }
 
-  #buildTags() {
-    const tags = [];
+  #buildTags(): string {
+    const tags: string[] = [];
 
     if (this.#defaultTag) tags.push(this.#defaultTag);
     if (this.destination) tags.push(this.destination);
@@ -307,12 +313,12 @@ class BearDoc {
     return tags.join(", ");
   }
 
-  #noteIsInPipeline() {
+  #noteIsInPipeline(): boolean {
     if (this.docID == undefined) return false;
 
-    this.#loadNote();
-    if (this.note == undefined) return false;
+    const note = this.#loadNote();
+    if (note == undefined) return false;
 
-    return this.note.hasTag(this.#defaultTag);
+    return note.hasTag(this.#defaultTag);
   }
 }

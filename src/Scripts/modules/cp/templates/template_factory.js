@@ -21,7 +21,7 @@ class TemplateFactory {
       case "beyondTheBook":
         return new BeyondTheBook();
       default:
-        const { infoMessage, menuSettings } = uiSettings;
+        const { menuSettings } = uiSettings;
         const menu = this.#ui.buildMenu(menuSettings);
         if (menu.show() == false) return DraftsRuntime.cancel();
 

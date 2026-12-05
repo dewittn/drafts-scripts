@@ -88,7 +88,7 @@ interface UIService<Sections = Record<string, unknown>> {
   debugLog(message: string): void;
   logError(message: string, details?: ErrorDetails): void;
   displayDebugMessage(value: unknown, label?: string): void;
-  displayAppMessage(type: AppMessageType, message: string, stackTrace?: ErrorDetails): void;
+  displayAppMessage(type: AppMessageType, message: string, stackTrace?: ErrorDetails): undefined;
 }
 
 interface TextService {
@@ -107,7 +107,7 @@ interface UlyssesService {
   readonly error: boolean;
   readonly errorCode: string | undefined;
   readonly errorMessage: string | undefined;
-  newSheet(text: string, group: string, textFormat?: string, index?: number): UlyssesSheet;
+  newSheet(text: string, group: string, textFormat?: string, index?: number): UlyssesSheet | UlyssesReply | undefined;
   attachNote(id: string, text: string, textFormat?: string): UlyssesReply | undefined;
   removeNote(id: string, index?: number): UlyssesReply | undefined;
   attachKeywords(id: string, keywords: string): UlyssesReply | undefined;
@@ -116,3 +116,5 @@ interface UlyssesService {
   open(id: string): boolean;
   trash(id: string): UlyssesReply | undefined;
 }
+
+type DataFileCheck = (file: DataFile) => string | undefined;

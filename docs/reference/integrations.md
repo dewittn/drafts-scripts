@@ -20,7 +20,7 @@ Credentials (API tokens, addresses, secrets) live in Drafts' Credentials, never 
 
 ### Bear in the Content Pipeline: remaining work
 
-`modules/cp/documents/BearDocument.js` (class `BearDoc`) is built but not switched on. Nothing reaches it today. `DocumentFactory` loads it for a `BearID` record or creates it for `convertTo: note`. The only destination with `convertTo: note` is "book review" in `destinations.yaml`, and it has no `statusWhenToConvert`, so it never converts.
+`modules/cp/documents/BearDocument.ts` (class `BearDoc`) is built but not switched on. Nothing reaches it today. `DocumentFactory` loads it for a `BearID` record or creates it for `convertTo: note`. The only destination with `convertTo: note` is "book review" in `destinations.yaml`, and it has no `statusWhenToConvert`, so it never converts.
 
 Before switching it on:
 
@@ -72,7 +72,7 @@ Adding months keeps the day of the month, or uses the month's last day when that
 
 ## NocoDB
 
-NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.js`, `modules/cp/databases/NocoDB.js`).
+NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.js`, `modules/cp/databases/NocoDB.ts`).
 
 - Unknown fields make NocoDB answer HTTP 422. Before saving, `NocoController` removes fields that are not in the table's `defaultFields`.
 - The v3 API takes a list of `{ id }` objects for delete, but Drafts' `HTTP` sends an array body that NocoDB rejects with 400. `delete()` sends one request per record.

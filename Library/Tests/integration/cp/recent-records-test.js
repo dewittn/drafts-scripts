@@ -38,6 +38,7 @@ test.info(`Loaded ${initialRecords?.length || 0} records from cache`);
 
 test.section('Save Document to Recent Records');
 
+/** @type {RecentDocSource} */
 const mockDoc = {
   recordID: 'recSAVE001',
   title: 'Test Save Document',
@@ -69,6 +70,7 @@ test.assertNotNullish(firstRecord.fields.Updated, 'Has Updated timestamp');
 
 test.section('Save Multiple Documents - Ordering');
 
+/** @type {RecentDocSource} */
 const doc2 = {
   recordID: 'recSAVE002',
   title: 'Second Document',
@@ -79,6 +81,7 @@ const doc2 = {
   status: 'Editing'
 };
 
+/** @type {RecentDocSource} */
 const doc3 = {
   recordID: 'recSAVE003',
   title: 'Third Document',
@@ -123,6 +126,7 @@ test.assertEqual(doc2Count, 1, 'No duplicate entries for same record ID');
 test.section('Cache Size Limit - 15 Records Max');
 
 for (let i = 1; i <= 20; i++) {
+  /** @type {RecentDocSource} */
   const doc = {
     recordID: `recLIMIT${i.toString().padStart(3, '0')}`,
     title: `Limit Test ${i}`,
@@ -297,6 +301,7 @@ test.section('Null Record Filtering');
 const recordsWithNull = recentRecords.records;
 recordsWithNull.push(null);
 
+/** @type {RecentDocSource} */
 const docWithNull = {
   recordID: 'recNULLTEST',
   title: 'Null Test',

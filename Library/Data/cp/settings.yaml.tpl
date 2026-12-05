@@ -10,7 +10,6 @@ defaultTag:
   Test Table: Testing
 destinations:
   destinationsFile: destinations.json
-  errorMessage: "Error: You must select a destination!!"
   errorMessage2: "Error: A destination was not selected."
   menuPicker:
     name: destination
@@ -18,7 +17,6 @@ destinations:
   menuSettings:
     menuTitle: "Chose destination:"
     menuMessage: Please select a destination for
-    isCancellable: false
     menuItems:
       - type: button
         data:
@@ -26,7 +24,6 @@ destinations:
           value: "ok"
 statuses:
   selectStatus:
-    errorMessage: "Error: You must select a status!!"
     menuSettings:
       menuTitle: "Chose Status:"
       menuMessage: Please select a status for
@@ -78,9 +75,6 @@ documentFactory:
         actionName: syncStatusWithUlyssesID
   draftsDoc:
     createNewDraft:
-      infoMessage: Draft cannot be added without a destination!
-      errorMessage: "Error: Draft could not be added to the Pipeline!"
-      successMessage: Success! Darft added to the Pipeline
       menuSettings:
         menuTitle: Working title?
         menuMessage: "Please enter a working title for your draft (no markdown):"

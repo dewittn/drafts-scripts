@@ -5,19 +5,20 @@ require("modules/cp/documents/TestDocument.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentFactory {
-  #ui;
-  #settings;
-  #dependencyProvider;
+  #ui: UIService;
+  #settings: DocumentFactorySettings;
+  #dependencyProvider: DependencyProvider;
 
-  constructor(dependencyProvider) {
+  constructor(dependencyProvider: DependencyProvider) {
     this.#dependencyProvider = dependencyProvider;
     this.#ui = dependencyProvider.ui;
     this.#settings = dependencyProvider.settings.documentFactory;
   }
 
-  load(record) {
+  load(record: DocRecord): PipelineDoc | undefined {
     const errorMessage = "Record is missing docIDType!!";
     const errorMessage2 = "Document could not be loaded!";
+    if (DocumentFactory.#namesNoDocument(record)) return this.#reportMissingDocID(record);
     if (record.docIDType == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
@@ -28,10 +29,12 @@ class DocumentFactory {
       });
     }
     if (record?.docID == undefined) {
-      record.docID = this.#promptForDocID(record.docIDType);
+      const docID = this.#promptForDocID(record.docIDType);
+      if (docID == undefined) return undefined;
+      record.docID = docID;
     }
 
-    let doc = undefined;
+    let doc: PipelineDoc | undefined = undefined;
     switch (record.docIDType) {
       case "DraftsID":
         doc = new DraftsDoc(this.#dependencyProvider, this.#settings.draftsDoc, record);
@@ -40,13 +43,13 @@ class DocumentFactory {
         doc = new UlyssesDoc(this.#dependencyProvider, this.#settings.ulyssesDoc, record);
         break;
       case "BearID":
-        doc = new BearDoc(this.#dependencyProvider, this.#settings.bearDoc, record);
+        doc = new BearDoc(this.#dependencyProvider, record);
         break;
       case "TestID":
         doc = new TestDoc(record);
     }
 
-    if (doc == undefined || doc == false) {
+    if (doc == undefined || DocumentFactory.#draftNotFound(doc)) {
       return this.#ui.displayAppMessage("error", errorMessage2, {
         errorMessage: errorMessage2,
         class: "DocumentFactory",
@@ -60,7 +63,12 @@ class DocumentFactory {
     return doc;
   }
 
-  create(type) {
+  create(type: "draft"): DraftsDoc;
+  create(type: "sheet"): UlyssesDoc;
+  create(type: "note"): BearDoc;
+  create(type: ConversionTarget): UlyssesDoc | BearDoc;
+  create(type: string): PipelineDoc | false;
+  create(type: string): PipelineDoc | false {
     switch (type.toLowerCase()) {
       case "draft":
         return new DraftsDoc(this.#dependencyProvider, this.#settings.draftsDoc);
@@ -69,11 +77,10 @@ class DocumentFactory {
         return new UlyssesDoc(this.#dependencyProvider, this.#settings.ulyssesDoc);
         break;
       case "note":
-        return new BearDoc(this.#dependencyProvider, this.#settings.bearDoc);
+        return new BearDoc(this.#dependencyProvider);
         break;
       default:
-        return this.#ui.displayErrorMessage({
-          errorMessage: `Could not create doc with type: ${type}`,
+        return this.#ui.displayErrorMessage(`Could not create doc with type: ${type}`, {
           class: "DocumentFactory",
           function: "create()",
           type: type,
@@ -81,7 +88,26 @@ class DocumentFactory {
     }
   }
 
-  #promptForDocID(docIDType) {
+  static #namesNoDocument(record: DocRecord): boolean {
+    return record.Title != undefined && !record.docID;
+  }
+
+  #reportMissingDocID(record: DocRecord): undefined {
+    const message = `"${record.Title}" has no document ID in NocoDB. Add it there, then try again.`;
+    this.#ui.displayAppMessage("error", message, {
+      errorMessage: message,
+      class: "DocumentFactory",
+      function: "load()",
+      docIDType: record.docIDType,
+    });
+    return undefined;
+  }
+
+  static #draftNotFound(doc: PipelineDoc): boolean {
+    return doc instanceof DraftsDoc && doc.workingDraft == undefined;
+  }
+
+  #promptForDocID(docIDType: DocIDType): string | void {
     const { menuSettings } = this.#settings.promptForDocID;
 
     menuSettings.menuTitle = `${menuSettings.menuTitle} ${docIDType}`;
@@ -96,14 +122,5 @@ class DocumentFactory {
     if (menu.show() == false) return DraftsRuntime.cancel();
 
     return this.#ui.utilities.getTextFieldValueFromMenu(menu);
-  }
-
-  #checkForDocIDType(record) {
-    if (record.docIDType != undefined) return record.docIDType;
-    if (record.fields?.DraftsID != undefined) return "DraftsID";
-    if (record.fields?.UlyssesID != undefined) return "UlyssesID";
-    if (record.fields?.BearID != undefined) return "BearID";
-
-    return undefined;
   }
 }

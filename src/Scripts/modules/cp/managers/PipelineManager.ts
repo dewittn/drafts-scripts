@@ -23,7 +23,8 @@ class PipelineManager extends BaseManager {
     }
     if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
-    if (this.#docIsInPipeline()) return this.#restorePipelineTags(this.activeDoc, docExistsMessage);
+    const existing = this.db.retrieveRecordByDocID(this.activeDoc);
+    if (existing != undefined) return this.#restorePipelineTags(this.activeDoc, existing, docExistsMessage);
 
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.addDocument()");
@@ -34,15 +35,15 @@ class PipelineManager extends BaseManager {
       return false;
     }
 
-    if (this.activeDoc.statusIsNotSet) {
-      this.activeDoc.status = this.statuses.select(this.activeDoc.title);
-    }
+    const pickStatus = this.activeDoc.statusIsNotSet;
+    const pickDestination = this.activeDoc.destinationIsNotSet;
+    const status = pickStatus ? this.statuses.select(this.activeDoc.title) : this.activeDoc.status;
+    if (status == undefined) return DraftsRuntime.cancel();
+    const destination = pickDestination ? this.destinations.select(this.activeDoc.title) : this.activeDoc.destination;
+    if (destination == undefined) return DraftsRuntime.cancel();
 
-    if (this.activeDoc.destinationIsNotSet) {
-      this.activeDoc.destination = this.destinations.select(
-        this.activeDoc.title
-      );
-    }
+    if (pickStatus) this.activeDoc.status = status;
+    if (pickDestination) this.activeDoc.destination = destination;
 
     if (!this.#updateDatabase()) {
       return this.displayAppMessage("error", errorMessage, {
@@ -86,11 +87,11 @@ class PipelineManager extends BaseManager {
     if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
     const record = this.db.retrieveRecordByDocID(this.activeDoc);
-    if (record == undefined) {
-      this.addDocument("DraftsID", uuid);
+    if (this.db.databaseError) {
+      return this.throwDBError("PipelineManager.convertDraft()");
     }
-
-    this.activeDoc.record = record;
+    if (record == undefined && this.addDocument("DraftsID", uuid) != true) return;
+    if (record != undefined) this.activeDoc.record = record;
 
     const { newDocType } = this.destinations.lookupDocConvertionData(
       this.activeDoc.destination
@@ -110,21 +111,16 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  #restorePipelineTags(doc: PipelineDoc, docExistsMessage: string): boolean {
+  #restorePipelineTags(doc: PipelineDoc, record: PipelineRecord, docExistsMessage: string): boolean {
     if (doc.inPipeline) {
       this.displayAppMessage("info", docExistsMessage);
       return true;
     }
 
-    const record = this.db.currentRecord;
     doc.record = record;
-    if (doc.statusIsNotSet) doc.status = record?.Status;
+    if (doc.statusIsNotSet) doc.status = record.Status;
     doc.inPipeline = true;
     return true;
-  }
-
-  #docIsInPipeline(): boolean {
-    return this.db.docIsInPipeline(this.activeDoc);
   }
 
   #updateDatabase(): ContentRecord | false {
@@ -135,7 +131,7 @@ class PipelineManager extends BaseManager {
     return this.recent.save(this.activeDoc);
   }
 
-  #convertActiveDoc(newDocType: string | undefined): boolean | void {
+  #convertActiveDoc(newDocType: ConversionTarget | undefined): boolean | void {
     if (this.activeDoc == undefined || newDocType == undefined) {
       return false;
     }
@@ -143,13 +139,10 @@ class PipelineManager extends BaseManager {
     const errorMessage = "Document could not be created!";
 
     const newDoc = this.documentFactory.create(newDocType);
-    if (newDoc == undefined || newDoc == false) {
-      return false;
-    }
 
     newDoc.status = this.activeDoc.status;
     newDoc.destination = this.activeDoc.destination;
-    newDoc.content = this.activeDoc.content;
+    newDoc.content = this.activeDoc.content ?? "";
 
     if (newDoc.save() == false) {
       return this.displayAppMessage("error", errorMessage, {
@@ -157,7 +150,7 @@ class PipelineManager extends BaseManager {
         class: "PipelineManager",
         function: "#convertActiveDoc()",
         docType: newDoc.docIDType,
-        stackTrace: newDoc?.stackTrace,
+        stackTrace: "stackTrace" in newDoc ? newDoc.stackTrace : undefined,
       });
     }
 

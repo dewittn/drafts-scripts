@@ -40,10 +40,11 @@ class StatusManager extends BaseManager {
       return { action: "addToPipeline", docID, docIDType };
     }
 
-    this.activeDoc.record = this.db.retrieveRecordByDocID(this.activeDoc);
+    const record = this.db.retrieveRecordByDocID(this.activeDoc);
     if (this.db.databaseError) {
       return this.throwDBError("StatusManager.updateStatus()");
     }
+    this.activeDoc.record = record;
 
     menuSettings["menuItems"] = this.statuses.generateStatusMenuItems(
       this.activeDoc.status
@@ -85,6 +86,9 @@ class StatusManager extends BaseManager {
     const record = this.db.retrieveRecordByDocID(docData);
     const errorMessage = "No record found with that Target ID!";
 
+    if (this.db.databaseError) {
+      return this.throwDBError("StatusManager.syncStatusFromDatabase()");
+    }
     if (record == undefined) {
       return this.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,

@@ -3,7 +3,9 @@
 Status: Phases 1 to 4 and the core of Phase 5 are complete and merged into `dev` (2026-12-04).
 The in-between BVR classes are typed and merged into `dev` (2026-12-05, PR #18), and a stock
 language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
-plugin install, which the user does per machine, and the rest of Phase 6. Decisions are under "Decided on 2026-12-04" and "Decided on
+plugin install, which the user does per machine, and the rest of Phase 6. The Content Pipeline
+documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
+Decisions are under "Decided on 2026-12-04" and "Decided on
 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -59,6 +61,14 @@ The user answered the four BVR line questions.
 3. **Record Attendance puts today's date back** on a roster `_For:` line that has none.
 4. **Cancelling the date prompt stops Record Game Score.** Nothing is recorded.
 
+The user also answered the two Content Pipeline questions the same day:
+
+5. **Status and destination are required once a document is in the pipeline.** A NocoDB record
+   without one stops the run with an error naming it. A document being added gets them on add.
+   Title stays optional; a missing one is empty text, never "undefined".
+6. **Nothing converts back into a draft.** Drafts is where writing starts; it always ends up
+   somewhere else. Destinations convert only to a sheet or a note.
+
 ### How to judge what is left
 
 Decided with the user on 2026-12-03. The question for every remaining phase is whether it
@@ -98,18 +108,20 @@ Three limits to keep in view:
 ### Where things stand (2026-12-05)
 
 - Phases 1 to 4 and the core of Phase 5 are done and on `dev`. The first round of Phase 6, the
-  BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). Nothing is
-  open on a branch.
+  BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). The second
+  round, the Content Pipeline documents, `NocoController` and `CloudFS`, is synced,
+  tested by the user in Drafts (the Ulysses conversion and cancelling the pickers) and merged
+  into `dev` (PR #19). Nothing is open on a branch.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 18 files are `.ts`: `ServiceContainer`, the Content Pipeline core and managers, `BVR`,
-  `Team`, `Season`, `PracticePlan`, `Game` and `Attendance`. Every other file is still `.js` and
-  becomes `.ts` in the round that types it.
+- 26 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
+  `NocoController`, `CloudFS`, `TestFS`, `BVR`, `Team`, `Season`, `PracticePlan`, `Game` and
+  `Attendance`. Every other file is still `.js` and becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 227 errors (`typecheck-findings.md` groups them): 169 in
-  tests, 51 checker limitations, 6 that depend on Drafts behaviour, 1 JSDoc mismatch, and no
-  real-bug candidates. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 216 errors (`typecheck-findings.md` groups them): 174 in
+  tests, 34 checker limitations, 1 real-bug candidate (`newSheet()` with no content or group
+  ID), 6 that depend on Drafts behaviour, and 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -121,7 +133,10 @@ Three limits to keep in view:
    2026-12-05").
 2. [x] **Re-test the LSP gate** with a stock language server (2026-12-05, passed; see "Add
    the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
-3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7.
+3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7. The Content Pipeline
+   documents, `NocoController` and `CloudFS` are typed (2026-12-05, PR #19);
+   the findings that needed no owner answer were fixed the same day, and the rest after the
+   owner's answers (see "Decided on 2026-12-05").
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -429,7 +444,7 @@ Notes on estimate:
 | 3. Guardrails | ~5-8 hrs | | |
 | 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
 | 5. Core types | ~4-6 hrs | ~4 hrs | Agent session, 2026-12-04, including the fix rounds from the owner questions and the settings check. Merged the same day |
-| 6. Remaining types | ~4-6 hrs | | |
+| 6. Remaining types | ~4-6 hrs | ~3.5 hrs so far | Agent session, 2026-12-05: the BVR line (`Season`, `PracticePlan`, `Game`, `Attendance`), its three fix rounds and two roster date fixes from the user's Drafts test (PR #18), then the Content Pipeline documents, `NocoDB` and `CloudFS` with four fix rounds (PR #19). Both merged the same day |
 | 7. Test infra | ~1.5-3 hrs | | |
 | **Total** | **~21-33 hrs** | | |
 
@@ -846,7 +861,7 @@ and the three document classes, `NocoController`, `Settings` and `DataFile` in `
 ### Add the LSP plugin (after Phase 5)
 
 Gives agents find-references, go-to-definition and call hierarchy through Claude Code's
-`LSP` tool. Install: `npm install -g typescript-language-server typescript`, then
+`LSP` tool. Install: `bun add -g typescript-language-server typescript`, then
 `/plugin install typescript-lsp@claude-plugins-official` (the plugin and the binary are per
 machine; `--scope project` only records that the repo wants it).
 
@@ -884,7 +899,9 @@ scope, so its JSDoc types and calls resolve. In `Library/Tests` one call is miss
 `edit-game-test.js:238` calls `team.season.recordRow()` on a fake team the test casts to `any`,
 which nothing can resolve. The gate passes.
 
-- [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`
+- [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`. The stock
+  language service check passed on 2026-12-05 (above), so what is left is the user's install on
+  each machine and this one confirming call through the plugin
 - [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
   it and type the missing dependencies first
 - [ ] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
@@ -902,11 +919,12 @@ which nothing can resolve. The gate passes.
 Incremental. Can stop at any point — each module is independent. Start with the BVR line,
 `Season`, `PracticePlan`, `Game` and `Attendance` first, because the LSP gate waits on them.
 Then `DocumentFactory` and the document classes, `NocoController`, and `Settings` and
-`DataFile` in `CloudFS.js`, whose looseness hides the most.
+`DataFile` in `CloudFS`, whose looseness hides the most.
 
 - [ ] Convert `shared/libraries/` (ulysses-v2, bear, DraftsUI, etc.)
-- [ ] Convert `modules/cp/documents/` (DocumentFactory + document types)
-- [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`
+- [x] Convert `modules/cp/documents/` (DocumentFactory + document types) (2026-12-05)
+- [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
+  `filesystems/` done 2026-12-05
 - [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
   `PracticePlan`, `Game` and `Attendance` done 2026-12-05
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
@@ -932,6 +950,33 @@ today's, cancelling the game date stops Record Game Score, and `Game` no longer 
 candidates left from this round. The user's test in Drafts found the roster date repair missed
 `_For_`, `_for_` and a deleted line; it now rewrites any leftover of the line and puts back a
 deleted one (8bccd80, 3880857).
+
+**Result (2026-12-05), merged into `dev` (PR #19).** `DocumentFactory`, the four document
+classes, `NocoController`, `CloudFS` (with `DataFile` and `Settings`) and `TestFS` are `.ts` and
+transpile to the same code as their `.js` did. `NocoController` implements `PipelineDatabase` and
+`CloudFS` implements `PipelineFileSystem`; `DocumentFactory.create()` has one overload per
+document type. A file read returns `unknown` now, so each reader names the shape it expects.
+The five casts where settings and data files load stay: types cannot know a JSON file's shape,
+and four of them are checked through their settings sources. One more cast names the forms file
+in `BVR`, which was an unchecked `any`. `bun run test:scripts` reads `CloudFS.ts` through
+`transpileScript()` now. No behaviour changed and no flow recording moved. The baseline went
+from 227 to 285: 50 real-bug candidates (20 of them a missing title, status or destination), 14
+checker limitations, 2 settings keys no code reads and 5 test fakes; 13 entries cleared.
+`typecheck-findings.md` lists each, with an owner question or default fix. A fix round the same
+day took the baseline to 247: cancelled pickers and prompts stop quietly, a sheet or note that
+does not load shows one error and stops, `newSheet()` no longer throws on an error reply, a file
+name with no extension reads as text, the unread settings and code are gone, and the neutral
+rewrites cleared 18 checker limitations, each fix with a test that fails on the old code. Left:
+a missing title, status or destination (20) and converting to a draft (1) for the owner, and
+Ulysses calls before a sheet has an ID (11) for the lead. After the owner's answers the same day
+the baseline is 226: a NocoDB record with no status or destination stops the run with one error
+naming it, documents always have a status and destination as text, a missing title is empty
+text, and no conversion makes a draft. The 11 Ulysses entries are left. A further round the
+same day took the baseline to 216: the status and destination pickers can be cancelled again
+from every caller and stop quietly with nothing saved, a record with no document ID stops with
+one error before any Ulysses call, Convert Draft stops when the draft was not added, and
+`UlyssesDoc` skips each call until the sheet has an ID. One Ulysses entry is left, `newSheet()`
+with no content or group ID.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

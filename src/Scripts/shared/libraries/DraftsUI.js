@@ -233,6 +233,12 @@ class DraftsUI {
     this.buildMenu({ ...DraftsUI.debugDialog, menuMessage: message }).show();
   }
 
+  /**
+   * @param {AppMessageType} type
+   * @param {string} message
+   * @param {ErrorDetails} [stackTrace]
+   * @returns {undefined}
+   */
   displayAppMessage(type, message, stackTrace) {
     const alwaysLogged = type == "warning" || type == "error";
     if (alwaysLogged || stackTrace != undefined) this.#updateDraftLog(message, stackTrace);
