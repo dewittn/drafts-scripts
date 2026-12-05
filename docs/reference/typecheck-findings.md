@@ -133,11 +133,22 @@ wording, because their `currentSeasonData` is now checked against the season typ
 totals before this round gave 53 checker limitations, but the rows summed to 50, the figure
 carried forward here.
 
+Updated 2026-12-05 (fix round, `feature/bvr-line-types`): 263 errors in 243 entries. The BVR
+line findings that needed no owner answer were fixed, each with a test or flow. Record
+Attendance, Bus Ride Home, Clear Attendance and Copy Player Names stop after the missing roster
+error instead of failing on the unset draft (27). Message tags are built without the `"Message"`
+key (1). An empty start date counts as none, and `PracticePlan.weekNumber` names it instead of
+failing on the parse (1). Twelve checker limitations were rewritten without changing behaviour:
+both `catch (error)` reads, the five values read again after their check, `practicePlans` in
+Delete Practice Plan, the dry-run message (its mark is now typed with a `message`),
+`Game.recordScore` and the roster label in Update Roster. The lazy `bvr` and `team` getters were
+left, because `weekly-schedule-test.js:113` builds games with `Game.fromJSON(undefined, ...)`.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 31 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day. The 31 came with the BVR line conversion of 2026-12-05 and wait on the owner's answers |
+| Real-bug candidates | 2 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day. The BVR line conversion of 2026-12-05 exposed 31; the 2 left wait on the owner's answers |
 | Ambiguous, verify in Drafts | 9 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 93 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 81 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 170 | Test patterns TypeScript cannot follow (214 at baseline) |
 | Settings sources | 0 | A settings source and its declared type disagree. All settled 2026-12-04 |
@@ -182,13 +193,13 @@ All fixed in the BVR fix round of 2026-12-04. See the update note under Error co
 
 ### BVR line conversion (2026-12-05)
 
+The missing roster draft (27), the `"Message"` key (1) and the empty start date (1) were fixed in
+the fix round of 2026-12-05. These two wait on the owner.
+
 | Errors | Where | What goes wrong | Owner question |
 |--------|-------|-----------------|----------------|
-| 27 | `Attendance.attendanceDraft` (`Attendance.ts`: `take`, `toggleBusList`, `clear`, `copyPlayerNames`, `submitted`, `#resetAttendanceDraft` and the getters they use) | `#loadAttendanceDraft()` shows "attendanceDraftID is undefined!" for a team with no roster draft ID, but its callers carry on and read the unset `attendanceDraft`, so Record Attendance, Toggle Bus List, Clear Attendance and Copy Player Names then stop with a script error | None. Default fix (an action stops quietly after its error message): each caller returns when the draft is missing |
-| 1 | `Attendance.#resetAttendanceDraft` (`Attendance.ts:433`) | When the roster's `_For:` line has no `YYYY-MM-DD` date, `replace(undefined, today)` looks for the text "undefined", so today's date is never written. Every run then resets the boxes and stops, and attendance cannot be taken until the date is typed back | Should Record Attendance put today's date back on the `_For:` line? |
+| 1 | `Attendance.#resetAttendanceDraft` (`Attendance.ts:442`) | When the roster's `_For:` line has no `YYYY-MM-DD` date, `replace(undefined, today)` looks for the text "undefined", so today's date is never written. Every run then resets the boxes and stops, and attendance cannot be taken until the date is typed back | Should Record Attendance put today's date back on the `_For:` line? |
 | 1 | `Game.#loadGameDataFromUUID` (`Game.ts:454`) | A season record entry with no `date` becomes an Invalid Date, which reaches the report due date and the Google Form date. `Game.fromJSON` already allows for a missing date | Can a recorded game have no date, for example one carried over from `records.json`? |
-| 1 | `Game.tmplSettingsMessage` (`Game.ts:317`) | Looks up `"Message"` in the team's template settings, which never have that key, so message tags are always the global and game tags. Runtime is fine; the key suggests settings that do not exist | None. Default fix: build the message tags from empty settings, without the key |
-| 1 | `PracticePlan.weekNumber` (`PracticePlan.ts:331`) | An empty `startDate` in `teams.yaml` parses to undefined, and the week count stops with a script error. `#hasStartDate` only rules out a missing date; a team file never holds `""` | None. Default fix: treat an empty start date as missing |
 
 ## Settings sources
 
@@ -225,7 +236,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
-| BVR line conversion (2026-12-05) | 43 | Checker limitation. Runtime is fine; each needs a rewrite, which a conversion round may not make. The rewrites are listed below the table. |
+| BVR line conversion (2026-12-05) | 31 | Checker limitation. Runtime is fine; each needs a rewrite. The twelve neutral ones were made in the fix round of 2026-12-05; the rest are listed below the table. |
 
 Rewrites that clear the BVR line checker limitations. The equivalence gate will not pass
 them, so verify with `bun run test` and the flow recordings.
@@ -241,34 +252,18 @@ them, so verify with `bun run test` and the flow recordings.
   `LegacySeasonStore` and the `records.json` fallback clears all 19. Otherwise narrow on the
   store itself: `isTeamFile` is typed `true` and `false`, so `if (store.isTeamFile)` lets the
   checker see a `TeamFileStore`.
-- **`Team.updateRoster` (1, `Team.ts:373`)** passes `currentSeasonLabel`, which is null only
-  with no current season, after `ensureCurrentSeason()` has ruled that out. Clears if the check
-  hands back the label it checked.
 - **Lazy `bvr` and `team` getters (8)** in all four classes, and the two `new SeasonSetup(this,
   this.#tmplSettings)` calls in `Season` (2). Each getter returns its field after a check the
   checker cannot read: with dependencies the constructor set it, without them the getter creates
   it. Every caller passes dependencies, so the branch without them never runs, and
   `PracticePlan.create()`, the one way to build a class without them, is never called. Make
   `dependencies` required, set the fields in the constructor, and delete the branch and
-  `PracticePlan.create()`. Neutral on every reachable path.
-- **`catch (error)` (2)** in `Season.formLinks` and `Season.#selectStore`. Strict mode types
-  `error` as `unknown`. The only throws on these paths are `Error`s from
-  `DataFile.loadValidated()`. Read `error instanceof Error ? error.message : error`, which is
-  neutral for every `Error`.
-- **A value read again after its check (5).** `Attendance.allPresentAnswer` and
-  `#attendanceFormURL` (4) read `formSettings`, which `submit()` checked first.
-  `PracticePlan.#getCurrentWeek` (1) passes `teamStartDate`, which `#hasStartDate()` checked.
-  Pass the checked value in.
-- **`PracticePlan.delete` and `#pickPlan` (2)** read `practicePlans[planID]`, which `#pickPlan`
-  only reaches when there are plans. Read `practicePlans` once into a local.
-- **`PracticePlan.create` dry-run message (1).** Only the `test` mark has a `message`, and only
-  a dry run reads it. Type the marks as `{ plan: PracticePlanMark; test: PracticePlanMark &
-  { message: string } }` and read the `test` mark in the dry-run branch.
+  `PracticePlan.create()`. Neutral on every reachable path in the scripts, but
+  `weekly-schedule-test.js:113` calls `Game.fromJSON(undefined, ...)`, so that test needs
+  dependencies first.
 - **`Template.draft` (1)** in `PracticePlan.#savePracticePlan`. `Template` sets `draft` from a
   private method its constructor calls, so the checker adds `undefined`. Clears when `Template`
   becomes `.ts`.
-- **`Game.recordScore` (1)** passes `this.score` right after setting `#gameData.score`; the
-  getter hides the assignment. Pass the score it just computed.
 - **`Game.#loadGameDataFromUUID` (1)** turns the stored record's `date` into a `Date` in place
   and returns the record as game data, and the checker keeps the record's `string | Date`.
   Returning a copy instead stops the in-place change to the season record, so check the flows.

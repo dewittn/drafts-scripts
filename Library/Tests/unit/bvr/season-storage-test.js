@@ -291,6 +291,7 @@ test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 8, 13)), 1
 test.assertEqual(PracticePlan.weekNumber("2026-09-07", new Date(2026, 9, 18)), 6, "Oct 18 is week 6");
 test.assertEqual(PracticePlan.weekNumber("2026-11-16", new Date(2027, 0, 4)), 8, "weeks keep counting into January");
 test.assertEqual(PracticePlan.weekNumber("2026-11-16", new Date(2026, 10, 9)), 0, "the week before the start is week 0");
+test.assertThrows(() => PracticePlan.weekNumber("", new Date(2026, 8, 7)), "an empty start date is refused by name", "not a start date");
 
 bvr = mockBVR(teamFixturePath);
 team = mockTeam(bvr);
@@ -416,6 +417,18 @@ test.assertEqual(
   infoMessages(bvr.ui).filter((m) => m.includes("has no start date")).length,
   2,
   "each says the season has no start date",
+);
+
+bvr = mockBVR(teamFixturePath);
+team = mockTeam(bvr, { startDate: "" });
+file = teamFixture();
+file.seasons["2026-fall"].startDate = null;
+team.season.store = new TeamFileStore(file);
+test.assertDoesNotThrow(() => new PracticePlan(team.dependencies).create(), "an empty start date in teams.yaml does not throw");
+test.assertEqual(
+  infoMessages(bvr.ui).filter((m) => m.includes("has no start date")).length,
+  1,
+  "it counts as no start date",
 );
 
 test.section("unusable team file");

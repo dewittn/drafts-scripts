@@ -258,7 +258,7 @@ interface BVRUISections {
   deletePracticePlan: { pickPlan: PromptText; confirmPrompt: PromptText };
   practicePlanWeek: WeekPrompts;
   practicePlanTodos: { dialog: MenuPrompt };
-  practicePlanMarks: Record<"plan" | "test", PracticePlanMark>;
+  practicePlanMarks: { plan: PracticePlanMark; test: PracticePlanMark & { message: string } };
   weeklySchedule: WeekPrompts & {
     lastWeekPage: { menuTitle: string };
     wording: Record<string, string>;

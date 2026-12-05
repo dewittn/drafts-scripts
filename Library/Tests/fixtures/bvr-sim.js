@@ -43,11 +43,12 @@ function bvrSimDrafts() {
 
 /**
  * @param {Record<string, any>} [answers]
- * @param {{ now?: Date, files?: Record<string, unknown>, drafts?: SimDraftSeed[], replies?: SimReplies }} [extra]
+ * @param {{ now?: Date, files?: Record<string, unknown>, drafts?: SimDraftSeed[], replies?: SimReplies, actions?: Record<string, { file: string }> }} [extra]
  * @returns {DraftsSimulator}
  */
-function bvrSimulation(answers = {}, { now = bvrSimNow, files = {}, drafts = [], replies } = {}) {
+function bvrSimulation(answers = {}, { now = bvrSimNow, files = {}, drafts = [], replies, actions } = {}) {
   return new DraftsSimulator({
+    actions,
     now,
     files: { ...bvrSimFiles(), ...files },
     drafts: [...bvrSimDrafts(), ...drafts],

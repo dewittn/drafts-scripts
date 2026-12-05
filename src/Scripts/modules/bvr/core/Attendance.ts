@@ -84,8 +84,8 @@ class Attendance {
     return this.settings.formSettings;
   }
 
-  get allPresentAnswer(): string | undefined {
-    const field = this.formSettings.fields.find((formField) => formField.key == "allPresent");
+  static allPresentAnswer(formSettings: NamedFormSettings): string | undefined {
+    const field = formSettings.fields.find((formField) => formField.key == "allPresent");
     return field?.options?.[0];
   }
 
@@ -101,25 +101,25 @@ class Attendance {
     return this.team.attendanceDraftID;
   }
 
-  get hasBeenRecorded(): boolean {
-    return /\[x\]/.test(this.attendanceDraft.lines[3]);
+  static hasBeenRecorded(attendanceDraft: Draft): boolean {
+    return /\[x\]/.test(attendanceDraft.lines[3]);
   }
 
-  get hasBeenSubmitted(): boolean {
-    return /\[x\]/.test(this.attendanceDraft.lines[4]);
+  static hasBeenSubmitted(attendanceDraft: Draft): boolean {
+    return /\[x\]/.test(attendanceDraft.lines[4]);
   }
 
-  get wasSubmittedToday(): boolean {
+  static isBusList(attendanceDraft: Draft): boolean {
+    return attendanceDraft.lines[2].includes(Attendance.busListMarker);
+  }
+
+  static isOpenDraft(attendanceDraft: Draft): boolean {
+    return draft.uuid == attendanceDraft.uuid;
+  }
+
+  #wasSubmittedToday(attendanceDraft: Draft): boolean {
     const today = this.bvr.formatDateYMD(new Date());
-    return this.hasBeenSubmitted && this.attendanceDraft.lines[2].includes(today);
-  }
-
-  get isBusList(): boolean {
-    return this.attendanceDraft.lines[2].includes(Attendance.busListMarker);
-  }
-
-  get attendanceDraftIsLoaded(): boolean {
-    return draft.uuid == this.attendanceDraft.uuid;
+    return Attendance.hasBeenSubmitted(attendanceDraft) && attendanceDraft.lines[2].includes(today);
   }
 
   get submitSuccess(): string {
@@ -152,20 +152,21 @@ class Attendance {
   }
 
   take(): boolean {
-    this.#loadAttendanceDraft();
+    const attendanceDraft = this.#loadAttendanceDraft();
+    if (attendanceDraft == undefined) return false;
 
-    const attendanceDraftReset = this.#resetAttendanceDraft();
-    this.bvr.pinDraft(this.attendanceDraft);
+    const attendanceDraftReset = this.#resetAttendanceDraft(attendanceDraft);
+    this.bvr.pinDraft(attendanceDraft);
     if (attendanceDraftReset) return false;
 
-    if (this.hasBeenSubmitted) {
+    if (Attendance.hasBeenSubmitted(attendanceDraft)) {
       this.bvr.ui.displayAppMessage("info", this.alreadySubmitted);
       return false;
     }
-    if (!this.attendanceDraftIsLoaded) return false;
+    if (!Attendance.isOpenDraft(attendanceDraft)) return false;
 
     const { menuSettings } = this.bvr.ui.settings("attendanceIsReady");
-    if (this.hasBeenRecorded == false) {
+    if (Attendance.hasBeenRecorded(attendanceDraft) == false) {
       const takeNow = this.bvr.ui.buildMenu(menuSettings);
       if (takeNow.show() == false || takeNow.buttonPressed == "no") {
         return false;
@@ -173,9 +174,9 @@ class Attendance {
     }
 
     const regEx = /\[ \]/g;
-    const lines = this.attendanceDraft.lines.slice(
+    const lines = attendanceDraft.lines.slice(
       5,
-      this.attendanceDraft.lines.length,
+      attendanceDraft.lines.length,
     );
 
     lines.forEach((line) => {
@@ -186,7 +187,8 @@ class Attendance {
   }
 
   submit({ dryRun = false }: { dryRun?: boolean } = {}): void {
-    if (this.formSettings != undefined && this.#submitAttendanceForm() == false) return;
+    const formSettings = this.formSettings;
+    if (formSettings != undefined && this.#submitAttendanceForm(formSettings) == false) return;
     if (this.#sendAttendanceMessage({ dryRun }) == false) return;
 
     this.submitted({ dryRun });
@@ -212,24 +214,24 @@ class Attendance {
   // Attendance form
   // **********************
 
-  #submitAttendanceForm(): boolean {
-    const url = this.#attendanceFormURL();
+  #submitAttendanceForm(formSettings: NamedFormSettings): boolean {
+    const url = this.#attendanceFormURL(formSettings);
     if (url == undefined) return false;
 
     const unexcused = this.#pickUnexcused();
     if (unexcused == undefined) return false;
 
-    this.#openAttendanceForm(url, unexcused);
+    this.#openAttendanceForm(formSettings, url, unexcused);
     return this.#confirmFormSubmitted();
   }
 
-  #attendanceFormURL(): string | undefined {
+  #attendanceFormURL(formSettings: NamedFormSettings): string | undefined {
     const season = this.team.season;
     if (!season.ensureCurrentSeason()) return undefined;
 
-    const url = season.ensureFormURL(this.formSettings.name);
+    const url = season.ensureFormURL(formSettings.name);
     if (url == undefined) {
-      const title = this.formSettings.title || this.formSettings.name;
+      const title = formSettings.title || formSettings.name;
       this.ui.displayAppMessage("info", `No ${title} link for this season, so attendance was not submitted.`);
     }
     return url;
@@ -240,16 +242,16 @@ class Attendance {
     return this.#pickPlayers(this.names, "attendanceForm");
   }
 
-  #openAttendanceForm(url: string, unexcused: string[]): void {
+  #openAttendanceForm(formSettings: NamedFormSettings, url: string, unexcused: string[]): void {
     const formData = {
       hcName: this.globalTemplateTags.hc_name,
       teamName: this.settings.formTeam,
-      ...Attendance.absenceFormData(this.names, unexcused, this.allPresentAnswer),
+      ...Attendance.absenceFormData(this.names, unexcused, Attendance.allPresentAnswer(formSettings)),
     };
 
     if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
     const googleForm = new GoogleForm({
-      settings: { ...this.formSettings, url, postData: false },
+      settings: { ...formSettings, url, postData: false },
       formData,
     });
     googleForm.submit();
@@ -278,19 +280,20 @@ class Attendance {
   }
 
   toggleBusList(): void {
-    this.#loadAttendanceDraft();
-    if (this.wasSubmittedToday == false) {
+    const attendanceDraft = this.#loadAttendanceDraft();
+    if (attendanceDraft == undefined) return;
+    if (this.#wasSubmittedToday(attendanceDraft) == false) {
       return this.ui.displayAppMessage("info", this.displayMsgs.busListNotReady);
     }
 
-    const content = Attendance.flipBusList(this.attendanceDraft.content);
+    const content = Attendance.flipBusList(attendanceDraft.content);
 
-    editor.load(this.attendanceDraft);
+    editor.load(attendanceDraft);
     editor.setText(content);
-    this.attendanceDraft.content = content;
-    this.attendanceDraft.update();
+    attendanceDraft.content = content;
+    attendanceDraft.update();
 
-    const message = this.isBusList ? this.displayMsgs.busListOn : this.displayMsgs.busListOff;
+    const message = Attendance.isBusList(attendanceDraft) ? this.displayMsgs.busListOn : this.displayMsgs.busListOff;
     this.ui.displayAppMessage("info", message);
   }
 
@@ -321,13 +324,14 @@ class Attendance {
   }
 
   clear(): void {
-    this.#loadAttendanceDraft();
-    const content = Attendance.uncheckPlayers(this.attendanceDraft.content);
+    const attendanceDraft = this.#loadAttendanceDraft();
+    if (attendanceDraft == undefined) return;
+    const content = Attendance.uncheckPlayers(attendanceDraft.content);
 
-    editor.load(this.attendanceDraft);
+    editor.load(attendanceDraft);
     editor.setText(content);
-    this.attendanceDraft.content = content;
-    this.attendanceDraft.update();
+    attendanceDraft.content = content;
+    attendanceDraft.update();
 
     this.ui.displayAppMessage("info", this.displayMsgs.attendanceCleared);
   }
@@ -340,8 +344,9 @@ class Attendance {
   }
 
   copyPlayerNames(): void {
-    this.#loadAttendanceDraft();
-    const names = Attendance.playerLines(this.attendanceDraft.content).map((line) => this.bvr.cleanUpName(line));
+    const attendanceDraft = this.#loadAttendanceDraft();
+    if (attendanceDraft == undefined) return;
+    const names = Attendance.playerLines(attendanceDraft.content).map((line) => this.bvr.cleanUpName(line));
 
     const picked = this.#pickPlayers(names, "copyPlayerNames");
     if (picked == undefined) return;
@@ -372,26 +377,30 @@ class Attendance {
     return names.map((name) => `- ${name}`).join("\n");
   }
 
-  #loadAttendanceDraft(): false | void {
+  #loadAttendanceDraft(): Draft | undefined {
     if (this.attendanceDraftID == undefined) {
-      return this.ui.displayErrorMessage("attendanceDraftID is undefined!", {
+      this.ui.displayErrorMessage("attendanceDraftID is undefined!", {
         class: "Attendance",
         function: "#loadAttendanceDraft()",
       });
+      return undefined;
     }
     this.attendanceDraft = this.loadDraft();
+    return this.attendanceDraft;
   }
 
   submitted({ dryRun = false }: { dryRun?: boolean } = {}): void {
+    const attendanceDraft = this.attendanceDraft;
+    if (attendanceDraft == undefined) return;
     if (dryRun == false) this.#runAttendanceShortcut();
-    const content = this.attendanceDraft.content
+    const content = attendanceDraft.content
       .replace(/- \[ \] Recorded/g, "- [x] Recorded")
       .replace(/- \[ \] Submitted/g, "- [x] Submitted");
 
     editor.setText(content);
-    this.attendanceDraft.content = content;
-    this.attendanceDraft.update();
-    this.bvr.unpinDraft(this.attendanceDraft);
+    attendanceDraft.content = content;
+    attendanceDraft.update();
+    this.bvr.unpinDraft(attendanceDraft);
     this.bvr.ui.displayAppMessage("success", this.submitSuccess);
     this.#queueLoadPracticePlan();
   }
@@ -419,21 +428,21 @@ class Attendance {
     DraftsRuntime.queueFoundAction(action, actionDraft);
   }
 
-  #resetAttendanceDraft(): boolean {
+  #resetAttendanceDraft(attendanceDraft: Draft): boolean {
     const dateMatch = /\d{4}-\d{2}-\d{2}/;
-    const dateField = this.attendanceDraft.lines[2];
+    const dateField = attendanceDraft.lines[2];
     const lastTaken = dateMatch.exec(dateField)?.[0];
     const today = this.bvr.formatDateYMD(new Date());
 
     if (lastTaken != today) {
-      this.attendanceDraft.tasks.forEach((task) =>
-        this.attendanceDraft.resetTask(task)
+      attendanceDraft.tasks.forEach((task) =>
+        attendanceDraft.resetTask(task)
       );
-      this.attendanceDraft.content = this.attendanceDraft.content
+      attendanceDraft.content = attendanceDraft.content
         .replace(lastTaken, today)
         .replace(Attendance.busListMarker, "");
 
-      this.attendanceDraft.update();
+      attendanceDraft.update();
       return true;
     }
 

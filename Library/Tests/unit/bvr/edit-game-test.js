@@ -353,6 +353,8 @@ run.game.editGame();
 test.assertEqual(seasonGames(run.file)[0].highlights.includes("Great defense."), true, "highlights are read from the report");
 test.assertEqual(seasonGames(run.file)[0].comments.includes("Bus was late."), true, "and comments");
 test.assertEqual(run.sent.length, 1, "the score texts are re-sent on yes");
+test.assertEqual(run.sent[0].templateTags?.game_score, "5 - 2", "with the game's tags");
+test.assertEqual(run.sent[0].templateTags?.team_name, "Test Team", "and the team's");
 test.assertEqual(run.opened.length, 1, "each score form is opened");
 test.assert(run.opened[0].startsWith("https://docs.google.com/forms/d/e/MS/viewform?usp=pp_url"), "for review, never posted, even for a postData form");
 test.assert(run.opened[0].includes(encodeURIComponent("5 - 2")), "filled in with the new score");

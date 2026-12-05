@@ -1142,167 +1142,6 @@
   },
   {
     "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2345,
-    "message": "Argument of type 'Draft | undefined' is not assignable to parameter of type 'Draft'.   Type 'undefined' is not assignable to type 'Draft'.",
-    "line": "this.bvr.pinDraft(this.attendanceDraft);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2345,
-    "message": "Argument of type 'Draft | undefined' is not assignable to parameter of type 'Draft'.   Type 'undefined' is not assignable to type 'Draft'.",
-    "line": "editor.load(this.attendanceDraft);",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2345,
-    "message": "Argument of type 'Draft | undefined' is not assignable to parameter of type 'Draft'.   Type 'undefined' is not assignable to type 'Draft'.",
-    "line": "this.bvr.unpinDraft(this.attendanceDraft);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const field = this.formSettings.fields.find((formField) => formField.key == \"allPresent\");",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "return /\\[x\\]/.test(this.attendanceDraft.lines[3]);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "return /\\[x\\]/.test(this.attendanceDraft.lines[4]);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "return this.hasBeenSubmitted && this.attendanceDraft.lines[2].includes(today);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "return this.attendanceDraft.lines[2].includes(Attendance.busListMarker);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "return draft.uuid == this.attendanceDraft.uuid;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const lines = this.attendanceDraft.lines.slice(",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.attendanceDraft.lines.length,",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const url = season.ensureFormURL(this.formSettings.name);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const title = this.formSettings.title || this.formSettings.name;",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const content = Attendance.flipBusList(this.attendanceDraft.content);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.attendanceDraft.content = content;",
-    "count": 3
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.attendanceDraft.update();",
-    "count": 4
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const content = Attendance.uncheckPlayers(this.attendanceDraft.content);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const names = Attendance.playerLines(this.attendanceDraft.content).map((line) => this.bvr.cleanUpName(line));",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const content = this.attendanceDraft.content",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const dateField = this.attendanceDraft.lines[2];",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.attendanceDraft.tasks.forEach((task) =>",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.attendanceDraft.resetTask(task)",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "this.attendanceDraft.content = this.attendanceDraft.content",
-    "count": 2
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
     "code": 2769,
     "message": "No overload matches this call.   The last overload gave the following error.     Argument of type 'string | undefined' is not assignable to parameter of type 'string | RegExp'.       Type 'undefined' is not assignable to type 'string | RegExp'.",
     "line": ".replace(lastTaken, today)",
@@ -1334,20 +1173,6 @@
     "code": 2339,
     "message": "Property 'templateTags' does not exist on type 'TmplSettings'.",
     "line": "msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2345,
-    "message": "Argument of type '\"Message\"' is not assignable to parameter of type 'keyof TeamTemplateSettings'.",
-    "line": "return this.generateTmplSettings(\"Message\");",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2345,
-    "message": "Argument of type 'string[] | undefined' is not assignable to parameter of type 'string[]'.   Type 'undefined' is not assignable to type 'string[]'.",
-    "line": "this.#gameData.result = Game.winLoseOrDraw(this.score);",
     "count": 1
   },
   {
@@ -1401,41 +1226,6 @@
   },
   {
     "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "if (dryRun) return this.bvr.ui.displayAppMessage(\"info\", this.#planMarks(dryRun).message);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "return PracticePlan.weekNumber(this.teamStartDate, this.monday);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2345,
-    "message": "Argument of type 'Date | undefined' is not assignable to parameter of type 'Date'.   Type 'undefined' is not assignable to type 'Date'.",
-    "line": "const weeks = (this.isoMonday(currentDate) - this.isoMonday(start)) / msPerWeek;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const plan = DraftsRuntime.findDraft(this.practicePlans[planID]);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2532,
-    "message": "Object is possibly 'undefined'.",
-    "line": "const plan = Draft.find(this.practicePlans[planID]);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
     "code": 18048,
     "message": "'plan.draft' is possibly 'undefined'.",
     "line": "tags.forEach((tag) => plan.draft.addTag(tag));",
@@ -1467,20 +1257,6 @@
     "code": 2345,
     "message": "Argument of type 'TeamTemplateSettings | undefined' is not assignable to parameter of type 'TeamTemplateSettings'.   Type 'undefined' is not assignable to type 'TeamTemplateSettings'.",
     "line": "return new SeasonEditor(this, new SeasonSetup(this, this.#tmplSettings)).edit();",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Season.ts",
-    "code": 18046,
-    "message": "'error' is of type 'unknown'.",
-    "line": "const message = `${error.message}. Nothing was changed. If iCloud is still syncing, wait and try again.`;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Season.ts",
-    "code": 18046,
-    "message": "'error' is of type 'unknown'.",
-    "line": "const message = `${error.message}. Nothing was changed. If iCloud is still syncing, wait and try again; otherwise restore it from ~/Backups/drafts-bvr.`;",
     "count": 1
   },
   {
@@ -1579,13 +1355,6 @@
     "code": 2339,
     "message": "Property 'attendanceDraftID' does not exist on type 'SeasonData | LegacySeasonData'.   Property 'attendanceDraftID' does not exist on type 'LegacySeasonData'.",
     "line": "const seasonDraft = this.season.currentSeasonData?.attendanceDraftID;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Team.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | null' is not assignable to parameter of type 'string'.   Type 'null' is not assignable to type 'string'.",
-    "line": "const title = Team.rosterTitle(this.abbr, this.season.currentSeasonLabel);",
     "count": 1
   },
   {

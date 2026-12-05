@@ -390,6 +390,19 @@ for (const [label, content] of [
   test.assert(infoMessages(ui).includes("Submit today's attendance before making the bus list."), `${label}: and says to submit first`);
 }
 
+test.section("Attendance with no roster draft");
+
+/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
+({ team, ui } = makeTeam("fixture-ms"));
+/** @type {any} */ (team.season).currentSeasonData = { attendanceDraftID: null };
+editorText.length = 0;
+test.assertEqual(team.takeAttendance(), false, "Record Attendance stops, so nothing is submitted");
+test.assertDoesNotThrow(() => team.toggleBusList(), "Bus Ride Home stops without a script error");
+test.assertDoesNotThrow(() => team.clearAttendance(), "Clear Attendance stops without a script error");
+test.assertDoesNotThrow(() => team.copyPlayerNames(), "Copy Player Names stops without a script error");
+test.assertEqual(ui.getInteractionsByType("error").length, 4, "each shows the missing roster error");
+test.assertDeepEqual(editorText, [], "and nothing reaches the editor");
+
 test.section("Copy Player Names");
 
 const rosterWithBlank = `${attendanceTaken("2026-10-21")}\n- [ ] `;

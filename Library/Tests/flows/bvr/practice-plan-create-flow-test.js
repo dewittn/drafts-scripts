@@ -33,4 +33,16 @@ test.assert(
 );
 test.assertEqual(sim.editor.uuid, planID, "the new plan is open in the editor");
 
+test.section("test plan");
+
+const testSim = bvrSimulation(
+  { "Practice Plan": ["pick", { fields: { date: new Date(2026, 9, 21) } }] },
+  { actions: { "practice-plan-create-test": { file: "bvr/practice-plan-create-test.js" } } },
+);
+testSim.run("practice-plan-create-test", "SIM-PLAN-FU-W6");
+test.assert(
+  testSim.events.includes("message(info): Test plan created. It is not in the season record; trash it when done."),
+  "a test plan says it is a test plan",
+);
+
 test.summary();

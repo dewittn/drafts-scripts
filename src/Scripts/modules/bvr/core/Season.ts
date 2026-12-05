@@ -53,7 +53,7 @@ class Season {
       try {
         this.#formLinks = FormLinkStore.load(this.bvr.formLinksFile);
       } catch (error) {
-        const message = `${error.message}. Nothing was changed. If iCloud is still syncing, wait and try again.`;
+        const message = `${error instanceof Error ? error.message : error}. Nothing was changed. If iCloud is still syncing, wait and try again.`;
         this.ui.displayAppMessage("error", message);
         throw new Error(message);
       }
@@ -255,7 +255,7 @@ class Season {
     try {
       teamFile = TeamFileStore.load(this.teamFilePath);
     } catch (error) {
-      const message = `${error.message}. Nothing was changed. If iCloud is still syncing, wait and try again; otherwise restore it from ~/Backups/drafts-bvr.`;
+      const message = `${error instanceof Error ? error.message : error}. Nothing was changed. If iCloud is still syncing, wait and try again; otherwise restore it from ~/Backups/drafts-bvr.`;
       this.ui.displayAppMessage("error", message);
       throw new Error(message);
     }

@@ -366,11 +366,13 @@ class Team {
 
   updateRoster(): void {
     if (!this.season.ensureCurrentSeason()) return;
+    const seasonLabel = this.season.currentSeasonLabel;
+    if (seasonLabel == undefined) return;
 
     const attendanceDraft = this.#findRosterDraft();
     if (attendanceDraft == undefined) return;
 
-    const title = Team.rosterTitle(this.abbr, this.season.currentSeasonLabel);
+    const title = Team.rosterTitle(this.abbr, seasonLabel);
     const updatedContent = Team.promoteRoster(attendanceDraft.content, title);
     if (updatedContent == undefined) {
       return this.ui.displayAppMessage("info", "Roster has already been updated!");

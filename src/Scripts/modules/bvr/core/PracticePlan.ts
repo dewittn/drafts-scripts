@@ -133,7 +133,7 @@ class PracticePlan {
     this.#savePracticePlan(newPlan, dryRun);
     newPlan.activate();
     this.#unflagPreviousPlan();
-    if (dryRun) return this.bvr.ui.displayAppMessage("info", this.#planMarks(dryRun).message);
+    if (dryRun) return this.bvr.ui.displayAppMessage("info", this.bvr.ui.settings("practicePlanMarks").test.message);
 
     this.#insertPracticePlanLink(newPlan.displayTitle);
   }
@@ -161,10 +161,11 @@ class PracticePlan {
 
   delete(): void {
     if (!this.team.season.ensureCurrentSeason()) return;
-    const planID = this.#pickPlan();
+    const plans = this.practicePlans || {};
+    const planID = this.#pickPlan(plans);
     if (planID == undefined) return;
 
-    const plan = DraftsRuntime.findDraft(this.practicePlans[planID]);
+    const plan = DraftsRuntime.findDraft(plans[planID]);
     const title = plan == undefined ? planID : plan.displayTitle;
     if (!this.#confirmDelete(title)) return;
 
@@ -207,8 +208,8 @@ class PracticePlan {
     this.coachingDocument.addPlanLink(this.teamName, title);
   }
 
-  #pickPlan(): string | undefined {
-    const planIDs = PracticePlan.newestFirst(Object.keys(this.practicePlans || {}));
+  #pickPlan(plans: PracticePlanIDs): string | undefined {
+    const planIDs = PracticePlan.newestFirst(Object.keys(plans));
     if (planIDs.length == 0) {
       this.bvr.ui.displayAppMessage("info", `${this.teamName} has no practice plans this season.`);
       return undefined;
@@ -216,7 +217,7 @@ class PracticePlan {
 
     const { pickPlan } = this.bvr.ui.settingsCopy("deletePracticePlan");
     const menuItems = planIDs.map((planID): MenuItem => {
-      const plan = Draft.find(this.practicePlans[planID]);
+      const plan = Draft.find(plans[planID]);
       const name = plan == undefined ? `${planID} (draft not found)` : plan.displayTitle;
       return { type: "button", data: { name, value: planID } };
     });
@@ -257,7 +258,7 @@ class PracticePlan {
   }
 
   #hasStartDate(): boolean {
-    if (this.teamStartDate != undefined) return true;
+    if (this.teamStartDate) return true;
 
     this.bvr.ui.displayAppMessage(
       "info",
@@ -267,7 +268,7 @@ class PracticePlan {
   }
 
   #getCurrentWeek(): number {
-    return PracticePlan.weekNumber(this.teamStartDate, this.monday);
+    return PracticePlan.weekNumber(this.teamStartDate ?? "", this.monday);
   }
 
   // **********************
@@ -327,6 +328,7 @@ class PracticePlan {
   static weekNumber(startDate: string, currentDate: Date = new Date()): number {
     if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
     const start = BVRUtilities.parseDateYMD(startDate);
+    if (start == undefined) throw new Error(`"${startDate}" is not a start date (YYYY-MM-DD)`);
     const msPerWeek = 7 * 24 * 60 * 60 * 1000;
     const weeks = (this.isoMonday(currentDate) - this.isoMonday(start)) / msPerWeek;
     return Math.floor(weeks) + 1;

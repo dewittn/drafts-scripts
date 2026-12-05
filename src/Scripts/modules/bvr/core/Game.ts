@@ -314,7 +314,8 @@ class Game {
   }
 
   get tmplSettingsMessage(): TmplSettings {
-    return this.generateTmplSettings("Message");
+    if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
+    return new TmplSettings(this.gblTmplSettings, {}, this);
   }
 
   // **********************
@@ -395,10 +396,9 @@ class Game {
     if (scorePrompt.show() == false) return false;
 
     const pickerValues: number[] = scorePrompt.fieldValues[pickerData.name];
-    this.#gameData.score = pickerValues.map((value, i) => {
-      return pickerColums[i][value];
-    });
-    this.#gameData.result = Game.winLoseOrDraw(this.score);
+    const score = pickerValues.map((value, i) => pickerColums[i][value]);
+    this.#gameData.score = score;
+    this.#gameData.result = Game.winLoseOrDraw(score);
     return true;
   }
 
