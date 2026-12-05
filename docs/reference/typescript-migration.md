@@ -2,9 +2,10 @@
 
 Status: Phases 1 to 4 and the core of Phase 5 are complete and merged into `dev` (2026-12-04).
 The in-between BVR classes are typed on `feature/bvr-line-types` (2026-12-05), and a stock
-language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
-owner's answers for that round, the plugin install, then the rest of Phase 6. Decisions are
-under "Decided on 2026-12-04".
+language service now finds every caller in `src/` (see "Add the LSP plugin"). The owner's
+answers for that round are in and fixed. Next are the sync and merge of that branch, the plugin
+install, then the rest of Phase 6. Decisions are under "Decided on 2026-12-04" and "Decided on
+2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -46,6 +47,18 @@ rewrite its `require` calls.
 Drafts actions the user removes by hand, all already broken: "Auible Scrapper" (Beta Scripts),
 "AirTable Connect", "AirTable Extend ATRecord" and "New Document (Ulysses)" (Content Pipeline).
 The last three require files under `cp/tests/` that are not in the repo.
+
+### Decided on 2026-12-05
+
+The user answered the four BVR line questions.
+
+1. **The `records.json` fallback is deleted.** Every team has a team file. A team without one
+   gets an empty one that only Start New Season saves; other actions say the team has no team
+   file and stop. `bvr:migrate` keeps reading and writing the old files.
+2. **A recorded game always has a date.** A stored game without one is reported by name and
+   the action stops.
+3. **Record Attendance puts today's date back** on a roster `_For:` line that has none.
+4. **Cancelling the date prompt stops Record Game Score.** Nothing is recorded.
 
 ### How to judge what is left
 
@@ -94,9 +107,9 @@ Three limits to keep in view:
   `Team`, `Season`, `PracticePlan`, `Game` and `Attendance`. Every other file is still `.js` and
   becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 252 errors (`typecheck-findings.md` groups them): 169 in
-  tests, 71 checker limitations, 2 real-bug candidates waiting on the owner, 9 that depend on
-  Drafts behaviour, 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 227 errors (`typecheck-findings.md` groups them): 169 in
+  tests, 51 checker limitations, 6 that depend on Drafts behaviour, 1 JSDoc mismatch, and no
+  real-bug candidates. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -104,8 +117,8 @@ Three limits to keep in view:
 
 1. [x] **Convert the in-between BVR classes first:** `Season`, `PracticePlan`, `Game`,
    `Attendance` (2026-12-05, `feature/bvr-line-types`). The findings that needed no owner
-   answer were fixed the same day. Next for this round: the owner's answers and their fixes,
-   then sync and merge.
+   answer were fixed the same day, and the rest after the owner's answers (see "Decided on
+   2026-12-05"). Next for this round: sync and merge.
 2. [x] **Re-test the LSP gate** with a stock language server (2026-12-05, passed; see "Add
    the LSP plugin"). Give the user the two install commands, since the plugin is per machine.
 3. **The rest of Phase 6**, in the order under "Phase 6", then Phase 7.
@@ -912,7 +925,11 @@ LSP plugin"). A fix round the same day took the baseline to 263: the missing ros
 `"Message"` key, the empty start date and twelve neutral checker rewrites, each with a test or
 flow, and no flow recording changed. A second round made the four classes require their
 dependencies and deleted the branch that built a `BVR` or `Team` without them, taking the
-baseline to 252. Left for the owner: 2 real-bug candidates and the `records.json` store union.
+baseline to 252. A third round applied the owner's answers: the `records.json` fallback and
+`LegacySeasonStore` are gone, a stored game's date is required, a roster with no date gets
+today's, cancelling the game date stops Record Game Score, and `Game` no longer calls
+`Calendar.find()` or `Draft.find()` with nothing to find. The baseline is 227, with no real-bug
+candidates left from this round.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

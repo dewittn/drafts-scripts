@@ -11,10 +11,6 @@ interface BVRSettings {
   dirPrefix?: string;
   uiSettingsFile: string;
   teamSettingsFile: string;
-  ppSettingsFile: string;
-  recordsFile: string;
-  ppDataFile?: string;
-  ppData?: DataFile;
   teamFilesDir?: string;
   formLinksFile?: string;
   staffFile: string;
@@ -296,7 +292,7 @@ interface GameRecord {
   calLocation?: string;
   opponent?: string;
   location?: string;
-  date?: string | Date;
+  date: string | Date;
   score?: string[];
   result?: GameResult;
   formattedDate?: string;
@@ -309,7 +305,7 @@ interface GameRecord {
 }
 
 interface GameData extends Omit<GameRecord, "date"> {
-  date?: Date;
+  date: Date;
 }
 
 interface CalendarGameTitle {
@@ -359,10 +355,3 @@ interface SeasonData {
   practicePlans?: PracticePlanIDs;
 }
 
-interface LegacySeasonData {
-  seasonRecordData?: GameRecord[];
-  seasonRecordDraftID?: string;
-  formURLs?: FormURLs;
-}
-
-type SeasonStore = TeamFileStore | LegacySeasonStore;

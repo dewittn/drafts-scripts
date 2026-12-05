@@ -869,29 +869,29 @@
   },
   {
     "file": "Library/Tests/unit/bvr/season-storage-test.js",
-    "code": 2322,
-    "message": "Type '{ attendanceDraftID: string; }' is not assignable to type 'SeasonData | LegacySeasonData'.   Type '{ attendanceDraftID: string; }' is missing the following properties from type 'SeasonData': label, startDate, endDate, recipients, and 3 more.",
+    "code": 2740,
+    "message": "Type '{ attendanceDraftID: string; }' is missing the following properties from type 'SeasonData': label, startDate, endDate, recipients, and 3 more.",
     "line": "realTeam.season = { currentSeasonData: { attendanceDraftID: \"ROSTER-FROM-SEASON\" } };",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/season-storage-test.js",
-    "code": 2322,
-    "message": "Type '{ attendanceDraftID: null; }' is not assignable to type 'SeasonData | LegacySeasonData'.   Type '{ attendanceDraftID: null; }' is missing the following properties from type 'SeasonData': label, startDate, endDate, recipients, and 3 more.",
+    "code": 2740,
+    "message": "Type '{ attendanceDraftID: null; }' is missing the following properties from type 'SeasonData': label, startDate, endDate, recipients, and 3 more.",
     "line": "realTeam.season = { currentSeasonData: { attendanceDraftID: null } };",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/season-storage-test.js",
     "code": 2740,
-    "message": "Type '{ currentSeasonData: undefined; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 43 more.",
+    "message": "Type '{ currentSeasonData: undefined; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 41 more.",
     "line": "realTeam.season = { currentSeasonData: undefined };",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/bvr/team-actions-test.js",
     "code": 2740,
-    "message": "Type '{ currentSeasonID: string; currentSeasonLabel: string; currentSeasonData: { attendanceDraftID: string; }; currentSeasonRecord: any[]; ensureCurrentSeason: () => boolean; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 39 more.",
+    "message": "Type '{ currentSeasonID: string; currentSeasonLabel: string; currentSeasonData: { attendanceDraftID: string; }; currentSeasonRecord: any[]; ensureCurrentSeason: () => boolean; }' is missing the following properties from type 'Season': #bvr, #team, #tmplSettings, #store, and 37 more.",
     "line": "team.season = stubSeason();",
     "count": 1
   },
@@ -1120,45 +1120,10 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2769,
-    "message": "No overload matches this call.   The last overload gave the following error.     Argument of type 'string | undefined' is not assignable to parameter of type 'string | RegExp'.       Type 'undefined' is not assignable to type 'string | RegExp'.",
-    "line": ".replace(lastTaken, today)",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2322,
-    "message": "Type 'GameRecord' is not assignable to type 'GameData'.   Types of property 'date' are incompatible.     Type 'string | Date | undefined' is not assignable to type 'Date | undefined'.       Type 'string' is not assignable to type 'Date'.",
-    "line": "return gameData;",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/bvr/core/Game.ts",
     "code": 2339,
     "message": "Property 'templateTags' does not exist on type 'TmplSettings'.",
     "line": "msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "const calendar = GameCalendar.find(this.team.calendar);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "const cal = Calendar.find(this.team.calendar);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2345,
-    "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.   Type 'undefined' is not assignable to type 'string'.",
-    "line": "const gameReportDraft = Draft.find(this.draftID);",
     "count": 1
   },
   {
@@ -1169,101 +1134,10 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2769,
-    "message": "No overload matches this call.   Overload 1 of 4, '(value: string | number | Date): Date', gave the following error.     Argument of type 'string | Date | undefined' is not assignable to parameter of type 'string | number | Date'.       Type 'undefined' is not assignable to type 'string | number | Date'.   Overload 2 of 4, '(value: string | number): Date', gave the following error.     Argument of type 'string | Date | undefined' is not assignable to parameter of type 'string | number'.       Type 'undefined' is not assignable to type 'string | number'.",
-    "line": "gameData.date = new Date(gameData.date);",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
     "code": 18048,
     "message": "'plan.draft' is possibly 'undefined'.",
     "line": "tags.forEach((tag) => plan.draft.addTag(tag));",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonEditor.js",
-    "code": 2339,
-    "message": "Property 'practicePlans' does not exist on type 'SeasonData | LegacySeasonData'.   Property 'practicePlans' does not exist on type 'LegacySeasonData'.",
-    "line": "const plans = entry.practicePlans || {};",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonEditor.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.updateSeason(season.currentSeasonID, { attendanceDraftID: roster.draftID });",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonEditor.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "if (seasonChanged) this.#store.updateSeason(this.#season.currentSeasonID, { ...fields, formURLs });",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2339,
-    "message": "Property 'hasTeamData' does not exist on type 'SeasonStore'.   Property 'hasTeamData' does not exist on type 'TeamFileStore'.",
-    "line": "if (!this.#season.usesTeamFile && this.#store.hasTeamData) return this.#startLegacySeason();",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2339,
-    "message": "Property 'setCurrentSeason' does not exist on type 'SeasonStore'.   Property 'setCurrentSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.setCurrentSeason(details.seasonID);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.updateSeason(seasonID, fields);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2339,
-    "message": "Property 'setCurrentSeason' does not exist on type 'SeasonStore'.   Property 'setCurrentSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.setCurrentSeason(seasonID);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.updateSeason(seasonID, { attendanceDraftID: rosterBefore });",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.updateSeason(seasonID, { attendanceDraftID: roster.draftID });",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2551,
-    "message": "Property 'hasSeason' does not exist on type 'SeasonStore'. Did you mean 'season'?   Property 'hasSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "if (this.#season.usesTeamFile && this.#store.hasSeason(details.seasonID)) {",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2551,
-    "message": "Property 'addSeason' does not exist on type 'SeasonStore'. Did you mean 'season'?   Property 'addSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "this.#store.addSeason(details.seasonID, {",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/SeasonSetup.js",
-    "code": 2551,
-    "message": "Property 'seasonFor' does not exist on type 'SeasonStore'. Did you mean 'season'?   Property 'seasonFor' does not exist on type 'LegacySeasonStore'.",
-    "line": "const entry = this.#store.seasonFor(seasonID);",
     "count": 1
   },
   {
@@ -1275,44 +1149,9 @@
   },
   {
     "file": "src/Scripts/modules/bvr/core/Team.ts",
-    "code": 2339,
-    "message": "Property 'attendanceDraftID' does not exist on type 'SeasonData | LegacySeasonData'.   Property 'attendanceDraftID' does not exist on type 'LegacySeasonData'.",
-    "line": "const seasonDraft = this.season.currentSeasonData?.attendanceDraftID;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Team.ts",
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",
     "line": "const teamNotes = Draft.query(\"\", \"archive\", this.defaultDraftTags);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/TeamEmail.js",
-    "code": 2339,
-    "message": "Property 'teamEmailsDraftID' does not exist on type 'SeasonData | LegacySeasonData'.   Property 'teamEmailsDraftID' does not exist on type 'LegacySeasonData'.",
-    "line": "const draftID = this.#season.currentSeasonData.teamEmailsDraftID;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/TeamEmail.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "season.store.updateSeason(season.currentSeasonID, { teamEmailsDraftID: listDraft.draftID });",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/TeamEmail.js",
-    "code": 2339,
-    "message": "Property 'ccStaff' does not exist on type 'SeasonData | LegacySeasonData'.   Property 'ccStaff' does not exist on type 'LegacySeasonData'.",
-    "line": "const initials = this.#season.currentSeasonData.ccStaff || [];",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/WeeklySchedule.js",
-    "code": 2339,
-    "message": "Property 'endDate' does not exist on type 'SeasonData | LegacySeasonData'.   Property 'endDate' does not exist on type 'LegacySeasonData'.",
-    "line": "const endDate = this.#team.season.currentSeasonData?.endDate;",
     "count": 1
   },
   {
@@ -1327,20 +1166,6 @@
     "code": 2339,
     "message": "Property 'submitPath' does not exist on type 'Function'.",
     "line": "return this.constructor.submitPath;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/utils/SeasonFormLinks.js",
-    "code": 2339,
-    "message": "Property 'updateSeason' does not exist on type 'SeasonStore'.   Property 'updateSeason' does not exist on type 'LegacySeasonStore'.",
-    "line": "store.updateSeason(seasonID, { formURLs: remaining });",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/utils/SeasonFormLinks.js",
-    "code": 2551,
-    "message": "Property 'seasonFor' does not exist on type 'SeasonStore'. Did you mean 'season'?   Property 'seasonFor' does not exist on type 'LegacySeasonStore'.",
-    "line": "const seasonURLs = store.seasonFor(seasonID)?.formURLs || {};",
     "count": 1
   },
   {

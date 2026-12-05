@@ -55,8 +55,8 @@ function makeTeam(teamID, promptResponses = {}) {
     levelSettings: () => ({}),
     formatDateMDY: () => "10-21-2026",
     formatDateYMD: () => "2026-10-21",
+    pinDraft: () => {},
     defaultTemplateFile: "practice-plan.md",
-    ppData: { practicePlanFile: "an-old-template.md" },
     cleanUpName: (line) => line.replace(/^- \[[ x]\]/, "").replace(/\(.*$/, "").trim(),
   };
   ServiceContainer.getInstance().register("bvr", () => bvr, true);
@@ -402,6 +402,20 @@ test.assertDoesNotThrow(() => team.clearAttendance(), "Clear Attendance stops wi
 test.assertDoesNotThrow(() => team.copyPlayerNames(), "Copy Player Names stops without a script error");
 test.assertEqual(ui.getInteractionsByType("error").length, 4, "each shows the missing roster error");
 test.assertDeepEqual(editorText, [], "and nothing reaches the editor");
+
+test.section("roster date line");
+
+test.assertEqual(Attendance.datedLine("_For: _", "2026-12-05"), "_For: 2026-12-05_", "a date line with no date gets today's");
+test.assertEqual(Attendance.datedLine("_For:_", "2026-12-05"), "_For: 2026-12-05_", "also with no space");
+test.assertEqual(Attendance.datedLine("_For: 2026-12-04 · Bus home_", "2026-12-05"), "_For: 2026-12-05 · Bus home_", "an old date is replaced where it sits");
+test.assertEqual(Attendance.datedLine("- [ ] Recorded", "2026-12-05"), "- [ ] Recorded", "a line that is not the date line is left alone");
+
+/** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
+({ team, ui } = makeTeam("fixture-ms"));
+const undatedRoster = { ...fakeDraft("ROSTER", attendanceTaken("2026-10-21").replace("_For: 2026-10-21_", "_For: _")), tasks: [], resetTask: () => true };
+/** @type {any} */ (globalThis).draft = undatedRoster;
+test.assertEqual(team.takeAttendance(), false, "Record Attendance on a roster with no date starts a new day");
+test.assertEqual(undatedRoster.content.split("\n")[2], "_For: 2026-10-21_", "and writes today's date on the _For: line");
 
 test.section("Copy Player Names");
 

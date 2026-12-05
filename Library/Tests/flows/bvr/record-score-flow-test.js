@@ -39,4 +39,12 @@ test.assertEqual(sim.editor.uuid, saved.draftID, "the game report is open in the
 test.assert(report.content.includes("## Score\n\n15 - 11\n"), "the report has the score");
 test.assertDeepEqual(sim.unverified, [], "the season record is the run's own draft, so nothing relies on unverified write-back");
 
+test.section("cancelling the game date");
+
+const cancelSim = bvrSimulation({ "Day of Game": ["other", { cancel: true }] }, { now: new Date(2026, 9, 14, 19, 0) });
+cancelSim.run("Record Game Score", "SIM-SEASON-RECORD");
+const gamesAfterCancel = JSON.parse(cancelSim.readFile("/Library/Data/bvr/teams/fixture-us.json")).seasons["2026-fall"].games;
+test.assertEqual(gamesAfterCancel.length, 1, "cancelling Another Day's date prompt records nothing");
+test.assertEqual(cancelSim.events.filter((event) => event.startsWith("prompt:")).length, 2, "and asks nothing more");
+
 test.summary();

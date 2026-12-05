@@ -416,23 +416,36 @@ class Attendance {
   }
 
   #resetAttendanceDraft(attendanceDraft: Draft): boolean {
-    const dateMatch = /\d{4}-\d{2}-\d{2}/;
-    const dateField = attendanceDraft.lines[2];
-    const lastTaken = dateMatch.exec(dateField)?.[0];
     const today = this.bvr.formatDateYMD(new Date());
+    if (Attendance.lastTaken(attendanceDraft.lines[2]) == today) return false;
 
-    if (lastTaken != today) {
-      attendanceDraft.tasks.forEach((task) =>
-        attendanceDraft.resetTask(task)
-      );
-      attendanceDraft.content = attendanceDraft.content
-        .replace(lastTaken, today)
-        .replace(Attendance.busListMarker, "");
+    attendanceDraft.tasks.forEach((task) =>
+      attendanceDraft.resetTask(task)
+    );
+    attendanceDraft.content = Attendance.withDate(attendanceDraft.content, today)
+      .replace(Attendance.busListMarker, "");
 
-      attendanceDraft.update();
-      return true;
-    }
+    attendanceDraft.update();
+    return true;
+  }
 
-    return false;
+  static datePattern = /\d{4}-\d{2}-\d{2}/;
+
+  static lastTaken(dateLine: string): string | undefined {
+    return Attendance.datePattern.exec(dateLine)?.[0];
+  }
+
+  static withDate(content: string, today: string): string {
+    return `${content}`
+      .split("\n")
+      .map((line, index) => (index == 2 ? Attendance.datedLine(line, today) : line))
+      .join("\n");
+  }
+
+  static datedLine(dateLine: string, today: string): string {
+    const lastTaken = Attendance.lastTaken(dateLine);
+    if (lastTaken != undefined) return dateLine.replace(lastTaken, today);
+    if (dateLine.startsWith("_For:")) return `_For: ${today}_`;
+    return dateLine;
   }
 }

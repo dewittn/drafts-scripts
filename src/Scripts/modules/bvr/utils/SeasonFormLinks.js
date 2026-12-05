@@ -45,7 +45,7 @@ class SeasonFormLinks {
   }
 
   /**
-   * @param {string | number | null} seasonID
+   * @param {string | null} seasonID
    * @returns {void}
    */
   liftSeasonLinks(seasonID) {

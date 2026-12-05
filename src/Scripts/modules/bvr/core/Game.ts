@@ -1,7 +1,7 @@
 class Game {
   #bvr: BVR;
   #team: Team;
-  #gameData: GameData = {};
+  #gameData: Partial<GameData> = {};
   #settings: GameReportSettings | undefined;
   #tmplSettings: TeamTemplateSettings;
   #sport: Sport | undefined;
@@ -16,9 +16,12 @@ class Game {
 
   static fromJSON(dependencies: BVRDependencies, gameData: GameRecord): Game {
     const game = new Game(dependencies, null);
-    const date = gameData.date == undefined ? undefined : new Date(gameData.date);
-    game.#gameData = { ...gameData, date };
+    game.#gameData = Game.#dataFrom(gameData);
     return game;
+  }
+
+  static #dataFrom(record: GameRecord): GameData {
+    return { ...record, date: new Date(record.date) };
   }
 
   static scoreColumns(maxValue: number): string[][] {
@@ -136,7 +139,7 @@ class Game {
     return this.#gameData.date;
   }
 
-  set date(value: Date | undefined) {
+  set date(value: Date) {
     this.#gameData.date = value;
   }
 
@@ -332,12 +335,10 @@ class Game {
     if (picked.game != undefined) return this.#useCalendarGame(picked.game);
 
     const firstValue = menuSettings.menuItems[0]?.data?.value;
-    this.date = picked.choice == firstValue
-      ? new Date()
-      : this.#getDateFromPrompt();
+    const date = picked.choice == firstValue ? new Date() : this.#getDateFromPrompt();
+    if (date == undefined) return false;
 
-    if (this.date == undefined) return false;
-
+    this.date = date;
     this.#gameData.formattedDate = this.bvr.formatDateMDY(this.date);
     this.#readCalendarData();
     return true;
@@ -428,21 +429,18 @@ class Game {
   // Private Functions
   // **********************
 
-  #loadGameDataFromUUID(uuid: string | null): GameData {
+  #loadGameDataFromUUID(uuid: string | null): Partial<GameData> {
     if (uuid == undefined) return {};
 
-    const index = this.currentSeasonRecord.findIndex(
-      (game) => game.draftID == uuid,
-    );
-    if (index == -1) return {};
-
-    const gameData = this.currentSeasonRecord[index];
-    gameData.date = new Date(gameData.date);
-    return gameData;
+    const record = this.currentSeasonRecord.find((game) => game.draftID == uuid);
+    if (record?.date == undefined) return {};
+    return Game.#dataFrom(record);
   }
 
   #unreportedGames(): CalendarGame[] {
-    const calendar = GameCalendar.find(this.team.calendar);
+    const calendarName = this.team.calendar;
+    if (calendarName == undefined) return [];
+    const calendar = GameCalendar.find(calendarName);
     if (calendar == undefined) return [];
     const { count, daysBack } = this.bvr.ui.settings("recordDate");
     return calendar.unreported(new Date(), this.currentSeasonRecord || [], { count, daysBack });
@@ -476,7 +474,9 @@ class Game {
   }
 
   #readCalendarData(): false | void {
-    const cal = Calendar.find(this.team.calendar);
+    const calendarName = this.team.calendar;
+    if (calendarName == undefined) return;
+    const cal = Calendar.find(calendarName);
     if (cal == undefined) return;
 
     const startDate = adjustDate(this.date, "-12 hours");
@@ -520,7 +520,7 @@ class Game {
   }
 
   submitReport(): void {
-    if (!this.team.season.ensureCurrentSeason()) return;
+    if (!this.team.season.ensureCurrentSeason() || !this.team.season.ensureDatedGames()) return;
 
     if (this.submitted) {
       this.ui.displayAppMessage(
@@ -535,7 +535,8 @@ class Game {
       if (this.ui.yesNoPrompt(menuSettings) == "no") return;
     }
 
-    const gameReportDraft = Draft.find(this.draftID);
+    const draftID = this.draftID;
+    const gameReportDraft = draftID == undefined ? undefined : Draft.find(draftID);
     if (gameReportDraft == undefined) {
       return this.ui.displayAppMessage(
         "error",

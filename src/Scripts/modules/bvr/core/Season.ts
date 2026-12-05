@@ -2,7 +2,7 @@ class Season {
   #bvr: BVR;
   #team: Team;
   #tmplSettings: TeamTemplateSettings;
-  #store: SeasonStore | undefined;
+  #store: TeamFileStore | undefined;
   #formLinks: FormLinkStore | undefined;
   #seasonFormLinks: SeasonFormLinks | undefined;
   #dependencies: BVRDependencies;
@@ -27,12 +27,12 @@ class Season {
     return this.#team;
   }
 
-  get store(): SeasonStore {
+  get store(): TeamFileStore {
     if (!this.#store) this.#store = this.#selectStore();
     return this.#store;
   }
 
-  set store(value: SeasonStore) {
+  set store(value: TeamFileStore) {
     this.#store = value;
   }
 
@@ -63,13 +63,8 @@ class Season {
   }
 
   get term(): string | undefined {
-    if (!this.usesTeamFile) return undefined;
     if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
     return FormLinkStore.termFor(this.currentSeasonID);
-  }
-
-  get usesTeamFile(): boolean {
-    return this.store.isTeamFile;
   }
 
   get ui(): UIService<BVRUISections> {
@@ -84,10 +79,6 @@ class Season {
     return [this.team.defaultTag];
   }
 
-  get recordsFile(): string {
-    return this.bvr.recordsFile;
-  }
-
   get teamFilePath(): string {
     return this.bvr.teamFilePath(this.teamID);
   }
@@ -100,7 +91,7 @@ class Season {
     return this.team.name;
   }
 
-  get currentSeasonID(): string | number | null {
+  get currentSeasonID(): string | null {
     return this.store.seasonID;
   }
 
@@ -108,7 +99,7 @@ class Season {
     return this.store.label;
   }
 
-  get currentSeasonData(): SeasonData | LegacySeasonData | undefined {
+  get currentSeasonData(): SeasonData | undefined {
     return this.store.season;
   }
 
@@ -148,16 +139,23 @@ class Season {
   ensureCurrentSeason(): boolean {
     if (this.currentSeasonData != undefined) return true;
 
-    this.ui.displayAppMessage(
-      "error",
-      `${this.teamName} has no current season. Run Start New Season first.`,
-    );
+    const problem = this.store.hasFile ? "has no current season" : "has no team file";
+    this.ui.displayAppMessage("error", `${this.teamName} ${problem}. Run Start New Season first.`);
+    return false;
+  }
+
+  ensureDatedGames(): boolean {
+    const undated = this.currentSeasonRecord.find((game) => game.date == undefined);
+    if (undated == undefined) return true;
+
+    const game = undated.opponent ? `vs ${undated.opponent}` : `draft ${undated.draftID}`;
+    this.ui.displayAppMessage("error", `A game in the season record has no date (${game}). Add its date to the team file, then try again.`);
     return false;
   }
 
   ensureFormURL(formName: string): string | undefined {
     const links = this.seasonFormLinks;
-    if (this.usesTeamFile) links.liftSeasonLinks(this.currentSeasonID);
+    links.liftSeasonLinks(this.currentSeasonID);
 
     const effective = links.effective(formName, this.store.formURLs, this.term);
     if (effective.url) return effective.url;
@@ -238,7 +236,7 @@ class Season {
   // Private Functions
   // **********************
 
-  #selectStore(): SeasonStore {
+  #selectStore(): TeamFileStore {
     if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
     let teamFile;
     try {
@@ -248,27 +246,7 @@ class Season {
       this.ui.displayAppMessage("error", message);
       throw new Error(message);
     }
-    if (teamFile != undefined) return teamFile;
-
-    this.ui.displayAppMessage(
-      "info",
-      `${this.teamName} has not been migrated to a team file yet. Using records.json.`,
-    );
-    return this.#legacyStore();
-  }
-
-  #legacyStore(): LegacySeasonStore {
-    if (typeof LegacySeasonStore == "undefined") require("modules/bvr/storage/LegacySeasonStore.js");
-    return new LegacySeasonStore({
-      teamID: this.teamID,
-      year: new Date().getFullYear(),
-      startDate: this.team.startDate,
-      loadRecords: () => {
-        if (typeof DataFile == "undefined") require("modules/cp/filesystems/CloudFS.js");
-        return new DataFile(this.recordsFile);
-      },
-      loadPracticePlans: () => this.bvr.ppData,
-    });
+    return teamFile ?? TeamFileStore.create(this.teamFilePath, this.teamID);
   }
 
   #appendToRecordsDraft(game: Game): boolean {

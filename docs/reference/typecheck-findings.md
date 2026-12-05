@@ -156,11 +156,23 @@ loads requires `BVR.js` or `Team.js` any more (the removed branch did, through `
 its checker program those classes do not resolve and its fake's `bvr` and `team` go unchecked.
 Actions are unaffected, since each requires `BVR.js` first.
 
+Updated 2026-12-05 (owner answers, `feature/bvr-line-types`): 227 errors in 207 entries. The owner
+answered the four BVR line questions, and each fix has a test. The `records.json` fallback is
+deleted (`LegacySeasonStore`, the `recordsFile`, `ppDataFile` and `ppSettingsFile` settings), so
+`Season.store` is always a `TeamFileStore`: that cleared the 19 store-union errors. A team with no
+team file gets an empty, unsaved one, which only Start New Season saves. A stored game's `date`
+is required, a game is loaded into `Game` as a copy instead of changing the stored record, and a
+game with no date stops Submit Game Report, Edit Game and Weekly Email with an error naming it
+(2). Record Attendance writes today's date on a `_For:` line that has none (1). Cancelling
+Another Day's date prompt stops Record Game Score. `Calendar.find()` and `Draft.find()` are no
+longer called with no name or ID (3, verified in Drafts the same day: both return undefined).
+Two `season-storage-test.js` stubs changed wording again.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 2 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day. The BVR line conversion of 2026-12-05 exposed 31; the 2 left wait on the owner's answers |
-| Ambiguous, verify in Drafts | 9 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 71 | Valid JavaScript TypeScript cannot follow |
+| Real-bug candidates | 0 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too |
+| Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
+| Checker limitations in source | 51 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
 | Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
 | Settings sources | 0 | A settings source and its declared type disagree. All settled 2026-12-04 |
@@ -205,13 +217,8 @@ All fixed in the BVR fix round of 2026-12-04. See the update note under Error co
 
 ### BVR line conversion (2026-12-05)
 
-The missing roster draft (27), the `"Message"` key (1) and the empty start date (1) were fixed in
-the fix round of 2026-12-05. These two wait on the owner.
-
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 1 | `Attendance.#resetAttendanceDraft` (`Attendance.ts:442`) | When the roster's `_For:` line has no `YYYY-MM-DD` date, `replace(undefined, today)` looks for the text "undefined", so today's date is never written. Every run then resets the boxes and stops, and attendance cannot be taken until the date is typed back | Should Record Attendance put today's date back on the `_For:` line? |
-| 1 | `Game.#loadGameDataFromUUID` (`Game.ts:454`) | A season record entry with no `date` becomes an Invalid Date, which reaches the report due date and the Google Form date. `Game.fromJSON` already allows for a missing date | Can a recorded game have no date, for example one carried over from `records.json`? |
+All fixed on 2026-12-05, the last two after the owner's answers. See the update notes under
+Error counts.
 
 ## Settings sources
 
@@ -227,11 +234,9 @@ the "Eval Draft" action.
 | Location | Error | Question |
 |----------|-------|----------|
 | `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.js:43` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
-| `src/Scripts/modules/bvr/core/Game.ts:567` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
+| `src/Scripts/modules/bvr/core/Game.ts:554` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
 | `src/Scripts/modules/cp/templates/AuthorUpdate.js:82,85` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
-| `src/Scripts/modules/bvr/core/Game.ts:611` | `templateTags` does not exist on `TmplSettings` | `TmplSettings` returns a plain settings object from its constructor, so this is likely fine. The checker types `new TmplSettings()` as the empty class. |
-| `src/Scripts/modules/bvr/core/Game.ts:459,493` | `GameCalendar.find()` and `Calendar.find()` get `string \| undefined` | Record Game Score for a team with no `calendar` in `teams.yaml` calls `Calendar.find(undefined)` twice and expects undefined back. Check that it does not throw. `PracticePlan` skips the call when there is no calendar name, which is the fix if it does. Verified 2026-12-05 with an Eval Draft probe: both return `undefined` and do not throw, so runtime is fine. Clear the error by skipping the call when the value is missing. |
-| `src/Scripts/modules/bvr/core/Game.ts:552` | `Draft.find()` gets `string \| undefined` | Submit Game Report run on a draft that is not in the season record calls `Draft.find(undefined)`, then shows "gameReportDraft could not be found" if the result is undefined. Same check. Verified 2026-12-05 with an Eval Draft probe: both return `undefined` and do not throw, so runtime is fine. Clear the error by skipping the call when the value is missing. |
+| `src/Scripts/modules/bvr/core/Game.ts:598` | `templateTags` does not exist on `TmplSettings` | `TmplSettings` returns a plain settings object from its constructor, so this is likely fine. The checker types `new TmplSettings()` as the empty class. |
 
 ## Checker limitations in source
 
@@ -248,28 +253,13 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
-| BVR line conversion (2026-12-05) | 21 | Checker limitation. Runtime is fine; each needs a rewrite. The twelve neutral ones were made in the fix round of 2026-12-05 and the lazy getters in the dependencies round; the rest are listed below the table. |
+| BVR line conversion (2026-12-05) | 1 | Checker limitation. The other 42 were rewritten or deleted on 2026-12-05. The one left is below the table. |
 
-Rewrites that clear the BVR line checker limitations. The equivalence gate will not pass
-them, so verify with `bun run test` and the flow recordings.
+The BVR line checker limitation left:
 
-- **The store union (19).** `Season.store` is `TeamFileStore | LegacySeasonStore`.
-  `SeasonSetup` (9), `SeasonEditor` (3), `TeamEmail` (3), `SeasonFormLinks` (2),
-  `WeeklySchedule.js:225` (1) and `Team.ts:127` (1) call members only a team file has
-  (`updateSeason`, `seasonFor`, `hasSeason`, `addSeason`, `setCurrentSeason`), or
-  `hasTeamData`, which only `LegacySeasonStore` has, after checking `season.usesTeamFile`. Or
-  they read a season key only a team file has, which gives undefined for a `records.json`
-  season, and each caller handles that. The checker cannot narrow the store through
-  `usesTeamFile`. If every team now has a team file (an owner question), deleting
-  `LegacySeasonStore` and the `records.json` fallback clears all 19. Otherwise narrow on the
-  store itself: `isTeamFile` is typed `true` and `false`, so `if (store.isTeamFile)` lets the
-  checker see a `TeamFileStore`.
 - **`Template.draft` (1)** in `PracticePlan.#savePracticePlan`. `Template` sets `draft` from a
   private method its constructor calls, so the checker adds `undefined`. Clears when `Template`
   becomes `.ts`.
-- **`Game.#loadGameDataFromUUID` (1)** turns the stored record's `date` into a `Date` in place
-  and returns the record as game data, and the checker keeps the record's `string | Date`.
-  Returning a copy instead stops the in-place change to the season record, so check the flows.
 
 ## JSDoc does not match the code
 

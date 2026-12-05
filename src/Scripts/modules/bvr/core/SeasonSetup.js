@@ -53,8 +53,22 @@ class SeasonSetup {
   // **********************
 
   start() {
-    if (!this.#season.usesTeamFile && this.#store.hasTeamData) return this.#startLegacySeason();
-    return this.#startTeamFileSeason();
+    const details = this.#promptForNewSeason();
+    if (details == undefined) return;
+
+    if (this.#store.hasSeason(details.seasonID)) return this.#completeExistingSeason(details);
+    const rosterBefore = this.#team.attendanceDraftID;
+    const label = TeamFileStore.seasonLabel(details.seasonID);
+    const formURLs = this.#promptForMissingLinks(details.seasonID, {}, label);
+    const recipients = this.#promptForRecipients(this.#team.defaultRecipients);
+    this.#store.addSeason(details.seasonID, {
+      startDate: details.startDate,
+      formURLs,
+      recipients: recipients == undefined ? null : recipients,
+    });
+    this.#store.setCurrentSeason(details.seasonID);
+    this.#createSeasonRecordDraft();
+    this.#settleAttendanceDraft(details.seasonID, rosterBefore, label);
   }
 
   createAttendanceDraft(seasonLabel) {
@@ -85,41 +99,6 @@ class SeasonSetup {
   // **********************
   // Starting a season
   // **********************
-
-  #startLegacySeason() {
-    if (this.#season.seasonRecordDraftID != undefined) {
-      return this.#ui.displayAppMessage(
-        "info",
-        `${this.#season.teamName} already has a season record draft for ${this.#season.currentSeasonID}.`,
-      );
-    }
-    this.#createSeasonRecordDraft();
-  }
-
-  #startTeamFileSeason() {
-    const details = this.#promptForNewSeason();
-    if (details == undefined) return;
-
-    if (this.#season.usesTeamFile && this.#store.hasSeason(details.seasonID)) {
-      return this.#completeExistingSeason(details);
-    }
-    const rosterBefore = this.#team.attendanceDraftID;
-    if (!this.#season.usesTeamFile) {
-      this.#season.store = TeamFileStore.create(this.#season.teamFilePath, this.#season.teamID);
-    }
-
-    const label = TeamFileStore.seasonLabel(details.seasonID);
-    const formURLs = this.#promptForMissingLinks(details.seasonID, {}, label);
-    const recipients = this.#promptForRecipients(this.#team.defaultRecipients);
-    this.#store.addSeason(details.seasonID, {
-      startDate: details.startDate,
-      formURLs,
-      recipients: recipients == undefined ? null : recipients,
-    });
-    this.#store.setCurrentSeason(details.seasonID);
-    this.#createSeasonRecordDraft();
-    this.#settleAttendanceDraft(details.seasonID, rosterBefore, label);
-  }
 
   #completeExistingSeason({ seasonID, startDate }) {
     const entry = this.#store.seasonFor(seasonID);

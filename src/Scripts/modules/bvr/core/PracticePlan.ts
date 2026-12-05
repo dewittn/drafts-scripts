@@ -21,15 +21,11 @@ class PracticePlan {
     return this.#team;
   }
 
-  get settingsFile(): string {
-    return this.bvr.ppSettingsFile;
-  }
-
   get ppTmplSettings(): TeamTemplateSettings["practicePlan"] {
     return this.#tmplSettings.practicePlan;
   }
 
-  get store(): SeasonStore {
+  get store(): TeamFileStore {
     return this.team.season.store;
   }
 

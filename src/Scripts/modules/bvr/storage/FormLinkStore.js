@@ -29,7 +29,7 @@ class FormLinkStore {
   }
 
   /**
-   * @param {string | number | null} seasonID
+   * @param {string | null} seasonID
    * @returns {string | undefined}
    */
   static termFor(seasonID) {

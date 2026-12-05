@@ -3,6 +3,7 @@ if (typeof DataFile == "undefined") require("modules/cp/filesystems/CloudFS.js")
 class TeamFileStore {
   static schemaVersion = 1;
   #file;
+  #hasFile = true;
 
   constructor(file) {
     this.#file = file;
@@ -49,7 +50,9 @@ class TeamFileStore {
       currentSeason: null,
       seasons: {},
     });
-    return new TeamFileStore(file);
+    const store = new TeamFileStore(file);
+    store.#hasFile = false;
+    return store;
   }
 
   static seasonLabel(seasonID) {
@@ -76,10 +79,10 @@ class TeamFileStore {
   }
 
   /**
-   * @returns {true}
+   * @returns {boolean}
    */
-  get isTeamFile() {
-    return true;
+  get hasFile() {
+    return this.#hasFile;
   }
 
   /**
@@ -225,6 +228,8 @@ class TeamFileStore {
    * @returns {boolean}
    */
   save() {
-    return DataFile.saveValidated(this.#file, (data) => TeamFileStore.validate(data), "Team file");
+    const saved = DataFile.saveValidated(this.#file, (data) => TeamFileStore.validate(data), "Team file");
+    if (saved) this.#hasFile = true;
+    return saved;
   }
 }
