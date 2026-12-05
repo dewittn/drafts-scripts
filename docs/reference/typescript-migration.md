@@ -179,8 +179,10 @@ Three limits to keep in view:
    tests are trimmed and moved to where their subject lives, `ServiceContainer` is down to the
    four methods production calls, the hollow tests can fail, and the tests that pinned the
    owner's settings are deleted or moved into the settings check (test errors to 2).
-   **Round 7, the gaps in section 4 of the audit, is next and needs no owner input:** the
-   Convert Draft flow first, then Delete Practice Plan, then the simulator work (`Mail`,
+   **Round 7, the gaps in section 4 of the audit, is under way and needs no owner input.** The
+   Convert Draft flow (`flows/cp/convert-draft-flow-test.js`) and the Delete Practice Plan flow
+   (`flows/bvr/practice-plan-delete-flow-test.js`, five branch runs) are done (2026-12-05); each
+   fails when the code it covers is broken on purpose. Next: the simulator work (`Mail`,
    `Message`, `Shortcut`, a `#sleep` the simulator can advance) that the Submit Game Report and
    Ulysses status flows need. Use a fresh builder per flow. The live LSP diagnostics the
    plan held back until the baseline shrank can be reconsidered now: 26 errors are left. The
@@ -259,6 +261,16 @@ pushed.
    own commit on 2026-12-05). The audit said that was already the behaviour when you chose it;
    in fact a `null` used to clear the default. No team has a `null` override today. Default:
    keep the change. Revert that one commit if you want `null` to clear.
+
+8. **Does Ulysses answer `new-sheet` with the sheet?** `Ulysses.newSheet` builds a sheet only
+   when the reply has a `sheet` field, and the Convert Draft flow's reply follows the code. The
+   builder recalled that Ulysses documents only `targetId` for `new-sheet`; the docs page could
+   not be fetched on 2026-12-05. Default: nothing changes, since the owner converted a draft in
+   Drafts on 2026-12-05 and it worked. Say so if that run did not create a new sheet.
+9. **Two Convert Draft findings** (`bug-backlog.md`, found by the flow): the old entry stays in
+   recent records after a conversion, and a draft with a record but no destination tag gets a
+   message with the destination blank. Default: fix both, each with a test; the second becomes
+   an error naming the document.
 
 By hand, when convenient:
 

@@ -210,11 +210,13 @@ test.assertLines(sim.events, ["run: Record Attendance", "..."], "the steps in or
 | Record Attendance, then the Attendance Taken shortcut and Load Practice Plan | `flows/bvr/attendance-flow-test.js` | Event order, the todos pop-up last, the draft marked submitted |
 | Create Practice Plan, picking a week | `flows/bvr/practice-plan-create-flow-test.js` | Calendar events in the plan, flag and tags, last week unflagged, the team file and coaching document links |
 | Load Practice Plan on its own | `flows/bvr/practice-plan-load-flow-test.js` | The only team in season is used, the plan opens pinned with its todos |
+| Delete Practice Plan, run from the plan | `flows/bvr/practice-plan-delete-flow-test.js` | The plan trashed, its coaching document link removed, the team file saved. Cancelling the picker or answering no saves nothing; a team with no plans, a plan whose draft is gone, and a missing team file |
 | Email Team | `flows/bvr/email-team-flow-test.js` | Recipients from the team email list, CC staff, subject |
 | Weekly Email (`bvr/create-weekly-schedule.js`) | `flows/bvr/weekly-email-flow-test.js` | The language model's request and summary, the schedule lines, the last-week page |
 | Game Canceled | `flows/bvr/cancel-game-flow-test.js` | Today's calendar game picked, the cancellation email through Email Team |
 | Record Game Score | `flows/bvr/record-score-flow-test.js` | The calendar game, the season record draft (the run's own draft, so no write-back), its tally, the team file, the game report |
 | Update Status of Current Draft | `flows/cp/update-status-flow-test.js` | NocoDB lookup and PATCH, recent records, the new status tag |
+| Welcome, Use Current Draft, Convert Draft, on a draft in the pipeline | `flows/cp/convert-draft-flow-test.js` | The new Ulysses sheet in the destination's group, its keywords (pipeline tag, destination, status) and default notes, the NocoDB record moved to the sheet, the draft trashed, recent records |
 | Send to Fastmail | `flows/nr/send-to-fastmail-flow-test.js` | The JMAP session, mailbox and `Email/set` calls, the signature, the draft left in place; a refused session fails the action with Fastmail's error |
 | Send to Gmail | `flows/nr/send-to-gmail-flow-test.js` | The POST to the Apps Script web app, declining the signature, opening the Gmail app |
 | Insert Things Area and Insert Things Tags, cancelled | `flows/nr/things-insert-flow-test.js` | A dismissed menu, or Insert with no tags picked, cancels and leaves the draft alone. No recording: it asserts its few events directly, and registers both actions through the `actions` option of `nrSimulation()` under assumed names |
