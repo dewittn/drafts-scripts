@@ -14,7 +14,7 @@ export type Display = { color: boolean; width: number };
 
 const labelWidth = 14;
 const textColumn = " ".repeat(2 + labelWidth + 2);
-const wrappedTypes = ["url", "http", "callback"];
+const wrappedTypes = ["url", "http", "callback", "mail", "text message"];
 
 const labels: Record<string, string> = {
   "message(info)": "info banner",
@@ -42,6 +42,9 @@ const eventStyles: Record<string, Style[]> = {
   url: outsideDrafts,
   http: outsideDrafts,
   callback: outsideDrafts,
+  mail: outsideDrafts,
+  "text message": outsideDrafts,
+  shortcut: outsideDrafts,
   workspace: bookkeeping,
   editor: bookkeeping,
   draft: bookkeeping,

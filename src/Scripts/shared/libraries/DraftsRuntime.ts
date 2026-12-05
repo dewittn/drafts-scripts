@@ -33,6 +33,15 @@ class DraftsRuntime {
     return app.queueAction(action, target);
   }
 
+  static sleep(seconds: number): void {
+    const delay = seconds * 1000;
+    let dtCurrent = new Date().getTime();
+    const dtEnd = dtCurrent + delay;
+    while (dtCurrent < dtEnd) {
+      dtCurrent = new Date().getTime();
+    }
+  }
+
   static #stop(outcome: string, message: string | undefined): void {
     DraftsRuntime.#stoppedBy = message ? `${outcome} (${message})` : outcome;
   }

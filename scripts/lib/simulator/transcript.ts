@@ -40,11 +40,21 @@ const requestLines = ({ body }: RequestDetail): string[] => (body == undefined ?
 
 const callbackLines = ({ parameters }: CallbackDetail): string[] => (parameters == undefined ? [] : dataLines("parameters", parameters));
 
+const isBlank = (value: unknown) => value == undefined || value === "" || (Array.isArray(value) && value.length == 0);
+
+const sendLines = (detail: Record<string, unknown>): string[] =>
+  Object.entries(detail)
+    .filter(([label, value]) => label == "body" || !isBlank(value))
+    .flatMap(([label, value]) => labelled(label, Array.isArray(value) ? value.join(", ") : `${value ?? ""}`));
+
 const detailLines: Record<string, (detail: never) => string[]> = {
   prompt: promptLines,
   queue: queueLines,
   http: requestLines,
   callback: callbackLines,
+  mail: sendLines,
+  "text message": sendLines,
+  shortcut: sendLines,
 };
 
 const linesFor = (entry: SimEvent): string[] => {

@@ -6,6 +6,7 @@ import { makeEditor, type EditorState } from "./editor";
 import { type EventLog, type Failures, oneLine, strict } from "./event-log";
 import { type FileStore, makeFileManager } from "./file-store";
 import { makeGitHubMarkdown, makeMustacheTemplate } from "./mustache";
+import { outsideAppGlobals, type SendBook } from "./outside-apps";
 import { type AnswerScript, makePromptClass } from "./prompt";
 import { type CallbackReply, type Credentials, type HTTPReply, type ReplyBook, serviceGlobals } from "./services";
 
@@ -35,6 +36,8 @@ export type DraftsState = {
   workspaces: string[];
   http: ReplyBook<HTTPReply>;
   callbacks: ReplyBook<CallbackReply>;
+  mail: SendBook;
+  messages: SendBook;
   credentials: Credentials;
   calendars: Calendars;
 };
@@ -162,5 +165,6 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     adjustDate: (date: Date, expression: string) => makeDate(adjustDate(date, expression, (message) => failures.record(message)).getTime()),
     ...makeFinders(state),
     ...serviceGlobals({ ...state, parseJSON }),
+    ...outsideAppGlobals(state),
   };
 }

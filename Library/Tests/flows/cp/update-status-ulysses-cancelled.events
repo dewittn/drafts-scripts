@@ -1,0 +1,15 @@
+run: updateStatusWithUlyssesID
+workspace: Content Pipeline
+credential: NocoDB
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/read-sheet
+    parameters:
+      id: SIM-SHEET
+      text: 'No'
+      access-token: (hidden)
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-SHEET)&limit=1
+prompt: Choose New Status
+    message: The current status of Sample Sheet Title is 'Editing.'
+    buttons: << Back, Polishing, On Deck, Not Publishing
+context: cancel
+script end: updateStatusWithUlyssesID

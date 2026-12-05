@@ -182,9 +182,18 @@ Three limits to keep in view:
    **Round 7, the gaps in section 4 of the audit, is under way and needs no owner input.** The
    Convert Draft flow (`flows/cp/convert-draft-flow-test.js`) and the Delete Practice Plan flow
    (`flows/bvr/practice-plan-delete-flow-test.js`, five branch runs) are done (2026-12-05); each
-   fails when the code it covers is broken on purpose. Next: the simulator work (`Mail`,
-   `Message`, `Shortcut`, a `#sleep` the simulator can advance) that the Submit Game Report and
-   Ulysses status flows need. Use a fresh builder per flow. The live LSP diagnostics the
+   fails when the code it covers is broken on purpose. The simulator work followed the same day:
+   `Mail`, `Message` and `Shortcut` globals (`scripts/lib/simulator/outside-apps.ts`), and a
+   clock that recognises a busy-wait, so `DraftsRuntime.sleep()` (moved there unchanged from
+   `UlyssesDoc`) returns at once and shows as `sleep: 1s` in a recording. On them stand the
+   Submit Game Report flow (`flows/bvr/submit-game-report-flow-test.js`) and the Ulysses-ID
+   flows (`flows/cp/update-status-ulysses-flow-test.js`: Update Status, Sync Status, Add Sheet
+   to Pipeline). What the flows found is in `bug-backlog.md`. **Left in round 7, from section 4
+   of the audit:** extra runs for attendance not ready and for Create Practice Plan when the
+   plan exists or has no start date; unit tests for `ulysses-v2.ts` reading a sheet and its
+   notes; Archive Notes, Create Welcome Letter and `CoachingDocument.cleanUp`; and
+   `items-to-pack.js`. `RecentRecords` and the slug tables were covered in round 2.
+   Use a fresh builder per flow. The live LSP diagnostics the
    plan held back until the baseline shrank can be reconsidered now: 26 errors are left. The
    `ManagerContext` builder waits on the owner: the type names concrete classes with
    `#private` fields, so a fake needs either a types-only change to `cp.d.ts` or one cast.
@@ -271,6 +280,19 @@ pushed.
    recent records after a conversion, and a draft with a record but no destination tag gets a
    message with the destination blank. Default: fix both, each with a test; the second becomes
    an error naming the document.
+
+10. **Submit Game Report marks the game submitted whatever happens** (`bug-backlog.md`, shown
+   by the flow). Cancelling the Messages or Mail window, or answering No to "Google Form
+   Submitted", still runs the shortcut and saves the game as submitted. Default: a cancelled
+   send or a No stops the run with a message and leaves the game unsubmitted, so the action can
+   be run again.
+11. **The Ulysses status findings** (`bug-backlog.md`): an empty `remove-keywords` and a
+   one-second wait when a sheet has no status or destination yet, a misleading second error when
+   Ulysses cannot find a sheet, and two prompt wordings. Default: skip the empty removal, show
+   only the Ulysses error, fix the wording.
+12. **The `Complete Game Day Tasks` shortcut** gets no input text from the script, and the
+   simulator's `Shortcut` is marked unverified. Default: leave the call; next game day, say
+   whether the shortcut ran as expected so the simulator can be marked verified.
 
 By hand, when convenient:
 

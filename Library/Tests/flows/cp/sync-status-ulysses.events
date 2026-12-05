@@ -1,0 +1,22 @@
+run: syncStatusWithUlyssesID
+workspace: Content Pipeline
+credential: NocoDB
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-SHEET)&limit=1
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/read-sheet
+    parameters:
+      id: SIM-SHEET
+      text: 'No'
+      access-token: (hidden)
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/remove-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Editing
+      access-token: (hidden)
+sleep: 1s
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Polishing
+script end: syncStatusWithUlyssesID

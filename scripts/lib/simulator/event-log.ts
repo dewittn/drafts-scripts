@@ -16,9 +16,14 @@ export type EventListener = (event: SimEvent) => void;
 export class EventLog {
   readonly entries: SimEvent[] = [];
   #listener: EventListener;
+  #beforeEach: () => void = () => {};
 
   constructor(listener: EventListener = () => {}) {
     this.#listener = listener;
+  }
+
+  beforeEachEvent(hook: () => void): void {
+    this.#beforeEach = hook;
   }
 
   add(type: string, text: unknown = "", detail?: unknown): void {
@@ -30,6 +35,7 @@ export class EventLog {
   }
 
   #record(event: SimEvent): void {
+    this.#beforeEach();
     this.entries.push(event);
     this.#listener(event);
   }

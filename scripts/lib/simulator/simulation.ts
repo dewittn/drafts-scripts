@@ -1,11 +1,12 @@
 import { resolve } from "node:path";
 import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAction } from "./action-registry";
-import { callbackSeconds, Clock, installClock } from "./clock";
+import { callbackSeconds, Clock, installClock, logWaits } from "./clock";
 import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsavedChanges, sameDraft, sameExceptContent, stateKey, titleOf } from "./draft-store";
 import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
 import { type EventListener, EventLog, Failures } from "./event-log";
 import { FileStore } from "./file-store";
 import type { Calendars } from "./calendar";
+import { mailStatuses, messageStatuses, SendBook } from "./outside-apps";
 import { type AnswerListener, type Answers, AnswerScript, type Terminal } from "./prompt";
 import { type Credentials, type Replies, ReplyBook } from "./services";
 import { actionsDir, createScriptContext, evaluateIn } from "./script-loader";
@@ -66,9 +67,12 @@ export class Simulation {
       workspaces: options.workspaces ?? [],
       http: new ReplyBook(options.replies?.http),
       callbacks: new ReplyBook(options.replies?.callbacks),
+      mail: new SendBook("mail", mailStatuses, options.replies?.mail),
+      messages: new SendBook("messages", messageStatuses, options.replies?.messages),
       credentials: options.credentials ?? {},
       calendars: options.calendars ?? {},
     };
+    logWaits(this.state.log, clock);
     (options.drafts ?? []).forEach((seed) => this.addDraft(seed));
   }
 

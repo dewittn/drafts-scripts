@@ -28,6 +28,8 @@ type SimReplies = {
     response?: Record<string, unknown>;
     repeat?: boolean;
   }[];
+  mail?: { to?: string; status: "sent" | "savedAsDraft" | "mailUnavailable" | "userCancelled" | "invalid" | "serviceError" | "unknownError"; repeat?: boolean }[];
+  messages?: { to?: string; status: "sent" | "messagesUnavailable" | "userCancelled" | "unknownError"; repeat?: boolean }[];
 };
 
 type SimCalendarEvent = { title: string; notes?: string; location?: string; startDate: string; endDate: string; isAllDay?: boolean };

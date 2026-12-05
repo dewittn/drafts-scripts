@@ -1,0 +1,16 @@
+run: updateStatusWithUlyssesID
+workspace: Content Pipeline
+credential: NocoDB
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/read-sheet
+    parameters:
+      id: SIM-SHEET
+      text: 'No'
+      access-token: (hidden)
+clipboard: Ulysses Error 31 - Sheet not found
+message(error): Ulysses Error 31 - Sheet not found
+context: cancel
+draft: update Content Pipeline Log
+clipboard: Error! Title of recent record is missing.  | - errorMessage: "Error! Title of recent record is missing. " | - class: "StatusManager" | - function: "updateStatus()" | - activeDoc: {}
+message(error): Error! Title of recent record is missing. 
+script end: updateStatusWithUlyssesID

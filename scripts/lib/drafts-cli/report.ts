@@ -13,7 +13,7 @@ Runs a Drafts action in the simulator, in one of the flow suite's fictional worl
   <action>          A Drafts action name from the simulator's registry (quote it), or a file under src/Actions/
   --draft           Run on a Markdown file (seeded as the draft CLI-DRAFT) or on a draft the world seeds, by uuid
   --answers         JSON answers keyed by prompt title, as in a flow test. Dates: "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM"
-  --replies         JSON replies for HTTP requests and callbacks: { "http": [...], "callbacks": [...] }
+  --replies         JSON replies for HTTP requests, callbacks and sends: { "http": [...], "callbacks": [...], "mail": [...], "messages": [...] }
   --world           The world to run in. Default: the action's folder under src/Actions/
   --list            The actions you can run and what each world seeds
   --plain           Print the plain event lines a flow recording has, even in a terminal

@@ -251,7 +251,7 @@ class UlyssesDoc {
 
     sheet.notes.forEach((note: unknown) => {
       this.#ulysses.removeNote(docID, 0);
-      this.#sleep(1);
+      DraftsRuntime.sleep(1);
     });
 
     if (excerptText != undefined) {
@@ -270,7 +270,7 @@ class UlyssesDoc {
 
     sheet.notes.forEach((note: string) => {
       this.#ulysses.attachNote(docID, note);
-      this.#sleep(1);
+      DraftsRuntime.sleep(1);
     });
   }
 
@@ -350,7 +350,7 @@ class UlyssesDoc {
   #updateKeywords(keywordToRemove: string, keywordToAdd: string): void {
     this.#withDocID((docID) => {
       this.#ulysses.removeKeywords(docID, keywordToRemove);
-      this.#sleep(1);
+      DraftsRuntime.sleep(1);
       this.#ulysses.attachKeywords(docID, keywordToAdd);
     });
   }
@@ -359,15 +359,6 @@ class UlyssesDoc {
     const docID = this.docID;
     if (docID == undefined) return undefined;
     return call(docID);
-  }
-
-  #sleep(seconds: number): void {
-    const delay = seconds * 1000;
-    let dtCurrent = new Date().getTime();
-    const dtEnd = dtCurrent + delay;
-    while (dtCurrent < dtEnd) {
-      dtCurrent = new Date().getTime();
-    }
   }
 
   #leavePipeline(): void {

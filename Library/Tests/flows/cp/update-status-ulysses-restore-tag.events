@@ -1,0 +1,43 @@
+run: updateStatusWithUlyssesID
+workspace: Content Pipeline
+credential: NocoDB
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/read-sheet
+    parameters:
+      id: SIM-SHEET
+      text: 'No'
+      access-token: (hidden)
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-SHEET)&limit=1
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Pipeline
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-SHEET)&limit=1
+prompt: Choose New Status
+    message: The current status of Sample Sheet Title is 'Editing.'
+    buttons: << Back, Polishing, On Deck, Not Publishing
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/remove-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Editing
+      access-token: (hidden)
+sleep: 1s
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Polishing
+file: write /Library/Data/cp/recentRecords.json
+http: PATCH https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records
+    body:
+      id: 102
+      fields:
+        docID: SIM-SHEET
+        docIDType: UlyssesID
+        Destination: Inbox
+        Title: Sample Sheet Title
+        Slug: sample-sheet-title
+        Status: Polishing
+draft: update Content Pipeline Log
+message(success): Success! Status has been updated to: Polishing
+script end: updateStatusWithUlyssesID

@@ -1,10 +1,15 @@
 import type vm from "node:vm";
+import type { EventLog } from "./event-log";
 import { evaluateIn } from "./script-loader";
 
 export const callbackSeconds = 2;
+export const readsBeforeWaiting = 1000;
+const waitStepMs = 1;
 
 export class Clock {
   #now: number;
+  #readsInARow = 0;
+  #waitedMs = 0;
 
   constructor(start: unknown = Date.now()) {
     this.#now = new Date(start as number).getTime();
@@ -22,6 +27,31 @@ export class Clock {
   advance(seconds: number): void {
     this.#now += seconds * 1000;
   }
+
+  readByScript(): number {
+    this.#readsInARow++;
+    if (this.#readsInARow > readsBeforeWaiting) this.#wait(waitStepMs);
+    return this.#now;
+  }
+
+  finishWait(): number {
+    const waitedMs = this.#waitedMs;
+    this.#readsInARow = 0;
+    this.#waitedMs = 0;
+    return waitedMs;
+  }
+
+  #wait(ms: number): void {
+    this.#now += ms;
+    this.#waitedMs += ms;
+  }
+}
+
+export function logWaits(log: EventLog, clock: Clock): void {
+  log.beforeEachEvent(() => {
+    const waitedMs = clock.finishWait();
+    if (waitedMs > 0) log.add("sleep", `${waitedMs / 1000}s`);
+  });
 }
 
 const clockDateSource = `(readClock) => {
@@ -40,7 +70,7 @@ const clockDateSource = `(readClock) => {
 
 export function installClock(context: vm.Context, clock: Clock): void {
   const install = evaluateIn<(readClock: () => number) => void>(context, clockDateSource);
-  install(() => clock.now);
+  install(() => clock.readByScript());
 }
 
 const dateParts: Record<string, (date: Date, amount: number) => void> = {
