@@ -118,9 +118,9 @@ Three limits to keep in view:
   `NocoController`, `CloudFS`, `TestFS`, `BVR`, `Team`, `Season`, `PracticePlan`, `Game` and
   `Attendance`. Every other file is still `.js` and becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 226 errors (`typecheck-findings.md` groups them): 174 in
-  tests, 34 checker limitations, 11 real-bug candidates (Ulysses calls before a sheet has an ID,
-  waiting on the lead), 6 that depend on Drafts behaviour, and 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 216 errors (`typecheck-findings.md` groups them): 174 in
+  tests, 34 checker limitations, 1 real-bug candidate (`newSheet()` with no content or group
+  ID), 6 that depend on Drafts behaviour, and 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -970,7 +970,12 @@ a missing title, status or destination (20) and converting to a draft (1) for th
 Ulysses calls before a sheet has an ID (11) for the lead. After the owner's answers the same day
 the baseline is 226: a NocoDB record with no status or destination stops the run with one error
 naming it, documents always have a status and destination as text, a missing title is empty
-text, and no conversion makes a draft. The 11 Ulysses entries are left.
+text, and no conversion makes a draft. The 11 Ulysses entries are left. A further round the
+same day took the baseline to 216: the status and destination pickers can be cancelled again
+from every caller and stop quietly with nothing saved, a record with no document ID stops with
+one error before any Ulysses call, Convert Draft stops when the draft was not added, and
+`UlyssesDoc` skips each call until the sheet has an ID. One Ulysses entry is left, `newSheet()`
+with no content or group ID.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

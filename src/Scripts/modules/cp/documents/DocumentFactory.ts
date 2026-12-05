@@ -18,6 +18,7 @@ class DocumentFactory {
   load(record: DocRecord): PipelineDoc | undefined {
     const errorMessage = "Record is missing docIDType!!";
     const errorMessage2 = "Document could not be loaded!";
+    if (DocumentFactory.#namesNoDocument(record)) return this.#reportMissingDocID(record);
     if (record.docIDType == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,
@@ -85,6 +86,21 @@ class DocumentFactory {
           type: type,
         });
     }
+  }
+
+  static #namesNoDocument(record: DocRecord): boolean {
+    return record.Title != undefined && !record.docID;
+  }
+
+  #reportMissingDocID(record: DocRecord): undefined {
+    const message = `"${record.Title}" has no document ID in NocoDB. Add it there, then try again.`;
+    this.#ui.displayAppMessage("error", message, {
+      errorMessage: message,
+      class: "DocumentFactory",
+      function: "load()",
+      docIDType: record.docIDType,
+    });
+    return undefined;
   }
 
   static #draftNotFound(doc: PipelineDoc): boolean {

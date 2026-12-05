@@ -35,17 +35,15 @@ class PipelineManager extends BaseManager {
       return false;
     }
 
-    if (this.activeDoc.statusIsNotSet) {
-      const status = this.statuses.select(this.activeDoc.title);
-      if (status == undefined) return DraftsRuntime.cancel();
-      this.activeDoc.status = status;
-    }
+    const pickStatus = this.activeDoc.statusIsNotSet;
+    const pickDestination = this.activeDoc.destinationIsNotSet;
+    const status = pickStatus ? this.statuses.select(this.activeDoc.title) : this.activeDoc.status;
+    if (status == undefined) return DraftsRuntime.cancel();
+    const destination = pickDestination ? this.destinations.select(this.activeDoc.title) : this.activeDoc.destination;
+    if (destination == undefined) return DraftsRuntime.cancel();
 
-    if (this.activeDoc.destinationIsNotSet) {
-      const destination = this.destinations.select(this.activeDoc.title);
-      if (destination == undefined) return DraftsRuntime.cancel();
-      this.activeDoc.destination = destination;
-    }
+    if (pickStatus) this.activeDoc.status = status;
+    if (pickDestination) this.activeDoc.destination = destination;
 
     if (!this.#updateDatabase()) {
       return this.displayAppMessage("error", errorMessage, {
@@ -92,11 +90,8 @@ class PipelineManager extends BaseManager {
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.convertDraft()");
     }
-    if (record == undefined) {
-      this.addDocument("DraftsID", uuid);
-    }
-
-    this.activeDoc.record = record;
+    if (record == undefined && this.addDocument("DraftsID", uuid) != true) return;
+    if (record != undefined) this.activeDoc.record = record;
 
     const { newDocType } = this.destinations.lookupDocConvertionData(
       this.activeDoc.destination

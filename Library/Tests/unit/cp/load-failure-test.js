@@ -52,7 +52,7 @@ function failingRun() {
     dependencyProvider: { ui, settings },
     database,
     documentFactory,
-    statuses: { select: () => ui.displayAppMessage("error", "Error: You must select a status!!") },
+    statuses: { select: () => undefined },
     get activeDoc() {
       return activeDoc;
     },
@@ -75,17 +75,18 @@ test.assertDeepEqual(run.dbCalls, [], "and never asks the database");
 test.assertEqual(run.menus(), 0, "or asks whether to add it");
 test.assertEqual(added, undefined, "returns nothing, so Update Status stops too");
 
-test.section("Add to Pipeline, status picker cancelled");
-/** @type {[string, { statusIsNotSet: boolean, destinationIsNotSet: boolean }, "statuses" | "destinations"][]} */
+test.section("Add to Pipeline, a picker cancelled");
+/** @type {[string, { statusIsNotSet: boolean, destinationIsNotSet: boolean }, Record<string, () => string | undefined>][]} */
 const cancelledPickers = [
-  ["status", { statusIsNotSet: true, destinationIsNotSet: false }, "statuses"],
-  ["destination", { statusIsNotSet: false, destinationIsNotSet: true }, "destinations"],
+  ["the status picker", { statusIsNotSet: true, destinationIsNotSet: false }, { statuses: () => undefined }],
+  ["the destination picker", { statusIsNotSet: false, destinationIsNotSet: true }, { destinations: () => undefined }],
+  ["the destination picker after a status", { statusIsNotSet: true, destinationIsNotSet: true }, { statuses: () => "Drafting", destinations: () => undefined }],
 ];
-for (const [label, unset, picker] of cancelledPickers) {
+for (const [label, unset, pickers] of cancelledPickers) {
   run = failingRun();
   const assigned = [];
   const doc = new Proxy(
-    { title: "A Draft", docID: "DRAFT-1", docIDType: "DraftsID", ...unset },
+    { title: "A Draft", docID: "DRAFT-1", docIDType: "DraftsID", status: "Editing", destination: "blog", ...unset },
     {
       set(target, key, value) {
         assigned.push(String(key));
@@ -99,13 +100,37 @@ for (const [label, unset, picker] of cancelledPickers) {
     run.dbCalls.push("retrieveRecordByDocID");
     return undefined;
   };
-  run.context[picker] = { select: () => run.context.dependencyProvider.ui.displayAppMessage("error", `Error: You must select a ${label}!`) };
+  for (const [picker, select] of Object.entries(pickers)) run.context[picker] = { select };
   const result = new PipelineManager(run.context).addDocument("DraftsID", "DRAFT-1");
-  test.assertDeepEqual(run.messages(), [["error", `Error: You must select a ${label}!`]], `cancelling the ${label} picker shows its error once`);
-  test.assertDeepEqual(stops, [["cancel", undefined]], "then cancels the run quietly");
-  test.assertEqual(run.dbCalls.includes("updateUsingDoc"), false, "and nothing is saved to the database");
-  test.assertDeepEqual(assigned, [], `and the ${label} is not set`);
-  test.assertEqual(result, undefined, "returns nothing");
+  test.assertDeepEqual(run.messages(), [], `cancelling ${label} shows no message`);
+  test.assertDeepEqual(stops, [["cancel", undefined]], "and cancels the run quietly");
+  test.assertEqual(run.dbCalls.includes("updateUsingDoc"), false, "nothing is saved to the database");
+  test.assertDeepEqual(assigned, [], "the document's status and destination are not set");
+  test.assertEqual(result, undefined, "and it returns nothing");
+}
+
+test.section("Convert Draft, not added to the pipeline");
+for (const [label, answer, pickers] of [
+  ["declining to add it", "no", {}],
+  ["cancelling the status picker", "yes", { statuses: () => undefined }],
+]) {
+  run = failingRun();
+  const created = [];
+  const doc = { title: "A Draft", docID: "DRAFT-1", docIDType: "DraftsID", status: "", destination: "", statusIsNotSet: true, destinationIsNotSet: true };
+  run.context.setActiveDoc(doc);
+  run.context.database.retrieveRecordByDocID = () => {
+    run.dbCalls.push("retrieveRecordByDocID");
+    return undefined;
+  };
+  run.context.documentFactory.create = (type) => created.push(type);
+  run.context.dependencyProvider.ui.setPromptResponse("Add to Pipeline", { button: answer });
+  for (const [picker, select] of Object.entries(pickers)) run.context[picker] = { select };
+  run.context.destinations = { ...run.context.destinations, lookupDocConvertionData: () => ({ newDocType: "sheet" }) };
+  run.context.recentRecords = { save: () => run.dbCalls.push("recent.save") > 0 };
+  new PipelineManager(run.context).convertDraft("DRAFT-1");
+  test.assertDeepEqual(created, [], `${label} converts nothing`);
+  test.assertEqual(run.messages().some(([type]) => type == "success"), false, "and shows no success message");
+  test.assertEqual(run.dbCalls.includes("recent.save"), false, "or saves a recent record");
 }
 
 test.section("Convert Draft, document not loaded");
@@ -128,10 +153,10 @@ const created = new DocumentManager(run.context).create();
 test.assertEqual(created, undefined, "returns nothing for ContentPipeline.createNewDoc() to stop on");
 test.assertDeepEqual(run.messages(), [], "shows nothing itself");
 
-test.section("Select Other Content, no status picked");
+test.section("Select Other Content, status picker cancelled");
 run = failingRun();
 const next = new MenuOrchestrator(run.context).showDocumentsByStatus();
-test.assertDeepEqual(run.messages(), [["error", "Error: You must select a status!!"]], "shows the status error once");
+test.assertDeepEqual(run.messages(), [], "shows no message");
 test.assertEqual(next, "canceled", "returns \"canceled\", which ends the run as a dismissed menu does");
 test.assertDeepEqual(run.dbCalls, [], "and never queries the database");
 

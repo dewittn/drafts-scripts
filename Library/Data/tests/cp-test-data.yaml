@@ -3,7 +3,6 @@ settings:
 
   statuses:
     selectStatus:
-      errorMessage: "Error: You must select a status!!"
       menuSettings:
         menuTitle: "Chose Status:"
         menuMessage: "Please select a status for"
@@ -18,14 +17,12 @@ settings:
 
   destinations:
     destinationsFile: "destinations.json"
-    errorMessage: "Error: You must select a destination!!"
     menuPicker:
       name: "destination"
       label: "Destination"
     menuSettings:
       menuTitle: "Chose destination:"
       menuMessage: "Please select a destination for"
-      isCancellable: false
       menuItems:
         - type: "button"
           data:

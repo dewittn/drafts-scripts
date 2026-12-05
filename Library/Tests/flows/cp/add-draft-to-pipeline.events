@@ -9,11 +9,11 @@ prompt: Add to Pipeline
 prompt: Chose Status:
     message: Please select a status for for: Sample Essay Title
     buttons: Developing, Drafting, Writing, Editing, Polishing, On Deck, Not Publishing
-draft: update Sample Essay Title
 prompt: Chose destination:
     message: Please select a destination for: Sample Essay Title
     fields: destination (picker)
     buttons: Ok
+draft: update Sample Essay Title
 draft: update Sample Essay Title
 http: POST https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records
     body:

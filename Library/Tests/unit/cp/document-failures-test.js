@@ -80,6 +80,24 @@ test.assertDeepEqual(
   "and nothing asks for a destination or a title afterwards",
 );
 
+/** @type {DocIDType[]} */
+const externalDocTypes = ["UlyssesID", "BearID"];
+for (const docIDType of externalDocTypes) {
+  const ulyssesCalls = [];
+  const ulysses = new Proxy({}, { get: (_target, name) => () => ulyssesCalls.push(String(name)) });
+  ui = createMockUI();
+  factory = new DocumentFactory(dependencies({ ui, ulysses }));
+  const noID = factory.load({ Title: "Sheet Without ID", docIDType, Status: "Writing", Destination: "blog" });
+  test.assertEqual(noID, undefined, `a ${docIDType} record with no document ID loads nothing`);
+  test.assertDeepEqual(
+    messages(ui),
+    [["error", '"Sheet Without ID" has no document ID in NocoDB. Add it there, then try again.']],
+    "and shows one error naming the document",
+  );
+  test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "without asking for an ID");
+  test.assertDeepEqual(ulyssesCalls, [], "and before any call goes out");
+}
+
 ui = createMockUI();
 factory = new DocumentFactory(dependencies({ ui }));
 factory.create("video");
@@ -93,9 +111,9 @@ test.section("DraftsDoc");
 
 stops.length = 0;
 ui = createMockUI();
-const select = () => ui.displayAppMessage("error", "Error: You must select a destination!");
-const newDraft = new DraftsDoc(dependencies({ ui, select }), { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "", menuItems: [] } } });
+const newDraft = new DraftsDoc(dependencies({ ui, select: () => undefined }), { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "", menuItems: [] } } });
 test.assertEqual(newDraft.workingDraft, undefined, "cancelling the destination picker makes no draft");
+test.assertDeepEqual(messages(ui), [], "and shows no message");
 test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "and does not go on to ask for a working title");
 test.assertDeepEqual(stops, [["cancel", undefined]], "the run is cancelled quietly");
 

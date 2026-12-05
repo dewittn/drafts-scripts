@@ -45,4 +45,87 @@ test.assertDeepEqual(errors, ['The menu settings name a step that does not exist
 test.assert(misnamed.entries.some((entry) => entry.type == "context" && entry.text.startsWith("cancel")), "and cancels the run");
 test.assertDeepEqual([...stepped.unverified, ...misnamed.unverified], [], "the runs rely only on Drafts behavior verified in the app");
 
+const entriesOf = (sim, type, start = "") => sim.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
+
+test.section("cancelling a picker reached from a menu");
+const essay = { uuid: "SIM-ESSAY", content: cpSimFixture("essay.md") };
+/** @type {[string, string, Record<string, unknown>][]} */
+const menuCancels = [
+  ["Select Other Content", "Chose Status:", { "Welcome to the Content Pipeline": { button: "selectDocByStatus", fields: { recent: [0] } } }],
+  [
+    "Create New Draft",
+    "Chose destination:",
+    { "Welcome to the Content Pipeline": toAddContent, "Add Document to Pipeline": "createNewDoc" },
+  ],
+  [
+    "Convert Draft",
+    "Chose Status:",
+    { "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } }, "Modify Current Draft": "convertDraft", "Add to Pipeline": "yes" },
+  ],
+];
+for (const [path, picker, answers] of menuCancels) {
+  const cancelled = cpSimulation({
+    drafts: [olderEssay, essay],
+    actions: welcome,
+    replies: JSON.parse(cpSimFixture("replies/add-draft.json")),
+    answers: { ...answers, [picker]: { cancel: true } },
+  });
+  cancelled.run("Welcome", "SIM-ESSAY");
+  test.assertEqual(entriesOf(cancelled, "prompt", picker).length, 1, `${path}: "${picker}" can be cancelled`);
+  test.assert(entriesOf(cancelled, "context", "cancel").length > 0, "which cancels the run");
+  test.assertDeepEqual(entriesOf(cancelled, "message"), [], "with no message");
+  test.assertDeepEqual(entriesOf(cancelled, "http", "POST"), [], "nothing is added to NocoDB");
+  test.assertDeepEqual([...entriesOf(cancelled, "file", "write"), ...entriesOf(cancelled, "draft", "create"), ...entriesOf(cancelled, "callback")], [], "no record, draft or sheet is made");
+  test.assertDeepEqual(entriesOf(cancelled, "draft", "update Sample Essay Title"), [], "the draft is not changed");
+  test.assertDeepEqual(entriesOf(cancelled, "queue"), [], "and nothing is queued");
+}
+
+test.section("Convert Draft, declining to add the draft");
+const declined = cpSimulation({
+  drafts: [olderEssay, essay],
+  actions: welcome,
+  replies: JSON.parse(cpSimFixture("replies/add-draft.json")),
+  answers: {
+    "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
+    "Modify Current Draft": "convertDraft",
+    "Add to Pipeline": "no",
+  },
+});
+declined.run("Welcome", "SIM-ESSAY");
+test.assertDeepEqual(
+  entriesOf(declined, "message").map((entry) => entry.text),
+  ["Document will not be added to the Content Pipeline"],
+  "says the draft will not be added, and nothing more",
+);
+test.assertDeepEqual([...entriesOf(declined, "callback"), ...entriesOf(declined, "file", "write"), ...entriesOf(declined, "http", "POST")], [], "and converts nothing");
+test.assertEqual(declined.findDraft("SIM-ESSAY").isTrashed, false, "the draft stays where it is");
+
+test.section("a recent record with no document ID");
+const noIDRecord = { id: 78, fields: { Title: "Sheet Without ID", docIDType: "UlyssesID", Destination: "inbox", Status: "Editing" } };
+const noIDRun = (answers) => {
+  const sim = cpSimulation({
+    drafts: [olderEssay],
+    actions: welcome,
+    files: { "/Library/Data/cp/recentRecords.json": { Content: [noIDRecord] } },
+    answers,
+  });
+  sim.run("Welcome");
+  return sim;
+};
+const opened = noIDRun({ "Welcome to the Content Pipeline": { button: "openDoc", fields: { recent: [0] } } });
+test.assertDeepEqual(
+  entriesOf(opened, "message").map((entry) => entry.text),
+  ['"Sheet Without ID" has no document ID in NocoDB. Add it there, then try again.'],
+  "Open shows one error naming the document",
+);
+test.assert(entriesOf(opened, "context", "cancel").length > 0, "then cancels the run");
+test.assertDeepEqual([...entriesOf(opened, "callback"), ...entriesOf(opened, "url"), ...entriesOf(opened, "prompt").slice(1)], [], "before any Ulysses call or further prompt");
+const addingContent = noIDRun({ "Welcome to the Content Pipeline": toAddContent, "Add Document to Pipeline": { cancel: true } });
+test.assertDeepEqual(
+  entriesOf(addingContent, "message"),
+  [],
+  "a step that does not use the picked record does not load it",
+);
+
+
 test.summary();

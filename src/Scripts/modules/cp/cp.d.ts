@@ -146,14 +146,13 @@ type DestinationsFile = Record<string, Record<string, DestinationInfo>>;
 
 interface DestinationSettings {
   destinationsFile: string;
-  errorMessage: string;
   errorMessage2: string;
   menuPicker: MenuPicker;
   menuSettings: MenuSettings;
 }
 
 interface StatusSettings {
-  selectStatus: { errorMessage: string; menuSettings: MenuSettings };
+  selectStatus: { menuSettings: MenuSettings };
   statusList: string[];
 }
 
@@ -261,7 +260,7 @@ type ActiveDoc = PipelineDoc | null | undefined;
 type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubedTitle" | "docID" | "docIDType" | "destination" | "status">;
 
 type CPSettingsSource = Omit<CPSettings, "statuses" | "updateStatusOfDoc"> & {
-  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { errorMessage: string; menuSettings: PromptText } };
+  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { menuSettings: PromptText } };
   updateStatusOfDoc: Omit<CPSettings["updateStatusOfDoc"], "menuSettings"> & { menuSettings: PromptText };
 };
 

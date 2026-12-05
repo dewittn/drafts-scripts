@@ -191,18 +191,18 @@ class UlyssesDoc {
   set inPipeline(value: boolean) {
     if (typeof value !== "boolean") return;
 
-    if (value) this.#ulysses.attachKeywords(this.docID, this.#defaultTag);
+    if (value) this.#withDocID((docID) => this.#ulysses.attachKeywords(docID, this.#defaultTag));
     if (value == false) this.#leavePipeline();
     this.#inPipeline = value;
   }
 
   open(): boolean {
-    return this.#ulysses.open(this.docID);
+    return this.#withDocID((docID) => this.#ulysses.open(docID)) ?? false;
   }
 
   save(): boolean {
     if (this.docID != undefined) return false;
-    const groupID = this.#destinations.lookupGroupID(this.#currentDest);
+    const groupID = this.#destinations.lookupGroupID(this.destination);
 
     this.sheet = this.#ulysses.newSheet(this.content, groupID);
     if (!(this.sheet instanceof UlyssesSheet)) {
@@ -228,7 +228,7 @@ class UlyssesDoc {
   }
 
   delete(): void {
-    this.#ulysses.trash(this.docID);
+    this.#withDocID((docID) => this.#ulysses.trash(docID));
   }
 
   attachDefaultNotes(): void {
@@ -238,29 +238,30 @@ class UlyssesDoc {
       piplineLinks,
     } = this.#settings;
     const sheet = this.sheet;
-    if (this.docID == undefined || !(sheet instanceof UlyssesSheet)) return;
+    const docID = this.docID;
+    if (docID == undefined || !(sheet instanceof UlyssesSheet)) return;
 
     sheet.notes.forEach((note: unknown) => {
-      this.#ulysses.removeNote(this.docID, 0);
+      this.#ulysses.removeNote(docID, 0);
       this.#sleep(1);
     });
 
     if (excerptText != undefined) {
-      this.#ulysses.attachNote(this.docID, excerptText);
+      this.#ulysses.attachNote(docID, excerptText);
     }
 
     if (piplineLinks != undefined) {
       const markdownNote = piplineLinks
         .map(
           (link) =>
-            `[${link.linkText}](${cbData.baseURL}${cbData.runActionParams}${link.actionName}${cbData.uuidParams}${this.docID})`,
+            `[${link.linkText}](${cbData.baseURL}${cbData.runActionParams}${link.actionName}${cbData.uuidParams}${docID})`,
         )
         .join("\n");
-      this.#ulysses.attachNote(this.docID, markdownNote);
+      this.#ulysses.attachNote(docID, markdownNote);
     }
 
-    sheet.notes.forEach((note: unknown) => {
-      this.#ulysses.attachNote(this.docID, note);
+    sheet.notes.forEach((note: string) => {
+      this.#ulysses.attachNote(docID, note);
       this.#sleep(1);
     });
   }
@@ -272,7 +273,7 @@ class UlyssesDoc {
     if (this.sheet instanceof UlyssesSheet) return this.sheet;
     if (this.#loadFailed) return undefined;
 
-    this.sheet = this.#ulysses.readSheet(this.docID);
+    this.sheet = this.#withDocID((docID) => this.#ulysses.readSheet(docID));
     if (this.sheet instanceof UlyssesSheet) return this.sheet;
 
     this.#loadFailed = true;
@@ -326,9 +327,17 @@ class UlyssesDoc {
   }
 
   #updateKeywords(keywordToRemove: string, keywordToAdd: string): void {
-    this.#ulysses.removeKeywords(this.docID, keywordToRemove);
-    this.#sleep(1);
-    this.#ulysses.attachKeywords(this.docID, keywordToAdd);
+    this.#withDocID((docID) => {
+      this.#ulysses.removeKeywords(docID, keywordToRemove);
+      this.#sleep(1);
+      this.#ulysses.attachKeywords(docID, keywordToAdd);
+    });
+  }
+
+  #withDocID<T>(call: (docID: string) => T): T | undefined {
+    const docID = this.docID;
+    if (docID == undefined) return undefined;
+    return call(docID);
   }
 
   #sleep(seconds: number): void {
@@ -342,7 +351,7 @@ class UlyssesDoc {
 
   #leavePipeline(): void {
     const keywords = [this.#defaultTag, this.status].filter((keyword) => keyword);
-    this.#ulysses.removeKeywords(this.docID, keywords.join(","));
+    this.#withDocID((docID) => this.#ulysses.removeKeywords(docID, keywords.join(",")));
     this.#currentStatus = "";
   }
 

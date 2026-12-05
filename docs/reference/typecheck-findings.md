@@ -208,9 +208,17 @@ only to a sheet or a note (`ConversionTarget`), which the settings-source check 
 conversion creates a draft. That cleared 21 entries: the 20 missing values and the conversion
 into a draft. `pipeline-add-test.js` changed wording only.
 
+Updated 2026-12-05 (Content Pipeline cancel and document ID round, `feature/cp-document-types`):
+216 errors in 197 entries. `UlyssesDoc` makes no Ulysses call until the sheet has an ID: each
+call goes through `#withDocID()`, which skips it when there is none, and `save()` looks up the
+group of `destination`, which is text. A record picked from a list that names a document but has
+no document ID shows one error naming it and stops before any call (`DocumentFactory.load()`).
+That cleared 10 of the 11 Ulysses entries. The re-attached notes are typed as text, which the
+old error on the same line had hidden.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 11 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; the 11 left wait on the lead |
+| Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 34 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
@@ -263,12 +271,13 @@ Error counts.
 ### Content Pipeline documents (2026-12-05)
 
 The 18 that needed no owner answer were fixed in the fix round of 2026-12-05, and the missing
-values (20) and the conversion into a draft (1) after the owner's answers the same day. This one
-waits on the lead.
+values (20) and the conversion into a draft (1) after the owner's answers the same day. The
+Ulysses calls made before a sheet has an ID (10) were fixed in the cancel and document ID round
+the same day. One is left.
 
 | Errors | Where | What goes wrong | Owner question |
 |--------|-------|-----------------|----------------|
-| 11 | Ulysses calls with no sheet ID (`UlyssesDocument.ts`: `open`, `trash`, `attachKeywords`, `removeKeywords`, `attachNote`, `removeNote`, `readSheet`, `newSheet` content and group) | A sheet has no ID until `save()`; a call before that sends no ID, and a destination with no group ID sends none | None. Default fix: skip the call until the sheet has an ID |
+| 1 | `UlyssesDoc.save()`: `newSheet(this.content, groupID)` | A document with no content sends none, and a destination with no group ID sends none | None. Default fix: stop before the call when either is missing |
 
 ## Settings sources
 

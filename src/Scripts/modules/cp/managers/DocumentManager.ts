@@ -34,10 +34,11 @@ class DocumentManager extends BaseManager {
   }
 
   create(): PipelineDoc | undefined {
-    this.activeDoc = this.documentFactory.create("draft");
-    if (this.activeDoc == undefined) return undefined;
-    this.activeDoc.save();
-    return this.activeDoc;
+    const newDraft = this.documentFactory.create("draft");
+    if (newDraft?.workingDraft == undefined) return undefined;
+    this.activeDoc = newDraft;
+    newDraft.save();
+    return newDraft;
   }
 
   delete(): boolean | void {
