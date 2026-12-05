@@ -1,5 +1,6 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/ulysses-fake.js");
 require("modules/cp/documents/DocumentFactory.js");
 require("modules/cp/core/RecentRecords.js");
 require("modules/cp/filesystems/CloudFS.js");
@@ -130,24 +131,6 @@ test.assertDeepEqual(messages(ui), [["error", "Record does not have an id!"]], "
 
 test.section("UlyssesDoc");
 
-function ulyssesWith({ newSheet = () => undefined, readSheet = () => undefined, error = false } = {}) {
-  const calls = [];
-  return {
-    calls,
-    error,
-    errorCode: error ? "1" : undefined,
-    errorMessage: error ? "Ulysses said no" : undefined,
-    newSheet: (...args) => calls.push(["newSheet", ...args]) && newSheet(),
-    readSheet: (...args) => calls.push(["readSheet", ...args]) && readSheet(),
-    attachKeywords: (...args) => calls.push(["attachKeywords", ...args]),
-    removeKeywords: () => {},
-    attachNote: () => {},
-    removeNote: () => {},
-    open: () => true,
-    trash: () => {},
-  };
-}
-
 let ulysses = ulyssesWith({ error: true });
 ui = createMockUI();
 let sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
@@ -165,7 +148,7 @@ for (const { label, content, groupID, error } of [
   { label: "no group ID", content: "Text", groupID: null, error: 'Destination "blog" has no Ulysses group ID.' },
 ]) {
   stops.length = 0;
-  ulysses = ulyssesWith({ newSheet: () => ({}) });
+  ulysses = ulyssesWith({ newSheet: { identifier: "SHEET-9" } });
   ui = createMockUI();
   sheet = new UlyssesDoc(dependencies({ ui, ulysses, groupID }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
   sheet.destination = "blog";
@@ -181,7 +164,7 @@ for (const { label, content, groupID, error } of [
 }
 
 stops.length = 0;
-ulysses = ulyssesWith({ readSheet: () => ({}) });
+ulysses = ulyssesWith();
 ui = createMockUI();
 sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
 test.assertDoesNotThrow(() => {
