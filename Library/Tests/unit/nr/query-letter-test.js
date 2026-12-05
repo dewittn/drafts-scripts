@@ -30,9 +30,10 @@ test.section("create()");
 
 const originalTemplate = Template;
 let createdTemplates = [];
+let templateText = "Dear [[agent]],";
 Template = class {
   static load() {
-    return "Dear [[agent]],";
+    return templateText;
   }
   constructor(settings) {
     this.settings = settings;
@@ -189,6 +190,26 @@ test.assertEqual(result, false, "cancelled prompt returns false");
 test.assertEqual(createdTemplates.length, 0, "no draft created when cancelled");
 test.assertDeepEqual(source.completed, [], "no task completed when cancelled");
 
+createdTemplates = [];
+source = makeSourceDraft([makeTask("Tia Template", false)]);
+ui = makeUI(0, { queryType: ["Email"] });
+templateText = undefined;
+test.assertDoesNotThrow(() => {
+  result = new QueryLetter(/** @type {any} */ (settings), /** @type {any} */ (ui), /** @type {any} */ (source)).create();
+}, "a template that cannot be read does not throw");
+templateText = "Dear [[agent]],";
+test.assertEqual(result, false, "returns false when the template cannot be read");
+test.assertDeepEqual(ui.messages, [{ type: "error", message: 'Query letter template "nr/query-letter.mustache" could not be read!' }], "shows one error naming the template");
+test.assertEqual(createdTemplates.length, 0, "no draft created without a template");
+test.assertDeepEqual(source.completed, [], "the agent is not marked queried");
+test.assertEqual(source.updated, 0, "the agent list is left unchanged");
+
+createdTemplates = [];
+source = makeSourceDraft([makeTask("Lou List", false)]);
+ui = makeUI(0, { queryType: "Email" });
+new QueryLetter(/** @type {any} */ (settings), /** @type {any} */ (ui), /** @type {any} */ (source)).create();
+test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query"], "a tag field value that is not a list adds no tag");
+
 source = makeSourceDraft([makeTask("Eve Everyone", true)]);
 ui = makeUI(0);
 new QueryLetter(settings, ui, source).create();
@@ -251,6 +272,7 @@ for (const { field, choice, draftTags, sectionTag } of choiceCases) {
   test.assertEqual(made?.templateTags[field], choice.toLowerCase(), `"${choice}": ${field} tag`);
   test.assertEqual(made?.templateTags[sectionTag], choice.toLowerCase(), `"${choice}": ${sectionTag} tag`);
 }
+test.assertEqual(createdTemplates[0]?.settings.workspaceName, "Query Letters", "the letter opens in the Query Letters workspace");
 test.assertDeepEqual(realSettings.draftTags, ["authoring/wfid/query"], "the settings' draftTags are not mutated");
 
 Template = originalTemplate;

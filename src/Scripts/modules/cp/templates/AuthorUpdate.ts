@@ -38,7 +38,7 @@ class AuthorUpdate {
   }
 
   save(): this {
-    if (this.template != undefined) this.template.activate();
+    if (this.template != undefined) this.template.save();
     return this;
   }
 

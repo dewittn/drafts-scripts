@@ -20,10 +20,15 @@ same information.
 
 ## Patch
 
-`scripts/update-drafts-types.ts` applies one idempotent patch: it rewrites
-one-element tuples as arrays. Upstream writes `lines: [string]` where it means
-`string[]`, so `draft.lines[3]` is reported as out of range. Only type positions are
-rewritten. Comments are left alone.
+`scripts/update-drafts-types.ts` applies two idempotent patches. Only type positions
+are rewritten. Comments are left alone.
+
+- One-element tuples become arrays. Upstream writes `lines: [string]` where it means
+  `string[]`, so `draft.lines[3]` is reported as out of range.
+- `{ string: any }` becomes `{ [x: string]: any }`. Upstream declares
+  `context.previewValues` and `context.configuredValues` that way, a typo for a string
+  map, so `context.previewValues["link"]` is reported as missing. A merged interface in
+  `drafts-extensions.d.ts` cannot change a property's type, so this is a patch.
 
 ## Refreshing
 

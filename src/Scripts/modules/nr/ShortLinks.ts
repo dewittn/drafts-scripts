@@ -78,8 +78,11 @@ class ShortLinks {
       return undefined;
     }
 
+    const html = this.#findLinkHTML(links);
+    if (html == undefined) return undefined;
+
     const preview = HTMLPreview.create();
-    const chosen = preview.show(this.#findLinkHTML(links)) ? context.previewValues?.["link"] : undefined;
+    const chosen = preview.show(html) ? context.previewValues?.["link"] : undefined;
     const link = chosen ? this.shortener.byShortLink(chosen) : undefined;
     if (!link) DraftsRuntime.cancel();
     return link;
@@ -104,7 +107,7 @@ class ShortLinks {
     const menuSettings: MenuSettings = JSON.parse(JSON.stringify(this.#settings.editPrompt));
     menuSettings.menuMessage = menuSettings.menuMessage.replaceAll("[[link]]", () => link.link);
     const fields = menuSettings.menuItems.filter((item) => item.type == "textField");
-    fields.forEach((item) => (item.data.initialText = link[item.data.name] ?? ""));
+    fields.forEach((item) => (item.data.initialText = ShortLinks.#fieldValue(link, item.data.name)));
 
     const menu = this.#ui.buildMenu(menuSettings);
     if (!menu.show()) {
@@ -115,9 +118,18 @@ class ShortLinks {
     const changes: Record<string, string> = {};
     for (const { data } of fields) {
       const value = String(menu.fieldValues[data.name] ?? "").trim();
-      if (value && value != (link[data.name] ?? "")) changes[data.name] = value;
+      if (value && value != ShortLinks.#fieldValue(link, data.name)) changes[data.name] = value;
     }
     return { button: menu.buttonPressed, changes };
+  }
+
+  static #fieldValue(link: KuttLink, name: string): string {
+    const values: Record<string, string | null | undefined> = {
+      target: link.target,
+      address: link.address,
+      description: link.description,
+    };
+    return values[name] ?? "";
   }
 
   #deliver(link: string): string {
@@ -127,11 +139,22 @@ class ShortLinks {
     return link;
   }
 
-  #findLinkHTML(links: KuttLink[]): string {
+  #findLinkHTML(links: KuttLink[]): string | undefined {
+    const { template } = this.#settings.findLink;
+    const page = fetchTemplate(template);
+    if (page == undefined) {
+      this.#ui.displayErrorMessage(`Kutt template "${template}" could not be read!`, {
+        class: "ShortLinks",
+        function: "#findLinkHTML()",
+        template,
+      });
+      return undefined;
+    }
+
     const newestFirst = [...links].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const data = newestFirst.map(({ link, target, description }) => ({ link, target, description }));
     const json = JSON.stringify(data).replaceAll("<", "\\u003c");
-    return fetchTemplate(this.#settings.findLink.template).replace("[[links]]", () => json);
+    return page.replace("[[links]]", () => json);
   }
 
   #syncIfStale(): void {
@@ -144,6 +167,14 @@ class ShortLinks {
   #askForLink(): ShortLinkRequest | undefined {
     const menuSettings: MenuSettings = JSON.parse(JSON.stringify(this.#settings.shortenPrompt));
     const field = menuSettings.menuItems.find((item) => item.type == "textField");
+    if (field == undefined) {
+      this.#ui.displayErrorMessage('Kutt setting "shortenPrompt" has no text field for the link!', {
+        class: "ShortLinks",
+        function: "#askForLink()",
+      });
+      return undefined;
+    }
+
     const clipboard = app.getClipboard();
     if (LinkShortener.isURL(clipboard) && !this.shortener.isShortLink(clipboard)) field.data.initialText = clipboard.trim();
 

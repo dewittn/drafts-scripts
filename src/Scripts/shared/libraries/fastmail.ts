@@ -11,48 +11,52 @@ class Fastmail {
   #session: FastmailSession | undefined;
 
   constructor() {
-    this.#authorize();
+    const credential = this.#authorize();
+    this.#username = credential.getValue("username");
+    this.#token = credential.getValue("token");
   }
 
   get isAuthorized(): boolean {
     return Boolean(this.#username && this.#token);
   }
 
-  #authorize(): void {
+  #authorize(): Credential {
     let credential = Credential.create("Fastmail", "Fastmail JMAP API token (Settings → Privacy & Security → API tokens)");
     credential.addTextField("username", "Fastmail email address");
     credential.addPasswordField("token", "API Token");
     credential.authorize();
-    this.#username = credential.getValue("username");
-    this.#token = credential.getValue("token");
+    return credential;
   }
 
   createDraft({ to = [], cc = [], subject = "", text = "", html }: EmailFields): EmailDraftResult {
     if (!this.isAuthorized) return this.#error("Missing Fastmail credentials");
 
     const session = this.#getSession();
-    if (session.error) return session;
+    if (session.success === false) return session;
 
     const mailbox = this.#draftsMailboxId(session);
-    if (mailbox.error) return mailbox;
+    if (mailbox.success === false) return mailbox;
 
     const email = this.#buildEmail(mailbox.id, { to, cc, subject, text, html });
-    const result = this.#call([["Email/set", { accountId: session.accountId, create: { draft: email } }, "email"]]);
-    if (result.error) return result;
+    const result = this.#call(session, [["Email/set", { accountId: session.accountId, create: { draft: email } }, "email"]]);
+    if (result.success === false) return result;
+    if (result.email == undefined) return this.#error("No reply to Email/set");
 
     const notCreated = result.email.notCreated?.draft;
     if (notCreated) return this.#error(`Draft not created: ${notCreated.description ?? notCreated.type}`);
 
-    return { success: true, email: result.email.created.draft };
+    const created = result.email.created?.draft;
+    if (created == undefined) return this.#error("Email/set did not return the draft");
+    return { success: true, email: created };
   }
 
-  #draftsMailboxId(session: FastmailSession): { id: string; error?: undefined } | EmailFailure {
-    const lookup = this.#call([
+  #draftsMailboxId(session: FastmailSession): { id: string; success?: undefined } | EmailFailure {
+    const lookup = this.#call(session, [
       ["Mailbox/query", { accountId: session.accountId, filter: { role: "drafts" } }, "mailbox"],
     ]);
-    if (lookup.error) return lookup;
+    if (lookup.success === false) return lookup;
 
-    const id = lookup.mailbox.ids?.[0];
+    const id = lookup.mailbox?.ids?.[0];
     if (id == undefined) return this.#error("Drafts mailbox not found");
     return { id };
   }
@@ -96,9 +100,9 @@ class Fastmail {
     return this.#session;
   }
 
-  #call(methodCalls: JmapCall[]): JmapResults | EmailFailure {
+  #call(session: FastmailSession, methodCalls: JmapCall[]): JmapResults | EmailFailure {
     const response = HTTP.create().request({
-      url: this.#session.apiUrl,
+      url: session.apiUrl,
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.#token}`,

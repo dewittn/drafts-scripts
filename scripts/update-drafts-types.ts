@@ -29,13 +29,21 @@ async function loadSource(localPath?: string): Promise<{ text: string; origin: s
   return { text: await response.text(), origin: `${REPO} ${FILE} @ ${sha} (committed ${date})` };
 }
 
-export function patchTupleArrays(source: string): string {
+const commentLine = /^\s*(\*|\/\*|\/\/)/;
+
+function patchTypeLines(source: string, patch: (line: string) => string): string {
   return source
     .split("\n")
-    .map((line) =>
-      /^\s*(\*|\/\*|\/\/)/.test(line) ? line : line.replace(/(:\s*)\[(\w+)\](?=[\s,)]|$)/g, "$1$2[]"),
-    )
+    .map((line) => (commentLine.test(line) ? line : patch(line)))
     .join("\n");
+}
+
+export function patchTupleArrays(source: string): string {
+  return patchTypeLines(source, (line) => line.replace(/(:\s*)\[(\w+)\](?=[\s,)]|$)/g, "$1$2[]"));
+}
+
+export function patchStringMaps(source: string): string {
+  return patchTypeLines(source, (line) => line.replace(/(:\s*)\{ string: any \}/g, "$1{ [x: string]: any }"));
 }
 
 if (import.meta.main) {
@@ -45,7 +53,7 @@ if (import.meta.main) {
     `// Retrieved ${new Date().toISOString().slice(0, 10)}. Do not edit by hand; see types/README.md.`,
     "",
   ].join("\n");
-  const body = patchTupleArrays(text.replace(/^\/\/ Vendored from[^\n]*\n\/\/ Retrieved[^\n]*\n\n/, ""));
+  const body = patchStringMaps(patchTupleArrays(text.replace(/^\/\/ Vendored from[^\n]*\n\/\/ Retrieved[^\n]*\n\n/, "")));
   await Bun.write(outPath, header + body);
   console.log(`Wrote ${outPath}`);
   console.log(`Source: ${origin}`);

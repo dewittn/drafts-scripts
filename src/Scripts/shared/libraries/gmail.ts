@@ -12,20 +12,21 @@ class Gmail {
   }
 
   constructor() {
-    this.#authorize();
+    const credential = this.#authorize();
+    this.#url = credential.getValue("url");
+    this.#secret = credential.getValue("secret");
   }
 
   get isAuthorized(): boolean {
     return Boolean(this.#url && this.#secret);
   }
 
-  #authorize(): void {
+  #authorize(): Credential {
     const credential = Credential.create("Gmail Drafts", "The Apps Script web app that creates Gmail drafts");
     credential.addTextField("url", "Web app URL");
     credential.addPasswordField("secret", "Secret key");
     credential.authorize();
-    this.#url = credential.getValue("url");
-    this.#secret = credential.getValue("secret");
+    return credential;
   }
 
   createDraft({ to = [], cc = [], subject = "", text = "", html }: EmailFields): EmailDraftResult {

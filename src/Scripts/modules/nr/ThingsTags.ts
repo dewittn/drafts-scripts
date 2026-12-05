@@ -1,6 +1,6 @@
 class ThingsTags {
   static noteBreak(line: string): string {
-    const indent = line.match(/^\s*/)[0];
+    const indent = line.match(/^\s*/)?.[0] ?? "";
     const withoutTags = line.replace(/(\s+@[^\s(]+(\([^)]*\))?)+\s*$/, "").trimEnd();
     const isItem = /^\s*[-*+] /.test(line) || withoutTags.endsWith(":");
     return `\n${indent}${isItem ? "\t" : ""}`;

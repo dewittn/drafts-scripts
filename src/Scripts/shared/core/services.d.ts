@@ -275,7 +275,7 @@ interface GmailReply {
 interface FastmailSession {
   apiUrl: string;
   accountId: string;
-  error?: undefined;
+  success?: undefined;
 }
 
 interface JmapSessionReply {
@@ -305,7 +305,7 @@ interface JmapArgs {
   notCreated?: Record<string, JmapSetError>;
 }
 
-type JmapResults = { error?: undefined } & Record<string, JmapArgs | undefined>;
+type JmapResults = { success?: undefined } & Record<string, JmapArgs | undefined>;
 
 interface JmapReply {
   methodResponses: [string, JmapArgs, string][];

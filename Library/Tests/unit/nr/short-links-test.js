@@ -108,6 +108,11 @@ function makeUI(reply = { shown: true, url: "" }) {
   };
   ui.insertAtCursor = (text) => ui.inserted.push(text);
   ui.displayAppMessage = (type, message) => ui.messages.push({ type, message });
+  ui.displayErrorMessage = (message) => {
+    ui.messages.push({ type: "error", message });
+    calls.cancel++;
+    return false;
+  };
   return ui;
 }
 
@@ -404,6 +409,21 @@ ui = makeUI({ shown: true, url: "https://example.com/1", description: "Ignored" 
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();
 test.assertEqual(kutt.created.length, 0, "returns an existing link without changing its description");
 
+reset();
+kutt = makeKutt();
+ui = makeUI({ shown: true, url: "https://example.com/1" });
+const noTextField = { ...settings.shortenPrompt, menuItems: settings.shortenPrompt.menuItems.filter((item) => item.type != "textField") };
+/** @type {string | false | undefined} */
+let outcome;
+test.assertDoesNotThrow(() => {
+  outcome = new ShortLinks({ ...settings, shortenPrompt: noTextField }, /** @type {any} */ (ui), new LinkShortener(kutt, makeFiles(savedFile([])))).shortenPrompted();
+}, "a shortenPrompt with no text field does not throw");
+test.assertEqual(outcome, false, "returns false when shortenPrompt has no text field");
+test.assertDeepEqual(ui.messages, [{ type: "error", message: 'Kutt setting "shortenPrompt" has no text field for the link!' }], "shows one error naming the setting");
+test.assertEqual(calls.cancel, 1, "and stops once");
+test.assertEqual(ui.menus.length, 0, "without showing the prompt");
+test.assertEqual(kutt.created.length, 0, "or asking Kutt");
+
 test.section("automatic sync");
 
 reset();
@@ -496,6 +516,18 @@ files = makeFiles(savedFile([], [], "2026-01-01T00:00:00Z"));
 links = new ShortLinks(settings, makeUI(), new LinkShortener(kutt, files));
 test.assertEqual(links.findPrompted(), "https://lnk.test/s1", "syncs first when the last sync is old");
 test.assertEqual(kutt.userCalls, 1, "with one full sync");
+
+reset();
+preview = { pages: [], continued: true, link: "https://lnk.test/s1" };
+ui = makeUI();
+links = new ShortLinks({ ...settings, findLink: { template: "nr/missing.html" } }, /** @type {any} */ (ui), new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
+test.assertDoesNotThrow(() => {
+  outcome = links.findPrompted();
+}, "a template that cannot be read does not throw");
+test.assertEqual(outcome, false, "returns false when the template cannot be read");
+test.assertDeepEqual(ui.messages, [{ type: "error", message: 'Kutt template "nr/missing.html" could not be read!' }], "shows one error naming the template");
+test.assertEqual(calls.cancel, 1, "and stops once");
+test.assertEqual(preview.pages.length, 0, "without showing the page");
 
 test.section("Edit Short Link");
 

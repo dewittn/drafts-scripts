@@ -54,7 +54,10 @@ class MustachePrompt {
   }
 
   static offsetDate(date: Date, offset: string): Date {
-    const [, sign, amount, unit] = offset.match(MustachePrompt.offsetPattern);
+    const match = offset.match(MustachePrompt.offsetPattern);
+    if (match == null) return new Date(date);
+
+    const [, sign, amount, unit] = match;
     const count = (sign == "+" ? 1 : -1) * parseInt(amount);
     const result = new Date(date);
 
@@ -84,7 +87,7 @@ class MustachePrompt {
       data[variable.name] = this.#value(variable, value);
 
       if (!(value instanceof Date)) continue;
-      for (const { offset } of variable.tags.filter((tag) => tag.offset)) {
+      for (const { offset } of variable.tags.filter((tag): tag is MustacheTag & { offset: string } => Boolean(tag.offset))) {
         const offsetDate = MustachePrompt.offsetDate(value, offset);
         data[variable.name + MustachePrompt.offsetKey(offset)] = strftime(offsetDate, this.#dateFormat);
       }

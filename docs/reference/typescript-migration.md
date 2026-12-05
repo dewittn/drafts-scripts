@@ -7,8 +7,8 @@ plugin install, which the user does per machine, and the rest of Phase 6. The Co
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
 The shared libraries, the rest of `modules/bvr/` and the last 28 scripts are typed and merged
 into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `vendor/` is `.ts`.
-The BVR message types the owner answered are fixed on `feature/phase6-fixes` (2026-12-05). Still
-open from that round: the default fixes for the last 28 scripts (see "Next steps"). Then the actions, then Phase 7. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+The BVR message types the owner answered and the default fixes for the last 28 scripts are done
+on `feature/phase6-fixes` (2026-12-05). Next are the actions, then Phase 7. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -121,14 +121,14 @@ Three limits to keep in view:
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 89 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
-  `.js`. The 83 actions in `src/Actions/` are still `.js` and become `.ts` in the round that types
+- 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
+  `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` are still `.js` and become `.ts` in the round that types
   them.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
-  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 368 errors
-  on `feature/phase6-fixes` after the BVR message types round (`typecheck-findings.md` groups
-  them): 294 in tests, 62 checker limitations, 5 real-bug candidates and 7 that depend on Drafts
-  behaviour. It was 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 326 errors
+  on `feature/phase6-fixes` after the fix round for the last 28 scripts (`typecheck-findings.md`
+  groups them): 294 in tests, 23 checker limitations, 2 real-bug candidates and 7 that depend on
+  Drafts behaviour. It was 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -153,9 +153,12 @@ Three limits to keep in view:
      was offered and not taken up. A message's type is now `"text" | "email"`, and an email
      requires `subjectLine`, so the settings check rejects either mistake. At run time the same
      mistakes give one error naming the team and the message, and nothing is sent.
-   - **Default fixes and neutral rewrites for the last 28 scripts**, listed in
-     `typecheck-findings.md`, plus two owner questions: whether `AuthorUpdate.save()` should
-     activate the draft a second time, and the unread `workspaceName` in `QueryLetter`.
+   - [x] **Default fixes and neutral rewrites for the last 28 scripts** (2026-12-05, on
+     `feature/phase6-fixes`), listed in `typecheck-findings.md`. The owner confirmed that
+     `save()` in `AuthorUpdate` and `BeyondTheBook` only saves, so their actions now load the
+     draft once. The owner set `workspaceName: Query Letters` for `QueryLetter` in
+     `nr-settings.yaml` (`601bc2b`), so that setting is now used. It stays optional, because
+     `Template`, where it goes, treats it so.
    - **The actions** (`src/Actions/`, 83 files).
 
 How a conversion round goes (settled with the user on 2026-12-04):

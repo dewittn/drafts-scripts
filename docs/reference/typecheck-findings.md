@@ -313,12 +313,33 @@ names, as `TextMessage` does, so an email game report is sent whole. New tests, 
 7944170: `messages-test.js`, the "game report messages" section of `edit-game-test.js` and the
 real-factory section of `attendance-form-test.js`. No flow recording moved.
 
+Updated 2026-12-05 (last scripts fix round, `feature/phase6-fixes`): 326 errors in 289 entries.
+The 3 real-bug candidates and the 39 checker limitations from the remaining scripts round are
+cleared and none added. A template file that cannot be read now gives one error naming the
+template and a quiet stop in `BearSender`, `ShortLinks` and `QueryLetter`, before anything is
+created, trashed or marked, and `QueryLetter` no longer marks the agent queried when its letter
+failed to build. `ShortLinks` stops with one error when `shortenPrompt` has no text field.
+`AuthorUpdate.save()` and `BeyondTheBook.save()` now only save, after the owner confirmed it, so
+their actions save the draft once and load it once instead of loading it twice. `QueryLetter`
+skips a `tagFields` value that is not a list. Its `workspaceName` stays optional in
+`QueryLetterSettings`: `nr-settings.yaml` sets it since `601bc2b`, and `Template`, the one place
+it goes, treats it as optional. Fastmail now reports an error when a JMAP reply has no answer
+for a call. `types/drafts.d.ts` gets a second patch that turns the upstream `{ string: any }`
+into a string map (`previewValues` and `configuredValues`). The neutral rewrites listed under
+"Checker limitations in source" were made as written, except that the edit prompt's field
+names in `ShortLinks` are looked up through a small map of the three fields. `TestRecentRecords`
+is deleted. New tests, each failing on `6b5d235`: the missing template sections of
+`bear-sender-test.js`, `short-links-test.js` and `query-letter-test.js`, the `shortenPrompt`
+and non-list tag field cases, the save and load counts in `template-cancel-test.js`, three
+missing reply cases in `fastmail-test.js`, and `scripts/update-drafts-types.test.ts`. No flow
+recording moved.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 5 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3 |
+| Real-bug candidates | 2 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 62 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 were rewritten in its fix round; 39 from the remaining scripts of 2026-12-05) |
+| Checker limitations in source | 23 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
 | Test-only | 294 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
@@ -395,14 +416,10 @@ under Error counts.
 
 ### Remaining scripts (2026-12-05)
 
-All three are a template file that cannot be read. `fetchTemplate()` in `vendor/nr.js` returns
-`undefined` for a missing file, and `Template.load()` reports one the same way.
-
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 1 | `BearSender.ts:22`, `d.processTemplate(fetchTemplate(templateName))` | With the template missing, the Bear note is made from whatever `processTemplate(undefined)` returns, and the draft is then trashed | None. Default fix: show an error naming the template and stop before creating the note |
-| 1 | `ShortLinks.ts:134`, `fetchTemplate(...).replace(...)` | A missing `kutt-find-link.html` throws a TypeError instead of naming the file | None. Default fix: show an error naming the template and stop |
-| 1 | `QueryLetter.ts:73`, `letter.activate()` | When the template cannot be read, `#createLetter()` shows its error and returns `false`, but `create()` checks `letter == undefined`, so it marks the agent queried and then throws on `false.activate()` | None. Default fix: `create()` stops on any falsy `letter` before marking the agent |
+All three were a template file that cannot be read, and all three were fixed in the fix round
+the same day: `BearSender`, `ShortLinks` and `QueryLetter` each show one error naming the
+template and stop quietly, and `QueryLetter.create()` stops on any falsy letter before it marks
+the agent queried.
 
 ## Settings sources
 
@@ -441,7 +458,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
 | Shared libraries (2026-12-05) | 10 | 11 were rewritten in the fix round of 2026-12-05. The rest are below the table. |
 | BVR module (2026-12-05) | 0 | All 46, and the 4 date sorts in the Date arithmetic row, were rewritten in the fix round of 2026-12-05. See the update note under Error counts. |
-| Remaining scripts (2026-12-05) | 39 | Below the table, grouped by fix. |
+| Remaining scripts (2026-12-05) | 0 | All 39 were rewritten in the fix round of 2026-12-05. See the update note under Error counts. |
 
 The BVR line checker limitation (`Template.draft` in `PracticePlan`) cleared when `Template`
 became `.ts` on 2026-12-05.
@@ -470,59 +487,25 @@ two-step object and caller-guard groups were rewritten in the fix round of 2026-
   no settings, which the checker cannot match to a section. No caller reads settings from such a
   UI. Leave it, or give a settings-less `DraftsUI` its own type.
 
-The remaining scripts checker limitations, by fix. "Neutral" means the rewrite changes nothing on
-any path that runs today.
-
-- **Credential fields set in `#authorize()` (7, `fastmail.ts:9,10`, `gmail.ts:5,6`,
-  `kutt.ts:7,8,13`).** The constructor calls `#authorize()`, which sets the fields, so the checker
-  sees them unassigned. Neutral: `#authorize()` returns the credential's values and the
-  constructor assigns them, as `NocoDB` does since 2026-12-05.
-- **A failure tested by `.error` (6, `fastmail.ts:36,39,40,43,46,55`).** After
-  `if (x.error) return x;` the checker cannot rule out an `EmailFailure` whose message is empty
-  text. Neutral: test `x.success === false`, with `success?: undefined` on the internal shapes, as
-  the Kutt replies have. The two `result.email` reads then show as possibly missing; a JMAP reply
-  answers every call ID, so the default fix is an error when it does not.
-- **A field read before the checker knows it is set (1, `fastmail.ts:101`).** `#call()` reads
-  `#session`, which `#getSession()` always sets first. Neutral: pass the session to `#call()`.
-- **Filters that do not narrow (7).** `.filter(Boolean)` in `EmailDraft.ts:70`, `LunchMenu.ts:22`
-  and `ThingsParser.ts:23`; `.filter(({ found }) => found)` in `CriticMarkup.ts:32` (2); and
-  `.filter((tag) => tag.offset)` in `MustachePrompt.ts:88,89`. Neutral: explicit type-predicate
-  filters, as the shared libraries fix round wrote.
-- **A pattern that always matches (3).** `ThingsTags.ts:3` (`/^\s*/`) and `SelectAround.ts:35`
-  (`prefix` can match nothing) read `[0]` of a match the checker thinks may be `null`; neutral:
-  `?.[0] ?? ""`. `MustachePrompt.ts:57` matches an offset that came from `variablePattern`;
-  neutral: return the date unchanged when it does not match.
-- **Property names held in variables (4).** `ShortLinks.ts:107,118` read `link[item.data.name]`
-  for the edit prompt's text fields; neutral: type those names as `"target" | "address" |
-  "description"` and look them up through that. `ThingsParser.ts:115,124` set `thing[field]` and
-  `thing[status]` from its static name lists; neutral: `Object.assign(thing, { [field]: value })`.
-- **A value the caller checked, read again (4).** `QueryLetter.ts:44,134,135` read
-  `this.sourceDraft` in `remainingAgents` and `#markQueried()`, which run only after `create()`
-  checked it; `WhatsForLunch.ts:56` loads `this.menuDraft`, which `show()` checked. Neutral:
-  `create()` reads the draft once and passes it on, and `openMenu()` takes the draft.
-- **A prompt value of unknown shape (1, `QueryLetter.ts:113`).** Each `tagFields` value goes to
-  `convertTitleToSlug()`. Tag fields are select fields, whose values are lists. Default fix: skip
-  a value that is not a list; every `tagFields` entry in `nr-settings.yaml` is a select.
-- **A setting that always has the item (2, `ShortLinks.ts:148,159`).** `shortenPrompt` always has
-  a text field. Default fix: stop with an error naming the setting when it has none, a setup
-  mistake.
-- **Three one-line rewrites (3).** `LanguageModel.ts:4` looks up a provider that may be missing;
-  neutral: `providers[settings.provider ?? ""]`, and the error still names it. `LunchReminders.ts:63`
-  passes a number to `replace()`; neutral: `String(todos.length)`. `ThingsProjects.ts:13` passes a
-  reply that may be missing to `JSON.parse()` inside `try` on purpose; neutral: `output ?? ""`,
-  which throws and returns `null` the same way.
-- **An upstream definition (1, `ShortLinks.ts:82`).** `types/drafts.d.ts` declares
-  `context.previewValues` as `{ string: any }`, a typo for a string map (`appleScriptResponses`
-  beside it is `{ [x: string]: any }`). A merged interface cannot change a property's type, so the
-  fix is a second patch in `scripts/update-drafts-types.ts` (see `types/README.md`).
+The remaining scripts checker limitations were all rewritten in the fix round of 2026-12-05:
+`#authorize()` returns the credential and the constructor assigns the fields (`fastmail`,
+`gmail`, `kutt`); Fastmail tests `success === false`, passes the session into `#call()` and
+reports a call with no answer; the filters are type predicates; the always-matching patterns
+read `?.[0] ?? ""`, and `MustachePrompt.offsetDate()` returns a copy of the date when the
+offset does not match; `ThingsParser` sets its dynamic fields with `Object.assign`;
+`QueryLetter.create()` and `WhatsForLunch.show()` read their draft once and pass it on;
+`QueryLetter` skips a `tagFields` value that is not a list; `ShortLinks` stops with an error when
+`shortenPrompt` has no text field and reads the edit prompt's fields through a map of the three
+names; and the three one-line rewrites and the `previewValues` definitions patch went in as
+listed.
 
 ## Code nothing calls
 
 None left. The 8 found by the BVR module round of 2026-12-05 (the message getters nothing read and
 `BVRUtilities`' instance methods) were deleted in its fix round the same day.
 
-`modules/cp/records/TestRecentRecords.ts` has no checker error, but nothing requires it or names
-it (found 2026-12-05). Default fix: delete it.
+`modules/cp/records/TestRecentRecords.ts`, which nothing required or named, was deleted in the
+fix round of 2026-12-05.
 
 ## JSDoc does not match the code
 
