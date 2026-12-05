@@ -1,26 +1,20 @@
 class Game {
-  #bvr: BVR | undefined;
-  #team: Team | undefined;
+  #bvr: BVR;
+  #team: Team;
   #gameData: GameData = {};
   #settings: GameReportSettings | undefined;
-  #tmplSettings: TeamTemplateSettings | undefined;
-  #currentSeasonID: unknown;
+  #tmplSettings: TeamTemplateSettings;
   #sport: Sport | undefined;
-  #dependencies: BVRDependencies | undefined;
 
-  constructor(dependencies?: BVRDependencies, uuid: string | null = draft.uuid) {
-    this.#dependencies = dependencies;
-
-    if (dependencies != undefined) {
-      this.#bvr = dependencies.bvr;
-      this.#team = dependencies.team;
-      this.#tmplSettings = dependencies.tmplSettings;
-    }
+  constructor(dependencies: BVRDependencies, uuid: string | null = draft.uuid) {
+    this.#bvr = dependencies.bvr;
+    this.#team = dependencies.team;
+    this.#tmplSettings = dependencies.tmplSettings;
 
     this.#gameData = this.#loadGameDataFromUUID(uuid);
   }
 
-  static fromJSON(dependencies: BVRDependencies | undefined, gameData: GameRecord): Game {
+  static fromJSON(dependencies: BVRDependencies, gameData: GameRecord): Game {
     const game = new Game(dependencies, null);
     const date = gameData.date == undefined ? undefined : new Date(gameData.date);
     game.#gameData = { ...gameData, date };
@@ -55,18 +49,10 @@ class Game {
   }
 
   get bvr(): BVR {
-    if (!this.#bvr && this.#dependencies == undefined) {
-      if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
-      this.#bvr = new BVR();
-    }
     return this.#bvr;
   }
 
   get team(): Team {
-    if (!this.#team && this.#dependencies == undefined) {
-      if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
-      this.#team = new Team();
-    }
     return this.#team;
   }
 
@@ -588,7 +574,7 @@ class Game {
   }
 
   generateTmplSettings(key: keyof TeamTemplateSettings): TmplSettings {
-    const tmplSettings = this.#tmplSettings?.[key] != undefined
+    const tmplSettings = this.#tmplSettings[key] != undefined
       ? this.#tmplSettings[key]
       : {};
     if (typeof TmplSettings == "undefined") {

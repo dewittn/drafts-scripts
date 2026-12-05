@@ -142,15 +142,27 @@ failing on the parse (1). Twelve checker limitations were rewritten without chan
 both `catch (error)` reads, the five values read again after their check, `practicePlans` in
 Delete Practice Plan, the dry-run message (its mark is now typed with a `message`),
 `Game.recordScore` and the roster label in Update Roster. The lazy `bvr` and `team` getters were
-left, because `weekly-schedule-test.js:113` builds games with `Game.fromJSON(undefined, ...)`.
+left, because `weekly-schedule-test.js:113` built games with `Game.fromJSON(undefined, ...)`.
+
+Updated 2026-12-05 (dependencies round, `feature/bvr-line-types`): 252 errors in 232 entries.
+`Season`, `PracticePlan`, `Game` and `Attendance` now require their dependencies and set `bvr`,
+`team` and `tmplSettings` in the constructor. The branch that built a `BVR` or `Team` when none
+was given, `PracticePlan.create()` and the unused `PracticePlan.#settings`,
+`PracticePlan.#getNextWeek()` and `Game.#currentSeasonID` are gone. That cleared the 8 getter
+errors and the 2 `new SeasonSetup(...)` arguments. `weekly-schedule-test.js` now passes a
+partial `{ bvr, team, tmplSettings }` fake, which adds 1 test-only error of the recorded kind.
+Two `game-cancellation-test.js` entries disappeared for a different reason: nothing that test
+loads requires `BVR.js` or `Team.js` any more (the removed branch did, through `Game`), so in
+its checker program those classes do not resolve and its fake's `bvr` and `team` go unchecked.
+Actions are unaffected, since each requires `BVR.js` first.
 
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 2 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day. The BVR line conversion of 2026-12-05 exposed 31; the 2 left wait on the owner's answers |
 | Ambiguous, verify in Drafts | 9 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 81 | Valid JavaScript TypeScript cannot follow |
+| Checker limitations in source | 71 | Valid JavaScript TypeScript cannot follow |
 | JSDoc does not match the code | 1 | Comments are wrong, runtime is fine |
-| Test-only | 170 | Test patterns TypeScript cannot follow (214 at baseline) |
+| Test-only | 169 | Test patterns TypeScript cannot follow (214 at baseline) |
 | Settings sources | 0 | A settings source and its declared type disagree. All settled 2026-12-04 |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -236,7 +248,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 2 | `DocumentFactory.js:49` compares a document with `false`. `DraftsDocument.js:260` reads `.draft` after an undefined guard TypeScript cannot see. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
-| BVR line conversion (2026-12-05) | 31 | Checker limitation. Runtime is fine; each needs a rewrite. The twelve neutral ones were made in the fix round of 2026-12-05; the rest are listed below the table. |
+| BVR line conversion (2026-12-05) | 21 | Checker limitation. Runtime is fine; each needs a rewrite. The twelve neutral ones were made in the fix round of 2026-12-05 and the lazy getters in the dependencies round; the rest are listed below the table. |
 
 Rewrites that clear the BVR line checker limitations. The equivalence gate will not pass
 them, so verify with `bun run test` and the flow recordings.
@@ -252,15 +264,6 @@ them, so verify with `bun run test` and the flow recordings.
   `LegacySeasonStore` and the `records.json` fallback clears all 19. Otherwise narrow on the
   store itself: `isTeamFile` is typed `true` and `false`, so `if (store.isTeamFile)` lets the
   checker see a `TeamFileStore`.
-- **Lazy `bvr` and `team` getters (8)** in all four classes, and the two `new SeasonSetup(this,
-  this.#tmplSettings)` calls in `Season` (2). Each getter returns its field after a check the
-  checker cannot read: with dependencies the constructor set it, without them the getter creates
-  it. Every caller passes dependencies, so the branch without them never runs, and
-  `PracticePlan.create()`, the one way to build a class without them, is never called. Make
-  `dependencies` required, set the fields in the constructor, and delete the branch and
-  `PracticePlan.create()`. Neutral on every reachable path in the scripts, but
-  `weekly-schedule-test.js:113` calls `Game.fromJSON(undefined, ...)`, so that test needs
-  dependencies first.
 - **`Template.draft` (1)** in `PracticePlan.#savePracticePlan`. `Template` sets `draft` from a
   private method its constructor calls, so the checker adds `undefined`. Clears when `Template`
   becomes `.ts`.
@@ -287,7 +290,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 |---------|--------|--------|
 | Assigned inside a callback | 133 | `let x; test.assertDoesNotThrow(() => { x = ... })`. TypeScript does not see assignments inside callbacks, so `x` stays `undefined` or `never`. This happens even with `strictNullChecks` off. A JSDoc `/** @type {MockUI} */` on the `let` fixes it, as in `mockui-test.js` (was 190). |
 | Stubbing Drafts globals | 9 | Tests reassign `Draft`, `HTTP`, `Credential`, `Template`, and `draft` to install stubs. That is valid at runtime but not for declared classes and constants. |
-| Fakes against the typed BVR dependencies (2026-12-04) | 10 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (4), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1), and `edit-game-test.js` assigns a fake `Sport` to `game.sport` (1, 2026-12-05). Since 2026-12-05 two of the `season-storage-test.js` stubs report their `currentSeasonData` against the season types instead. A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
+| Fakes against the typed BVR dependencies (2026-12-04) | 9 | Partial fakes now meet typed parameters and setters: `game-cancellation-test.js` and `team-email-test.js` pass `{ bvr: { ui }, team, tmplSettings }` objects with only what the code under test reads (2, down from 4 on 2026-12-05 because that test no longer loads `BVR` and `Team`), `weekly-schedule-test.js` passes one to `Game.fromJSON` (1, 2026-12-05), `season-storage-test.js` (3) and `team-actions-test.js` (1) assign a stub to `team.season`, `attendance-form-test.js` assigns a fake draft to `attendance.attendanceDraft` (1), and `edit-game-test.js` assigns a fake `Sport` to `game.sport` (1, 2026-12-05). Since 2026-12-05 two of the `season-storage-test.js` stubs report their `currentSeasonData` against the season types instead. A fake object cannot match a class with `#private` fields, so only Phase 7 typed doubles clear them. |
 | Fakes and mocks against the typed Content Pipeline (2026-12-04) | 11 | Left after type-only annotations, because clearing them would change what the test does. Six `/** @type {MockX} */` casts on a mock taken back from the container (`drafts-document-lifecycle-test.js`, `pipeline-workflow-test.js`, `document-factory-test.js`, `recent-records-test.js` twice, `ulysses-document-lifecycle-test.js`): the mocks lack members of `UIService`, `PipelineDatabase`, `PipelineFileSystem` and `UlyssesService`, and Phase 7 closes that. Three that break the contract on purpose to test the guard: `servicecontainer-test.js:140` (a string as factory) and `recent-records-test.js:156,178` (a document without `docID`, one without `title`). Two partial fakes: `document-delete-test.js` and `pipeline-add-test.js` (a `ManagerContext` with only what the method touches). `recent-records-match-test.js` was cleared when `RecentRecords` stopped taking the database |
 | Other | 7 | `settings-test.js` reads dynamic `Settings` fields (3). `servicecontainer-test.js` adds an undeclared `dependency` field (2). `pipeline-workflow-test.js:260` compares `false === true`. `text-utilities-test.js` reads a variable before assignment. |
 

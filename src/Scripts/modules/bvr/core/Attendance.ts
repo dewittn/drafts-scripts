@@ -1,36 +1,23 @@
 class Attendance {
-  #bvr: BVR | undefined;
-  #team: Team | undefined;
+  #bvr: BVR;
+  #team: Team;
   #settings: AttendanceSettings | undefined;
   #displayMsgs: BVRUISections["displayMsgs"] | undefined;
-  #dependencies: BVRDependencies | undefined;
   declare names: string[];
   declare attendanceDraft: Draft | undefined;
 
-  constructor(dependencies?: BVRDependencies) {
-    this.#dependencies = dependencies;
-
-    if (dependencies != undefined) {
-      this.#bvr = dependencies.bvr;
-      this.#team = dependencies.team;
-    }
+  constructor(dependencies: BVRDependencies) {
+    this.#bvr = dependencies.bvr;
+    this.#team = dependencies.team;
 
     this.names = [];
   }
 
   get bvr(): BVR {
-    if (!this.#bvr && this.#dependencies == undefined) {
-      if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
-      this.#bvr = new BVR();
-    }
     return this.#bvr;
   }
 
   get team(): Team {
-    if (!this.#team && this.#dependencies == undefined) {
-      if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
-      this.#team = new Team();
-    }
     return this.#team;
   }
 

@@ -109,8 +109,9 @@ test.assertEqual(
 
 test.section("lastWeek");
 
+const gameDependencies = { bvr: {}, team: {}, tmplSettings: {} };
 const played = ([year, month, day], opponent, score, extra = {}) =>
-  Game.fromJSON(undefined, {
+  Game.fromJSON(gameDependencies, {
     date: new Date(year, month - 1, day, 17).toISOString(),
     opponent,
     score,

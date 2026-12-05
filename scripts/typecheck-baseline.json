@@ -863,20 +863,6 @@
   {
     "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
     "code": 2740,
-    "message": "Type '{ ui: any; }' is missing the following properties from type 'BVR': #settings, #ui, #services, #staff, and 33 more.",
-    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
-    "code": 2740,
-    "message": "Type '{ calendar: string; coachNames: string[]; }' is missing the following properties from type 'Team': #bvr, #weekID, #ppData, #settings, and 70 more.",
-    "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/bvr/game-cancellation-test.js",
-    "code": 2740,
     "message": "Type '{}' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 6 more.",
     "line": "new GameCancellation({ bvr: { ui }, team, tmplSettings: {} }, /** @type {any} */ (teamEmail)).create(new Date(2026, 11, 1, 12));",
     "count": 1
@@ -914,6 +900,13 @@
     "code": 2740,
     "message": "Type '{ teamEmail: { templateFile: string; draftTags: string[]; }; teamEmailList: { templateFile: string; }; }' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 4 more.",
     "line": "new TeamEmail({ bvr: { ui, staff }, team, tmplSettings }).create(message);",
+    "count": 1
+  },
+  {
+    "file": "Library/Tests/unit/bvr/weekly-schedule-test.js",
+    "code": 2345,
+    "message": "Argument of type '{ bvr: {}; team: {}; tmplSettings: {}; }' is not assignable to parameter of type 'BVRDependencies'.   Types of property 'tmplSettings' are incompatible.     Type '{}' is missing the following properties from type 'TeamTemplateSettings': teamTemplateTags, gameReport, recordRow, seasonRecord, and 6 more.",
+    "line": "Game.fromJSON(gameDependencies, {",
     "count": 1
   },
   {
@@ -1128,37 +1121,9 @@
   },
   {
     "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2322,
-    "message": "Type 'BVR | undefined' is not assignable to type 'BVR'.   Type 'undefined' is not assignable to type 'BVR'.",
-    "line": "return this.#bvr;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
-    "code": 2322,
-    "message": "Type 'Team | undefined' is not assignable to type 'Team'.   Type 'undefined' is not assignable to type 'Team'.",
-    "line": "return this.#team;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Attendance.ts",
     "code": 2769,
     "message": "No overload matches this call.   The last overload gave the following error.     Argument of type 'string | undefined' is not assignable to parameter of type 'string | RegExp'.       Type 'undefined' is not assignable to type 'string | RegExp'.",
     "line": ".replace(lastTaken, today)",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2322,
-    "message": "Type 'BVR | undefined' is not assignable to type 'BVR'.   Type 'undefined' is not assignable to type 'BVR'.",
-    "line": "return this.#bvr;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2322,
-    "message": "Type 'Team | undefined' is not assignable to type 'Team'.   Type 'undefined' is not assignable to type 'Team'.",
-    "line": "return this.#team;",
     "count": 1
   },
   {
@@ -1212,51 +1177,9 @@
   },
   {
     "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2322,
-    "message": "Type 'BVR | undefined' is not assignable to type 'BVR'.   Type 'undefined' is not assignable to type 'BVR'.",
-    "line": "return this.#bvr;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
-    "code": 2322,
-    "message": "Type 'Team | undefined' is not assignable to type 'Team'.   Type 'undefined' is not assignable to type 'Team'.",
-    "line": "return this.#team;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/PracticePlan.ts",
     "code": 18048,
     "message": "'plan.draft' is possibly 'undefined'.",
     "line": "tags.forEach((tag) => plan.draft.addTag(tag));",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Season.ts",
-    "code": 2322,
-    "message": "Type 'BVR | undefined' is not assignable to type 'BVR'.   Type 'undefined' is not assignable to type 'BVR'.",
-    "line": "return this.#bvr;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Season.ts",
-    "code": 2322,
-    "message": "Type 'Team | undefined' is not assignable to type 'Team'.   Type 'undefined' is not assignable to type 'Team'.",
-    "line": "return this.#team;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Season.ts",
-    "code": 2345,
-    "message": "Argument of type 'TeamTemplateSettings | undefined' is not assignable to parameter of type 'TeamTemplateSettings'.   Type 'undefined' is not assignable to type 'TeamTemplateSettings'.",
-    "line": "return new SeasonSetup(this, this.#tmplSettings).start();",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/bvr/core/Season.ts",
-    "code": 2345,
-    "message": "Argument of type 'TeamTemplateSettings | undefined' is not assignable to parameter of type 'TeamTemplateSettings'.   Type 'undefined' is not assignable to type 'TeamTemplateSettings'.",
-    "line": "return new SeasonEditor(this, new SeasonSetup(this, this.#tmplSettings)).edit();",
     "count": 1
   },
   {

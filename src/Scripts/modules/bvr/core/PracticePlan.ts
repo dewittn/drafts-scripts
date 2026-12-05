@@ -1,50 +1,32 @@
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class PracticePlan {
-  #bvr: BVR | undefined;
-  #team: Team | undefined;
-  #settings: unknown;
-  #tmplSettings: TeamTemplateSettings | undefined;
+  #bvr: BVR;
+  #team: Team;
+  #tmplSettings: TeamTemplateSettings;
   #weekID: string | undefined;
   #monday: Date | undefined;
-  #dependencies: BVRDependencies | undefined;
 
-  constructor(dependencies?: BVRDependencies) {
-    this.#dependencies = dependencies;
-
-    if (dependencies != undefined) {
-      this.#bvr = dependencies.bvr;
-      this.#team = dependencies.team;
-      this.#tmplSettings = dependencies.tmplSettings;
-    }
+  constructor(dependencies: BVRDependencies) {
+    this.#bvr = dependencies.bvr;
+    this.#team = dependencies.team;
+    this.#tmplSettings = dependencies.tmplSettings;
   }
 
   get bvr(): BVR {
-    if (!this.#bvr && this.#dependencies == undefined) {
-      if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
-      this.#bvr = new BVR();
-    }
     return this.#bvr;
   }
 
   get team(): Team {
-    if (!this.#team && this.#dependencies == undefined) {
-      if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
-      this.#team = new Team();
-    }
     return this.#team;
-  }
-
-  static create(): PracticePlan {
-    return new PracticePlan();
   }
 
   get settingsFile(): string {
     return this.bvr.ppSettingsFile;
   }
 
-  get ppTmplSettings(): TeamTemplateSettings["practicePlan"] | undefined {
-    return this.#tmplSettings?.practicePlan;
+  get ppTmplSettings(): TeamTemplateSettings["practicePlan"] {
+    return this.#tmplSettings.practicePlan;
   }
 
   get store(): SeasonStore {
@@ -339,9 +321,5 @@ class PracticePlan {
     const day = d.getUTCDay() || 7;
     d.setUTCDate(d.getUTCDate() - day + 1);
     return d.getTime();
-  }
-
-  #getNextWeek(): number {
-    return this.#getCurrentWeek() + 1;
   }
 }

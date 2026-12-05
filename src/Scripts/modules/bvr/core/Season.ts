@@ -1,21 +1,18 @@
 class Season {
-  #bvr: BVR | undefined;
-  #team: Team | undefined;
-  #tmplSettings: TeamTemplateSettings | undefined;
+  #bvr: BVR;
+  #team: Team;
+  #tmplSettings: TeamTemplateSettings;
   #store: SeasonStore | undefined;
   #formLinks: FormLinkStore | undefined;
   #seasonFormLinks: SeasonFormLinks | undefined;
-  #dependencies: BVRDependencies | undefined;
+  #dependencies: BVRDependencies;
   declare recordsDraft: Draft | undefined;
 
-  constructor(dependencies?: BVRDependencies) {
+  constructor(dependencies: BVRDependencies) {
     this.#dependencies = dependencies;
-
-    if (dependencies != undefined) {
-      this.#bvr = dependencies.bvr;
-      this.#team = dependencies.team;
-      this.#tmplSettings = dependencies.tmplSettings;
-    }
+    this.#bvr = dependencies.bvr;
+    this.#team = dependencies.team;
+    this.#tmplSettings = dependencies.tmplSettings;
   }
 
   // **********************
@@ -23,18 +20,10 @@ class Season {
   // **********************
 
   get bvr(): BVR {
-    if (!this.#bvr && this.#dependencies == undefined) {
-      if (typeof BVR == "undefined") require("modules/bvr/core/BVR.js");
-      this.#bvr = new BVR();
-    }
     return this.#bvr;
   }
 
   get team(): Team {
-    if (!this.#team && this.#dependencies == undefined) {
-      if (typeof Team == "undefined") require("modules/bvr/core/Team.js");
-      this.#team = new Team();
-    }
     return this.#team;
   }
 
@@ -148,7 +137,7 @@ class Season {
     if (typeof TmplSettings == "undefined") require("modules/bvr/utils/TmplSettings.js");
     return new TmplSettings(
       this.gblTmplSettings,
-      this.#tmplSettings?.seasonRecord,
+      this.#tmplSettings.seasonRecord,
     );
   }
 

@@ -94,8 +94,8 @@ Three limits to keep in view:
   `Team`, `Season`, `PracticePlan`, `Game` and `Attendance`. Every other file is still `.js` and
   becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 263 errors (`typecheck-findings.md` groups them): 170 in
-  tests, 81 checker limitations, 2 real-bug candidates waiting on the owner, 9 that depend on
+  against their types. The baseline is 252 errors (`typecheck-findings.md` groups them): 169 in
+  tests, 71 checker limitations, 2 real-bug candidates waiting on the owner, 9 that depend on
   Drafts behaviour, 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -910,9 +910,9 @@ carries on after a missing roster ID), 3 Drafts behaviours to verify, 43 checker
 `typecheck-findings.md` lists each, with the rewrites. The stock LSP check passes (see "Add the
 LSP plugin"). A fix round the same day took the baseline to 263: the missing roster path, the
 `"Message"` key, the empty start date and twelve neutral checker rewrites, each with a test or
-flow, and no flow recording changed. Left: 2 real-bug candidates and the `records.json` store
-union for the owner, and the lazy `bvr`/`team` getters, which wait on a test that builds a
-`Game` without dependencies.
+flow, and no flow recording changed. A second round made the four classes require their
+dependencies and deleted the branch that built a `BVR` or `Team` without them, taking the
+baseline to 252. Left for the owner: 2 real-bug candidates and the `records.json` store union.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 
