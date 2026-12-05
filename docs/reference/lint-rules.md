@@ -30,7 +30,7 @@ Existing violations are suppressed with ESLint's bulk suppressions in `eslint-su
 
 ### `drafts/queue-action`
 
-**Catches:** `app.queueAction(...)` anywhere except `shared/libraries/DraftsRuntime.js`.
+**Catches:** `app.queueAction(...)` anywhere except `shared/libraries/DraftsRuntime.ts`.
 
 **Why:** `Action.find(name)` returns `undefined` for a name that matches no action, and `app.queueAction(undefined)` does nothing without an error. A renamed action then fails without a word. `DraftsRuntime.queueAction(name, draft)` looks the action up and reports a missing one through `DraftsUI.displayError()`. On 2026-12-02 a Morning Pages edit dropped the `Action.find()` check while tidying, although the rule was already in `drafts-runtime.md`. A direct call also ignores a cancel earlier in the run, which the `DraftsRuntime` methods honor (`drafts/cancel-or-fail`).
 
@@ -43,7 +43,7 @@ The first line is flagged; the second is the fix.
 
 Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundAction(action, draft)`, which makes the same cancel check without looking the action up again. `ActionMenu` does this for actions from an action group, where a lookup by name could find a different action with the same name. `Attendance` does it too, because it reports a missing action in its own words ("so the practice plan did not load") and in the BVR log draft.
 
-**Allowed in:** `shared/libraries/DraftsRuntime.js`.
+**Allowed in:** `shared/libraries/DraftsRuntime.ts`.
 
 **Baselined:** nothing. The seven callers baselined when the rule landed (`Attendance.js`, `Team.js`, `Template.js`, `ActionMenu.js`, `items-to-pack.js`, `link-tools.js`, `cp/get-url.js`) moved to `DraftsRuntime` on 2026-12-03.
 
@@ -51,7 +51,7 @@ Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundActi
 
 ### `drafts/cancel-or-fail`
 
-**Catches:** `context.cancel` and `context.fail`, called or not, anywhere except `shared/libraries/DraftsRuntime.js`.
+**Catches:** `context.cancel` and `context.fail`, called or not, anywhere except `shared/libraries/DraftsRuntime.ts`.
 
 **Why:** Neither call stops the script, and neither stops an action queued with `app.queueAction()`, whether it was queued before or after the call. Drafts has no "was cancelled" property and no way to unqueue an action. Eval Draft probes showed this on 2026-12-03, when 38 calls in 23 files cancelled or failed directly. A run that cancelled and then reached a queue, in the same function or in a caller, still ran the next action of a chain the cancel was meant to end.
 
@@ -64,7 +64,7 @@ if (menu.show() == false) return DraftsRuntime.cancel();
 
 The first line is flagged; the second is the fix. A file that calls `DraftsRuntime` loads it itself with `if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");`, rather than counting on another file having loaded it.
 
-**Allowed in:** `shared/libraries/DraftsRuntime.js`.
+**Allowed in:** `shared/libraries/DraftsRuntime.ts`.
 
 **Limits:**
 
@@ -89,7 +89,7 @@ const copy = ui.settingsCopy("yesNoPrompt");
 
 ### `drafts/load-workspace`
 
-**Catches:** `.applyWorkspace` on anything, outside `shared/libraries/DraftsRuntime.js`.
+**Catches:** `.applyWorkspace` on anything, outside `shared/libraries/DraftsRuntime.ts`.
 
 **Why:** `app.currentWindow.applyWorkspace()` keeps about 1 MB of native memory per call. `DraftsRuntime.loadWorkspace(name, shownAs)` skips the call when that workspace is already showing. Native methods cannot be monkeypatched from JS, so a wrapper cannot catch stray calls at runtime; the linter can.
 
@@ -98,7 +98,7 @@ app.currentWindow.applyWorkspace(Workspace.find("BVR"));
 DraftsRuntime.loadWorkspace("BVR");
 ```
 
-**Allowed in:** `shared/libraries/DraftsRuntime.js`.
+**Allowed in:** `shared/libraries/DraftsRuntime.ts`.
 
 ### `drafts/no-app-current-workspace`
 
@@ -166,7 +166,7 @@ ui.displayDebugMessage(value, "value");
 
 ### `drafts/display-error`
 
-**Catches:** `app.displayErrorMessage(...)` outside `shared/libraries/DraftsUI.js`.
+**Catches:** `app.displayErrorMessage(...)` outside `shared/libraries/DraftsUI.ts`.
 
 **Why:** The message banner is gone before anyone can read it. Errors shown through `DraftsUI` are also logged and copied to the clipboard with their details. Use `DraftsUI.displayError()` in libraries, and `ui.displayErrorMessage()` or `ui.displayAppMessage("error", ...)` where a `DraftsUI` instance exists.
 
@@ -175,11 +175,11 @@ app.displayErrorMessage("Agent list draft could not be found!");
 DraftsUI.displayError("Agent list draft could not be found!");
 ```
 
-**Allowed in:** `shared/libraries/DraftsUI.js`.
+**Allowed in:** `shared/libraries/DraftsUI.ts`.
 
 **Baselined:** `shared/libraries/airtable-v2.js`.
 
-**Limits:** Only the call on the global `app` is checked. Private helpers named `#displayErrorMessage` (`bear.js`, `ulysses-v2.js`) are fine; they call `DraftsUI.displayError()`.
+**Limits:** Only the call on the global `app` is checked. Private helpers named `#displayErrorMessage` (`bear.ts`, `ulysses-v2.ts`) are fine; they call `DraftsUI.displayError()`.
 
 ### `drafts/no-comments`
 
@@ -210,7 +210,7 @@ Flagged:
 - A title with no border below it, or a box broken by a blank line.
 - `// eslint-disable` and other directive comments.
 
-**Baselined:** `shared/libraries/nocodb.js` and `shared/libraries/airtable-v2.js` each have one half-boxed marker: a `// *******` border followed by `// Property Methods` with no closing border.
+**Baselined:** nothing (`eslint-suppressions.json` holds no `drafts/no-comments` entry).
 
 **Limits:** Anything between two borders passes, so commented-out code inside a box is not caught.
 

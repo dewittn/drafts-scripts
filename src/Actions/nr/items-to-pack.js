@@ -5,6 +5,7 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 const ui = new DraftsUI();
 ui.debug = true;
 const templateFile = "nr/items-to-pack.md";
+/** @type {MenuPrompt} */
 const menuSettings = {
   menuTitle: "Prepare for a trip.",
   menuMessage: "Fill out these details about your trip:",

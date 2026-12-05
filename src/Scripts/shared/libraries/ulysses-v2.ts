@@ -1,44 +1,46 @@
 if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
-class Ulysses {
+class Ulysses implements UlyssesService {
   static callbackURL = "ulysses://x-callback-url/";
+  declare ["constructor"]: typeof Ulysses;
+  declare accessToken: string;
   #debug = false;
-  #errorCode;
-  #errorMessage;
+  #errorCode: string | undefined;
+  #errorMessage: string | undefined;
 
   constructor() {}
 
-  static create() {
+  static create(): Ulysses {
     return new Ulysses();
   }
 
   // ***********
   // * Class Properties
   // ***********
-  get debug() {
+  get debug(): boolean {
     return this.#debug;
   }
 
-  set debug(state) {
+  set debug(state: boolean) {
     if (state == false) return;
 
     this.#debug = true;
   }
 
-  get callbackURL() {
+  get callbackURL(): string {
     return this.constructor.callbackURL;
   }
 
-  get error() {
+  get error(): boolean {
     return this.#errorCode != undefined;
   }
 
-  get errorCode() {
+  get errorCode(): string | undefined {
     return this.#errorCode;
   }
 
-  get errorMessage() {
+  get errorMessage(): string | undefined {
     return this.#errorMessage;
   }
 
@@ -46,8 +48,8 @@ class Ulysses {
   // * Ulysses API Functions
   // ***********
 
-  newSheet(text, group, textFormat = "markdown", index) {
-    let params = {
+  newSheet(text: string, group: string, textFormat: string = "markdown", index?: number): UlyssesSheet | UlyssesReply | undefined {
+    let params: CallbackParams = {
       text: text,
       group: group,
     };
@@ -59,18 +61,18 @@ class Ulysses {
     return response?.sheet ? new UlyssesSheet(response.sheet) : response;
   }
 
-  newGroup(name, parent, index) {
-    let params = { name: name };
+  newGroup(name: string, parent?: string, index?: number): UlyssesReply | undefined {
+    let params: CallbackParams = { name: name };
     if (parent) params["parent"] = parent;
     if (this.#indexCheck(index)) params["index"] = index;
 
     return this.#openCallback("new-group", params);
   }
 
-  insert(id, text, textFormat, position, newline) {
+  insert(id: string, text: string, textFormat?: string, position?: string, newline?: string): UlyssesReply | false | undefined {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
 
-    let params = {
+    let params: CallbackParams = {
       id: id,
       text: text,
     };
@@ -81,10 +83,10 @@ class Ulysses {
     return this.#openCallback("insert", params);
   }
 
-  attachNote(id, text, textFormat = "markdown") {
+  attachNote(id: string, text: string, textFormat: string = "markdown"): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "attachNote")) return;
 
-    let params = {
+    let params: CallbackParams = {
       id: id,
       text: text,
     };
@@ -93,11 +95,11 @@ class Ulysses {
     return this.#openCallback("attach-note", params, false);
   }
 
-  updateNote(id, text, index, textFormat) {
+  updateNote(id: string, text: string, index?: number, textFormat?: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "updateNote")) return;
 
     this.#authorize();
-    let params = {
+    let params: CallbackParams = {
       id: id,
       text: text,
       "access-token": this.accessToken,
@@ -108,11 +110,11 @@ class Ulysses {
     return this.#openCallback("update-note", params, false);
   }
 
-  removeNote(id, index) {
+  removeNote(id: string, index?: number): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "removeNote")) return;
 
     this.#authorize();
-    let params = {
+    let params: CallbackParams = {
       id: id,
       "access-token": this.accessToken,
     };
@@ -121,10 +123,10 @@ class Ulysses {
     return this.#openCallback("remove-note", params, false);
   }
 
-  attachImage(id, image, imageFormat, filename) {
+  attachImage(id: string, image: string, imageFormat?: string, filename?: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "attachImage")) return;
 
-    let params = {
+    let params: CallbackParams = {
       id: id,
       image: HTML.escape(image),
       filename: filename,
@@ -134,7 +136,7 @@ class Ulysses {
     return this.#openCallback("attach-image", params, false);
   }
 
-  attachKeywords(id, keywords) {
+  attachKeywords(id: string, keywords: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "attachKeywords")) return;
 
     const params = {
@@ -145,7 +147,7 @@ class Ulysses {
     return this.#openCallback("attach-keywords", params);
   }
 
-  removeKeywords(id, keywords) {
+  removeKeywords(id: string, keywords: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "removeKeywords")) return;
 
     this.#authorize();
@@ -158,7 +160,7 @@ class Ulysses {
     return this.#openCallback("remove-keywords", params);
   }
 
-  setGroupTitle(group, title) {
+  setGroupTitle(group: string, title: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(group, "setGroupTitle")) return;
 
     this.#authorize();
@@ -171,11 +173,11 @@ class Ulysses {
     return this.#openCallback("set-group-title", params);
   }
 
-  setSheetTitle(id, title, type) {
+  setSheetTitle(id: string, title: string, type?: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "setSheetTitle")) return;
 
     this.#authorize();
-    let params = {
+    let params: CallbackParams = {
       id: id,
       title: title,
       "access-token": this.accessToken,
@@ -185,11 +187,11 @@ class Ulysses {
     return this.#openCallback("set-sheet-title", params);
   }
 
-  move(id, targetGroup, index) {
+  move(id: string, targetGroup: string, index?: number): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "move")) return;
 
     this.#authorize();
-    let params = {
+    let params: CallbackParams = {
       id: id,
       targetGroup: targetGroup,
       "access-token": this.accessToken,
@@ -199,10 +201,10 @@ class Ulysses {
     return this.#openCallback("move", params);
   }
 
-  copy(id, targetGroup, index) {
+  copy(id: string, targetGroup: string, index?: number): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "copy")) return;
 
-    let params = {
+    let params: CallbackParams = {
       id: id,
       targetGroup: targetGroup,
     };
@@ -211,7 +213,7 @@ class Ulysses {
     return this.#openCallback("copy", params);
   }
 
-  trash(id) {
+  trash(id: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "trash")) return;
 
     this.#authorize();
@@ -223,7 +225,7 @@ class Ulysses {
     return this.#openCallback("trash", params, false);
   }
 
-  getItem(id, recursive = "Yes") {
+  getItem(id: string, recursive: string = "Yes"): unknown {
     if (!this.#typeCheckString(id, "getItem")) return;
 
     this.#authorize();
@@ -237,7 +239,7 @@ class Ulysses {
     return response?.item ? JSON.parse(response.item) : response;
   }
 
-  getRootItems(recursive = "No") {
+  getRootItems(recursive: string = "No"): unknown {
     this.#authorize();
     const params = {
       recursive: recursive,
@@ -248,7 +250,7 @@ class Ulysses {
     return response?.items ? JSON.parse(response.items) : response;
   }
 
-  readSheet(id, text = "No") {
+  readSheet(id: string, text: string = "No"): UlyssesSheet | UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "readSheet")) return;
 
     this.#authorize();
@@ -263,7 +265,7 @@ class Ulysses {
     return response?.sheet ? new UlyssesSheet(response.sheet) : response;
   }
 
-  getQuickLookUrl(id) {
+  getQuickLookUrl(id: string): unknown {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
 
     const model = device.model;
@@ -277,24 +279,24 @@ class Ulysses {
     return response?.url ? JSON.parse(response.url) : response;
   }
 
-  open(id) {
+  open(id: string): boolean {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
     return this.#openURL("open", { id: id });
   }
 
-  openAll() {
+  openAll(): void {
     this.#openCallback("open-all", {}, false);
   }
 
-  openRecent() {
+  openRecent(): void {
     this.#openCallback("open-recent", {}, false);
   }
 
-  openFavorites() {
+  openFavorites(): void {
     this.#openCallback("open-favorites", {}, false);
   }
 
-  getVersion() {
+  getVersion(): UlyssesReply | undefined {
     return this.#openCallback("get-version");
   }
 
@@ -302,36 +304,36 @@ class Ulysses {
   // Private Functions
   // ***********
 
-  #textFormatCheck(textFormat) {
+  #textFormatCheck(textFormat: string | undefined): RegExpMatchArray | null | false {
     if (!this.#typeCheckString(textFormat, "#textFormatCheck")) return false;
     return textFormat.match(/^(markdown|text|html)$/);
   }
 
-  #indexCheck(index) {
+  #indexCheck(index: number | undefined): boolean {
     return Number.isInteger(index);
   }
 
-  #potisionCheck(potision) {
+  #potisionCheck(potision: string | undefined): RegExpMatchArray | null | false | undefined {
     if (!this.#typeCheckString(potision, "#potisionCheck")) return false;
     if (potision) return potision.match(/^(begin|end)$/);
   }
 
-  #newlineCheck(newLine) {
+  #newlineCheck(newLine: string | undefined): RegExpMatchArray | null | false | undefined {
     if (!this.#typeCheckString(newLine, "#newlineCheck")) return false;
     if (newLine) return newLine.match(/^(prepend|append|enclose)$/);
   }
 
-  #typeCheck(type) {
+  #typeCheck(type: string | undefined): RegExpMatchArray | null | false | undefined {
     if (!this.#typeCheckString(type, "#typeCheck")) return false;
     if (type) return type.match(/^(heading[1-6]|comment|filename)$/);
   }
 
-  #imageFormatCheck(imageFormat) {
+  #imageFormatCheck(imageFormat: string | undefined): RegExpMatchArray | null | false | undefined {
     if (!this.#typeCheckString(imageFormat, "#imageFormatCheck")) return false;
     if (imageFormat) return imageFormat.match(/^(png|pdf|jpg|raw|gif)$/);
   }
 
-  #authorize() {
+  #authorize(): void {
     const model = device.model;
     const credential = Credential.create(`Ulysses (${model})`, "Ulysses API");
     credential.addPasswordField("access-token", "Access Token");
@@ -355,7 +357,7 @@ class Ulysses {
     this.accessToken = credential.getValue("access-token");
   }
 
-  #openURL(callbackAction, params = {}) {
+  #openURL(callbackAction: string, params: Record<string, string> = {}): boolean {
     const queryString = Object.keys(params)
       .map(
         (key) => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`
@@ -368,7 +370,7 @@ class Ulysses {
     return success;
   }
 
-  #openCallback(callbackAction, params = {}, waitForResponse = true) {
+  #openCallback(callbackAction: string, params: CallbackParams = {}, waitForResponse: boolean = true): UlyssesReply | undefined {
     this.#errorCode = undefined;
     this.#errorMessage = undefined;
 
@@ -389,7 +391,7 @@ class Ulysses {
     return response;
   }
 
-  #processError(response) {
+  #processError(response: UlyssesReply): undefined {
     const { errorCode, errorMessage } = response;
 
     this.#errorCode = errorCode;
@@ -399,7 +401,7 @@ class Ulysses {
     return undefined;
   }
 
-  #logResponse(callbackAction, params, success, response = {}) {
+  #logResponse(callbackAction: string, params: CallbackParams, success: boolean, response: UlyssesReply = {}): void {
     let message = "\n-------\nAction ";
     const successMessage = `${callbackAction}, ran successfully.`;
     const errorMessage = `${callbackAction}, failed.\nError ${response["errorCode"]}: ${response["errorMessage"]}`;
@@ -413,7 +415,7 @@ class Ulysses {
     if (response) console.log(`Repsonse: ${JSON.stringify(response)}`);
   }
 
-  #typeCheckString(variable, location) {
+  #typeCheckString(variable: unknown, location: string): variable is string {
     const varType = Object.prototype.toString
       .call(variable)
       .slice(8, -1)
@@ -426,68 +428,68 @@ class Ulysses {
     return false;
   }
 
-  #displayErrorMessage(message) {
+  #displayErrorMessage(message: string): false {
     DraftsUI.displayError(message);
     DraftsRuntime.cancel();
     return false;
   }
 
-  #displayInfoMessage(message) {
+  #displayInfoMessage(message: string): false {
     app.displayInfoMessage(message);
     DraftsRuntime.cancel();
     return false;
   }
 
-  #continueWithWarning(message, details) {
+  #continueWithWarning(message: string, details: string): void {
     app.displayWarningMessage(message);
     if (this.#debug) console.log(`******* Warning *******\n${details}`);
   }
 }
 
 class UlyssesSheet {
-  #data;
+  #data: UlyssesSheetData;
 
-  constructor(data) {
+  constructor(data: string) {
     this.#data = JSON.parse(data);
   }
 
-  static create(data) {
+  static create(data: string): UlyssesSheet {
     return new UlyssesSheet(data);
   }
 
-  get notes() {
+  get notes(): string[] {
     return this.#data?.notes;
   }
 
-  get title() {
+  get title(): string {
     return this.#data?.title;
   }
 
-  get isMaterial() {
+  get isMaterial(): boolean {
     return this.#data?.isMaterial;
   }
 
-  get keywords() {
+  get keywords(): string[] {
     return this.#data?.keywords;
   }
 
-  get identifier() {
+  get identifier(): string {
     return this.#data?.identifier;
   }
 
-  get groupName() {
+  get groupName(): string | undefined {
     return this.#data?.groupName;
   }
 
-  get groupID() {
+  get groupID(): string | undefined {
     return this.#data?.groupID;
   }
 
-  get changeToken() {
+  get changeToken(): string | undefined {
     return this.#data?.changeToken;
   }
 
-  hasKeyword(dest) {
+  hasKeyword(dest: string): boolean {
     const index = this.keywords.findIndex((keyword) => {
       return keyword.toLowerCase() === dest.toLowerCase();
     });

@@ -2,9 +2,11 @@ if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class ActionMenu {
-  #ui;
+  #ui: DraftsUI;
+  declare groupActions: Action[];
+  declare menuSettings: MenuPrompt;
 
-  constructor(actionGroup) {
+  constructor(actionGroup: ActionGroup | DynamicActionGroup | undefined) {
     this.#ui = new DraftsUI();
     this.groupActions = actionGroup != undefined ? actionGroup.actions : [];
     this.menuSettings = {
@@ -20,7 +22,7 @@ class ActionMenu {
     });
   }
 
-  static createFromGroup(actionGroupName) {
+  static createFromGroup(actionGroupName: string): ActionMenu {
     const actionGroup = ActionGroup.find(actionGroupName);
     if (actionGroup == undefined) {
       const ui = new DraftsUI();
@@ -31,7 +33,7 @@ class ActionMenu {
     return new ActionMenu(actionGroup);
   }
 
-  static createFromList(actionList) {
+  static createFromList(actionList: string[]): ActionMenu {
     const actionGroup = new DynamicActionGroup(actionList);
     if (actionGroup.missing.length > 0) {
       new DraftsUI().displayWarningMessage(`Actions not found: ${actionGroup.missing.join(", ")}`);
@@ -39,7 +41,7 @@ class ActionMenu {
     return new ActionMenu(actionGroup);
   }
 
-  select() {
+  select(): void {
     if (this.groupActions.length == 0) return;
 
     const linkMenu = this.#ui.buildMenu(this.menuSettings);
@@ -48,37 +50,37 @@ class ActionMenu {
     this.#queueAction(linkMenu.buttonPressed);
   }
 
-  selectAction(actionName) {
+  selectAction(actionName: string): void {
     const index = this.groupActions
       .map((action) => this.#cleanActionName(action.name))
       .indexOf(actionName);
     if (index >= 0) this.#queueAction(index);
   }
 
-  #cleanActionName(name) {
+  #cleanActionName(name: string): string {
     return name.replace("~", "");
   }
 
-  #queueAction(selectedAction) {
+  #queueAction(selectedAction: number): void {
     const action = this.groupActions[selectedAction];
     DraftsRuntime.queueFoundAction(action, draft);
   }
 }
 
 class DynamicActionGroup {
-  #actions;
-  #missing;
+  #actions: Action[];
+  #missing: string[];
 
-  constructor(actionNames) {
+  constructor(actionNames: string[]) {
     this.#missing = actionNames.filter((name) => Action.find(name) == undefined);
     this.#actions = actionNames.map((name) => Action.find(name)).filter(Boolean);
   }
 
-  get actions() {
+  get actions(): Action[] {
     return this.#actions;
   }
 
-  get missing() {
+  get missing(): string[] {
     return this.#missing;
   }
 }

@@ -16,7 +16,7 @@ The October 2025 singleton work (`getInstance()` on BVR, Team, ContentPipeline) 
 
 When an action runs on a draft that is open in the editor, Drafts writes the global `draft` object back to the editor when the script step finishes. Changes made to the same draft through a separate `Draft.find()` copy appear briefly and then revert, even after `editor.setText()`.
 
-Mutate the global `draft` when it is the target. `DraftsRuntime.findDraft()` in `shared/libraries/DraftsRuntime.js` does this:
+Mutate the global `draft` when it is the target. `DraftsRuntime.findDraft()` in `shared/libraries/DraftsRuntime.ts` does this:
 
 ```javascript
 const target = DraftsRuntime.findDraft(targetID); // draft when draft.uuid == targetID, else Draft.find(targetID)

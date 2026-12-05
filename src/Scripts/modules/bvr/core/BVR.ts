@@ -39,7 +39,7 @@ class BVR {
       this.#services.register('bvrUI', (c): UIService<BVRUISections> => {
         if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
         const settings = c.get('bvrSettings');
-        return new DraftsUI(settings.ui);
+        return new DraftsUI(settings.ui as BVRUISections);
       }, true);
     }
 

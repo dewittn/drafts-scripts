@@ -9,7 +9,7 @@ class AuthorUpdate {
   #ui;
 
   constructor() {
-    this.#settings = new Settings(this.settingsFile, "authorUpdate");
+    this.#settings = /** @type {Settings & CPTemplateEntry} */ (new Settings(this.settingsFile, "authorUpdate"));
     this.#ui = new DraftsUI(this.#settings.uiSettings);
 
     this.#createTemplate();
@@ -51,6 +51,7 @@ class AuthorUpdate {
   }
 
   #createTemplate() {
+    /** @type {Record<string, string>} */
     const templateTags = {};
     const updateMonth = this.#getMonthFromPrompt();
     if (updateMonth == undefined) return DraftsRuntime.cancel();

@@ -10,7 +10,7 @@ type MenuItemType = "button" | "datePicker" | "label" | "password" | "picker" | 
 
 interface MenuItemData {
   name: string;
-  value?: string;
+  value?: string | number;
   label?: string;
   isDefault?: boolean;
   allowMultiple?: boolean;
@@ -69,6 +69,8 @@ interface UIUtilitiesService {
   getFieldValuesFromPrompt(menu: Prompt, field: string): unknown;
 }
 
+type DraftsUISettings<Sections> = Sections & { draftLogUUID?: string };
+
 interface UIService<Sections = Record<string, unknown>> {
   debug: boolean;
   readonly draftLogUUID: string | undefined;
@@ -100,7 +102,20 @@ interface TextService {
   convertMarkdown(content: string): string;
 }
 
+type CallbackParams = Record<string, string | number | boolean | undefined>;
+
 type UlyssesReply = Record<string, string>;
+
+interface UlyssesSheetData {
+  identifier: string;
+  title: string;
+  notes: string[];
+  keywords: string[];
+  isMaterial: boolean;
+  groupName?: string;
+  groupID?: string;
+  changeToken?: string;
+}
 
 interface UlyssesService {
   debug: boolean;
@@ -115,6 +130,29 @@ interface UlyssesService {
   readSheet(id: string, text?: string): UlyssesSheet | UlyssesReply | undefined;
   open(id: string): boolean;
   trash(id: string): UlyssesReply | undefined;
+}
+
+type BearReply = Record<string, string>;
+
+interface BearNoteData {
+  identifier?: string;
+  title?: string;
+  tags?: string | string[];
+  modificationDate?: string;
+  creationDate?: string;
+  pin?: string;
+  isArchived?: string | boolean;
+  is_trashed?: string;
+  isTrashed?: string | boolean;
+  text?: string;
+  note?: string;
+  raw?: string;
+}
+
+interface BearCreateOptions {
+  openNote?: string;
+  showWindow?: string;
+  returnToDrafts?: boolean;
 }
 
 type DataFileCheck = (file: DataFile) => string | undefined;

@@ -1,42 +1,43 @@
 require("shared/libraries/UIUtilities.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
-class DraftsUI {
-  #settings;
+class DraftsUI<Sections = Record<string, unknown>> implements UIService<Sections> {
+  #settings: DraftsUISettings<Sections> | undefined;
   #debug = false;
+  declare utilities: UIUtilities;
 
-  static debugDialog = {
+  static debugDialog: MenuPrompt = {
     menuTitle: "Debug",
     isCancellable: false,
     menuItems: [{ type: "button", data: { name: "OK", value: "ok", isDefault: true } }],
   };
 
-  constructor(settings) {
+  constructor(settings?: DraftsUISettings<Sections>) {
     this.utilities = new UIUtilities();
     this.#settings = settings;
   }
 
-  get debug() {
+  get debug(): boolean {
     return this.#debug;
   }
 
-  set debug(value) {
+  set debug(value: boolean) {
     this.#debug = value;
   }
-  get draftLogUUID() {
+  get draftLogUUID(): string | undefined {
     return this.#settings?.draftLogUUID;
   }
 
-  settings(fnName) {
+  settings<K extends keyof Sections & string>(fnName: K): Sections[K] {
     if (this.#settings == undefined) return {};
     return this.#settings[fnName];
   }
 
-  settingsCopy(fnName) {
+  settingsCopy<K extends keyof Sections & string>(fnName: K): Sections[K] {
     return JSON.parse(JSON.stringify(this.settings(fnName)));
   }
 
-  buildMenu(menuSettings) {
+  buildMenu(menuSettings: MenuPrompt): Prompt {
     const prompt = Prompt.create();
     prompt.title = menuSettings.menuTitle;
     prompt.message = menuSettings.menuMessage;
@@ -92,7 +93,7 @@ class DraftsUI {
     return prompt;
   }
 
-  yesNoPrompt(menuSettings) {
+  yesNoPrompt(menuSettings: YesNoSettings | undefined): YesNoAnswer {
     if (menuSettings == undefined)
       return this.displayErrorMessage("Menu settings passed to yesNoPrompt() are undefined!", {
         class: "DraftsUI",
@@ -122,10 +123,10 @@ class DraftsUI {
     return yesNo.buttonPressed;
   }
 
-  showPages(pages) {
+  showPages(pages: PromptText[]): void {
     for (const [index, page] of pages.entries()) {
       const isLast = index == pages.length - 1;
-      const menuItems = [{ type: "button", data: { name: "Done", value: "done", isDefault: isLast } }];
+      const menuItems: MenuItem[] = [{ type: "button", data: { name: "Done", value: "done", isDefault: isLast } }];
       if (!isLast) menuItems.unshift({ type: "button", data: { name: "Next", value: "next", isDefault: true } });
 
       const prompt = this.buildMenu({ ...page, menuItems, isCancellable: false });
@@ -134,7 +135,7 @@ class DraftsUI {
     }
   }
 
-  insertAtCursor(text) {
+  insertAtCursor(text: string): void {
     const [start] = editor.getSelectedRange();
     const before = start > 0 ? editor.getTextInRange(start - 1, 1) : "";
     const insert = before && !/\s/.test(before) ? ` ${text}` : text;
@@ -144,12 +145,12 @@ class DraftsUI {
     editor.activate();
   }
 
-  currentLine() {
+  currentLine(): string {
     const [start, length] = editor.getSelectedLineRange();
     return editor.getTextInRange(start, length).split(/\r?\n/)[0];
   }
 
-  insertAtLineEnd(text) {
+  insertAtLineEnd(text: string): void {
     const [start] = editor.getSelectedLineRange();
     const end = start + this.currentLine().length;
 
@@ -159,12 +160,7 @@ class DraftsUI {
     editor.activate();
   }
 
-  /**
-   * @param {string} errorMessage
-   * @param {Record<string, unknown>} [stackTrace]
-   * @returns {false}
-   */
-  displayErrorMessage(errorMessage, stackTrace) {
+  displayErrorMessage(errorMessage: string, stackTrace?: ErrorDetails): false {
     this.#updateDraftLog(errorMessage, stackTrace);
 
     DraftsUI.displayError(errorMessage, stackTrace);
@@ -172,59 +168,44 @@ class DraftsUI {
     return false;
   }
 
-  /**
-   * @param {string} message
-   * @param {Record<string, unknown>} [details]
-   * @returns {void}
-   */
-  static displayError(message, details) {
+  static displayError(message: string, details?: ErrorDetails): void {
     app.setClipboard(DraftsUI.errorReport(message, details));
     app.displayErrorMessage(message);
   }
 
-  /**
-   * @param {string} message
-   * @param {Record<string, unknown>} [details]
-   * @returns {string}
-   */
-  static errorReport(message, details = {}) {
+  static errorReport(message: string, details: ErrorDetails = {}): string {
     const lines = Object.entries(details).map(([key, value]) => `- ${key}: ${JSON.stringify(value)}`);
     return [message, ...lines].join("\n");
   }
 
-  displayWarningMessage(warningMessage, stackTrace) {
+  displayWarningMessage(warningMessage: string, stackTrace?: ErrorDetails): void {
     this.#updateDraftLog(warningMessage, stackTrace);
 
     app.displayWarningMessage(warningMessage);
   }
 
-  displayInfoMessage(infoMessage, stackTrace) {
+  displayInfoMessage(infoMessage: string, stackTrace?: ErrorDetails): void {
     if (stackTrace != undefined) this.#updateDraftLog(infoMessage, stackTrace);
 
     app.displayInfoMessage(infoMessage);
   }
 
-  displaySuccessMessage(successMessage, stackTrace) {
+  displaySuccessMessage(successMessage: string, stackTrace?: ErrorDetails): void {
     if (stackTrace != undefined)
       this.#updateDraftLog(successMessage, stackTrace);
 
     app.displaySuccessMessage(successMessage);
   }
 
-  debugLog(message) {
+  debugLog(message: string): void {
     if (this.#debug) console.log(message);
   }
 
-  logError(message, details) {
+  logError(message: string, details?: ErrorDetails): void {
     this.#updateDraftLog(message, details);
   }
 
-  /**
-   * @param {unknown} value
-   * @param {string} [label]
-   * @returns {void}
-   */
-  displayDebugMessage(value, label = "") {
+  displayDebugMessage(value: unknown, label: string = ""): void {
     if (!this.#debug) return;
 
     const message = `${label}${typeof value == "string" ? value : JSON.stringify(value, null, 2)}`;
@@ -233,13 +214,7 @@ class DraftsUI {
     this.buildMenu({ ...DraftsUI.debugDialog, menuMessage: message }).show();
   }
 
-  /**
-   * @param {AppMessageType} type
-   * @param {string} message
-   * @param {ErrorDetails} [stackTrace]
-   * @returns {undefined}
-   */
-  displayAppMessage(type, message, stackTrace) {
+  displayAppMessage(type: AppMessageType, message: string, stackTrace?: ErrorDetails): undefined {
     const alwaysLogged = type == "warning" || type == "error";
     if (alwaysLogged || stackTrace != undefined) this.#updateDraftLog(message, stackTrace);
 
@@ -258,7 +233,7 @@ class DraftsUI {
     }
   }
 
-  #updateDraftLog(message, details = {}) {
+  #updateDraftLog(message: string, details: ErrorDetails = {}): void {
     if (this.draftLogUUID == undefined) {
       console.log(message, JSON.stringify(details));
       return;

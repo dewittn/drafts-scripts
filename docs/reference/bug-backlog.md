@@ -8,7 +8,7 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 
 | Where | What goes wrong |
 |---|---|
-| `BearSender` and the callback path in `shared/libraries/bear.js` | Send to Bear and Return trashes the draft when the Bear callback fails or is cancelled without an `error` parameter. `Bear` ignores whether `cb.open()` succeeded, so `BearSender` only keeps the draft when the plain URL fails to open (Send and Stay) or Bear's reply carries `error`. |
+| `BearSender` and the callback path in `shared/libraries/bear.ts` | Send to Bear and Return trashes the draft when the Bear callback fails or is cancelled without an `error` parameter. `Bear` ignores whether `cb.open()` succeeded, so `BearSender` only keeps the draft when the plain URL fails to open (Send and Stay) or Bear's reply carries `error`. |
 | `Team.updateRoster()` | Edits the roster draft found with plain `Draft.find`, then loads it in the editor. When the roster is the open draft, Drafts writes the global `draft` back at the end of the step and the edit reverts. Use `DraftsRuntime.findDraft()` (see [drafts-runtime.md](drafts-runtime.md)). |
 | `Draft.prototype.archive` in `vendor/nr.js` | Sets `this.isAchived`, a misspelling, so the helper never archives the draft. |
 | `PipelineManager.convertDraft()` | "Get or create" calls `addDocument()` when no record exists, then assigns the stale `undefined` record to `activeDoc.record`. The new record is never used, and the setter shows "Record does not have an id!". |
@@ -24,7 +24,7 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 
 | Where | What goes wrong |
 |---|---|
-| `NocoTable` in `shared/libraries/nocodb.js` | Query parameters (filter, limit, fields, sort) are cleared only after a successful request. After a failed one they carry over into the next query on the same table. |
+| `NocoTable` in `shared/libraries/nocodb.ts` | Query parameters (filter, limit, fields, sort) are cleared only after a successful request. After a failed one they carry over into the next query on the same table. |
 | `setCursorLocation()` in `vendor/nr.js` | `String.search("<\|>")` treats its argument as a regex, so it finds the first `<` or `>` anywhere, not the `<\|>` marker. The `replace()` after it is literal. |
 | `actionMenu()` in `vendor/nr.js` | The condition `draftAction == undefined ? draftAction : chooseAction(actions)` looks inverted: it returns the undefined action and prompts only when one was given. |
 | `Team.insertPlayerName()` and `Team.updateRoster()` | Push menu items into the shared object from `DraftsUI.settings()` instead of a copy from `settingsCopy()`. Harmless today because neither prompt retries, but a second prompt in the same run would show the items twice. |

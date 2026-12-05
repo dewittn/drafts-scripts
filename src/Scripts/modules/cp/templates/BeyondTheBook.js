@@ -9,7 +9,7 @@ class BeyondTheBook {
   #ui;
 
   constructor() {
-    this.#settings = new Settings(this.settingsFile, "beyondTheBook");
+    this.#settings = /** @type {Settings & CPTemplateEntry} */ (new Settings(this.settingsFile, "beyondTheBook"));
     this.#ui = new DraftsUI(this.#settings.uiSettings);
 
     this.#createTemplate();
@@ -47,6 +47,7 @@ class BeyondTheBook {
   }
 
   #createTemplate() {
+    /** @type {Record<string, string>} */
     const templateTags = {};
     templateTags[this.templateTag] = this.#getTitleFromPrompt();
     const settings = {

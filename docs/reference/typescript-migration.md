@@ -5,7 +5,8 @@ The in-between BVR classes are typed and merged into `dev` (2026-12-05, PR #18),
 language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
 plugin install, which the user does per machine, and the rest of Phase 6. The Content Pipeline
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
-Decisions are under "Decided on 2026-12-04" and "Decided on
+The shared libraries the converted classes call are typed on `feature/shared-library-types`
+(2026-12-05), waiting for review and the owner's answers. Decisions are under "Decided on 2026-12-04" and "Decided on
 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -111,17 +112,20 @@ Three limits to keep in view:
   BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). The second
   round, the Content Pipeline documents, `NocoController` and `CloudFS`, is synced,
   tested by the user in Drafts (the Ulysses conversion and cancelling the pickers) and merged
-  into `dev` (PR #19). Nothing is open on a branch.
+  into `dev` (PR #19). The third round, the shared libraries (`DraftsUI`, `DraftsRuntime`,
+  `nocodb`, `ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`) and the
+  Content Pipeline's `Template`, `template_factory` and `TextUtilities`, is typed on
+  `feature/shared-library-types`, not yet synced or merged.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 26 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
-  `NocoController`, `CloudFS`, `TestFS`, `BVR`, `Team`, `Season`, `PracticePlan`, `Game` and
-  `Attendance`. Every other file is still `.js` and becomes `.ts` in the round that types it.
+- 37 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
+  `NocoController`, `CloudFS`, `TestFS`, `Template`, `template_factory`, `TextUtilities`, `BVR`,
+  `Team`, `Season`, `PracticePlan`, `Game`, `Attendance`, and the eight shared libraries above. Every other file is still `.js` and becomes `.ts` in the round that types it.
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 216 errors (`typecheck-findings.md` groups them): 174 in
-  tests, 34 checker limitations, 1 real-bug candidate (`newSheet()` with no content or group
-  ID), 6 that depend on Drafts behaviour, and 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+  against their types. The baseline is 233 errors on the shared libraries branch
+  (`typecheck-findings.md` groups them): 175 in tests, 42 checker limitations, 7 real-bug
+  candidates, 8 that depend on Drafts behaviour, and 1 JSDoc mismatch. It was 216 on `dev`. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -921,10 +925,12 @@ Incremental. Can stop at any point — each module is independent. Start with th
 Then `DocumentFactory` and the document classes, `NocoController`, and `Settings` and
 `DataFile` in `CloudFS`, whose looseness hides the most.
 
-- [ ] Convert `shared/libraries/` (ulysses-v2, bear, DraftsUI, etc.)
+- [ ] Convert `shared/libraries/`. `DraftsUI`, `DraftsRuntime`, `nocodb`, `ulysses-v2`, `bear`,
+  `UIUtilities`, `ActionMenu` and `MarkdownSections` done 2026-12-05
 - [x] Convert `modules/cp/documents/` (DocumentFactory + document types) (2026-12-05)
 - [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
-  `filesystems/` done 2026-12-05
+  `filesystems/` done 2026-12-05, and `Template` and `template_factory` the same day (with
+  `utils/TextUtilities`)
 - [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
   `PracticePlan`, `Game` and `Attendance` done 2026-12-05
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
@@ -977,6 +983,19 @@ from every caller and stop quietly with nothing saved, a record with no document
 one error before any Ulysses call, Convert Draft stops when the draft was not added, and
 `UlyssesDoc` skips each call until the sheet has an ID. One Ulysses entry is left, `newSheet()`
 with no content or group ID.
+
+**Result (2026-12-05), on `feature/shared-library-types`.** `DraftsUI`, `DraftsRuntime`, `nocodb`,
+`ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`, `Template`,
+`template_factory` and `TextUtilities` are `.ts` and transpile to the same code as their `.js`
+did. `DraftsUI` (generic over its settings sections), `UIUtilities`, `TextUtilities` and `Ulysses`
+implement the interfaces in `services.d.ts`, and `NocoRecord` implements `ContentRecord`; the
+fields its accessors add and the `docID` and `docIDType` that `NocoDB.ts` puts on its prototype
+are declared, the first on the class and the second in `cp.d.ts`. `MenuItemData.value` became
+text or a number, because `ActionMenu` gives each button its action's index. `AuthorUpdate` and
+`BeyondTheBook` name their settings shape where the file loads, and `BVR` names its UI file's.
+No behaviour changed and no flow recording moved. The baseline went from 216 to 233: 13 cleared
+and 30 new (6 real-bug candidates, 2 to verify in Drafts, 21 checker limitations, 1 test fake),
+each in `typecheck-findings.md` with an owner question or default fix.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

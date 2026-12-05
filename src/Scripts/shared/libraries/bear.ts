@@ -3,42 +3,43 @@ if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime
 
 class Bear {
   static callbackURL = "bear://x-callback-url/";
+  declare ["constructor"]: typeof Bear;
   #debug = false;
-  #errorCode;
-  #errorMessage;
+  #errorCode: number | undefined;
+  #errorMessage: string | undefined;
 
   constructor() {}
 
-  static create() {
+  static create(): Bear {
     return new Bear();
   }
 
   // ***********
   // * Class Properties
   // ***********
-  get debug() {
+  get debug(): boolean {
     return this.#debug;
   }
 
-  set debug(state) {
+  set debug(state: boolean) {
     if (state == false) return;
 
     this.#debug = true;
   }
 
-  get callbackURL() {
+  get callbackURL(): string {
     return this.constructor.callbackURL;
   }
 
-  get error() {
+  get error(): boolean {
     return this.#errorCode != undefined;
   }
 
-  get errorCode() {
+  get errorCode(): number | undefined {
     return this.#errorCode;
   }
 
-  get errorMessage() {
+  get errorMessage(): string | undefined {
     return this.#errorMessage;
   }
 
@@ -46,10 +47,9 @@ class Bear {
   // * Bear API Functions
   // ***********
 
-  /** @param {{ openNote?: string, showWindow?: string, returnToDrafts?: boolean }} [options] */
-  create(title, text = "", tags = "", options = {}) {
+  create(title: string | undefined, text: string = "", tags: string = "", options: BearCreateOptions = {}): BearNote | BearReply | boolean | undefined {
     const { openNote, showWindow, returnToDrafts = true } = options;
-    let params = {};
+    let params: Record<string, string> = {};
     if (title) params["title"] = title;
     if (text) params["text"] = text;
     if (tags) params["tags"] = tags;
@@ -62,8 +62,8 @@ class Bear {
     return response?.identifier ? new BearNote(response) : response;
   }
 
-  addText(id, title, text, mode = "append", openNote = "no") {
-    let params = { text: text, mode: mode, open_note: openNote };
+  addText(id: string | null | undefined, title: string | null | undefined, text: string, mode: string = "append", openNote: string = "no"): BearNote | BearReply | false | undefined {
+    let params: Record<string, string> = { text: text, mode: mode, open_note: openNote };
 
     if (id) {
       params["id"] = id;
@@ -77,8 +77,8 @@ class Bear {
     return response?.identifier ? new BearNote(response) : response;
   }
 
-  open(id, title, header, excludeTrashed = "yes", newWindow = "no", float = "no", showWindow = "yes", openNote = "yes") {
-    let params = {
+  open(id: string | null | undefined, title?: string | null, header?: string, excludeTrashed: string = "yes", newWindow: string = "no", float: string = "no", showWindow: string = "yes", openNote: string = "yes"): BearReply | false | undefined {
+    let params: Record<string, string> = {
       exclude_trashed: excludeTrashed,
       new_window: newWindow,
       float: float,
@@ -99,7 +99,7 @@ class Bear {
     return this.#openCallback("open-note", params, false);
   }
 
-  readNote(id) {
+  readNote(id: string | undefined): BearNote | BearReply | false | undefined {
     if (!id) return this.#displayErrorMessage("A note id is required!");
 
     const params = { id: id, show_window: "no", open_note: "no", exclude_trashed: "yes" };
@@ -107,7 +107,7 @@ class Bear {
     return response?.identifier ? new BearNote(response) : response;
   }
 
-  get token() {
+  get token(): string {
     const model = device.model;
     const credential = Credential.create(`Bear (${model})`, `Bear API token for this ${model}`);
     credential.addPasswordField("token", "API Token");
@@ -115,7 +115,7 @@ class Bear {
     return credential.getValue("token");
   }
 
-  openTag(name) {
+  openTag(name: string): boolean {
     if (!name) return this.#displayErrorMessage("Tag name is required!");
 
     const token = this.token;
@@ -124,8 +124,8 @@ class Bear {
     return this.#openURL("open-tag", { name: name, token: token });
   }
 
-  search(term, tag) {
-    let params = { token: this.token };
+  search(term?: string, tag?: string): BearNote[] | BearReply | undefined {
+    let params: Record<string, string> = { token: this.token };
     if (term) params["term"] = term;
     if (tag) params["tag"] = tag;
 
@@ -134,7 +134,7 @@ class Bear {
     if (response?.notes) {
       try {
         const notesData = JSON.parse(response.notes);
-        return notesData.map(noteData => new BearNote({ note: JSON.stringify(noteData) }));
+        return notesData.map((noteData: unknown) => new BearNote({ note: JSON.stringify(noteData) }));
       } catch (e) {
         return response;
       }
@@ -143,8 +143,8 @@ class Bear {
     return response;
   }
 
-  grabUrl(id, title, images = "no") {
-    let params = { images: images };
+  grabUrl(id: string | null | undefined, title: string | null | undefined, images: string = "no"): BearNote | BearReply | false | undefined {
+    let params: Record<string, string> = { images: images };
 
     if (id) {
       params["id"] = id;
@@ -158,28 +158,28 @@ class Bear {
     return response?.note ? new BearNote(response) : response;
   }
 
-  trash(id) {
+  trash(id: string | undefined): BearReply | false | undefined {
     if (!id) return this.#displayErrorMessage("Note id is required!");
 
     const params = { id: id };
     return this.#openCallback("trash", params);
   }
 
-  archive(id) {
+  archive(id: string | undefined): BearReply | false | undefined {
     if (!id) return this.#displayErrorMessage("Note id is required!");
 
     const params = { id: id };
     return this.#openCallback("archive", params);
   }
 
-  unarchive(id) {
+  unarchive(id: string | undefined): BearReply | false | undefined {
     if (!id) return this.#displayErrorMessage("Note id is required!");
 
     const params = { id: id };
     return this.#openCallback("unarchive", params);
   }
 
-  tags() {
+  tags(): unknown {
     const params = { token: this.token };
     const response = this.#openCallback("tags", params);
 
@@ -194,24 +194,24 @@ class Bear {
     return response;
   }
 
-  changeTheme(theme) {
+  changeTheme(theme: string): BearReply | false | undefined {
     if (!theme) return this.#displayErrorMessage("Theme name is required!");
 
     const params = { theme: theme };
     return this.#openCallback("change-theme", params, false);
   }
 
-  changeFont(font) {
+  changeFont(font: string): BearReply | false | undefined {
     if (!font) return this.#displayErrorMessage("Font name is required!");
 
     const params = { font: font };
     return this.#openCallback("change-font", params, false);
   }
 
-  addFile(id, title, file, filename, mode = "append", openNote = "no") {
+  addFile(id: string | null | undefined, title: string | null | undefined, file: string, filename?: string, mode: string = "append", openNote: string = "no"): BearNote | BearReply | false | undefined {
     if (!file) return this.#displayErrorMessage("File path is required!");
 
-    let params = {
+    let params: Record<string, string> = {
       file: file,
       mode: mode,
       open_note: openNote
@@ -235,7 +235,7 @@ class Bear {
   // Private Functions
   // ***********
 
-  #openURL(callbackAction, params = {}) {
+  #openURL(callbackAction: string, params: Record<string, string> = {}): boolean {
     const queryString = Object.keys(params)
       .map(
         (key) => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`
@@ -248,7 +248,7 @@ class Bear {
     return success;
   }
 
-  #openCallback(callbackAction, params = {}, waitForResponse = true) {
+  #openCallback(callbackAction: string, params: Record<string, string> = {}, waitForResponse: boolean = true): BearReply | undefined {
     this.#errorCode = undefined;
     this.#errorMessage = undefined;
 
@@ -269,7 +269,7 @@ class Bear {
     return response;
   }
 
-  #processError(response) {
+  #processError(response: BearReply): undefined {
     const errorMessage = response.error || "Unknown error occurred";
 
     this.#errorCode = 1;
@@ -279,7 +279,7 @@ class Bear {
     return undefined;
   }
 
-  #logResponse(callbackAction, params, success, response = {}) {
+  #logResponse(callbackAction: string, params: Record<string, string>, success: boolean, response: BearReply = {}): void {
     let message = "\n-------\nAction ";
     const successMessage = `${callbackAction}, ran successfully.`;
     const errorMessage = `${callbackAction}, failed.\nError: ${response["error"]}`;
@@ -290,28 +290,28 @@ class Bear {
     if (response) console.log(`Response: ${JSON.stringify(response)}`);
   }
 
-  #displayErrorMessage(message) {
+  #displayErrorMessage(message: string): false {
     DraftsUI.displayError(message);
     DraftsRuntime.cancel();
     return false;
   }
 
-  #displayInfoMessage(message) {
+  #displayInfoMessage(message: string): false {
     app.displayInfoMessage(message);
     DraftsRuntime.cancel();
     return false;
   }
 
-  #continueWithWarning(message, details) {
+  #continueWithWarning(message: string, details: string): void {
     app.displayWarningMessage(message);
     if (this.#debug) console.log(`******* Warning *******\n${details}`);
   }
 }
 
 class BearNote {
-  #data;
+  #data: BearNoteData;
 
-  constructor(data) {
+  constructor(data: string | BearNoteData) {
     if (typeof data === 'string') {
       try {
         this.#data = JSON.parse(data);
@@ -329,19 +329,19 @@ class BearNote {
     }
   }
 
-  static create(data) {
+  static create(data: string | BearNoteData): BearNote {
     return new BearNote(data);
   }
 
-  get identifier() {
+  get identifier(): string | undefined {
     return this.#data?.identifier;
   }
 
-  get title() {
+  get title(): string | undefined {
     return this.#data?.title;
   }
 
-  get tags() {
+  get tags(): string[] {
     const tags = this.#data?.tags;
     if (Array.isArray(tags)) return tags;
     if (typeof tags != "string" || tags == "") return [];
@@ -354,32 +354,32 @@ class BearNote {
     }
   }
 
-  get modificationDate() {
+  get modificationDate(): string | undefined {
     return this.#data?.modificationDate;
   }
 
-  get creationDate() {
+  get creationDate(): string | undefined {
     return this.#data?.creationDate;
   }
 
-  get isPinned() {
+  get isPinned(): boolean {
     return this.#data?.pin === "yes";
   }
 
-  get isArchived() {
+  get isArchived(): string | boolean | undefined {
     return this.#data?.isArchived;
   }
 
-  get isTrashed() {
+  get isTrashed(): string | boolean | undefined {
     if (this.#data?.is_trashed != undefined) return this.#data.is_trashed === "yes";
     return this.#data?.isTrashed;
   }
 
-  get text() {
+  get text(): string | undefined {
     return this.#data?.text ?? this.#data?.note;
   }
 
-  hasTag(tag) {
+  hasTag(tag: string): boolean {
     if (!this.tags || this.tags.length === 0) return false;
 
     const normalizedTag = tag.toLowerCase().replace(/^#/, '');
@@ -393,7 +393,7 @@ class BearNote {
 // * Utility Functions (preserved from original bear.js)
 // ***********
 
-function bearTags(d = draft) {
+function bearTags(d: Draft = draft): void {
   let tags = d.tags;
 
   tags.forEach((tag, index) => {
@@ -405,11 +405,11 @@ function bearTags(d = draft) {
   d.setTemplateTag("bearTags", tags.join(" "));
 }
 
-function updateWikiLinks(d = draft) {
+function updateWikiLinks(d: Draft = draft): void {
   d.content = d.content.replace(/\[\[bear:/g, "[[");
   d.update();
 }
 
-function capitalizeTag(tag) {
+function capitalizeTag(tag: string): string {
   return tag.replace(/(?:^|\s|["'([{])+\S/g, (match) => match.toUpperCase());
 }

@@ -21,6 +21,9 @@ class CriticMarkup {
     return CriticMarkup.wrap(text, selection, mark);
   }
 
+  /**
+   * @returns {MenuItem[]}
+   */
   static menuItems() {
     return Object.entries(CriticMarkup.marks).map(([value, { label }]) => ({ type: "button", data: { name: label, value } }));
   }

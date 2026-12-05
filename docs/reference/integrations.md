@@ -6,7 +6,7 @@ Credentials (API tokens, addresses, secrets) live in Drafts' Credentials, never 
 
 ## Bear
 
-`shared/libraries/bear.js` talks to Bear through x-callback-url.
+`shared/libraries/bear.ts` talks to Bear through x-callback-url.
 
 - Bear issues a separate API token on each device, so the credential is stored per device model, named `Bear (<model>)`. Ulysses works the same way. The token is sent with `open-tag`.
 - By default Drafts waits for Bear's x-success, and that brings Drafts back to the front. Opening a plain URL instead (`returnToDrafts: false`, and `open-tag`) leaves Bear in front. Send to Bear and Stay uses the plain URL. Send to Bear and Return passes `open_note` and `show_window` "no" and waits for the callback. `openNote` and `showWindow` are Bear's "yes"/"no" flags.
@@ -31,7 +31,7 @@ Before switching it on:
 
 ## Ulysses
 
-`shared/libraries/ulysses-v2.js` talks to Ulysses through x-callback-url.
+`shared/libraries/ulysses-v2.ts` talks to Ulysses through x-callback-url.
 
 - These actions need authorization (an access token): `update-note`, `remove-note`, `remove-keywords`, `set-group-title`, `set-sheet-title`, `move`, `trash`, `get-item`, `get-root-items`, `read-sheet`. The token is stored per device model.
 - `get-quick-look-url` works only in Ulysses for Mac.
@@ -72,7 +72,7 @@ Adding months keeps the day of the month, or uses the month's last day when that
 
 ## NocoDB
 
-NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.js`, `modules/cp/databases/NocoDB.ts`).
+NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.ts`, `modules/cp/databases/NocoDB.ts`).
 
 - Unknown fields make NocoDB answer HTTP 422. Before saving, `NocoController` removes fields that are not in the table's `defaultFields`.
 - The v3 API takes a list of `{ id }` objects for delete, but Drafts' `HTTP` sends an array body that NocoDB rejects with 400. `delete()` sends one request per record.

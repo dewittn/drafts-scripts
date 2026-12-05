@@ -6,31 +6,32 @@ if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
 class NocoDB {
   static endPointDomain = "app.nocodb.com";
   static filesPath = "/Library/Data";
+  declare ["constructor"]: typeof NocoDB;
 
-  #apiToken;
-  #defaultBaseID;
+  #apiToken: string;
+  #defaultBaseID: string;
 
   constructor() {
     this.#authorize();
   }
 
-  get endPointDomain() {
+  get endPointDomain(): string {
     return this.constructor.endPointDomain;
   }
 
-  get filesPath() {
+  get filesPath(): string {
     return this.constructor.filesPath;
   }
 
-  get apiToken() {
+  get apiToken(): string {
     return this.#apiToken;
   }
 
-  base(baseID = this.#defaultBaseID) {
+  base(baseID: string = this.#defaultBaseID): NocoBase {
     return new NocoBase(this, baseID);
   }
 
-  #authorize() {
+  #authorize(): void {
     let credential = Credential.create("NocoDB", "NocoDB API");
     credential.addPasswordField("api_token", "API Token");
     credential.addTextField("baseID", "Default Base ID");
@@ -51,19 +52,19 @@ class NocoDB {
 // * NocoBase Class
 // ***************
 class NocoBase {
-  #nocodb;
-  #baseID;
+  #nocodb: NocoDB;
+  #baseID: string;
 
-  constructor(nocodb, baseID) {
+  constructor(nocodb: NocoDB, baseID: string) {
     this.#nocodb = nocodb;
     this.#baseID = baseID;
   }
 
-  get baseID() {
+  get baseID(): string {
     return this.#baseID;
   }
 
-  table(tableID) {
+  table(tableID: string): NocoTable {
     return new NocoTable(this.#nocodb, this, tableID);
   }
 }
@@ -72,18 +73,20 @@ class NocoBase {
 // * NocoTable Class
 // ***************
 class NocoTable {
-  #nocodb;
-  #base;
-  #tableData;
-  #tableID;
-  #params = {};
-  #records = [];
-  #sort = [];
+  #nocodb: NocoDB;
+  #base: NocoBase;
+  #tableData: Settings;
+  #tableID: string;
+  #params: NocoParams = {};
+  #records: NocoRecord[] = [];
+  #sort: unknown[] = [];
   #debug = false;
   #error = false;
   #errorMessage = "";
 
-  static errorCodes = {
+  declare ["constructor"]: typeof NocoTable;
+
+  static errorCodes: Record<number, string> = {
     400: "Bad Request",
     401: "Unauthorized",
     402: "Payment Required",
@@ -96,56 +99,56 @@ class NocoTable {
     503: "Service Unavailable",
   };
 
-  constructor(nocodb, base, tableName) {
+  constructor(nocodb: NocoDB, base: NocoBase, tableName: string) {
     this.#nocodb = nocodb;
     this.#base = base;
     this.#tableData = new Settings("cp/tables.json", base.baseID);
-    this.#tableID = this.#tableData.load(tableName);
+    this.#tableID = this.#tableData.load(tableName) as string;
   }
 
   // *******
   // Property Methods
   // *******
-  get records() {
+  get records(): NocoRecord[] {
     return this.#records;
   }
 
-  get firstRecord() {
+  get firstRecord(): NocoRecord | undefined {
     return this.#records[0];
   }
 
-  get tableID() {
+  get tableID(): string {
     return this.#tableID;
   }
 
-  get params() {
+  get params(): NocoParams {
     return this.#params;
   }
 
-  get debug() {
+  get debug(): boolean {
     return this.#debug;
   }
-  set debug(value) {
+  set debug(value: boolean) {
     this.#debug = value;
   }
 
-  get errorCodes() {
+  get errorCodes(): Record<number, string> {
     return this.constructor.errorCodes;
   }
 
-  get endPointDomain() {
+  get endPointDomain(): string {
     return this.#nocodb.endPointDomain;
   }
 
-  get baseID() {
+  get baseID(): string {
     return this.#base.baseID;
   }
 
-  get error() {
+  get error(): boolean {
     return this.#error;
   }
 
-  get errorMessage() {
+  get errorMessage(): string {
     return this.#errorMessage;
   }
 
@@ -153,7 +156,7 @@ class NocoTable {
   // Filter Functions
   // *********
 
-  fields(value) {
+  fields(value: string | string[]): this {
     if (typeof value === "string") value = value.split(",");
     if (Array.isArray(value)) {
       this.#params["fields"] = value.join(",");
@@ -161,29 +164,29 @@ class NocoTable {
     return this;
   }
 
-  where(value) {
+  where(value: string): this {
     if (typeof value === "string") this.#params["where"] = value;
     return this;
   }
 
-  limit(value) {
+  limit(value: number | string): this {
     if (typeof value === "number") value = value.toString();
     if (typeof value === "string") this.#params["limit"] = value;
     return this;
   }
 
-  offset(value) {
+  offset(value: number | string): this {
     if (typeof value === "number") value = value.toString();
     if (typeof value === "string") this.#params["offset"] = value;
     return this;
   }
 
-  viewId(value) {
+  viewId(value: string): this {
     if (typeof value === "string") this.#params["viewId"] = value;
     return this;
   }
 
-  sort(sortObj) {
+  sort(sortObj: RecordSort | RecordSort[] | undefined): this | undefined {
     if (sortObj == undefined) return;
 
     this.#params["sort"] = JSON.stringify(sortObj);
@@ -193,13 +196,13 @@ class NocoTable {
   // *********
   // GET Functions
   // *********
-  select(params = this.#params) {
+  select(params: NocoParams = this.#params): NocoRecord[] {
     const response = this.#makeHTTPRequest({
       method: "GET",
       parameters: params,
     });
     if (response.success) {
-      response.responseData.records.forEach((record) =>
+      response.responseData.records.forEach((record: NocoRecordData) =>
         this.#addRecord(record)
       );
     }
@@ -207,7 +210,7 @@ class NocoTable {
     return this.#records;
   }
 
-  findById(id) {
+  findById(id: RecordID): NocoRecord | undefined {
     const response = this.#makeHTTPRequest({
       method: "GET",
       parameters: this.#params,
@@ -217,7 +220,7 @@ class NocoTable {
     return this.#records[0];
   }
 
-  findByField(field, value) {
+  findByField(field: string, value: string): NocoRecord[] {
     this.#records = [];
     this.#params["where"] = `('${field}',eq,'${value}')`;
     let payload = {
@@ -227,7 +230,7 @@ class NocoTable {
 
     const response = this.#makeHTTPRequest(payload);
     if (response.success) {
-      response.responseData.records.forEach((record) =>
+      response.responseData.records.forEach((record: NocoRecordData) =>
         this.#addRecord(record)
       );
     }
@@ -235,7 +238,7 @@ class NocoTable {
     return this.#records;
   }
 
-  findFirstByField(field, value) {
+  findFirstByField(field: string, value: string): NocoRecord | undefined {
     this.#records = [];
     this.#params["where"] = `(${field},eq,${value})`;
     this.#params["limit"] = "1";
@@ -251,7 +254,7 @@ class NocoTable {
     return this.#records[0];
   }
 
-  findAllRecords() {
+  findAllRecords(): NocoRecord[] {
     this.#records = [];
     const payload = {
       method: "GET",
@@ -259,7 +262,7 @@ class NocoTable {
     };
     const response = this.#makeHTTPRequest(payload);
     if (response.success) {
-      response.responseData.records.forEach((record) =>
+      response.responseData.records.forEach((record: NocoRecordData) =>
         this.#addRecord(record)
       );
     }
@@ -271,7 +274,7 @@ class NocoTable {
   // POST Functions
   // *********
 
-  createRecords(records = this.records) {
+  createRecords(records: NocoRecord | NocoRecord[] = this.records): boolean {
     if (Array.isArray(records) == false) records = [records];
 
     return records.every((record) => {
@@ -279,7 +282,7 @@ class NocoTable {
 
       const response = this.#makeHTTPRequest(payload);
       if (response.success) {
-        response.responseData.records.forEach((record) =>
+        response.responseData.records.forEach((record: NocoRecordData) =>
           this.#addRecord(record)
         );
       }
@@ -292,7 +295,7 @@ class NocoTable {
   // PATCH Functions
   // *********
 
-  update(records = this.records) {
+  update(records: NocoRecord | NocoRecord[] = this.records): boolean {
     if (Array.isArray(records) == false) records = [records];
     return records.every((record) => {
       const payload = {
@@ -311,7 +314,7 @@ class NocoTable {
   // DELETE Functions
   // *********
 
-  delete(records) {
+  delete(records: RecordRef | RecordRef[]): boolean {
     if (!Array.isArray(records)) records = [records];
 
     return records.every((record) => {
@@ -324,7 +327,7 @@ class NocoTable {
   // Other Functions
   // *********
 
-  saveRecords(records) {
+  saveRecords(records: NocoRecord | NocoRecord[]): boolean {
     let success = false;
     if (this.#checkForArrayOrRecord(records)) records = [records];
     const recordsToUpdate = records
@@ -346,22 +349,22 @@ class NocoTable {
     return success;
   }
 
-  getParam(key) {
+  getParam(key: string): string | undefined {
     return this.#params[key];
   }
 
-  newRecord() {
+  newRecord(): NocoRecord {
     return new NocoRecord();
   }
 
   // ***********
   // Private Functions
   // ***********
-  #addRecord(data) {
+  #addRecord(data: NocoRecordData): void {
     this.#records.push(NocoRecord.create(data));
   }
 
-  #makeHTTPRequest(payload, id = "") {
+  #makeHTTPRequest(payload: NocoPayload, id: RecordID = ""): HTTPResponse {
     let url =
       `https://${this.endPointDomain}/api/v3/data/${this.baseID}/${this.tableID}/records`;
     if (id) url += `/${id}`;
@@ -397,7 +400,7 @@ class NocoTable {
     return response;
   }
 
-  #requestError(response, debugMessage) {
+  #requestError(response: HTTPResponse, debugMessage: string): HTTPResponse {
     this.#error = true;
     this.#errorMessage = `NocoDB Error: ${response.statusCode} - ${
       this.#checkError(response.statusCode)
@@ -410,15 +413,15 @@ class NocoTable {
     return response;
   }
 
-  #parseResponteText(text) {
+  #parseResponteText(text: string): unknown {
     return JSON.parse(text);
   }
 
-  #checkError(code) {
+  #checkError(code: number): string {
     return this.errorCodes[code];
   }
 
-  #checkForArrayOrRecord(obj) {
+  #checkForArrayOrRecord(obj: unknown): obj is NocoRecord {
     return Array.isArray(obj) == false && obj instanceof NocoRecord;
   }
 }
@@ -426,52 +429,57 @@ class NocoTable {
 // ***************
 // * NocoRecord Class
 // ***************
-class NocoRecord {
-  constructor(id, data = {}) {
+class NocoRecord implements ContentRecord {
+  declare recordID: RecordID | null;
+  declare data: NocoRecordFields;
+  declare Title: string;
+  declare Status?: string;
+  declare Destination?: string;
+  declare Slug?: string;
+  declare Link?: string;
+
+  constructor(id: RecordID | null, data: NocoRecordFields = {}) {
     this.recordID = id;
     this.data = data;
     Object.keys(this.data).forEach((method) => {
       const propName = method.replace(/ /g, "");
       Object.defineProperty(this, propName, {
-        get: function myProperty() {
+        get: function myProperty(this: NocoRecord) {
           return this.data[method];
         },
-        set: function setMyProperty(value) {
+        set: function setMyProperty(this: NocoRecord, value: unknown) {
           this.data[method] = value;
         },
       });
     });
   }
 
-  static create(record) {
+  static create(record: NocoRecordData): NocoRecord {
     return new NocoRecord(record.id, record.fields);
   }
 
-  /**
-   * @returns {Partial<ContentRecordFields>}
-   */
-  get fields() {
+  get fields(): NocoRecordFields {
     return this.data;
   }
 
-  get id() {
+  get id(): RecordID | null {
     return this.recordID;
   }
 
-  set id(recordID) {
+  set id(recordID: RecordID | null) {
     this.recordID = recordID;
   }
 
-  addField(name, value) {
+  addField(name: string, value: unknown): void {
     const propName = name.replace(/ /g, "");
     const propExists = propName in this;
 
     if (propExists == false) {
       Object.defineProperty(this, propName, {
-        get: function getMyProperty() {
+        get: function getMyProperty(this: NocoRecord) {
           return this.data[name];
         },
-        set: function setMyProperty(value) {
+        set: function setMyProperty(this: NocoRecord, value: unknown) {
           this.data[name] = value;
         },
       });
@@ -479,11 +487,11 @@ class NocoRecord {
     this.data[name] = value;
   }
 
-  removeField(name) {
+  removeField(name: string): void {
     delete this.data[name];
   }
 
-  valueOfField(name) {
+  valueOfField(name: string): unknown {
     return this.data[name];
   }
 }

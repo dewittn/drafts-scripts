@@ -4,15 +4,15 @@ require("modules/cp/templates/BeyondTheBook.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class TemplateFactory {
-  #ui;
-  #settings;
+  #ui: UIService;
+  #settings: CPSettingsFile;
 
-  constructor(dependencyProvider) {
+  constructor(dependencyProvider: DependencyProvider) {
     this.#ui = dependencyProvider.ui;
     this.#settings = dependencyProvider.settings;
   }
 
-  create(settings) {
+  create(settings: TemplateRequest): Template | AuthorUpdate | BeyondTheBook | void {
     const { destination, templateName, uiSettings } = settings;
 
     switch (templateName) {
