@@ -29,10 +29,6 @@ class TextUtilities implements TextService {
     return string.replace(/\w\S*/g, (w) => w.replace(/^\w/, (c) => c.toUpperCase()));
   }
 
-  capitalizeTags(tags: string[]): string[] {
-    return tags.map((tag) => this.capitalize(tag));
-  }
-
   convertMarkdown(content: string): string {
     const marks = [
       { open: "{==", close: "==}", toXL: (text: string) => `::${text}::` },

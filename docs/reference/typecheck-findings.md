@@ -361,14 +361,23 @@ unchanged at 27. The pattern counts under "Test-only" still include the 102 erro
 deleted integration files, mostly in "Assigned inside a callback"; recount them after audit
 round 3, when the last integration tests are rewritten.
 
+Updated 2026-12-05 (test audit round 2, `dev`): 200 errors in 183 entries. The Content Pipeline
+tests that needed rendered settings were rewritten to run under Bun, which cleared 12 test
+errors: `recent-records-test.js` (4, folded into `recent-records-match-test.js`),
+`document-factory-test.js` (3, merged into `document-failures-test.js`), `settings-test.js` (3)
+and `text-utilities-test.js` (2, now slug and title tests). Deleting `TestDoc` cleared 3 source
+errors, so source is at 24. `TextUtilities.capitalizeTags`, `Destinations.lookupAction`,
+`Destinations.getInfoFromKey` and `DestinationInfo.draftAction` went with it; only tests used
+them. One entry changed wording only: the `TextService` fake in `workspace-guard-test.js`.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
-| Checker limitations in source | 19 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
+| Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 188 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; 106 removed by test audit round 1 the same day) |
+| Test-only | 176 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; 106 removed by test audit round 1 and 12 by round 2 the same day) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -472,14 +481,14 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 |---------|--------|--------|
 | `this.constructor.X` | 0 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents, `CloudFS` and since 2026-12-05 the shared libraries, `Sport` and `GoogleForm` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. The last five, in `AuthorUpdate`, `BeyondTheBook`, `fastmail` and `PushoverAlert`, cleared when those files became `.ts` on 2026-12-05. |
 | `Settings` fields | 0 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. `Settings` declares the three it reads itself since 2026-12-05, and `AuthorUpdate` and `BeyondTheBook` name their settings shape where the file loads since the shared libraries round of 2026-12-05. |
-| Setters that return a value | 2 | `TestDocument.ts:25,41`, left with `TestDoc` for the Phase 7 test audit. The three document setters were rewritten 2026-12-05. |
+| Setters that return a value | 0 | The three document setters were rewritten 2026-12-05, and `TestDoc`, which held the last two, was deleted in test audit round 2 the same day. |
 | Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. The two date sorts in `WeeklySchedule.ts` compare `.getTime()` since the BVR module fix round of 2026-12-05. |
 | `const draft` in actions | 0 | `beyond-the-book.js` and `author-update.js` declared their own top-level `draft`, which hid the Drafts global from every library the run loaded. Renamed to `beyondTheBook` and `authorUpdate` on 2026-12-05; `drafts/no-shadow-drafts-global` now rejects such a name. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 0 | The `doc == false` comparison in `DocumentFactory` was dropped 2026-12-05. |
 | Content Pipeline and BVR conversions (2026-12-04) | 0 | All 11 rewritten in the menu steps round of 2026-12-04. |
 | BVR line conversion (2026-12-05) | 0 | The other 42 were rewritten or deleted on 2026-12-05, and the last, `Template.draft`, cleared when `Template` became `.ts`. |
-| Content Pipeline documents (2026-12-05) | 1 | The other 13 were rewritten 2026-12-05. The one left is below the table. |
+| Content Pipeline documents (2026-12-05) | 0 | 13 were rewritten 2026-12-05. The last, `TestDoc` not being a `PipelineDoc`, went when `TestDoc` was deleted in test audit round 2. |
 | Shared libraries (2026-12-05) | 10 | 11 were rewritten in the fix round of 2026-12-05. The rest are below the table. |
 | BVR module (2026-12-05) | 0 | All 46, and the 4 date sorts in the Date arithmetic row, were rewritten in the fix round of 2026-12-05. See the update note under Error counts. |
 | Remaining scripts (2026-12-05) | 0 | All 39 were rewritten in the fix round of 2026-12-05. See the update note under Error counts. |
@@ -487,11 +496,6 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 The BVR line checker limitation (`Template.draft` in `PracticePlan`) cleared when `Template`
 became `.ts` on 2026-12-05.
 
-
-The Content Pipeline document checker limitation left:
-
-- **`TestDoc` (1, `DocumentFactory.ts:48`)** is not a `PipelineDoc`. Only tests load `TestID`;
-  either give `TestDoc` the members the pipeline reads or move it to the test fixtures. Left for the Phase 7 test audit.
 
 The shared library checker limitations left, by fix (the definitions, filter, constructor,
 two-step object and caller-guard groups were rewritten in the fix round of 2026-12-05):

@@ -35,11 +35,6 @@ class Destinations {
     return this.data[key]["scrubText"];
   }
 
-  getInfoFromKey(key: string): DestinationInfo | { groupID: null } {
-    const id = this.data[key];
-    return id != undefined ? id : { groupID: null };
-  }
-
   getCurrentDestination(testFunction: (destination: string) => boolean): string {
     return this.keys
       .filter((destination) => testFunction(destination))
@@ -73,10 +68,6 @@ class Destinations {
     }
 
     return this.keys[selectedDestination];
-  }
-
-  lookupAction(destination: string): string | undefined {
-    return this.data[destination]?.draftAction;
   }
 
   lookupTemplate(destination: string): string | undefined {

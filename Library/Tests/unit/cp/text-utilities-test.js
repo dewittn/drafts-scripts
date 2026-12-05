@@ -1,77 +1,58 @@
 require("../Tests/fixtures/assertions.js");
-require("../Tests/fixtures/testData.js");
-
 require("modules/cp/utils/TextUtilities.js");
 
-const test = new TestAssertions('TextUtilities Unit Test');
+const test = new TestAssertions("Titles and slugs");
 
-const testData = createCPTestData();
-const scenario = testData.getScenario('simpleTextUtilities');
+const text = new TextUtilities();
 
-test.section('Initialization');
+test.section("convertTitleToSlug()");
 
-let textUtils;
-test.assertDoesNotThrow(() => {
-  textUtils = new TextUtilities();
-}, 'TextUtilities instantiates without error');
-
-test.assertNotNullish(textUtils, 'TextUtilities instance is not null');
-test.assertType(textUtils, 'TextUtilities', 'Instance is of type TextUtilities');
-
-test.section('capitalizeTags Method');
-
-const inputTags = scenario.inputTags;
-const expectedTags = scenario.expectedTags;
-
-let capitalizedTags;
-test.assertDoesNotThrow(() => {
-  capitalizedTags = textUtils.capitalizeTags(inputTags);
-}, 'capitalizeTags executes without error');
-
-test.assertType(capitalizedTags, 'Array', 'capitalizeTags returns an array');
-test.assertEqual(capitalizedTags.length, expectedTags.length, 'Output array has correct length');
-
-test.section('Tag Capitalization Verification');
-
-expectedTags.forEach((expectedTag, index) => {
-  test.assertEqual(
-    capitalizedTags[index],
-    expectedTag,
-    `Tag ${index}: "${inputTags[index]}" → "${expectedTag}"`
-  );
-});
-
-test.section('Edge Cases');
-
-test.assertDoesNotThrow(() => {
-  const emptyResult = textUtils.capitalizeTags([]);
-}, 'capitalizeTags handles empty array');
-
-const emptyResult = textUtils.capitalizeTags([]);
-test.assertEqual(emptyResult.length, 0, 'Empty array returns empty array');
-
-test.section('Additional Tag Formats');
-
-const additionalTests = [
-  { input: ['lowercase'], expected: ['Lowercase'] },
-  { input: ['UPPERCASE'], expected: ['UPPERCASE'] },
-  { input: ['Mixed Case'], expected: ['Mixed Case'] },
-  { input: ['multi word tag'], expected: ['Multi Word Tag'] },
+const slugs = [
+  { title: "Hello World", slug: "hello-world", label: "lowercases and joins words with hyphens" },
+  { title: "What's Next?", slug: "whats-next", label: "drops straight apostrophes and question marks" },
+  { title: "Title: A Subtitle", slug: "title-a-subtitle", label: "drops colons" },
+  { title: "One, Two (and Three)", slug: "one-two-and-three", label: "drops commas and parentheses" },
+  { title: 'Say "Hello"', slug: "say-hello", label: "drops straight double quotes" },
+  { title: "Too   many spaces", slug: "too-many-spaces", label: "turns a run of spaces into one hyphen" },
+  { title: "already-slugged-title", slug: "already-slugged-title", label: "leaves a slug as it is" },
+  { title: "10 Tips", slug: "10-tips", label: "keeps digits" },
+  { title: undefined, slug: "", label: "a missing title gives an empty slug" },
 ];
+for (const { title, slug, label } of slugs) {
+  test.assertEqual(text.convertTitleToSlug(title), slug, `${JSON.stringify(title)}: ${label}`);
+}
 
-additionalTests.forEach(({ input, expected }) => {
-  const result = textUtils.capitalizeTags(input);
-  test.assertEqual(
-    result[0],
-    expected[0],
-    `"${input[0]}" → "${expected[0]}"`
-  );
-});
+test.section("scrubTitle()");
 
-test.section('Input Validation');
+const scrubs = [
+  { title: "Author Update: December News", scrubText: "Author Update: ", expected: "December News", label: "removes the destination's prefix" },
+  { title: "author update: December News", scrubText: "Author Update: ", expected: "December News", label: "in any case" },
+  { title: "December News", scrubText: "Author Update: ", expected: "December News", label: "leaves a title without the prefix alone" },
+  { title: "December News", scrubText: undefined, expected: "December News", label: "and a title whose destination has no prefix" },
+  { title: "December News", scrubText: "", expected: "December News", label: "or an empty one" },
+];
+for (const { title, scrubText, expected, label } of scrubs) {
+  test.assertEqual(text.scrubTitle(title, scrubText), expected, `${JSON.stringify(title)}: ${label}`);
+}
 
-test.assertDoesNotThrow(() => {
-  textUtils.capitalizeTags(['test']);
-}, 'Accepts valid string array');
+test.assertEqual(
+  text.convertTitleToSlug(text.scrubTitle("Beyond The Book: What's Left?", "Beyond The Book: ")),
+  "whats-left",
+  "a scrubbed title makes a slug without the prefix"
+);
+
+test.section("titleCase()");
+
+const titles = [
+  { name: "author update", expected: "Author Update", label: "capitalizes each word" },
+  { name: "BOOK REVIEW", expected: "Book Review", label: "lowercases the rest of each word" },
+  { name: "coto.studio", expected: "Coto.Studio", label: "capitalizes after a dot" },
+  { name: "writer's notes", expected: "Writer's Notes", label: "not after an apostrophe" },
+  { name: "cabin23", expected: "Cabin23", label: "keeps digits" },
+  { name: undefined, expected: undefined, label: "returns nothing for nothing" },
+];
+for (const { name, expected, label } of titles) {
+  test.assertEqual(text.titleCase(name), expected, `${JSON.stringify(name)}: ${label}`);
+}
 
 test.summary();

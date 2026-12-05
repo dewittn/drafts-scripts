@@ -1,7 +1,6 @@
 require("modules/cp/documents/UlyssesDocument.js");
 require("modules/cp/documents/DraftsDocument.js");
 require("modules/cp/documents/BearDocument.js");
-require("modules/cp/documents/TestDocument.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentFactory {
@@ -45,8 +44,6 @@ class DocumentFactory {
       case "BearID":
         doc = new BearDoc(this.#dependencyProvider, record);
         break;
-      case "TestID":
-        doc = new TestDoc(record);
     }
 
     if (doc == undefined || DocumentFactory.#draftNotFound(doc)) {

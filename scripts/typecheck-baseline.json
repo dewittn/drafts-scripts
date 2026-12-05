@@ -1,33 +1,5 @@
 [
   {
-    "file": "Library/Tests/integration/cp/recent-records-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ recordID: string; }' is not assignable to parameter of type 'Pick<PipelineDoc, \"docID\">'.   Property 'docID' is missing in type '{ recordID: string; }' but required in type 'Pick<PipelineDoc, \"docID\">'.",
-    "line": "deleteResult = recentRecords.delete(docToDelete);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/integration/cp/recent-records-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ recordID: string; docID: string; docIDType: string; destination: string; status: string; }' is not assignable to parameter of type 'RecentDocSource'.   Type '{ recordID: string; docID: string; docIDType: string; destination: string; status: string; }' is missing the following properties from type 'RecentDocSource': title, scrubedTitle",
-    "line": "const invalidSaveResult = recentRecords.save(invalidDoc);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/integration/cp/recent-records-test.js",
-    "code": 2352,
-    "message": "Conversion of type 'PipelineFileSystem' to type 'MockFileSystem' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'PipelineFileSystem' is missing the following properties from type 'MockFileSystem': data, operations, debug, readFile, and 6 more.",
-    "line": "const mockFS = /** @type {MockFileSystem} */ (container.get('cpFileSystem'));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/integration/cp/recent-records-test.js",
-    "code": 2352,
-    "message": "Conversion of type 'PipelineDatabase' to type 'MockDatabase' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'PipelineDatabase' is missing the following properties from type 'MockDatabase': records, queries, shouldFail, createRecord, and 5 more.",
-    "line": "const mockDB = /** @type {MockDatabase} */ (container.get('cpDatabase'));",
-    "count": 1
-  },
-  {
     "file": "Library/Tests/integration/cp/ulysses-document-lifecycle-test.js",
     "code": 2352,
     "message": "Conversion of type 'UlyssesService' to type 'MockUlysses' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UlyssesService' is missing the following properties from type 'MockUlysses': operations, sheets, nextSheetId, _extractTitle, and 5 more.",
@@ -399,66 +371,10 @@
     "count": 1
   },
   {
-    "file": "Library/Tests/unit/cp/document-factory-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ docID: string; docIDType: string; }' is not assignable to parameter of type 'DocRecord'.   Types of property 'docIDType' are incompatible.     Type 'string' is not assignable to type 'DocIDType'.",
-    "line": "const invalidDoc = documentFactory.load(invalidRecord);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/document-factory-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ docID: string; docIDType: string; Title: string; Status: string; Destination: string; ExtraField1: string; ExtraField2: string; }' is not assignable to parameter of type 'DocRecord'.   Types of property 'docIDType' are incompatible.     Type 'string' is not assignable to type 'DocIDType'.",
-    "line": "const doc = documentFactory.load(extraFieldsRecord);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/document-factory-test.js",
-    "code": 2352,
-    "message": "Conversion of type 'UIService<Record<string, unknown>>' to type 'MockUI' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.   Type 'UIService<Record<string, unknown>>' is missing the following properties from type 'MockUI': interactions, promptResponses, displayPrompt, getInteractions, and 3 more.",
-    "line": "const mockUI = /** @type {MockUI} */ (container.get('cpUI'));",
-    "count": 1
-  },
-  {
     "file": "Library/Tests/unit/cp/pipeline-add-test.js",
     "code": 2345,
     "message": "Argument of type '{ dependencyProvider: { ui: MockUI; settings: { addDocToPipeline: any; }; }; database: { retrieveRecordByDocID: () => { Status: string; Destination: string; }; databaseError: boolean; }; readonly activeDoc: { ...; }; setActiveDoc(): void; }' is not assignable to parameter of type 'ManagerContext'.   Type '{ dependencyProvider: { ui: MockUI; settings: { addDocToPipeline: any; }; }; database: { retrieveRecordByDocID: () => { Status: string; Destination: string; }; databaseError: boolean; }; readonly activeDoc: { ...; }; setActiveDoc(): void; }' is missing the following properties from type 'ManagerContext': services, statuses, destinations, recentRecords, documentFactory",
     "line": "const result = new PipelineManager(managerContext).addDocument(\"DraftsID\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/settings-test.js",
-    "code": 2339,
-    "message": "Property 'defaultTag' does not exist on type 'Settings'.",
-    "line": "test.assertNotNullish(settings.defaultTag, \"keys are readable as properties\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/settings-test.js",
-    "code": 2339,
-    "message": "Property 'defaultTag' does not exist on type 'Settings'.",
-    "line": "test.assertEqual(settings.load(\"defaultTag\"), settings.defaultTag, \"load(key) returns the same value as the property\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/settings-test.js",
-    "code": 2339,
-    "message": "Property 'statuses' does not exist on type 'Settings'.",
-    "line": "test.assertEqual(settings.load(\"statuses\"), settings.statuses, \"load(key) returns nested sections by reference\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/text-utilities-test.js",
-    "code": 2454,
-    "message": "Variable 'capitalizedTags' is used before being assigned.",
-    "line": "test.assertEqual(capitalizedTags.length, expectedTags.length, 'Output array has correct length');",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/text-utilities-test.js",
-    "code": 18048,
-    "message": "'textUtils' is possibly 'undefined'.",
-    "line": "const emptyResult = textUtils.capitalizeTags([]);",
     "count": 1
   },
   {
@@ -1184,15 +1100,15 @@
   },
   {
     "file": "Library/Tests/unit/shared/workspace-guard-test.js",
-    "code": 2740,
-    "message": "Type 'MockUI' is missing the following properties from type 'UIService<Record<string, unknown>>': draftLogUUID, settings, showPages, insertAtCursor, and 3 more.",
+    "code": 2739,
+    "message": "Type '{}' is missing the following properties from type 'TextService': titleCase, convertTitleToSlug, scrubTitle, capitalize, convertMarkdown",
     "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/shared/workspace-guard-test.js",
     "code": 2740,
-    "message": "Type '{}' is missing the following properties from type 'TextService': titleCase, convertTitleToSlug, scrubTitle, capitalize, and 2 more.",
+    "message": "Type 'MockUI' is missing the following properties from type 'UIService<Record<string, unknown>>': draftLogUUID, settings, showPages, insertAtCursor, and 3 more.",
     "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
     "count": 1
   },
@@ -1257,27 +1173,6 @@
     "code": 2345,
     "message": "Argument of type 'unknown' is not assignable to parameter of type '{ draftLogUUID?: string | undefined; } | undefined'.",
     "line": "return new DraftsUI(settings.ui);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/documents/DocumentFactory.ts",
-    "code": 2322,
-    "message": "Type 'TestDoc' is not assignable to type 'PipelineDoc | undefined'.   Type 'TestDoc' is missing the following properties from type 'BearDoc': #dependencyProvider, #ui, #text, #bear, and 33 more.",
-    "line": "doc = new TestDoc(record);",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/documents/TestDocument.ts",
-    "code": 2408,
-    "message": "Setters cannot return a value.",
-    "line": "return newStatus;",
-    "count": 1
-  },
-  {
-    "file": "src/Scripts/modules/cp/documents/TestDocument.ts",
-    "code": 2408,
-    "message": "Setters cannot return a value.",
-    "line": "return newDest;",
     "count": 1
   },
   {

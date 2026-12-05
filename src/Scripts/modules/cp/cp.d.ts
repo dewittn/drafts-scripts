@@ -9,7 +9,7 @@ interface ServiceMap {
 
 type ConversionTarget = "sheet" | "note";
 
-type DocIDType = "DraftsID" | "UlyssesID" | "BearID" | "TestID";
+type DocIDType = "DraftsID" | "UlyssesID" | "BearID";
 
 type PipelineDoc = DraftsDoc | UlyssesDoc | BearDoc;
 
@@ -161,7 +161,6 @@ interface DestinationInfo {
   scrubText?: string;
   statusWhenToConvert?: string;
   convertTo?: ConversionTarget;
-  draftAction?: string;
 }
 
 type DestinationsFile = Record<string, Record<string, DestinationInfo>>;

@@ -98,7 +98,6 @@ interface TextService {
   convertTitleToSlug(title: string | undefined): string;
   scrubTitle(title: string, scrubText: string | undefined): string;
   capitalize(text: string): string;
-  capitalizeTags(tags: string[]): string[];
   convertMarkdown(content: string): string;
 }
 

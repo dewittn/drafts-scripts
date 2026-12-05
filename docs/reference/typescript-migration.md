@@ -10,7 +10,7 @@ into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `ven
 The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
 `.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done. Of the two small real-bug
 candidates left in `typecheck-findings.md`, `UlyssesDoc.save()` was fixed on 2026-12-05 and the
-`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its round 1 (deletions) is done on `dev` and its round 2 is next (see
+`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its rounds 1 and 2 are done on `dev` and its round 3 is next (see
 "Next steps", items 4 to 6, for everything left open). Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -127,10 +127,10 @@ Three limits to keep in view:
 - 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
   `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
-  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 215 errors
-  on `dev` after test audit round 1 (`typecheck-findings.md` groups them): 188 in tests, 19
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 200 errors
+  on `dev` after test audit round 2 (`typecheck-findings.md` groups them): 176 in tests, 16
   checker limitations, 1 real-bug candidate left on purpose and 7 that depend on Drafts
-  behaviour. It was 321 after the Ulysses save round, 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  behaviour. It was 215 after test audit round 1, 321 after the Ulysses save round, 322 after the shadowed `draft` round (PR #21), 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -163,8 +163,12 @@ Three limits to keep in view:
      `Template`, where it goes, treats it so.
    - [x] **The actions** (`src/Actions/`, 83 files): they stay `.js` (2026-12-05, see Phase 6).
 4. **Phase 7, from `test-audit.md` section 5.** Round 1 is done (2026-12-05): 5 test files,
-   `TestFS.ts` and 19 sections deleted, about 1,650 lines, test errors 294 to 188. **Round 2 is
-   next.** The owner still removes the Drafts test actions for the three deleted integration
+   `TestFS.ts` and 19 sections deleted, about 1,650 lines, test errors 294 to 188. Round 2 is done
+   too (2026-12-05): the Content Pipeline tests run under Bun from tracked YAML and fixtures, and
+   `TestDoc` and the other test-only production code are deleted (about 830 lines, test errors
+   to 176). **Round 3 is next.** Until it lands, a fresh clone still fails one file under
+   `bun run test --all`: `ulysses-document-lifecycle-test.js` reads rendered test data.
+   Round 2 also found slug and title behaviour that looks wrong; it is in `bug-backlog.md`. The owner still removes the Drafts test actions for the three deleted integration
    files and Statuses Test by hand (or all nine after round 3). Use a fresh builder
    for each round: on 2026-12-05 a builder ran out of context in its fifth round and left a
    half-edited tree.

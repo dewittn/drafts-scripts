@@ -107,6 +107,10 @@ test.assertEqual(
   "an unknown document type names the type in its error message",
 );
 
+factory = new DocumentFactory(dependencies());
+test.assert(factory.create("Sheet") instanceof UlyssesDoc, "create() reads the document type in any case: Sheet makes a Ulysses sheet");
+test.assert(factory.create("NOTE") instanceof BearDoc, "and NOTE a Bear note");
+
 test.section("DraftsDoc");
 
 stops.length = 0;
