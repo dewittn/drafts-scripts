@@ -147,139 +147,6 @@
     "count": 1
   },
   {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "let result = new FastmailSender(settings, ui).send(\"Email: ok@example.com, bad@host.\\n\\nBody\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(settings, ui).send(complete);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(complete);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(content);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(\"Subject: Hi\\nTo: Jane\\n\\nBody\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(\"Email: jane@example.com\\n\\nBody\", title);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(\"Email: jane@example.com\\n\\nBody\", \"Lunch on Friday\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "result = new FastmailSender(noSignature, ui).send(\"Body\");",
-    "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(\"Body\");",
-    "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "result = new FastmailSender(noSignature, ui).send(\"# Note\\n\" + complete + \"\\n\\n**Bold**\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new FastmailSender(noSignature, ui).send(\"Subject: Hi\\nEmail: a@example.com, B <b@example.com>\\n\\nBody\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/fastmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "result = new FastmailSender(noSignature, ui).send(complete);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/gmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new GmailSender(settings, ui).send(\"Hi Jane\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/gmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new GmailSender(settings, ui).send(complete);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/gmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new GmailSender(settings, makeUI()).send(complete);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/gmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "const failedResult = new GmailSender(settings, ui).send(\"Email: bad@host.\\n\\nHi Jane\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/gmail-sender-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; yesNoMenus: any[]; messages: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "const cancelledResult = new GmailSender(settings, cancellingUI).send(\"Hi Jane\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/lunch-reminders-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ messages: any[]; menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ messages: any[]; menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new LunchReminders(settings, ui, { content: menu }).create(sunday);",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/lunch-reminders-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ messages: any[]; menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ messages: any[]; menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new LunchReminders(settings, lateUI, { content: menu }).create(new Date(2026, 10, 21));",
-    "count": 1
-  },
-  {
     "file": "Library/Tests/unit/nr/new-email-test.js",
     "code": 2345,
     "message": "Argument of type '{ templateFile: string; draftTags: string[]; messages: { missingName: string; invalidAddress: string; }; menuSettings: { menuTitle: string; menuMessage: string; menuItems: ({ type: string; data: { name: string; label: string; value?: undefined; }; } | { ...; })[]; }; }' is not assignable to parameter of type 'NewEmailSettings'.   The types of 'menuSettings.menuItems' are incompatible between these types.     Type '({ type: string; data: { name: string; label: string; value?: undefined; }; } | { type: string; data: { name: string; value: string; label?: undefined; }; })[]' is not assignable to type 'MenuItem[]'.       Type '{ type: string; data: { name: string; label: string; value?: undefined; }; } | { type: string; data: { name: string; value: string; label?: undefined; }; }' is not assignable to type 'MenuItem'.         Type '{ type: string; data: { name: string; label: string; value?: undefined; }; }' is not assignable to type 'MenuItem'.           Types of property 'type' are incompatible.             Type 'string' is not assignable to type 'MenuItemType'.",
@@ -318,29 +185,22 @@
     "file": "Library/Tests/unit/nr/query-letter-test.js",
     "code": 2345,
     "message": "Argument of type '{ sourceDraftUUID: string; sourceTag: string; templateFile: string; draftTags: string[]; flag: string; tagFields: string[]; pickerData: { name: string; label: string; }; menuSettings: { menuTitle: string; menuItems: { ...; }[]; }; }' is not assignable to parameter of type 'QueryLetterSettings'.   The types of 'menuSettings.menuItems' are incompatible between these types.     Type '{ type: string; data: { name: string; value: string; }; }[]' is not assignable to type 'MenuItem[]'.       Type '{ type: string; data: { name: string; value: string; }; }' is not assignable to type 'MenuItem'.         Types of property 'type' are incompatible.           Type 'string' is not assignable to type 'MenuItemType'.",
-    "line": "let lookup = new QueryLetter({ ...settings, sourceDraftUUID: \"LIST-1\", sourceTag: \"t\" }, makeUI(0), null);",
+    "line": "let lookup = new QueryLetter({ ...settings, sourceDraftUUID: \"LIST-1\", sourceTag: \"t\" }, createMockUI(), null);",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/nr/query-letter-test.js",
     "code": 2345,
     "message": "Argument of type '{ sourceDraftUUID: string; sourceTag: string; templateFile: string; draftTags: string[]; flag: string; tagFields: string[]; pickerData: { name: string; label: string; }; menuSettings: { menuTitle: string; menuItems: { ...; }[]; }; }' is not assignable to parameter of type 'QueryLetterSettings'.   The types of 'menuSettings.menuItems' are incompatible between these types.     Type '{ type: string; data: { name: string; value: string; }; }[]' is not assignable to type 'MenuItem[]'.       Type '{ type: string; data: { name: string; value: string; }; }' is not assignable to type 'MenuItem'.         Types of property 'type' are incompatible.           Type 'string' is not assignable to type 'MenuItemType'.",
-    "line": "lookup = new QueryLetter({ ...settings, sourceDraftUUID: \"missing\", sourceTag: \"t\" }, makeUI(0), null);",
+    "line": "lookup = new QueryLetter({ ...settings, sourceDraftUUID: \"missing\", sourceTag: \"t\" }, createMockUI(), null);",
     "count": 1
   },
   {
     "file": "Library/Tests/unit/nr/query-letter-test.js",
     "code": 2345,
     "message": "Argument of type '{ sourceDraftUUID: string; sourceTag: string; templateFile: string; draftTags: string[]; flag: string; tagFields: string[]; pickerData: { name: string; label: string; }; menuSettings: { menuTitle: string; menuItems: { ...; }[]; }; }' is not assignable to parameter of type 'QueryLetterSettings'.   The types of 'menuSettings.menuItems' are incompatible between these types.     Type '{ type: string; data: { name: string; value: string; }; }[]' is not assignable to type 'MenuItem[]'.       Type '{ type: string; data: { name: string; value: string; }; }' is not assignable to type 'MenuItem'.         Types of property 'type' are incompatible.           Type 'string' is not assignable to type 'MenuItemType'.",
-    "line": "lookup = new QueryLetter({ ...settings, sourceDraftUUID: \"LIST-1\", sourceTag: \"t\" }, makeUI(0), null);",
+    "line": "lookup = new QueryLetter({ ...settings, sourceDraftUUID: \"LIST-1\", sourceTag: \"t\" }, createMockUI(), null);",
     "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/query-letter-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ messages: any[]; menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ messages: any[]; menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new QueryLetter(realSettings, makeUI(0, { [field]: [choice] }), source).create();",
-    "count": 1
   },
   {
     "file": "Library/Tests/unit/nr/query-letter-test.js",
@@ -431,188 +291,6 @@
     "code": 2339,
     "message": "Property 'description' does not exist on type 'KuttLink | KuttFailure'.   Property 'description' does not exist on type 'KuttFailure'.",
     "line": "test.assertEqual(result.description, \"Launch post\", \"with the new description\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "let links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([], [\"go.test\"]))));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(2, \"go.test\")], [\"go.test\"]))));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();",
-    "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles())).shortenPrompted();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles())).shortenPrompted(), false, \"returns false when cancelled\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles())).shortenPrompted();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failCreate: true }), makeFiles(savedFile([])))).shortenPrompted();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([])))).shortenPrompted();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, makeUI({ shown: true, url: \"https://example.com/1\" }), new LinkShortener(kutt, files)).shortenPrompted();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).shortenPrompted(), \"https://lnk.test/s2\", \"syncs when the last sync is old, then finds the link\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).shortenPrompted(), \"https://lnk.test/s1\", \"still uses the cache when the sync fails\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1), link(2), sneaky]))));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));",
-    "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, makeUI(), new LinkShortener(kutt, makeFiles(savedFile([]))));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, makeUI(), new LinkShortener(kutt, files));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "links = new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles()));",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted(), \"https://lnk.test/launch\", \"returns the new short link when the address changes\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted(), false, \"returns false when nothing changed\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted();",
-    "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failUpdate: true }), editFiles())).editPrompted();",
-    "count": 2
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(makeKutt(), editFiles())).editPrompted(), false, \"returns false when the search page is cancelled\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted(), false, \"returns false when the edit prompt is cancelled\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).editPrompted(), false, \"Delete returns false\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(makeKutt(server), makeFiles())).sync(), 120, \"returns the count\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/short-links-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; inserted: any[]; messages: any[]; yesNoMenus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failList: true }), makeFiles())).sync();",
     "count": 1
   },
   {
@@ -715,34 +393,6 @@
   },
   {
     "file": "Library/Tests/unit/nr/things-parser-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new MustachePrompt(ui).render(\"- plain task {{ }}\"), \"- plain task {{ }}\", \"returns text with no variables unchanged\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/things-parser-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "test.assertEqual(new MustachePrompt(ui).render(\"{{name}}\"), null, \"returns null when the prompt is cancelled\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/things-parser-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "let result = new MustachePrompt(ui).render(\"{{trip}} {{date:due}} {{due-1d}} {{#items}}{{.}}{{/items}} {{bool:#urgent}}!{{/urgent}}\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/things-parser-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ menus: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ menus: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new MustachePrompt(ui).render(\"{{^items}}none{{/items}}{{#items}}- {{.}}{{/items}}\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/things-parser-test.js",
     "code": 2769,
     "message": "No overload matches this call.   Overload 1 of 2, '(...items: ConcatArray<ThingsItem>[]): ThingsItem[]', gave the following error.     Argument of type 'string[]' is not assignable to parameter of type 'ConcatArray<ThingsItem>'.       The types returned by 'slice(...)' are incompatible between these types.         Type 'string[]' is not assignable to type 'ThingsItem[]'.           Type 'string' is not assignable to type 'ThingsItem'.   Overload 2 of 2, '(...items: (ThingsItem | ConcatArray<ThingsItem>)[]): ThingsItem[]', gave the following error.     Argument of type 'string[]' is not assignable to parameter of type 'ThingsItem | ConcatArray<ThingsItem>'.       Type 'string[]' is not assignable to type 'ConcatArray<ThingsItem>'.         The types returned by 'slice(...)' are incompatible between these types.           Type 'string[]' is not assignable to type 'ThingsItem[]'.             Type 'string' is not assignable to type 'ThingsItem'.",
     "line": "test.assertDeepEqual(new ThingsParser().parse(\"-\").concat(new ThingsParser().unsent(\"-\")), [], \"treats a lone \\\"-\\\" with its space trimmed the same way\");",
@@ -767,13 +417,6 @@
     "code": 2339,
     "message": "Property 'listID' does not exist on type 'ThingsItem'.   Property 'listID' does not exist on type 'TJSProject'.",
     "line": "test.assertEqual(twin.listID, \"B2\", \"ThingsParser files a shared-title to-do by ID\");",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/nr/whats-for-lunch-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ messages: any[]; dialogs: any[]; }' is not assignable to parameter of type 'UIService<Record<string, unknown>>'.   Type '{ messages: any[]; dialogs: any[]; }' is missing the following properties from type 'UIService<Record<string, unknown>>': debug, draftLogUUID, utilities, settings, and 15 more.",
-    "line": "new WhatsForLunch(settings, ui, menuDraft).show(now);",
     "count": 1
   },
   {
@@ -871,13 +514,6 @@
     "file": "Library/Tests/unit/shared/workspace-guard-test.js",
     "code": 2739,
     "message": "Type '{}' is missing the following properties from type 'TextService': titleCase, convertTitleToSlug, scrubTitle, capitalize, convertMarkdown",
-    "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/shared/workspace-guard-test.js",
-    "code": 2740,
-    "message": "Type 'MockUI' is missing the following properties from type 'UIService<Record<string, unknown>>': draftLogUUID, settings, showPages, insertAtCursor, and 3 more.",
     "line": "const openDocument = () => new DraftsDoc({ ui: createMockUI(), textUtilities: {}, settings: {} }, {}, { docID: \"DOC-1\" }).open();",
     "count": 1
   },

@@ -40,5 +40,4 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 | `record-attendance.js`, `record-attendance-dry-run.js` | `const oneSecond = 10000` is ten seconds. Rename it or change the value. |
 | `ThingsProjects` and `things-insert-project.js` | `openCallback` already calls `context.fail()` on failure, then the action calls it a second time. |
 | `ui.yaml` `formURLPrompt` | The title says "Score Report Form", but the same prompt also asks for the US attendance form's link. |
-| `MockUI` in `Library/Tests/fixtures/mocks.js` | Its `display*Message` methods take a config object, while `DraftsUI` takes `(message, stackTrace)` strings, so tests can pass against calls the real class would get wrong. |
 | `scripts/build.ts` yaml2json | A YAML file that fails to convert is logged and skipped, and the push still runs. Decide whether it should fail the build instead. |

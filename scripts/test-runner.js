@@ -9,7 +9,6 @@ const root = resolve(import.meta.dir, "..");
 const testsDir = join(root, "Library", "Tests");
 
 const args = process.argv.slice(2);
-const runAll = args.includes("--all");
 const record = args.includes("--record");
 const filters = args.filter((arg) => !arg.startsWith("--"));
 
@@ -57,8 +56,7 @@ function runTest(file) {
   }
 }
 
-const searchDirs = runAll ? [testsDir] : [join(testsDir, "unit"), join(testsDir, "flows")];
-const files = searchDirs.flatMap(findTests).filter(matchesFilter);
+const files = findTests(testsDir).filter(matchesFilter);
 
 if (files.length == 0) {
   console.log("No test files matched.");

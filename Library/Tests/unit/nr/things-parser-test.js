@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
 require("shared/libraries/MustachePrompt.js");
 require("modules/nr/ThingsParser.js");
 
@@ -36,15 +37,6 @@ const thing = (kind, lists = {}) => ({
 /** @type {any} */ (globalThis).TJSHeading = thing("heading");
 /** @type {any} */ (globalThis).TJSChecklistItem = thing("checklistItem");
 
-function makeUI({ shown = true, fieldValues = {} } = {}) {
-  const ui = { menus: [] };
-  ui.buildMenu = (menu) => {
-    ui.menus.push(menu);
-    return { show: () => shown, fieldValues };
-  };
-  return ui;
-}
-
 const fieldsOf = (ui) => ui.menus[0].menuItems.filter((item) => item.type != "button");
 
 test.section("finding variables");
@@ -76,14 +68,14 @@ test.assertEqual(ymd(start), "2026-01-31", "leaves the original date alone");
 
 test.section("rendering");
 
-let ui = makeUI();
+let ui = createMockUI();
 test.assertEqual(new MustachePrompt(ui).render("- plain task {{ }}"), "- plain task {{ }}", "returns text with no variables unchanged");
 test.assertEqual(ui.menus.length, 0, "asks nothing when there are no variables");
 
-ui = makeUI({ shown: false });
+ui = createMockUI({ answers: [{ shown: false }] });
 test.assertEqual(new MustachePrompt(ui).render("{{name}}"), null, "returns null when the prompt is cancelled");
 
-ui = makeUI({ fieldValues: { trip: "Paris", due: new Date(2026, 10, 10), items: "socks, shirts", urgent: true } });
+ui = createMockUI({ answers: [{ fieldValues: { trip: "Paris", due: new Date(2026, 10, 10), items: "socks, shirts", urgent: true } }] });
 let result = new MustachePrompt(ui).render("{{trip}} {{date:due}} {{due-1d}} {{#items}}{{.}}{{/items}} {{bool:#urgent}}!{{/urgent}}");
 test.assertEqual(result, "rendered", "returns the rendered text");
 test.assertDeepEqual(
@@ -159,7 +151,7 @@ test.assertDeepEqual(chores.tags, ["home", "errands"], "splits a comma list in @
 
 test.section("sections after an inverted section");
 
-ui = makeUI({ fieldValues: { items: "socks, shirts" } });
+ui = createMockUI({ answers: [{ fieldValues: { items: "socks, shirts" } }] });
 new MustachePrompt(ui).render("{{^items}}none{{/items}}{{#items}}- {{.}}{{/items}}");
 test.assertDeepEqual(rendered.data.items, ["socks", "shirts"], "splits the list when any tag opens a {{#section}}");
 

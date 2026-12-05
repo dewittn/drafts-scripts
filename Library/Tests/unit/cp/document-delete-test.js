@@ -27,7 +27,7 @@ function runDelete(level, { confirm = "yes", dbFails = false } = {}) {
   };
 
   const ui = createMockUI({
-    promptResponses: { Delete: { button: level }, "Are you sure?": { button: confirm } },
+    answersByTitle: { Delete: { button: level }, "Are you sure?": { button: confirm } },
   });
   const managerContext = {
     dependencyProvider: { ui, settings },
@@ -43,25 +43,24 @@ function runDelete(level, { confirm = "yes", dbFails = false } = {}) {
   return { result, steps, ui };
 }
 
-const menusShown = (ui) => ui.getInteractionsByType("buildMenu").map((menu) => menu.menuSettings.menuTitle);
-const messages = (ui) => ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]);
+const promptsShown = (ui) => [...ui.menus, ...ui.yesNos].map((menu) => menu.menuTitle);
 
 test.section("Remove from Recent");
 let run = runDelete("recent");
 test.assertEqual(run.result, true, "succeeds");
 test.assertDeepEqual(run.steps, ["recent"], "only removes it from Recent");
-test.assertDeepEqual(menusShown(run.ui), ["Delete"], "does not ask for confirmation");
-test.assertDeepEqual(messages(run.ui), [["success", "Removed from Recent."]], "shows one success message");
+test.assertDeepEqual(promptsShown(run.ui), ["Delete"], "does not ask for confirmation");
+test.assertDeepEqual(run.ui.allMessages, [["success", "Removed from Recent."]], "shows one success message");
 test.assert(
-  run.ui.getInteractionsByType("buildMenu")[0].menuSettings.menuMessage.endsWith("My Post"),
+  run.ui.menus[0].menuMessage.endsWith("My Post"),
   "names the document in the menu"
 );
 
 test.section("Remove from Pipeline");
 run = runDelete("pipeline");
 test.assertDeepEqual(run.steps, ["database", "inPipeline=false", "recent"], "deletes the record, clears the tags, then Recent");
-test.assertDeepEqual(menusShown(run.ui), ["Delete", "Are you sure?"], "asks for confirmation");
-test.assertDeepEqual(messages(run.ui), [["success", "Removed from the Pipeline and Recent."]], "shows one success message");
+test.assertDeepEqual(promptsShown(run.ui), ["Delete", "Are you sure?"], "asks for confirmation");
+test.assertDeepEqual(run.ui.allMessages, [["success", "Removed from the Pipeline and Recent."]], "shows one success message");
 
 test.section("Delete Document");
 run = runDelete("document");
@@ -80,6 +79,6 @@ test.section("Database failure");
 run = runDelete("document", { dbFails: true });
 test.assertEqual(run.result, false, "returns false");
 test.assertDeepEqual(run.steps, ["database"], "stops before the tags, the document, and Recent");
-test.assertDeepEqual(messages(run.ui), [["error", "Database Error!"]], "reports the database error");
+test.assertDeepEqual(run.ui.allMessages, [["error", "Database Error!"]], "reports the database error");
 
 test.summary();

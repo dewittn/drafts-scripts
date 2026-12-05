@@ -11,7 +11,6 @@ const test = new TestAssertions("Pipeline status, destination and title");
 /** @type {any} */ (globalThis).Draft = { find: () => undefined };
 
 const settings = loadRepoYAML("cp/ui.yaml");
-const messages = (ui) => ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]);
 
 function dependencies(ui) {
   return /** @type {any} */ ({
@@ -36,7 +35,7 @@ test.section("a draft that cannot be found");
 let ui = createMockUI();
 let loaded = new DocumentFactory(dependencies(ui)).load({ docID: "GONE", docIDType: "DraftsID" });
 test.assertEqual(loaded, undefined, "does not load, so its status and destination are never read as missing");
-test.assertDeepEqual(messages(ui), [["error", "Document could not be loaded!"]], "and says the document could not be loaded");
+test.assertDeepEqual(ui.allMessages, [["error", "Document could not be loaded!"]], "and says the document could not be loaded");
 
 test.section("a missing title");
 
@@ -61,12 +60,12 @@ function managerContext(doc) {
 const untitledDoc = { title: undefined, docIDType: "UlyssesID" };
 let run = managerContext(untitledDoc);
 new DocumentManager(run.context).delete();
-let shown = run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuMessage;
+let shown = run.ui.menus[0]?.menuMessage;
 test.assertEqual(shown.includes("undefined"), false, "Delete Content leaves it out of its message");
 
 run = managerContext(untitledDoc);
 new DocumentManager(run.context).modify("UlyssesID", "SHEET-1");
-shown = run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuMessage;
+shown = run.ui.menus[0]?.menuMessage;
 test.assertEqual(shown.includes("undefined"), false, "and so does Modify Content");
 
 test.summary();

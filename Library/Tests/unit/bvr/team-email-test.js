@@ -67,8 +67,6 @@ function setup({ season = {}, list = listContent, subject = "Practice moved", me
   new TeamEmail({ bvr: { ui, staff }, team, tmplSettings }).create(message);
   return { ui, updates, store };
 }
-const messages = (ui, type) =>
-  ui.getInteractionsByType("appMessage").filter((m) => m.messageType == type).map((m) => m.message);
 
 test.section("creating the email");
 
@@ -79,15 +77,15 @@ test.section("problems stop it");
 
 run = setup({ season: { ccStaff: ["AC", "ZZ"] } });
 test.assertEqual(StubTemplate.created.length, 0, "an unknown CC initial creates nothing");
-test.assert(messages(run.ui, "error")[0]?.includes("ZZ"), "and names the initial");
+test.assert(run.ui.messages("error")[0]?.includes("ZZ"), "and names the initial");
 
 run = setup({ list: "# L\n\n## Parent Emails\nrosa@example.com\ntypo@gmail\n" });
 test.assertEqual(StubTemplate.created.length, 0, "a malformed address creates nothing");
-test.assert(messages(run.ui, "error")[0]?.includes("typo@gmail"), "and names it");
+test.assert(run.ui.messages("error")[0]?.includes("typo@gmail"), "and names it");
 
 run = setup({ list: "# L\n\n## Player Emails\n\n## Parent Emails\n" });
 test.assertEqual(StubTemplate.created.length, 0, "an empty list creates nothing");
-test.assertEqual(messages(run.ui, "error").length, 1, "and says so");
+test.assertEqual(run.ui.messages("error").length, 1, "and says so");
 
 run = setup({ subject: "  " });
 test.assertEqual(StubTemplate.created.length, 0, "a blank subject creates nothing");
@@ -102,7 +100,7 @@ test.assertEqual(listDraft.settings.templateTags.parent_heading, "## Parent Emai
 test.assertDeepEqual(run.updates, [{ id: "2026-fall", fields: { teamEmailsDraftID: "NEW-1" } }], "saves its ID on the season");
 test.assertEqual(run.store.saves, 1, "in one save");
 test.assertDeepEqual(listDraft.steps, ["archive", "save", "activate"], "archives it and opens it");
-test.assert(messages(run.ui, "info")[0]?.includes("MSG Team Emails: 2026 Fall"), "telling the coach what to do next");
+test.assert(run.ui.messages("info")[0]?.includes("MSG Team Emails: 2026 Fall"), "telling the coach what to do next");
 
 drafts = {};
 run = setup({ season: { teamEmailsDraftID: "GONE" }, list: null });
@@ -114,17 +112,17 @@ const ui = mockBVRUI();
 const target = fakeDraft("LIST", "# L\n\n## Parent Emails\nRosa <ROSA@example.com>;; lee@example.com\n");
 TeamEmail.clean(/** @type {any} */ (target), ui);
 test.assertEqual(target.content, "# L\n\n## Parent Emails\nrosa@example.com, lee@example.com\n", "rewrites the draft");
-test.assertDeepEqual(messages(ui, "success"), ["Cleaned 2 addresses."], "and counts the addresses");
+test.assertDeepEqual(ui.messages("success"), ["Cleaned 2 addresses."], "and counts the addresses");
 
 const flagged = fakeDraft("LIST", "# L\n\n## Parent Emails\nrosa@example.com typo@gmail\n");
 const flaggedUI = mockBVRUI();
 TeamEmail.clean(/** @type {any} */ (flagged), flaggedUI);
-test.assert(messages(flaggedUI, "warning")[0]?.includes("typo@gmail"), "warns about malformed addresses");
+test.assert(flaggedUI.messages("warning")[0]?.includes("typo@gmail"), "warns about malformed addresses");
 
 const notList = fakeDraft("X", "# Notes\nrosa@example.com");
 const notListUI = mockBVRUI();
 TeamEmail.clean(/** @type {any} */ (notList), notListUI);
 test.assertEqual(notList.content, "# Notes\nrosa@example.com", "leaves a draft without the sections alone");
-test.assertEqual(messages(notListUI, "error").length, 1, "and says why");
+test.assertEqual(notListUI.messages("error").length, 1, "and says why");
 
 test.summary();

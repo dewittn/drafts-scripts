@@ -75,7 +75,7 @@ const menu = { menuSettings: { menuTitle: "Pick", menuItems: [{ type: "button", 
 let ui = mockBVRUI({ Pick: { button: "game-0" } });
 test.assertDeepEqual(GameCalendar.pick(ui, games, menu), { game: games[0] }, "a game button returns that game");
 test.assertDeepEqual(
-  ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.name),
+  ui.menus[0].menuItems.map((item) => item.data.name),
   ["Wednesday 12/2 vs Applewild", "Pick a Date"],
   "games come before the other buttons",
 );

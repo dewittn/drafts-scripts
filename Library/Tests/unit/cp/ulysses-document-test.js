@@ -164,7 +164,7 @@ test.assertEqual(recorded.recordID, 42, "and keeps its NocoDB ID");
 recorded.record = { Title: "No ID" };
 test.assertEqual(recorded.record.Title, "Essay", "a record with no document ID is not taken");
 test.assertDeepEqual(
-  ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]),
+  ui.allMessages,
   [["error", "Record does not have an id!"]],
   "and shows one error",
 );

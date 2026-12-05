@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
 require("modules/nr/QueryLetter.js");
 
 const test = new TestAssertions("QueryLetter");
@@ -65,6 +66,7 @@ function makeTask(label, isCompleted) {
   return { label, line: `- [${isCompleted ? "x" : " "}] ${label}`, isCompleted };
 }
 
+/** @returns {any} */
 function makeSourceDraft(tasks) {
   return {
     tasks,
@@ -84,23 +86,7 @@ function makeSourceDraft(tasks) {
   };
 }
 
-function makeUI(pickerIndex, extraFields = {}, shown = true) {
-  const ui = { messages: [], menus: [] };
-  ui.buildMenu = (menu) => {
-    ui.menus.push(menu);
-    const pickerName = menu.menuItems[0].data.name;
-    return {
-      show: () => shown,
-      fieldValues: { [pickerName]: [pickerIndex], ...extraFields },
-    };
-  };
-  ui.displayAppMessage = (type, message) => ui.messages.push({ type, message });
-  ui.displayErrorMessage = (message) => {
-    ui.messages.push({ type: "error", message });
-    return false;
-  };
-  return ui;
-}
+const pickAgent = (row, fields = {}) => ({ answers: [{ fieldValues: { agent: [row], ...fields } }] });
 
 const settings = {
   templateFile: "nr/query-letter.mustache",
@@ -120,12 +106,12 @@ let source = makeSourceDraft([
   makeTask("Bob Books (Bookish Lit)", false),
   makeTask("Carol Cover", false),
 ]);
-let ui = makeUI(1, {
+let ui = createMockUI(pickAgent(1, {
   represented: "SOME TITLE",
   queryType: ["Email"],
   genre: ["Upmarket literary fiction"],
   email: "carol@example.com",
-});
+}));
 let result = new QueryLetter(settings, ui, source).create();
 
 test.assertDeepEqual(
@@ -149,11 +135,11 @@ test.assert(createdTemplates[0].saved, "new draft is saved");
 test.assert(createdTemplates[0].activated, "new draft is loaded in editor");
 test.assertDeepEqual(source.completed, ["Carol Cover"], "selected agent checked off in source");
 test.assertEqual(source.updated, 1, "source draft updated once");
-test.assertEqual(ui.messages[0]?.type, "success", "success message shown");
+test.assertDeepEqual(ui.allMessages.map(([type]) => type), ["success"], "success message shown");
 test.assertEqual(result, createdTemplates[0], "create() returns the template");
 
 createdTemplates = [];
-ui = makeUI(0, { genre: ["literary fiction", "magical realism"] });
+ui = createMockUI(pickAgent(0, { genre: ["literary fiction", "magical realism"] }));
 new QueryLetter(settings, ui, source).create();
 test.assertEqual(createdTemplates[0].settings.templateTags.genre, "literary fiction, magical realism", "multi-select values are joined");
 test.assertDeepEqual(
@@ -166,7 +152,7 @@ test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/qu
 
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Hal Hyphen", false)]);
-ui = makeUI(0, { queryType: ["Query Manager"] });
+ui = createMockUI(pickAgent(0, { queryType: ["Query Manager"] }));
 new QueryLetter(settings, ui, source).create();
 test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query", "query-manager"], "multi-word choice tags with hyphens");
 test.assertEqual(createdTemplates[0].settings.templateTags.queryType, "query manager", "multi-word choice fills its tag lowercased");
@@ -175,16 +161,16 @@ test.assertDeepEqual(settings.draftTags, ["authoring/wfid/query"], "shared draft
 
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Sam Switch", false), makeTask("Ola Off", false)]);
-ui = makeUI(0, { offerSample: true });
+ui = createMockUI(pickAgent(0, { offerSample: true }));
 new QueryLetter(settings, ui, source).create();
 test.assertEqual(createdTemplates[0].settings.templateTags.offerSample, true, "switch on sets a true tag");
-ui = makeUI(0, { offerSample: false });
+ui = createMockUI(pickAgent(0, { offerSample: false }));
 new QueryLetter(settings, ui, source).create();
 test.assertEqual(createdTemplates[1].settings.templateTags.offerSample, false, "switch off sets a false tag");
 
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Dan Deal", false)]);
-ui = makeUI(0, {}, false);
+ui = createMockUI({ answers: [{ shown: false }] });
 result = new QueryLetter(settings, ui, source).create();
 test.assertEqual(result, false, "cancelled prompt returns false");
 test.assertEqual(createdTemplates.length, 0, "no draft created when cancelled");
@@ -192,35 +178,35 @@ test.assertDeepEqual(source.completed, [], "no task completed when cancelled");
 
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Tia Template", false)]);
-ui = makeUI(0, { queryType: ["Email"] });
+ui = createMockUI(pickAgent(0, { queryType: ["Email"] }));
 templateText = undefined;
 test.assertDoesNotThrow(() => {
-  result = new QueryLetter(/** @type {any} */ (settings), /** @type {any} */ (ui), /** @type {any} */ (source)).create();
+  result = new QueryLetter(/** @type {any} */ (settings), ui, /** @type {any} */ (source)).create();
 }, "a template that cannot be read does not throw");
 templateText = "Dear [[agent]],";
 test.assertEqual(result, false, "returns false when the template cannot be read");
-test.assertDeepEqual(ui.messages, [{ type: "error", message: 'Query letter template "nr/query-letter.mustache" could not be read!' }], "shows one error naming the template");
+test.assertDeepEqual(ui.allMessages, [["error", 'Query letter template "nr/query-letter.mustache" could not be read!']], "shows one error naming the template");
 test.assertEqual(createdTemplates.length, 0, "no draft created without a template");
 test.assertDeepEqual(source.completed, [], "the agent is not marked queried");
 test.assertEqual(source.updated, 0, "the agent list is left unchanged");
 
 createdTemplates = [];
 source = makeSourceDraft([makeTask("Lou List", false)]);
-ui = makeUI(0, { queryType: "Email" });
-new QueryLetter(/** @type {any} */ (settings), /** @type {any} */ (ui), /** @type {any} */ (source)).create();
+ui = createMockUI(pickAgent(0, { queryType: "Email" }));
+new QueryLetter(/** @type {any} */ (settings), ui, /** @type {any} */ (source)).create();
 test.assertDeepEqual(createdTemplates[0].settings.draftTags, ["authoring/wfid/query"], "a tag field value that is not a list adds no tag");
 
 source = makeSourceDraft([makeTask("Eve Everyone", true)]);
-ui = makeUI(0);
+ui = createMockUI();
 new QueryLetter(settings, ui, source).create();
-test.assertEqual(ui.messages[0]?.type, "info", "info message when every agent queried");
+test.assertDeepEqual(ui.allMessages.map(([type]) => type), ["info"], "info message when every agent queried");
 test.assertEqual(ui.menus.length, 0, "no prompt when every agent queried");
 
-ui = makeUI(0);
+ui = createMockUI();
 const missing = new QueryLetter({ ...settings, sourceDraftUUID: "nope", sourceTag: "none" }, ui, null);
 Draft = { find: () => undefined, query: () => [] };
 missing.create();
-test.assertEqual(ui.messages[0]?.type, "error", "error when source draft missing");
+test.assertDeepEqual(ui.allMessages.map(([type]) => type), ["error"], "error when source draft missing");
 
 test.section("sourceDraft lookup");
 
@@ -232,18 +218,18 @@ Draft = {
 };
 
 draft = undefined;
-let lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, makeUI(0), null);
+let lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, storedCopy, "finds source draft by UUID when nothing is open");
 
-lookup = new QueryLetter({ ...settings, sourceDraftUUID: "missing", sourceTag: "t" }, makeUI(0), null);
+lookup = new QueryLetter({ ...settings, sourceDraftUUID: "missing", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, taggedCopy, "falls back to tag query when UUID is missing");
 
 draft = { uuid: "LIST-1", ...makeSourceDraft([makeTask("Fay Find", false)]) };
-lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, makeUI(0), null);
+lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, draft, "uses the global draft when the agent list is the open draft");
 
 draft = { uuid: "OTHER", ...makeSourceDraft([]) };
-lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, makeUI(0), null);
+lookup = new QueryLetter({ ...settings, sourceDraftUUID: "LIST-1", sourceTag: "t" }, createMockUI(), null);
 test.assertEqual(lookup.sourceDraft, storedCopy, "ignores the global draft when a different draft is open");
 
 test.section("choice tags from nr-settings.yaml");
@@ -266,7 +252,7 @@ for (const { field, choice, draftTags, sectionTag } of choiceCases) {
   test.assertIncludes(realChoices[field], choice, `${field} offers "${choice}"`);
   createdTemplates = [];
   source = makeSourceDraft([makeTask("Ivy Index", false)]);
-  new QueryLetter(realSettings, makeUI(0, { [field]: [choice] }), source).create();
+  new QueryLetter(realSettings, createMockUI(pickAgent(0, { [field]: [choice] })), source).create();
   const made = createdTemplates[0]?.settings;
   test.assertDeepEqual(made?.draftTags, draftTags, `"${choice}": draft tags`);
   test.assertEqual(made?.templateTags[field], choice.toLowerCase(), `"${choice}": ${field} tag`);

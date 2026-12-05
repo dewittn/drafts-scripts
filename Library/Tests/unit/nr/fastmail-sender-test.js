@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
 
 let created = [];
 /** @type {any} */
@@ -27,22 +28,6 @@ let calls = { fail: [], cancel: [], app: [] };
   displaySuccessMessage: (message) => calls.app.push(message),
 };
 
-function makeUI({ prompts = [], yesNo = "no" } = {}) {
-  const ui = { menus: [], yesNoMenus: [], messages: [] };
-  ui.yesNoPrompt = (menu) => {
-    ui.yesNoMenus.push(menu);
-    menu.menuItems = [];
-    return yesNo;
-  };
-  ui.buildMenu = (menu) => {
-    ui.menus.push(menu);
-    const reply = prompts.shift() ?? { shown: false };
-    return { show: () => reply.shown ?? true, fieldValues: reply.fieldValues ?? {} };
-  };
-  ui.displayAppMessage = (type, message) => ui.messages.push({ type, message });
-  return ui;
-}
-
 function reset() {
   created = [];
   createResult = { success: true, email: { id: "email1" } };
@@ -58,25 +43,25 @@ const complete = "Subject: Lunch\nTo: Jane Smith\nEmail: jane@example.com\n\nHi 
 test.section("invalid addresses");
 
 reset();
-let ui = makeUI();
+let ui = createMockUI();
 let result = new FastmailSender(settings, ui).send("Email: ok@example.com, bad@host.\n\nBody");
 test.assertEqual(result, false, "returns false");
 test.assertDeepEqual(calls.fail, ["Invalid email address: bad@host."], "fails the action once with the bad address");
 test.assertDeepEqual(calls.app, [], "shows no separate error banner");
-test.assertEqual(ui.yesNoMenus.length + ui.menus.length, 0, "asks nothing");
+test.assertEqual(ui.yesNos.length + ui.menus.length, 0, "asks nothing");
 test.assertEqual(created.length, 0, "creates no draft");
 
 test.section("signature");
 
 reset();
-ui = makeUI({ yesNo: "no" });
+ui = createMockUI({ answers: [{ button: "no" }] });
 new FastmailSender(settings, ui).send(complete);
 test.assertEqual(created[0]?.text, "Hi Jane", "no leaves the body alone");
 
 reset();
-ui = makeUI({ yesNo: "yes" });
+ui = createMockUI({ answers: [{ button: "yes" }] });
 new FastmailSender(noSignature, ui).send(complete);
-test.assertEqual(ui.yesNoMenus.length, 0, "no question when there is no signature");
+test.assertEqual(ui.yesNos.length, 0, "no question when there is no signature");
 
 test.section("missing fields");
 
@@ -87,7 +72,7 @@ const missingCases = [
 ];
 for (const { content, fields, message } of missingCases) {
   reset();
-  ui = makeUI({ prompts: [{ shown: false }] });
+  ui = createMockUI({ answers: [{ shown: false }] });
   new FastmailSender(noSignature, ui).send(content);
   const menu = ui.menus[0];
   test.assertDeepEqual(fieldNames(menu), fields, `${message} shows ${fields.join(", ")}`);
@@ -101,7 +86,7 @@ for (const { content, fields, message } of missingCases) {
 }
 
 reset();
-ui = makeUI({ prompts: [{ shown: false }] });
+ui = createMockUI({ answers: [{ shown: false }] });
 new FastmailSender(noSignature, ui).send("Subject: Hi\nTo: Jane\n\nBody");
 const toField = ui.menus[0].menuItems.find((item) => item.data.name == "to");
 const emailField = ui.menus[0].menuItems.find((item) => item.data.name == "email");
@@ -130,7 +115,7 @@ const titleCases = [
 ];
 for (const { title, expected, label } of titleCases) {
   reset();
-  ui = makeUI({ prompts: [{ shown: false }] });
+  ui = createMockUI({ answers: [{ shown: false }] });
   new FastmailSender(noSignature, ui).send("Email: jane@example.com\n\nBody", title);
   test.assertEqual(subjectField(ui.menus[0]).data.initialText, expected, label);
 }
@@ -141,15 +126,15 @@ test.assertEqual(
 );
 
 reset();
-ui = makeUI({ prompts: [{ fieldValues: { subject: "Lunch on Friday" } }] });
+ui = createMockUI({ answers: [{ fieldValues: { subject: "Lunch on Friday" } }] });
 new FastmailSender(noSignature, ui).send("Email: jane@example.com\n\nBody", "Lunch on Friday");
 test.assertEqual(created[0]?.subject, "Lunch on Friday", "the accepted subject is sent");
 
 test.section("re-ask on a bad address");
 
 reset();
-ui = makeUI({
-  prompts: [
+ui = createMockUI({
+  answers: [
     { fieldValues: { subject: " Hi ", to: "Jane", email: " jane@nowhere " } },
     { fieldValues: { to: "Jane", email: "jane@example.com" } },
   ],
@@ -163,7 +148,7 @@ test.assertEqual(created[0]?.subject, "Hi", "keeps the typed subject, trimmed");
 test.assertEqual(result, createResult, "returns the Fastmail result");
 
 reset();
-ui = makeUI({ prompts: [{ fieldValues: { subject: "Hi", to: "Jane", email: "" } }] });
+ui = createMockUI({ answers: [{ fieldValues: { subject: "Hi", to: "Jane", email: "" } }] });
 new FastmailSender(noSignature, ui).send("Body");
 test.assertEqual(ui.menus.length, 1, "a blank address does not ask again");
 test.assertDeepEqual(created[0]?.to, [], "a blank address creates the draft without a recipient");
@@ -171,18 +156,18 @@ test.assertDeepEqual(created[0]?.to, [], "a blank address creates the draft with
 test.section("cancel");
 
 reset();
-ui = makeUI({ prompts: [{ shown: false }] });
+ui = createMockUI({ answers: [{ shown: false }] });
 result = new FastmailSender(noSignature, ui).send("Body");
 test.assertEqual(result, false, "returns false");
 test.assertDeepEqual(calls.cancel, ["Missing email fields"], "cancels the action");
 test.assertEqual(created.length, 0, "creates no draft");
 test.assertDeepEqual(calls.fail, [], "does not fail the action");
-test.assertEqual(ui.messages.length, 0, "shows no message");
+test.assertEqual(ui.allMessages.length, 0, "shows no message");
 
 test.section("success and failure");
 
 reset();
-ui = makeUI();
+ui = createMockUI();
 result = new FastmailSender(noSignature, ui).send("# Note\n" + complete + "\n\n**Bold**");
 test.assertDeepEqual(
   created[0],
@@ -196,26 +181,26 @@ test.assertDeepEqual(
   "creates the draft from the email fields",
 );
 test.assertEqual(ui.menus.length, 0, "no prompt when nothing is missing");
-test.assertDeepEqual(ui.messages, [{ type: "success", message: "Fastmail draft created for Jane Smith" }], "reports success through the UI");
+test.assertDeepEqual(ui.allMessages, [["success", "Fastmail draft created for Jane Smith"]], "reports success through the UI");
 test.assertDeepEqual(calls.app, [], "does not call app directly");
 test.assertDeepEqual(calls.fail.concat(calls.cancel), [], "neither fails nor cancels");
 
 reset();
-ui = makeUI({ prompts: [{ fieldValues: { subject: "Hi", email: "" } }] });
+ui = createMockUI({ answers: [{ fieldValues: { subject: "Hi", email: "" } }] });
 new FastmailSender(noSignature, ui).send("Body");
-test.assertEqual(ui.messages[0]?.message, "Fastmail draft created", "no recipient leaves the name out");
+test.assertEqual(ui.messages("success")[0], "Fastmail draft created", "no recipient leaves the name out");
 
 reset();
-ui = makeUI();
+ui = createMockUI();
 new FastmailSender(noSignature, ui).send("Subject: Hi\nEmail: a@example.com, B <b@example.com>\n\nBody");
-test.assertEqual(ui.messages[0]?.message, "Fastmail draft created for a@example.com, B", "names each recipient, or its address");
+test.assertEqual(ui.messages("success")[0], "Fastmail draft created for a@example.com, B", "names each recipient, or its address");
 
 reset();
 createResult = { success: false, error: "Fastmail Error: Drafts mailbox not found" };
-ui = makeUI();
+ui = createMockUI();
 result = new FastmailSender(noSignature, ui).send(complete);
 test.assertEqual(result, false, "returns false when Fastmail fails");
 test.assertDeepEqual(calls.fail, ["Fastmail Error: Drafts mailbox not found"], "fails the action with the Fastmail error");
-test.assertEqual(ui.messages.length, 0, "shows no success message");
+test.assertEqual(ui.allMessages.length, 0, "shows no success message");
 
 test.summary();

@@ -58,7 +58,7 @@ const twoGames = [
 const pick = (button) => ({ "Cancel Game": { button } });
 
 let ui = run({ events: twoGames, responses: pick("game-1") });
-const buttons = ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.name);
+const buttons = ui.menus[0].menuItems.map((item) => item.data.name);
 test.assertDeepEqual(buttons, ["Tuesday 12/1 vs Milton", "Wednesday 12/2 vs Applewild", "Pick a Date"], "lists the upcoming games and Pick a Date");
 test.assertEqual(created[0]?.subject, "Game Canceled (Wednesday 12/2)", "emails the team about the picked game");
 test.assert(created[0]?.body.endsWith("Coach Nelson and Coach Amy"), "signed by the season's coaches");
@@ -72,11 +72,11 @@ test.assertEqual(created[0]?.subject, "Game Canceled (Wednesday 12/2)", "Pick a 
 ui = run({ events: twoGames, responses: { "Cancel Game": { button: "pick", fieldValues: { date: new Date(2026, 11, 4) } } } });
 test.assertEqual(created.length, 0, "a day with no game sends nothing");
 test.assert(
-  ui.getInteractionsByType("appMessage").some((m) => m.message == "There is no game on the calendar on Friday 12/4."),
+  ui.allMessages.some(([, message]) => message == "There is no game on the calendar on Friday 12/4."),
   "and says so",
 );
 
 ui = run({ calendar: "Missing" });
-test.assert(ui.getInteractionsByType("appMessage").some((m) => m.messageType == "error"), "a missing calendar is an error");
+test.assert(ui.messages("error").length > 0, "a missing calendar is an error");
 
 test.summary();

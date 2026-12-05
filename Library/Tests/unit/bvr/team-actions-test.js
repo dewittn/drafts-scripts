@@ -40,8 +40,8 @@ const stubSeason = (overrides = {}) => ({
   ...overrides,
 });
 
-function makeTeam(teamID, promptResponses = {}) {
-  const ui = mockBVRUI(promptResponses);
+function makeTeam(teamID, answersByTitle = {}) {
+  const ui = mockBVRUI(answersByTitle);
   const bvr = {
     ui,
     teamSettingsFile: "../Tests/fixtures/bvr/teams-levels.json",
@@ -62,9 +62,6 @@ function makeTeam(teamID, promptResponses = {}) {
   team.season = stubSeason();
   return { team, ui };
 }
-
-const infoMessages = (ui) =>
-  ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "info").map((m) => m.message);
 
 function splitLevelTags(templateTags) {
   const { level_ms, level_us, ...rest } = templateTags;
@@ -153,7 +150,7 @@ test.assertDeepEqual(
   "with the game's date, opponent, and location from the prompts",
 );
 test.assertDeepEqual(
-  ui.getInteractionsByType("buildMenu").map((i) => i.menuSettings.menuTitle),
+  ui.menus.map((menu) => menu.menuTitle),
   ["Day of Game", "Name of Opponent", "Location of Game"],
   "asking for the day, opponent, and location",
 );
@@ -172,7 +169,7 @@ scoredDay.setDate(scoredDay.getDate() - 2);
 RecordingTemplate.made = [];
 team.createGameDayTasks();
 test.assertDeepEqual(
-  ui.getInteractionsByType("buildMenu")[0].menuSettings.menuItems.map((item) => item.data.value),
+  ui.menus[0].menuItems.map((item) => item.data.value),
   ["today", "other"],
   "Game Day Tasks does not list games without a score",
 );
@@ -182,7 +179,7 @@ RecordingTemplate.made = [];
 queued.length = 0;
 ({ team, ui } = makeTeam("fixture-us"));
 team.createGameDayTasks();
-test.assert(infoMessages(ui).includes("No game day tasks found."), "a team without a game-day project says so");
+test.assert(ui.messages("info").includes("No game day tasks found."), "a team without a game-day project says so");
 test.assertEqual(RecordingTemplate.made.length + queued.length, 0, "and makes nothing");
 
 test.section("Update Roster");
@@ -190,8 +187,8 @@ test.section("Update Roster");
 const roster = (title) =>
   fakeDraft("ROSTER", [title, "[[BVR Coaching]]", "_For: 2026-10-20_", "- [x] Recorded", "- [x] Submitted", "---", "", "- [ ] Synthetic Player (7)"].join("\n"));
 const verify = (button) => ({ "Please Verify": { button, fieldValues: {} } });
-function updateRosterWith(rosterDraft, promptResponses = {}) {
-  ({ team, ui } = makeTeam("fixture-ms", promptResponses));
+function updateRosterWith(rosterDraft, answersByTitle = {}) {
+  ({ team, ui } = makeTeam("fixture-ms", answersByTitle));
   /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "ROSTER" ? rosterDraft : undefined) };
   loadedInEditor.length = 0;
   team.updateRoster();
@@ -199,7 +196,7 @@ function updateRosterWith(rosterDraft, promptResponses = {}) {
 
 let rosterDraft = roster("# Attendance: FM 2025 Fall");
 updateRosterWith(rosterDraft, verify("yes"));
-const verifyPrompt = ui.getInteractionsByType("buildMenu")[0]?.menuSettings;
+const verifyPrompt = ui.menus[0];
 test.assertEqual(verifyPrompt?.menuItems.slice(-1)[0]?.data?.label?.split("\n")[0], "# Attendance: FM 2026 Fall", "last season's roster is shown retitled for the current season");
 test.assertEqual(rosterDraft.lines[0], "# Attendance: FM 2026 Fall", "and on yes the title is updated");
 test.assertEqual(rosterDraft.lines.slice(-1)[0], "- [ ] Synthetic Player (8)", "everyone moves up a grade");
@@ -212,19 +209,18 @@ test.assertEqual(rosterDraft.updates, 0, "on no, the roster is left alone");
 
 rosterDraft = roster("# Attendance: FM 2026 Fall");
 updateRosterWith(rosterDraft, verify("yes"));
-test.assert(infoMessages(ui).includes("Roster has already been updated!"), "a roster titled \"# Attendance: <ABBR> <label>\" is already updated");
-test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "without a prompt");
+test.assert(ui.messages("info").includes("Roster has already been updated!"), "a roster titled \"# Attendance: <ABBR> <label>\" is already updated");
+test.assertEqual(ui.menus.length, 0, "without a prompt");
 test.assertEqual(rosterDraft.updates, 0, "or a save");
 
 updateRosterWith(undefined);
 test.assert(
-  ui.getInteractionsByType("appMessage").some((m) => m.messageType == "error" && m.message == "Fixture MS has no roster draft."),
+  ui.messages("error").includes("Fixture MS has no roster draft."),
   "a missing roster draft is an error",
 );
 
 test.section("No roster draft");
 
-const errorMessages = (ui) => ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message);
 const draftLookups = [];
 /** @type {any} */ (globalThis).Draft = {
   find: (uuid) => {
@@ -236,14 +232,14 @@ const draftLookups = [];
 ({ team, ui } = makeTeam("fixture-ms"));
 Object.assign(team.season, { currentSeasonData: {} });
 team.updateRoster();
-test.assertDeepEqual(errorMessages(ui), ["Fixture MS has no roster draft."], "Update Roster on a team with no roster draft ID says so");
+test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft."], "Update Roster on a team with no roster draft ID says so");
 test.assertDeepEqual(draftLookups, [], "without looking up a draft with no ID");
 
 ({ team, ui } = makeTeam("fixture-ms"));
 Object.assign(team.season, { currentSeasonData: {} });
 team.insertPlayerName();
-test.assertDeepEqual(errorMessages(ui), ["Fixture MS has no roster draft."], "Insert Player Name gives the same message");
-test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "and shows no player picker");
+test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft."], "Insert Player Name gives the same message");
+test.assertEqual(ui.menus.length, 0, "and shows no player picker");
 test.assertDeepEqual(draftLookups, [], "and looks up nothing");
 
 test.section("Insert Player Name");
@@ -264,7 +260,7 @@ const playerRoster = {
 ({ team, ui } = makeTeam("fixture-ms", { "Choose Player": { button: "ok", fieldValues: { playerName: [1] } } }));
 team.insertPlayerName();
 test.assertDeepEqual(
-  ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuItems.slice(-1)[0]?.data.columns,
+  ui.menus[0]?.menuItems.slice(-1)[0]?.data.columns,
   [["Synthetic Player", "Another Player"]],
   "offers the roster's players, without the Recorded and Submitted lines",
 );
@@ -285,7 +281,7 @@ queued.length = 0;
 ({ team, ui } = makeTeam("fixture-us"));
 team.createEndOfSeasonTasks();
 test.assertDeepEqual(
-  ui.getInteractionsByType("error").map((entry) => entry.config),
+  ui.messages("error"),
   ["The Things project template made no draft, so Things Parser was not queued."],
   "End of Season Tasks shows one error",
 );
@@ -332,9 +328,9 @@ busRideHomeWith(busDraft);
 test.assertEqual(busDraft.lines[8], "- [x] Absent Player (8)", "Bus Ride Home flips today's submitted attendance");
 test.assertEqual(busDraft.updates, 1, "the draft is saved");
 test.assertDeepEqual(editorText, [busDraft.content], "and the editor shows the same text");
-test.assert(infoMessages(ui).includes("Bus list: checked players are not riding the bus."), "and says it is now the bus list");
+test.assert(ui.messages("info").includes("Bus list: checked players are not riding the bus."), "and says it is now the bus list");
 busRideHomeWith(busDraft);
-test.assert(infoMessages(ui).includes("Back to today's attendance."), "running it again says it is back to attendance");
+test.assert(ui.messages("info").includes("Back to today's attendance."), "running it again says it is back to attendance");
 
 for (const [label, content] of [
   ["attendance not yet submitted", attendanceTaken("2026-10-21", " ")],
@@ -343,7 +339,7 @@ for (const [label, content] of [
   busDraft = fakeDraft("ROSTER", content);
   busRideHomeWith(busDraft);
   test.assertEqual(busDraft.content, content, `${label}: the draft is left alone`);
-  test.assert(infoMessages(ui).includes("Submit today's attendance before making the bus list."), `${label}: and says to submit first`);
+  test.assert(ui.messages("info").includes("Submit today's attendance before making the bus list."), `${label}: and says to submit first`);
 }
 
 test.section("Attendance with no roster draft");
@@ -356,7 +352,7 @@ test.assertEqual(team.takeAttendance(), false, "Record Attendance stops, so noth
 test.assertDoesNotThrow(() => team.toggleBusList(), "Bus Ride Home stops without a script error");
 test.assertDoesNotThrow(() => team.clearAttendance(), "Clear Attendance stops without a script error");
 test.assertDoesNotThrow(() => team.copyPlayerNames(), "Copy Player Names stops without a script error");
-test.assertEqual(ui.getInteractionsByType("error").length, 4, "each shows the missing roster error");
+test.assertEqual(ui.messages("error").length, 4, "each shows the missing roster error");
 test.assertDeepEqual(editorText, [], "and nothing reaches the editor");
 
 test.section("roster date line");
@@ -402,7 +398,7 @@ test.assertDeepEqual(
 const repairedRoster = rosterWithoutDateLine.content;
 test.assertEqual(team.takeAttendance(), false, "the next run the same day reads it as a normal roster");
 test.assertEqual(rosterWithoutDateLine.content, repairedRoster, "so it is not reset again");
-test.assert(infoMessages(ui).includes("Addendace has already been submitted today."), "and says today's attendance was already submitted");
+test.assert(ui.messages("info").includes("Addendace has already been submitted today."), "and says today's attendance was already submitted");
 
 test.section("Copy Player Names");
 

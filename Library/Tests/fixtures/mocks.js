@@ -1,167 +1,153 @@
+if (typeof UIUtilities == "undefined") require("shared/libraries/UIUtilities.js");
+
+/**
+ * @typedef {object} MockPromptAnswer
+ * @property {boolean} [shown]
+ * @property {string} [button]
+ * @property {Record<string, any>} [fieldValues]
+ */
+
+/**
+ * @typedef {object} MockUIOptions
+ * @property {MockPromptAnswer[]} [answers]
+ * @property {Record<string, MockPromptAnswer>} [answersByTitle]
+ * @property {Record<string, any>} [settings]
+ */
+
+/** @implements {UIService} */
 class MockUI {
-  constructor(options = {}) {
-    this.debug = options.debug || false;
-    this.interactions = [];
-    this.promptResponses = options.promptResponses || {};
+  #answers;
+  #answersByTitle;
+  #settings;
 
-    this.utilities = {
-      getTextFieldValueFromMenu: (menu) => {
-        const fieldValues = menu.fieldValues || {};
-        const values = Object.values(fieldValues);
-        return values.length > 0 ? values[0] : '';
-      }
-    };
+  /** @param {MockUIOptions} [options] */
+  constructor({ answers = [], answersByTitle = {}, settings = {} } = {}) {
+    this.#answers = [...answers];
+    this.#answersByTitle = answersByTitle;
+    this.#settings = JSON.parse(JSON.stringify(settings));
+    this.debug = false;
+    this.utilities = new UIUtilities();
+    /** @type {MenuPrompt[]} */
+    this.menus = [];
+    /** @type {YesNoSettings[]} */
+    this.yesNos = [];
+    /** @type {PromptText[]} */
+    this.pages = [];
+    /** @type {string[]} */
+    this.inserted = [];
+    /** @type {[AppMessageType, string][]} */
+    this.allMessages = [];
+    this.cancels = 0;
   }
 
-  settingsCopy(fnName) {
-    return JSON.parse(JSON.stringify(/** @type {any} */ (this).settings(fnName)));
-  }
-
-  displayPrompt(config) {
-    this.interactions.push({ type: 'prompt', config });
-    if (this.debug) {
-      console.log('[MockUI] Prompt:', config.menuTitle);
-    }
-
-    const key = config.menuTitle || 'default';
-    return this.promptResponses[key] || config.defaultValue || null;
-  }
-
-  displayErrorMessage(config) {
-    this.interactions.push({ type: 'error', config });
-    if (this.debug) {
-      console.log('[MockUI] Error:', config.errorMessage);
-    }
-  }
-
-  displayInfoMessage(config) {
-    this.interactions.push({ type: 'info', config });
-    if (this.debug) {
-      console.log('[MockUI] Info:', config.infoMessage);
-    }
-  }
-
-  displaySuccessMessage(config) {
-    this.interactions.push({ type: 'success', config });
-    if (this.debug) {
-      console.log('[MockUI] Success:', config.successMessage);
-    }
-  }
-
-  displayDebugMessage(variable, label = '') {
-    this.interactions.push({ type: 'debug', variable, label });
-    if (this.debug) {
-      console.log('[MockUI] Debug:', label, JSON.stringify(variable, null, 2));
-    }
-  }
-
-  debugLog(message) {
-    this.interactions.push({ type: 'debugLog', message });
-    if (this.debug) console.log('[MockUI] Debug:', message);
-  }
-
-  logError(message, details = {}) {
-    this.interactions.push({ type: 'logError', message, details });
-    if (this.debug) console.log('[MockUI] Logged error:', message);
-  }
-
-  /**
-   * @param {string} messageType
-   * @param {string} message
-   * @param {Object} debugData
-   */
-  displayAppMessage(messageType, message, debugData = null) {
-    this.interactions.push({ type: 'appMessage', messageType, message, debugData });
-    if (this.debug) {
-      console.log(`[MockUI] App Message [${messageType}]:`, message);
-      if (debugData) {
-        console.log('[MockUI] Debug Data:', JSON.stringify(debugData, null, 2));
-      }
-    }
+  get draftLogUUID() {
     return undefined;
   }
 
+  /** @param {AppMessageType} type */
+  messages(type) {
+    return this.allMessages.filter(([shownType]) => shownType == type).map(([, message]) => message);
+  }
+
+  /** @param {string} fnName */
+  settings(fnName) {
+    return this.#settings[fnName];
+  }
+
+  /** @param {string} fnName */
+  settingsCopy(fnName) {
+    return JSON.parse(JSON.stringify(this.settings(fnName)));
+  }
+
   /**
-   * @param {Object} menuSettings
-   * @returns {Object}
+   * @param {MenuPrompt} menuSettings
+   * @returns {Prompt}
    */
   buildMenu(menuSettings) {
-    this.interactions.push({ type: 'buildMenu', menuSettings });
-    if (this.debug) {
-      console.log('[MockUI] Build Menu:', menuSettings.menuTitle);
-    }
-
-    const menuTitle = menuSettings.menuTitle || 'default';
-
-    let response = null;
-    let hasResponse = false;
-
-    if (menuTitle in this.promptResponses) {
-      response = this.promptResponses[menuTitle];
-      hasResponse = true;
-    }
-    else {
-      for (const key in this.promptResponses) {
-        if (menuTitle.includes(key)) {
-          response = this.promptResponses[key];
-          hasResponse = true;
-          break;
-        }
-      }
-    }
-    if (!hasResponse && 'default' in this.promptResponses) {
-      response = this.promptResponses['default'];
-      hasResponse = true;
-    }
-
-    if (this.debug && hasResponse) {
-      console.log('[MockUI] Using response:', response);
-    }
-
-    const baseFieldValues = hasResponse ? (response?.fieldValues || {}) : {};
-    const smartFieldValues = new Proxy(baseFieldValues, {
-      get(target, prop) {
-        if (prop in target) {
-          return target[prop];
-        }
-        if ('destination' in target) {
-          return target['destination'];
-        }
-        const values = Object.values(target);
-        return values.length > 0 ? values[0] : undefined;
-      }
-    });
-
-    return {
-      show: () => {
-        if (this.debug) {
-          console.log('[MockUI] Show prompt:', menuTitle, '(has response:', hasResponse, ')');
-        }
-        return hasResponse;
-      },
-      buttonPressed: hasResponse ? (response?.button || 'OK') : null,
-      fieldValues: smartFieldValues
-    };
+    this.menus.push(menuSettings);
+    const { shown = true, button, fieldValues = {} } = this.#answerFor(menuSettings.menuTitle) ?? { shown: false };
+    return /** @type {Prompt} */ (/** @type {unknown} */ ({ show: () => shown, buttonPressed: button, fieldValues }));
   }
 
+  /**
+   * @param {YesNoSettings | undefined} menuSettings
+   * @returns {YesNoAnswer}
+   */
   yesNoPrompt(menuSettings) {
-    return this.buildMenu(menuSettings).buttonPressed;
+    if (menuSettings == undefined) return this.displayErrorMessage("Menu settings passed to yesNoPrompt() are undefined!");
+
+    menuSettings.menuItems = [
+      { type: "button", data: { name: "Yes", value: "yes" } },
+      { type: "button", data: { name: "No", value: "no" } },
+    ];
+    this.yesNos.push(menuSettings);
+    return this.#answerFor(menuSettings.menuTitle)?.button ?? "no";
   }
 
-  getInteractions() {
-    return this.interactions;
+  /** @param {PromptText[]} pages */
+  showPages(pages) {
+    this.pages.push(...pages);
   }
 
-  getInteractionsByType(type) {
-    return this.interactions.filter(i => i.type === type);
+  /** @param {string} text */
+  insertAtCursor(text) {
+    this.inserted.push(text);
   }
 
-  clearInteractions() {
-    this.interactions = [];
+  /** @returns {string} */
+  currentLine() {
+    throw new Error("MockUI has no editor: currentLine() is not faked");
   }
 
-  setPromptResponse(promptTitle, response) {
-    this.promptResponses[promptTitle] = response;
+  /** @param {string} text */
+  insertAtLineEnd(text) {
+    throw new Error(`MockUI has no editor: insertAtLineEnd("${text}") is not faked`);
+  }
+
+  /**
+   * @param {string} errorMessage
+   * @returns {false}
+   */
+  displayErrorMessage(errorMessage) {
+    this.allMessages.push(["error", errorMessage]);
+    this.cancels++;
+    return false;
+  }
+
+  /** @param {string} warningMessage */
+  displayWarningMessage(warningMessage) {
+    this.allMessages.push(["warning", warningMessage]);
+  }
+
+  /** @param {string} infoMessage */
+  displayInfoMessage(infoMessage) {
+    this.allMessages.push(["info", infoMessage]);
+  }
+
+  /** @param {string} successMessage */
+  displaySuccessMessage(successMessage) {
+    this.allMessages.push(["success", successMessage]);
+  }
+
+  /**
+   * @param {AppMessageType} type
+   * @param {string} message
+   * @returns {undefined}
+   */
+  displayAppMessage(type, message) {
+    this.allMessages.push([type, message]);
+    return undefined;
+  }
+
+  debugLog() {}
+
+  logError() {}
+
+  displayDebugMessage() {}
+
+  /** @param {string | undefined} title */
+  #answerFor(title) {
+    return this.#answersByTitle[title] ?? this.#answers.shift();
   }
 }
 
@@ -295,10 +281,10 @@ class MockDatabase {
 }
 
 /**
- * @param {Object} options
+ * @param {MockUIOptions} [options]
  * @returns {MockUI}
  */
-function createMockUI(options = {}) {
+function createMockUI(options) {
   return new MockUI(options);
 }
 

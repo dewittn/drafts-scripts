@@ -253,7 +253,8 @@ function setUp({ games, edits, yesNo = {}, openDraftID = "GAME-1", recordDraftID
   return { ui, file, team, game, reportDraft, recordDraft, reportText, head, renderGame, sent, opened };
 }
 
-const lastMessage = (ui) => ui.getInteractionsByType("appMessage").slice(-1)[0];
+const lastType = (ui) => ui.allMessages.at(-1)?.[0];
+const lastMessage = (ui) => ui.allMessages.at(-1)?.[1];
 const seasonGames = (file) => file.seasons["2026-fall"].games;
 
 const twoGames = () => [
@@ -263,7 +264,7 @@ const twoGames = () => [
 
 let run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] } });
 run.game.editGame();
-let prompt = run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings;
+let prompt = run.ui.menus[0];
 test.assertDeepEqual(prompt?.menuItems.map((item) => item.type), ["button", "textField", "select", "picker"], "one prompt with opponent, location, and score");
 test.assertEqual(prompt?.menuItems[1].data.initialText, "Old Rivals", "the opponent is prefilled from the team file");
 test.assertDeepEqual(prompt?.menuItems[2].data.selectedValues, ["Home"], "the location is preset");
@@ -285,21 +286,21 @@ test.assertEqual(recordLines[6], "| 10/8/2026 | Synthetic B | Away | Loss | 0 | 
 test.assertEqual(recordLines.length, 7, "with no extra rows");
 test.assertEqual(run.head.split("\n")[0], "# Season Record: TT 2026 Fall (0-0-0)", "a new season record draft starts at 0-0-0");
 test.assertEqual(recordLines[0], "# Season Record: TT 2026 Fall (0-2-0)", "the title's record is recounted");
-test.assertEqual(lastMessage(run.ui)?.messageType, "success", "ends with a success message");
-test.assertEqual(lastMessage(run.ui)?.message, "Score 4 - 2 → 1 - 2, now a Loss.", "naming what changed");
-test.assertEqual(run.ui.getInteractionsByType("yesNo").length, 0, "an unsubmitted game asks nothing more");
+test.assertEqual(lastType(run.ui), "success", "ends with a success message");
+test.assertEqual(lastMessage(run.ui), "Score 4 - 2 → 1 - 2, now a Loss.", "naming what changed");
+test.assertEqual(run.ui.yesNos.length, 0, "an unsubmitted game asks nothing more");
 
 run = setUp({ games: twoGames(), edits: { opponent: "  New Rivals ", location: ["Away"], score: [4, 2] } });
 run.game.editGame();
 test.assertEqual(run.reportDraft.lines[0], "# Game Report: TT vs New Rivals (10/1/2026)", "the title names the new opponent");
 test.assertEqual(seasonGames(run.file)[0].location, "Away", "the location is saved");
 test.assertEqual(run.recordDraft.lines[5], "| 10/1/2026 | New Rivals | Away | Win | 4 | 2 |", "the row shows both");
-test.assertEqual(lastMessage(run.ui)?.message, "Opponent Old Rivals → New Rivals. Location Home → Away.", "both changes are named");
+test.assertEqual(lastMessage(run.ui), "Opponent Old Rivals → New Rivals. Location Home → Away.", "both changes are named");
 
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [4, 2] } });
 const untouchedReport = run.reportDraft.content;
 run.game.editGame();
-test.assertEqual(lastMessage(run.ui)?.message, "Nothing changed.", "no change says so");
+test.assertEqual(lastMessage(run.ui), "Nothing changed.", "no change says so");
 test.assertEqual(run.file.saves, 0, "and saves nothing");
 test.assertEqual(run.reportDraft.content, untouchedReport, "or the report");
 
@@ -309,12 +310,12 @@ test.assertEqual(run.file.saves + run.reportDraft.updates + run.recordDraft.upda
 
 run = setUp({ games: twoGames(), edits: { score: [1, 2] }, openDraftID: "NOT-A-GAME" });
 run.game.editGame();
-test.assertEqual(lastMessage(run.ui)?.message, "Run Edit Game on a game report from the current season.", "another draft gets the error");
-test.assertEqual(run.ui.getInteractionsByType("buildMenu").length, 0, "before any prompt");
+test.assertEqual(lastMessage(run.ui), "Run Edit Game on a game report from the current season.", "another draft gets the error");
+test.assertEqual(run.ui.menus.length, 0, "before any prompt");
 
 run = setUp({ games: [gameEntry("GAME-1", "Old Rivals", "Home", ["14", "2"], "Win", "10/1/2026")], edits: { opponent: "Old Rivals", location: ["Home"], score: [3, 2] } });
 run.game.editGame();
-test.assertDeepEqual(run.ui.getInteractionsByType("buildMenu")[0]?.menuSettings.menuItems[3].data.selectedRows, [10, 2], "the picker is clamped to maxScore");
+test.assertDeepEqual(run.ui.menus[0]?.menuItems[3].data.selectedRows, [10, 2], "the picker is clamped to maxScore");
 
 let games = [...twoGames(), gameEntry("GAME-3", "Synthetic C", "Home", ["2", "2"], "Draw", "10/15/2026", { appended: false })];
 run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] } });
@@ -328,13 +329,13 @@ run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Ho
 run.recordDraft.content = recordWithStray(run.head).join("\n");
 const strayContent = run.recordDraft.content;
 run.game.editGame();
-const removePrompt = run.ui.getInteractionsByType("yesNo")[0]?.menuSettings;
+const removePrompt = run.ui.yesNos[0];
 test.assertEqual(removePrompt?.menuTitle, "Rebuild the season record?", "a vanishing row is asked about");
 test.assert(removePrompt?.menuMessage.includes(`1 row:\n${strayRow}`), "naming how many and which");
 test.assertEqual(run.recordDraft.content, strayContent, "on no the record draft is untouched");
 test.assertEqual(seasonGames(run.file)[0].result, "Loss", "but the game is still saved");
-test.assertEqual(lastMessage(run.ui)?.messageType, "warning", "and the message is a warning");
-test.assert(lastMessage(run.ui)?.message.includes("The season record draft was not updated."), "saying the record draft was not updated");
+test.assertEqual(lastType(run.ui), "warning", "and the message is a warning");
+test.assert(lastMessage(run.ui)?.includes("The season record draft was not updated."), "saying the record draft was not updated");
 
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] }, yesNo: { "Rebuild the season record?": "yes" } });
 run.recordDraft.content = recordWithStray(run.head).join("\n");
@@ -343,7 +344,7 @@ test.assert(!run.recordDraft.content.includes(strayRow), "on yes the table is re
 
 run = setUp({ games: twoGames(), edits: { opponent: "Old Rivals", location: ["Home"], score: [1, 2] }, recordDraftID: "GONE" });
 run.game.editGame();
-test.assertEqual(lastMessage(run.ui)?.messageType, "error", "a missing record draft is an error");
+test.assertEqual(lastType(run.ui), "error", "a missing record draft is an error");
 test.assertEqual(seasonGames(run.file)[0].result, "Loss", "and the game is still saved");
 
 games = [gameEntry("GAME-1", "Old Rivals", "Home", ["4", "2"], "Win", "10/1/2026", { submitted: true }), twoGames()[1]];
@@ -362,7 +363,7 @@ test.assertEqual(run.opened.length, 1, "each score form is opened");
 test.assert(run.opened[0].startsWith("https://docs.google.com/forms/d/e/MS/viewform?usp=pp_url"), "for review, never posted, even for a postData form");
 test.assert(run.opened[0].includes(encodeURIComponent("5 - 2")), "filled in with the new score");
 test.assertEqual(seasonGames(run.file)[0].submitted, true, "the game stays submitted");
-test.assertEqual(lastMessage(run.ui)?.message, "Score 4 - 2 → 5 - 2, still a Win.", "ends naming the change");
+test.assertEqual(lastMessage(run.ui), "Score 4 - 2 → 5 - 2, still a Win.", "ends naming the change");
 
 run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score: [5, 2] } });
 run.game.editGame();
@@ -466,7 +467,7 @@ function submitWithMessages(messageSettings) {
   /** @type {any} */ (globalThis).Message = sender("text");
   /** @type {any} */ (globalThis).meesageFactory = realMessageFactory;
   run.game.submitReport();
-  return { run, outbox, errors: run.ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message) };
+  return { run, outbox, errors: run.ui.messages("error") };
 }
 
 const emailReport = submitWithMessages([

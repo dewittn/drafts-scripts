@@ -64,7 +64,7 @@ require("modules/cp/core/ContentPipeline.js");
 const container = ServiceContainer.getInstance();
 container.reset();
 
-container.register('cpUI', () => createMockUI({ debug: false }), true);
+container.register('cpUI', () => createMockUI(), true);
 container.register('cpDatabase', () => createMockDatabase(records), true);
 
 const contentPipeline = new ContentPipeline();

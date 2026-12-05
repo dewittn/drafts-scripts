@@ -136,14 +136,14 @@ showing("BVR");
 let ui = startBVR("BVR");
 test.assertDeepEqual(calls(), [], "skipped when its workspace is showing");
 test.assertDeepEqual(
-  ui.getInteractionsByType("appMessage").map((m) => [m.messageType, m.message]),
+  ui.allMessages,
   [["info", "Workspace is already loaded."]],
   "and says it is already loaded",
 );
 showing("Default");
 ui = startBVR("BVR");
 test.assertDeepEqual(calls(), ["BVR"], "applied when another workspace is showing");
-test.assertEqual(ui.getInteractionsByType("appMessage").length, 0, "without a message");
+test.assertEqual(ui.allMessages.length, 0, "without a message");
 showing("Default");
 startBVR(undefined);
 test.assertDeepEqual(calls(), [undefined], "with no workspace setting, applied with undefined (resets to Default)");

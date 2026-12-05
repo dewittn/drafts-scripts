@@ -103,13 +103,11 @@ Check here, and in the tests beside yours, before writing a new fake.
 | File | Gives | Use it for |
 |---|---|---|
 | `assertions.js` | `TestAssertions` | Every test |
-| `mocks.js` | `createMockUI(options)`: answers `buildMenu()` by menu title from `promptResponses` (exact title, then a title containing the key, then `"default"`). `show()` is false when nothing answers. Every call is recorded: `getInteractionsByType("appMessage")` lists the messages shown | A class that takes a `ui`, in CP and `shared/` |
+| `mocks.js` | `createMockUI({ answers, answersByTitle, settings })`: a `MockUI` that implements `UIService`. A prompt takes its answer by menu title, otherwise the next one in `answers`; each answer is `{ shown, button, fieldValues }`. An unanswered menu is cancelled and an unanswered yes/no is "no". It records `menus`, `yesNos`, `pages`, `inserted` and `allMessages`, `messages(type)` lists the messages of one type, and `cancels` counts `displayErrorMessage` calls, which stop a real run | Any class that takes a `ui` |
 | `mocks.js` | `createMockDatabase(records, { shouldFail })`: keeps records by `docID` and records each query | A CP class that takes a database |
-| `bvr-stubs.js` | `mockBVRUI(promptResponses, yesNo)`: a mock UI whose `settings()` reads `bvr/ui.yaml` and whose `yesNoPrompt()` answers by menu title, `"no"` by default. `savable(data)`: a copy of `data` whose `save()` counts into `saves`. `fakeDraft(uuid, content)`: a draft with `lines`, `append()` and an `update()` counter | BVR classes |
+| `bvr-stubs.js` | `mockBVRUI(answersByTitle, yesNo)`: a `MockUI` whose `settings()` reads `bvr/ui.yaml`, with menu and yes/no answers by title. `savable(data)`: a copy of `data` whose `save()` counts into `saves`. `fakeDraft(uuid, content)`: a draft with `lines`, `append()` and an `update()` counter | BVR classes |
 | `ulysses-fake.js` | `ulyssesWith({ newSheet, readSheet, error })`: a Ulysses service that returns real `UlyssesSheet` objects and records every call in `calls` | Content Pipeline documents that talk to Ulysses |
 | `bvr-sim.js`, `cp-sim.js`, `nr-sim.js` | `bvrSimulation()`, `cpSimulation()`, `nrSimulation()`: simulator worlds with fictional settings, drafts, credentials and clock, from the data in `fixtures/<area>/sim/` | Flow tests, and `bun run drafts` |
-
-Eight tests in `unit/nr/` each define their own small `makeUI()`, which records the menus it is given and answers with values the test passes in. There is no shared version yet.
 
 ## Writing a flow test
 

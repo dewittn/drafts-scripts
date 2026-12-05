@@ -131,11 +131,11 @@ const roster = [
   "- [ ] Jordan Lee (12)",
 ].join("\n");
 
-function recordAttendance(teamID, { names, promptResponses = {}, yesNo = {}, season = {}, dryRun = false }) {
+function recordAttendance(teamID, { names, answersByTitle = {}, yesNo = {}, season = {}, dryRun = false }) {
   opened.length = 0;
   queued.length = 0;
   sent.length = 0;
-  const ui = mockBVRUI(promptResponses, yesNo);
+  const ui = mockBVRUI(answersByTitle, yesNo);
   const linksAsked = [];
   const bvr = {
     ui,
@@ -189,18 +189,18 @@ test.assertDeepEqual(
   "nobody absent checks the all-present box and leaves both lists blank",
 );
 test.assert(
-  !run.ui.getInteractionsByType("buildMenu").some((i) => i.menuSettings.menuTitle == "Unexcused Absences"),
+  !run.ui.menus.some((menu) => menu.menuTitle == "Unexcused Absences"),
   "without asking about unexcused absences",
 );
 test.assert(isSubmitted(run.rosterDraft), "and is marked submitted on yes");
 
-run = recordAttendance("fixture-us", { names: ["Alex Smith"], promptResponses: fillWith([]) });
+run = recordAttendance("fixture-us", { names: ["Alex Smith"], answersByTitle: fillWith([]) });
 test.assertEqual(formEntries(opened[0])[1275473467], "Alex Smith", "an unmarked absence is excused");
 test.assertEqual(run.rosterDraft.content, roster, "a no leaves the draft unsubmitted, to run again");
 test.assertEqual(run.rosterDraft.updates, 0, "and unsaved");
 test.assertDeepEqual(queued, [], "with no shortcut queued");
 test.assert(
-  run.ui.getInteractionsByType("appMessage").some((m) => m.message == "Attendance is not marked submitted. Run Record Attendance again to reopen the form."),
+  run.ui.allMessages.some(([, message]) => message == "Attendance is not marked submitted. Run Record Attendance again to reopen the form."),
   "and says how to reopen the form",
 );
 
@@ -213,7 +213,7 @@ run = recordAttendance("fixture-us", { names: [], yesNo: saidYes, season: { ensu
 test.assertDeepEqual(opened, [], "no link opens no form");
 test.assertEqual(run.rosterDraft.content, roster, "and leaves the draft unsubmitted");
 test.assert(
-  run.ui.getInteractionsByType("appMessage").some((m) => m.message == "No US attendance link for this season, so attendance was not submitted."),
+  run.ui.allMessages.some(([, message]) => message == "No US attendance link for this season, so attendance was not submitted."),
   "with a message saying why",
 );
 
@@ -222,7 +222,7 @@ test.assertDeepEqual(run.linksAsked, [], "a team with no current season is not a
 test.assertDeepEqual(opened, [], "opens no form");
 test.assertEqual(run.rosterDraft.content, roster, "and leaves the draft unsubmitted");
 
-run = recordAttendance("fixture-us", { names: ["Alex Smith"], promptResponses: fillWith([]), yesNo: saidYes, dryRun: true });
+run = recordAttendance("fixture-us", { names: ["Alex Smith"], answersByTitle: fillWith([]), yesNo: saidYes, dryRun: true });
 test.assert(opened[0]?.includes("/viewform?"), "a dry run still opens the prefilled form");
 test.assert(isSubmitted(run.rosterDraft), "and marks the draft on yes");
 test.assertDeepEqual(queued.map(({ action }) => action), ["Load Practice Plan"], "but queues no shortcut, only the practice plan");
@@ -246,9 +246,9 @@ const findAction = /** @type {any} */ (globalThis).Action.find;
 /** @type {any} */ (globalThis).Action.find = () => undefined;
 run = recordAttendance("fixture-ms", { names: [] });
 /** @type {any} */ (globalThis).Action.find = findAction;
-const errors = run.ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error");
+const errors = run.ui.messages("error");
 test.assertDeepEqual(queued, [], "a missing shortcut action queues nothing");
-test.assert(errors.some((m) => m.message.includes("Attendance Taken")), "and says the shortcut did not run");
+test.assert(errors.some((message) => message.includes("Attendance Taken")), "and says the shortcut did not run");
 test.assert(isSubmitted(run.rosterDraft), "and still marks the draft");
 
 
@@ -272,7 +272,6 @@ const mailed = [];
     return mail;
   },
 };
-const attendanceErrors = (ui) => ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message);
 
 levels.ms.attendance.absences = { ...levelAbsences, type: "email", recipients: ["ATT"], subjectLine: "[[team_name]] absences" };
 run = recordAttendance("fixture-ms", { names: ["Alex Smith", "Jordan Lee"], yesNo: saidYes });
@@ -286,7 +285,7 @@ test.assert(isSubmitted(run.rosterDraft), "and the draft is marked submitted");
 levels.ms.attendance.absences = { ...levelAbsences, type: "system" };
 run = recordAttendance("fixture-ms", { names: ["Alex Smith"], yesNo: saidYes });
 test.assertDeepEqual(
-  attendanceErrors(run.ui),
+  run.ui.messages("error"),
   ['Fixture MS\'s attendance message "absences" has the unknown type "system". Fix it in teams.yaml or the team\'s level file.'],
   "an unknown attendance message type gives one error naming the team, the message and the type",
 );
@@ -296,7 +295,7 @@ test.assertDeepEqual(queued, [], "with nothing queued");
 levels.ms.attendance.absences = { ...levelAbsences, type: "email", recipients: ["ATT"] };
 run = recordAttendance("fixture-ms", { names: ["Alex Smith"], yesNo: saidYes });
 test.assertDeepEqual(
-  attendanceErrors(run.ui),
+  run.ui.messages("error"),
   ['Fixture MS\'s attendance message "absences" is an email with no subjectLine. Fix it in teams.yaml or the team\'s level file.'],
   "an attendance email with no subject line gives one error",
 );

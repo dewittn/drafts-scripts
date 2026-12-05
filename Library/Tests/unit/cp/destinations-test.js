@@ -25,8 +25,6 @@ function destinationsWith(ui = createMockUI()) {
   }));
 }
 
-const appMessages = (ui) => ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]);
-
 test.section("Converting on a status change");
 
 const destinations = destinationsWith();
@@ -54,20 +52,20 @@ for (const { destination, expected, label } of names) {
 
 const missUI = createMockUI();
 test.assertEqual(destinationsWith(missUI).lookupDestinationName("Substack"), undefined, "an unknown destination has no name");
-test.assertDeepEqual(appMessages(missUI), [["error", "Destination not found!"]], "and shows one error");
+test.assertDeepEqual(missUI.allMessages, [["error", "Destination not found!"]], "and shows one error");
 
 test.section("select()");
 
-const pickUI = createMockUI({ promptResponses: { "Chose destination:": { fieldValues: { destination: [3] } } } });
+const pickUI = createMockUI({ answersByTitle: { "Chose destination:": { fieldValues: { destination: [3] } } } });
 test.assertEqual(destinationsWith(pickUI).select("Essay"), contentKeys[3], "returns the key at the picked row");
-const [{ menuSettings }] = pickUI.getInteractionsByType("buildMenu");
+const [menuSettings] = pickUI.menus;
 test.assertDeepEqual(menuSettings.menuItems.at(-1).data.columns, [contentKeys], "from a picker listing the YAML's keys in order");
 test.assertEqual(menuSettings.menuMessage, "Please select a destination for: Essay", "and names the piece being placed");
 
 test.assertEqual(destinationsWith(createMockUI()).select("Essay"), undefined, "cancelling the picker returns nothing");
 
-const noPickUI = createMockUI({ promptResponses: { "Chose destination:": { fieldValues: {} } } });
+const noPickUI = createMockUI({ answersByTitle: { "Chose destination:": { fieldValues: {} } } });
 test.assertEqual(destinationsWith(noPickUI).select("Essay"), undefined, "a picker with no row picked returns nothing");
-test.assertDeepEqual(appMessages(noPickUI), [["error", "No destination was picked."]], "and shows the settings' error");
+test.assertDeepEqual(noPickUI.allMessages, [["error", "No destination was picked."]], "and shows the settings' error");
 
 test.summary();

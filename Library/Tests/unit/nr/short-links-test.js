@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
 require("shared/libraries/kutt.js");
 require("modules/nr/ShortLinks.js");
 
@@ -94,27 +95,8 @@ function makeFiles(files = {}, { failWrite = false } = {}) {
 
 const settings = loadRepoYAML("nr-settings.yaml").kutt;
 
-/** @param {{ shown: boolean, url?: string, description?: string, domainRow?: number, fields?: object, button?: string, yesNo?: string }} [reply] */
-function makeUI(reply = { shown: true, url: "" }) {
-  const ui = { menus: [], inserted: [], messages: [], yesNoMenus: [] };
-  ui.yesNoPrompt = (menu) => {
-    ui.yesNoMenus.push(menu);
-    return reply.yesNo ?? "no";
-  };
-  ui.buildMenu = (menu) => {
-    ui.menus.push(menu);
-    const fieldValues = reply.fields ?? { url: reply.url, description: reply.description, domain: reply.domainRow == undefined ? undefined : [reply.domainRow] };
-    return { show: () => reply.shown, fieldValues, buttonPressed: reply.button ?? "save" };
-  };
-  ui.insertAtCursor = (text) => ui.inserted.push(text);
-  ui.displayAppMessage = (type, message) => ui.messages.push({ type, message });
-  ui.displayErrorMessage = (message) => {
-    ui.messages.push({ type: "error", message });
-    calls.cancel++;
-    return false;
-  };
-  return ui;
-}
+const typedLink = (url, fields = {}) => ({ answers: [{ fieldValues: { url, ...fields } }] });
+const editedTo = (fieldValues) => ({ answers: [{ button: "save", fieldValues }] });
 
 function reset(clipboard = "") {
   calls = { fail: [], cancel: 0, clipboard, set: [] };
@@ -339,19 +321,19 @@ test.assertTruthy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "202
 test.section("Shorten Link prompt");
 
 reset("https://example.com/1\n");
-let ui = makeUI({ shown: true, url: "https://example.com/1" });
+let ui = createMockUI(typedLink("https://example.com/1"));
 let links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
 test.assertEqual(links.shortenPrompted(), "https://lnk.test/s1", "returns the short link");
 test.assertEqual(ui.menus[0].menuItems[0].data.initialText, "https://example.com/1", "starts with the clipboard link");
 test.assertDeepEqual(menuTypes(ui.menus[0]), ["textField", "textField", "button"], "leaves out the domain menu with one domain");
 test.assertDeepEqual(ui.inserted, ["https://lnk.test/s1"], "inserts the short link at the cursor");
 test.assertDeepEqual(calls.set, ["https://lnk.test/s1"], "copies the short link");
-test.assertDeepEqual(ui.messages, [{ type: "success", message: "Copied https://lnk.test/s1" }], "says it was copied");
+test.assertDeepEqual(ui.allMessages, [["success", "Copied https://lnk.test/s1"]], "says it was copied");
 test.assertEqual(settings.shortenPrompt.menuItems[0].data.initialText, undefined, "without changing the settings");
 
 reset();
 kutt = makeKutt();
-ui = makeUI({ shown: true, url: "https://example.com/new", domainRow: 1 });
+ui = createMockUI(typedLink("https://example.com/new", { domain: [1] }));
 links = new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([], ["go.test"]))));
 test.assertEqual(links.shortenPrompted(), "https://go.test/1", "makes a new link on the domain picked");
 test.assertDeepEqual(kutt.created, [{ target: "https://example.com/new", domain: "go.test" }], "asks Kutt for the picked domain");
@@ -361,12 +343,12 @@ test.assertDeepEqual(domainMenu.data.columns, [["lnk.test", "go.test"]], "offers
 test.assertDeepEqual(domainMenu.data.selectedRows, [0], "with the default domain chosen");
 
 reset();
-ui = makeUI({ shown: true, url: "https://example.com/2" });
+ui = createMockUI(typedLink("https://example.com/2"));
 links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(2, "go.test")], ["go.test"]))));
 test.assertEqual(links.shortenPrompted(), "https://go.test/s2", "returns an existing link whatever domain is picked");
 
 reset("https://lnk.test/s1");
-ui = makeUI({ shown: true, url: "https://lnk.test/s1" });
+ui = createMockUI(typedLink("https://lnk.test/s1"));
 kutt = makeKutt();
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();
 test.assertEqual(ui.menus[0].menuItems[0].data.initialText, undefined, "does not start with a short link from the clipboard");
@@ -374,53 +356,53 @@ test.assertDeepEqual(calls.fail, ["https://lnk.test/s1 is already a short link."
 test.assertEqual(kutt.pages.length + kutt.created.length, 0, "without asking Kutt");
 
 reset("not a link");
-ui = makeUI({ shown: true, url: "https://example.com/1" });
+ui = createMockUI(typedLink("https://example.com/1"));
 new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles())).shortenPrompted();
 test.assertEqual(ui.menus[0].menuItems[0].data.initialText, undefined, "leaves the field empty when the clipboard is not a link");
 
 reset();
-ui = makeUI({ shown: false });
+ui = createMockUI({ answers: [{ shown: false }] });
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles())).shortenPrompted(), false, "returns false when cancelled");
 test.assertEqual(calls.cancel, 1, "cancels the action");
 test.assertDeepEqual(ui.inserted, [], "inserts nothing when cancelled");
 
 reset();
-ui = makeUI({ shown: true, url: "a $& b" });
+ui = createMockUI(typedLink("a $& b"));
 kutt = makeKutt();
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles())).shortenPrompted();
 test.assertDeepEqual(calls.fail, ['"a $& b" is not a link.'], "fails on text that is not a link, keeping $ as typed");
 test.assertEqual(kutt.pages.length + kutt.created.length, 0, "without asking Kutt");
 
 reset();
-ui = makeUI({ shown: true, url: "https://example.com/x" });
+ui = createMockUI(typedLink("https://example.com/x"));
 new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failCreate: true }), makeFiles(savedFile([])))).shortenPrompted();
 test.assertDeepEqual(calls.fail, ["Kutt Error: 400 - Create Link Failed: URL is not valid."], "fails with Kutt's error");
 test.assertDeepEqual(ui.inserted, [], "inserts nothing on failure");
 
 reset();
 kutt = makeKutt();
-ui = makeUI({ shown: true, url: "https://example.com/post", description: "  My Post Title " });
+ui = createMockUI(typedLink("https://example.com/post", { description: "  My Post Title " }));
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([])))).shortenPrompted();
 test.assertDeepEqual(kutt.created, [{ target: "https://example.com/post", description: "My Post Title" }], "sends a typed description with a new link");
 
 reset();
 kutt = makeKutt();
-ui = makeUI({ shown: true, url: "https://example.com/1", description: "Ignored" });
+ui = createMockUI(typedLink("https://example.com/1", { description: "Ignored" }));
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();
 test.assertEqual(kutt.created.length, 0, "returns an existing link without changing its description");
 
 reset();
 kutt = makeKutt();
-ui = makeUI({ shown: true, url: "https://example.com/1" });
+ui = createMockUI(typedLink("https://example.com/1"));
 const noTextField = { ...settings.shortenPrompt, menuItems: settings.shortenPrompt.menuItems.filter((item) => item.type != "textField") };
 /** @type {string | false | undefined} */
 let outcome;
 test.assertDoesNotThrow(() => {
-  outcome = new ShortLinks({ ...settings, shortenPrompt: noTextField }, /** @type {any} */ (ui), new LinkShortener(kutt, makeFiles(savedFile([])))).shortenPrompted();
+  outcome = new ShortLinks({ ...settings, shortenPrompt: noTextField }, ui, new LinkShortener(kutt, makeFiles(savedFile([])))).shortenPrompted();
 }, "a shortenPrompt with no text field does not throw");
 test.assertEqual(outcome, false, "returns false when shortenPrompt has no text field");
-test.assertDeepEqual(ui.messages, [{ type: "error", message: 'Kutt setting "shortenPrompt" has no text field for the link!' }], "shows one error naming the setting");
-test.assertEqual(calls.cancel, 1, "and stops once");
+test.assertDeepEqual(ui.allMessages, [["error", 'Kutt setting "shortenPrompt" has no text field for the link!']], "shows one error naming the setting");
+test.assertEqual(ui.cancels + calls.cancel, 1, "and stops once");
 test.assertEqual(ui.menus.length, 0, "without showing the prompt");
 test.assertEqual(kutt.created.length, 0, "or asking Kutt");
 
@@ -429,13 +411,13 @@ test.section("automatic sync");
 reset();
 kutt = makeKutt([link(1)]);
 files = makeFiles(savedFile([link(1)]));
-new ShortLinks(settings, makeUI({ shown: true, url: "https://example.com/1" }), new LinkShortener(kutt, files)).shortenPrompted();
+new ShortLinks(settings, createMockUI(typedLink("https://example.com/1")), new LinkShortener(kutt, files)).shortenPrompted();
 test.assertEqual(kutt.userCalls, 0, "skips the sync when the last one is recent");
 
 reset();
 kutt = makeKutt([link(1), link(2)], { domains: [{ address: "go.test" }] });
 files = makeFiles(savedFile([link(1)], [], "2026-01-01T00:00:00Z"));
-ui = makeUI({ shown: true, url: "https://example.com/2" });
+ui = createMockUI(typedLink("https://example.com/2"));
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).shortenPrompted(), "https://lnk.test/s2", "syncs when the last sync is old, then finds the link");
 test.assertEqual(kutt.userCalls, 1, "runs one full sync");
 test.assertDeepEqual(files.files[cacheFile].domains, ["go.test"], "which updates the domains");
@@ -444,7 +426,7 @@ test.assertTruthy(files.files[cacheFile].syncedAt > "2026-01-01", "and the sync 
 reset();
 kutt = makeKutt([], { failUser: true });
 files = makeFiles(savedFile([link(1)], [], "2026-01-01T00:00:00Z"));
-ui = makeUI({ shown: true, url: "https://example.com/1" });
+ui = createMockUI(typedLink("https://example.com/1"));
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).shortenPrompted(), "https://lnk.test/s1", "still uses the cache when the sync fails");
 test.assertDeepEqual(calls.fail, [], "without failing the action");
 
@@ -470,7 +452,7 @@ const pageData = (page) => page.slice(page.indexOf(linksTag) + linksTag.length, 
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
-ui = makeUI();
+ui = createMockUI();
 const sneaky = { ...link(3), description: "</script><b>$&</b>" };
 links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1), link(2), sneaky]))));
 test.assertEqual(links.findPrompted(), "https://lnk.test/s2", "returns the short link chosen in the page");
@@ -484,11 +466,11 @@ test.assertEqual(sent[0].description, "</script><b>$&</b>", "keeps link text as 
 test.assertFalsy(pageData(page).includes("<"), "without a raw < that could close the script tag");
 test.assertDeepEqual(ui.inserted, ["https://lnk.test/s2"], "inserts the chosen link at the cursor");
 test.assertDeepEqual(calls.set, ["https://lnk.test/s2"], "copies it");
-test.assertDeepEqual(ui.messages, [{ type: "success", message: "Copied https://lnk.test/s2" }], "says it was copied");
+test.assertDeepEqual(ui.allMessages, [["success", "Copied https://lnk.test/s2"]], "says it was copied");
 
 reset();
 preview = { pages: [], continued: false, link: undefined };
-ui = makeUI();
+ui = createMockUI();
 links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
 test.assertEqual(links.findPrompted(), false, "returns false when the page is cancelled");
 test.assertEqual(calls.cancel, 1, "cancels the action");
@@ -496,7 +478,7 @@ test.assertDeepEqual(ui.inserted, [], "inserts nothing");
 
 reset();
 preview = { pages: [], continued: true, link: undefined };
-ui = makeUI();
+ui = createMockUI();
 links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
 test.assertEqual(links.findPrompted(), false, "returns false when Continue is pressed with nothing chosen");
 test.assertEqual(calls.cancel, 1, "and cancels the action");
@@ -504,7 +486,7 @@ test.assertEqual(calls.cancel, 1, "and cancels the action");
 reset();
 preview = { pages: [], continued: true, link: undefined };
 kutt = makeKutt();
-links = new ShortLinks(settings, makeUI(), new LinkShortener(kutt, makeFiles(savedFile([]))));
+links = new ShortLinks(settings, createMockUI(), new LinkShortener(kutt, makeFiles(savedFile([]))));
 links.findPrompted();
 test.assertDeepEqual(calls.fail, ["No saved links yet. Run Sync Kutt Links first."], "fails when there are no saved links");
 test.assertEqual(preview.pages.length, 0, "without showing the page");
@@ -513,20 +495,20 @@ reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s1" };
 kutt = makeKutt([link(1)]);
 files = makeFiles(savedFile([], [], "2026-01-01T00:00:00Z"));
-links = new ShortLinks(settings, makeUI(), new LinkShortener(kutt, files));
+links = new ShortLinks(settings, createMockUI(), new LinkShortener(kutt, files));
 test.assertEqual(links.findPrompted(), "https://lnk.test/s1", "syncs first when the last sync is old");
 test.assertEqual(kutt.userCalls, 1, "with one full sync");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s1" };
-ui = makeUI();
-links = new ShortLinks({ ...settings, findLink: { template: "nr/missing.html" } }, /** @type {any} */ (ui), new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
+ui = createMockUI();
+links = new ShortLinks({ ...settings, findLink: { template: "nr/missing.html" } }, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
 test.assertDoesNotThrow(() => {
   outcome = links.findPrompted();
 }, "a template that cannot be read does not throw");
 test.assertEqual(outcome, false, "returns false when the template cannot be read");
-test.assertDeepEqual(ui.messages, [{ type: "error", message: 'Kutt template "nr/missing.html" could not be read!' }], "shows one error naming the template");
-test.assertEqual(calls.cancel, 1, "and stops once");
+test.assertDeepEqual(ui.allMessages, [["error", 'Kutt template "nr/missing.html" could not be read!']], "shows one error naming the template");
+test.assertEqual(ui.cancels + calls.cancel, 1, "and stops once");
 test.assertEqual(preview.pages.length, 0, "without showing the page");
 
 test.section("Edit Short Link");
@@ -537,47 +519,47 @@ const editFiles = () => makeFiles(savedFile([link(1), describedLink]));
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
-ui = makeUI({ shown: true, fields: { target: "https://example.com/2", address: "s2", description: " New title " } });
+ui = createMockUI(editedTo({ target: "https://example.com/2", address: "s2", description: " New title " }));
 links = new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles()));
 test.assertEqual(links.editPrompted(), "https://lnk.test/s2", "returns the short link");
 const editMenu = ui.menus[0];
 test.assertEqual(editMenu.menuMessage, "https://lnk.test/s2", "names the link being edited");
 test.assertDeepEqual(editMenu.menuItems.filter((item) => item.type == "textField").map((item) => item.data.initialText), ["https://example.com/2", "s2", "Old title"], "fills the page URL, short address and description");
 test.assertDeepEqual(kutt.updates, [{ id: "id2", changes: { description: "New title" } }], "sends only what changed, trimmed");
-test.assertDeepEqual(ui.messages, [{ type: "success", message: "Updated https://lnk.test/s2" }], "says it was updated");
+test.assertDeepEqual(ui.allMessages, [["success", "Updated https://lnk.test/s2"]], "says it was updated");
 test.assertDeepEqual(ui.inserted, [], "inserts nothing");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
-ui = makeUI({ shown: true, fields: { target: "https://example.com/2", address: "launch", description: "Old title" } });
+ui = createMockUI(editedTo({ target: "https://example.com/2", address: "launch", description: "Old title" }));
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted(), "https://lnk.test/launch", "returns the new short link when the address changes");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
-ui = makeUI({ shown: true, fields: { target: "https://example.com/2", address: "s2", description: "" } });
+ui = createMockUI(editedTo({ target: "https://example.com/2", address: "s2", description: "" }));
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted(), false, "returns false when nothing changed");
 test.assertEqual(kutt.updates.length, 0, "without asking Kutt (a blank field is no change)");
-test.assertDeepEqual(ui.messages, [{ type: "info", message: "Nothing changed." }], "and says so");
+test.assertDeepEqual(ui.allMessages, [["info", "Nothing changed."]], "and says so");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
-ui = makeUI({ shown: true, fields: { target: "not a url", address: "s2", description: "Old title" } });
+ui = createMockUI(editedTo({ target: "not a url", address: "s2", description: "Old title" }));
 new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted();
 test.assertDeepEqual(calls.fail, ['"not a url" is not a link.'], "fails on a page URL that is not a link");
 test.assertEqual(kutt.updates.length, 0, "without asking Kutt");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
-ui = makeUI({ shown: true, fields: { target: "https://example.com/2", address: "taken", description: "Old title" } });
+ui = createMockUI(editedTo({ target: "https://example.com/2", address: "taken", description: "Old title" }));
 new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failUpdate: true }), editFiles())).editPrompted();
 test.assertDeepEqual(calls.fail, ["Kutt Error: 400 - Update Link Failed: Custom URL is already in use."], "fails with Kutt's error");
 
 reset();
 preview = { pages: [], continued: false, link: undefined };
-ui = makeUI({ shown: true, fields: {} });
+ui = createMockUI(editedTo({}));
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(makeKutt(), editFiles())).editPrompted(), false, "returns false when the search page is cancelled");
 test.assertEqual(calls.cancel, 1, "cancels the action");
 test.assertEqual(ui.menus.length, 0, "without showing the edit prompt");
@@ -585,7 +567,7 @@ test.assertEqual(ui.menus.length, 0, "without showing the edit prompt");
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
-ui = makeUI({ shown: false });
+ui = createMockUI({ answers: [{ shown: false }] });
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted(), false, "returns false when the edit prompt is cancelled");
 test.assertEqual(calls.cancel, 1, "cancels the action");
 test.assertEqual(kutt.updates.length, 0, "without asking Kutt");
@@ -594,38 +576,38 @@ reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
 files = editFiles();
-ui = makeUI({ shown: true, fields: { description: "Edited but deleted" }, button: "delete", yesNo: "yes" });
+ui = createMockUI({ answers: [{ button: "delete", fieldValues: { description: "Edited but deleted" } }, { button: "yes" }] });
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(kutt, files)).editPrompted(), false, "Delete returns false");
-test.assertEqual(ui.yesNoMenus[0].menuMessage, "https://lnk.test/s2 will stop working. This cannot be undone.", "after asking, naming the link");
+test.assertEqual(ui.yesNos[0].menuMessage, "https://lnk.test/s2 will stop working. This cannot be undone.", "after asking, naming the link");
 test.assertDeepEqual(kutt.deleted, ["id2"], "deletes the link on Kutt");
 test.assertEqual(kutt.updates.length, 0, "without saving other changes");
 test.assertFalsy(files.files[cacheFile].links.some((saved) => saved.id == "id2"), "and drops it from links.json");
-test.assertDeepEqual(ui.messages, [{ type: "success", message: "Deleted https://lnk.test/s2" }], "says it was deleted");
+test.assertDeepEqual(ui.allMessages, [["success", "Deleted https://lnk.test/s2"]], "says it was deleted");
 test.assertEqual(settings.deleteConfirm.menuMessage, "[[link]] will stop working. This cannot be undone.", "without changing the settings");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
 kutt = makeKutt();
-ui = makeUI({ shown: true, fields: {}, button: "delete", yesNo: "no" });
+ui = createMockUI({ answers: [{ button: "delete", fieldValues: {} }, { button: "no" }] });
 new ShortLinks(settings, ui, new LinkShortener(kutt, editFiles())).editPrompted();
 test.assertEqual(kutt.deleted.length, 0, "keeps the link when No is pressed");
 test.assertEqual(calls.cancel, 1, "and cancels the action");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };
-ui = makeUI({ shown: true, fields: {}, button: "delete", yesNo: "yes" });
+ui = createMockUI({ answers: [{ button: "delete", fieldValues: {} }, { button: "yes" }] });
 new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failUpdate: true }), editFiles())).editPrompted();
 test.assertDeepEqual(calls.fail, ["Kutt Error: 400 - Delete Link Failed: Could not delete the link."], "fails with Kutt's error when the delete fails");
 
 test.section("Sync Kutt Links");
 
 reset();
-ui = makeUI();
+ui = createMockUI();
 test.assertEqual(new ShortLinks(settings, ui, new LinkShortener(makeKutt(server), makeFiles())).sync(), 120, "returns the count");
-test.assertDeepEqual(ui.messages, [{ type: "success", message: "Synced 120 links from Kutt." }], "reports the count");
+test.assertDeepEqual(ui.allMessages, [["success", "Synced 120 links from Kutt."]], "reports the count");
 
 reset();
-ui = makeUI();
+ui = createMockUI();
 new ShortLinks(settings, ui, new LinkShortener(makeKutt([], { failList: true }), makeFiles())).sync();
 test.assertDeepEqual(calls.fail, ["Kutt Error: 401 - Get Links Failed: API key is not correct."], "fails with Kutt's error");
 

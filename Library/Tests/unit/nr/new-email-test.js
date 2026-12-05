@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
 
 let createdTemplates = [];
 let templateFound = true;
@@ -30,20 +31,6 @@ require("modules/nr/NewEmail.js");
 
 const test = new TestAssertions("NewEmail");
 
-function makeUI(replies) {
-  const ui = { menus: [], errors: [] };
-  ui.buildMenu = (menu) => {
-    ui.menus.push(menu);
-    const reply = replies[ui.menus.length - 1] ?? {};
-    return { show: () => reply.shown ?? true, fieldValues: reply.fieldValues ?? {} };
-  };
-  ui.displayErrorMessage = (message) => {
-    ui.errors.push(message);
-    return false;
-  };
-  return ui;
-}
-
 const settings = {
   templateFile: "nr/new-email.mustache",
   draftTags: ["email"],
@@ -61,7 +48,7 @@ const settings = {
 
 function run(replies) {
   createdTemplates = [];
-  const ui = makeUI(replies);
+  const ui = createMockUI({ answers: replies });
   const result = new NewEmail(settings, ui).create();
   return { ui, result, made: createdTemplates[0] };
 }
@@ -126,7 +113,7 @@ test.assertEqual(createdTemplates.length, 0, "cancel on a retry creates no draft
 templateFound = false;
 outcome = run([{ fieldValues: { name: "Jane", email: "" } }]);
 test.assertEqual(outcome.ui.menus.length, 0, "a missing template stops before prompting");
-test.assertEqual(outcome.ui.errors.length, 1, "a missing template shows an error");
+test.assertEqual(outcome.ui.messages("error").length, 1, "a missing template shows an error");
 templateFound = true;
 
 test.section("EmailDraft reads the result");

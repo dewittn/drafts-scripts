@@ -35,7 +35,7 @@ function runAdd({ tagsInPipeline, status = "" }) {
   };
 
   const result = new PipelineManager(managerContext).addDocument("DraftsID");
-  const messages = ui.getInteractionsByType("appMessage").map((entry) => entry.message);
+  const messages = ui.allMessages.map(([, message]) => message);
   return { result, steps, messages };
 }
 

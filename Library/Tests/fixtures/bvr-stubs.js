@@ -4,18 +4,13 @@ const bvrUISettings = typeof loadRepoYAML != "undefined"
   ? loadRepoYAML("bvr/ui.yaml")
   : FileManager.createCloud().readJSON("/Library/Data/bvr/ui.json");
 
-function mockBVRUI(promptResponses = {}, yesNo = {}) {
-  /** @type {any} */
-  const ui = new MockUI({ promptResponses });
-  ui.settings = (name) => {
-    const section = bvrUISettings[name];
-    return section == undefined ? undefined : JSON.parse(JSON.stringify(section));
-  };
-  ui.yesNoPrompt = (menuSettings) => {
-    ui.interactions.push({ type: "yesNo", menuSettings });
-    return yesNo[menuSettings.menuTitle] || "no";
-  };
-  return ui;
+/**
+ * @param {Record<string, MockPromptAnswer>} [answersByTitle]
+ * @param {Record<string, string>} [yesNo]
+ */
+function mockBVRUI(answersByTitle = {}, yesNo = {}) {
+  const yesNoAnswers = Object.fromEntries(Object.entries(yesNo).map(([title, button]) => [title, { button }]));
+  return new MockUI({ settings: bvrUISettings, answersByTitle: { ...answersByTitle, ...yesNoAnswers } });
 }
 
 function savable(data) {

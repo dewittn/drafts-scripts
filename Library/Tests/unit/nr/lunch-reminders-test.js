@@ -1,4 +1,5 @@
 require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/mocks.js");
 require("modules/nr/LunchReminders.js");
 
 const test = new TestAssertions("LunchReminders");
@@ -58,35 +59,21 @@ const sent = [];
 /** @type {any} */ (globalThis).TJSTodo = { create: () => ({}) };
 ThingsParser.prototype.send = (items) => sent.push(...items) > 0;
 
-function makeUI(chosen, shown = true) {
-  const ui = { messages: [], menus: [] };
-  ui.buildMenu = (built) => {
-    ui.menus.push(built);
-    return { show: () => shown, fieldValues: { days: chosen } };
-  };
-  ui.displayAppMessage = (type, message) => ui.messages.push({ type, message });
-  ui.displaySuccessMessage = (message) => ui.messages.push({ type: "success", message });
-  ui.displayErrorMessage = (message) => {
-    ui.messages.push({ type: "error", message });
-    return false;
-  };
-  return ui;
-}
-
 const sunday = new Date(2026, 10, 15, 9);
-const ui = makeUI(["Friday: Pork Carnitas"]);
-new LunchReminders(settings, ui, { content: menu }).create(sunday);
+const menuDraft = /** @type {any} */ ({ content: menu });
+const ui = createMockUI({ answers: [{ fieldValues: { days: ["Friday: Pork Carnitas"] } }] });
+new LunchReminders(settings, ui, menuDraft).create(sunday);
 test.assertDeepEqual(ui.menus[0].menuItems[0].data.values, ["Tuesday: Roasted Chicken Wings", "Friday: Pork Carnitas"], "lists each offered day with its first item");
 test.assertEqual(sent.length, 1, "sends only the picked day");
 test.assertEqual(sent[0].title, "Pack containers to bring home food", "uses the task title from settings");
 test.assertEqual(sent[0].when, "2026-11-20@11:00", "schedules it for the day with an 11:00 reminder");
 test.assertEqual(sent[0].notes, days[2].notes, "puts the day's menu in the notes");
 test.assertEqual(sent[0].list, settings.area, "files it in the area from settings");
-test.assertEqual(ui.messages[0].message, "Added 1 lunch reminders to Things.", "reports how many were added");
+test.assertDeepEqual(ui.allMessages, [["success", "Added 1 lunch reminders to Things."]], "reports how many were added");
 
-const lateUI = makeUI([]);
-new LunchReminders(settings, lateUI, { content: menu }).create(new Date(2026, 10, 21));
+const lateUI = createMockUI();
+new LunchReminders(settings, lateUI, menuDraft).create(new Date(2026, 10, 21));
 test.assertEqual(lateUI.menus.length, 0, "does not show the picker when no days are left");
-test.assertEqual(lateUI.messages[0].message, settings.messages.noDays, "says no days are left");
+test.assertDeepEqual(lateUI.allMessages, [["info", settings.messages.noDays]], "says no days are left");
 
 test.summary();

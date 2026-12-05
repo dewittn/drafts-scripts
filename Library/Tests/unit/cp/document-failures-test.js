@@ -36,8 +36,6 @@ function replyToCallbacks(callbackResponse) {
 /** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT" };
 /** @type {any} */ (globalThis).Draft = { find: (uuid) => ({ uuid, displayTitle: "Found", tags: [], hasTag: () => false }) };
 
-const messages = (ui) => ui.getInteractionsByType("appMessage").map((entry) => [entry.messageType, entry.message]);
-
 function dependencies({ ui = createMockUI(), ulysses = undefined, select = () => "blog", groupID = "GROUP" } = {}) {
   return /** @type {any} */ ({
     ui,
@@ -76,7 +74,7 @@ test.assertDoesNotThrow(() => {
 test.assertEqual(loaded, undefined, "and loads nothing");
 test.assertDeepEqual(stops, [["cancel", undefined]], "the run is cancelled quietly");
 test.assertDeepEqual(
-  ui.getInteractionsByType("buildMenu").map((entry) => entry.menuSettings.menuTitle),
+  ui.menus.map((menu) => menu.menuTitle),
   ["Enter DraftsID"],
   "and nothing asks for a destination or a title afterwards",
 );
@@ -91,11 +89,11 @@ for (const docIDType of externalDocTypes) {
   const noID = factory.load({ Title: "Sheet Without ID", docIDType, Status: "Writing", Destination: "blog" });
   test.assertEqual(noID, undefined, `a ${docIDType} record with no document ID loads nothing`);
   test.assertDeepEqual(
-    messages(ui),
+    ui.allMessages,
     [["error", '"Sheet Without ID" has no document ID in NocoDB. Add it there, then try again.']],
     "and shows one error naming the document",
   );
-  test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "without asking for an ID");
+  test.assertEqual(ui.menus.length, 0, "without asking for an ID");
   test.assertDeepEqual(ulyssesCalls, [], "and before any call goes out");
 }
 
@@ -103,7 +101,7 @@ ui = createMockUI();
 factory = new DocumentFactory(dependencies({ ui }));
 factory.create("video");
 test.assertEqual(
-  ui.getInteractionsByType("error")[0]?.config,
+  ui.messages("error")[0],
   "Could not create doc with type: video",
   "an unknown document type names the type in its error message",
 );
@@ -118,8 +116,8 @@ stops.length = 0;
 ui = createMockUI();
 const newDraft = new DraftsDoc(dependencies({ ui, select: () => undefined }), { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "", menuItems: [] } } });
 test.assertEqual(newDraft.workingDraft, undefined, "cancelling the destination picker makes no draft");
-test.assertDeepEqual(messages(ui), [], "and shows no message");
-test.assertEqual(ui.getInteractionsByType("buildMenu").length, 0, "and does not go on to ask for a working title");
+test.assertDeepEqual(ui.allMessages, [], "and shows no message");
+test.assertEqual(ui.menus.length, 0, "and does not go on to ask for a working title");
 test.assertDeepEqual(stops, [["cancel", undefined]], "the run is cancelled quietly");
 
 ui = createMockUI();
@@ -127,7 +125,7 @@ const draftsDoc = new DraftsDoc(dependencies({ ui }), { createNewDraft: { menuSe
 test.assertDoesNotThrow(() => {
   draftsDoc.record = undefined;
 }, "setting a missing record does not throw");
-test.assertDeepEqual(messages(ui), [["error", "Record does not have an id!"]], "and shows its error once");
+test.assertDeepEqual(ui.allMessages, [["error", "Record does not have an id!"]], "and shows its error once");
 
 test.section("UlyssesDoc");
 
@@ -158,7 +156,7 @@ for (const { label, content, groupID, error } of [
   }, `a document with ${label} does not throw on save`);
   test.assertEqual(saved, false, `with ${label}, save() reports it failed`);
   test.assertDeepEqual(ulysses.calls, [], "without asking Ulysses for a sheet");
-  test.assertDeepEqual(messages(ui), [["error", error]], "it shows one error saying what is missing");
+  test.assertDeepEqual(ui.allMessages, [["error", error]], "it shows one error saying what is missing");
   test.assertDeepEqual(stops, [["cancel", undefined]], "cancels the run quietly");
   test.assertEqual(sheet.errorShown, true, "and says the error was shown");
 }
@@ -172,7 +170,7 @@ test.assertDoesNotThrow(() => {
   sheet.status;
   sheet.inPipeline;
 }, "a sheet that does not load does not throw when read");
-test.assertDeepEqual(messages(ui), [["error", "Ulysses sheet SHEET-1 could not be loaded."]], "it shows one error");
+test.assertDeepEqual(ui.allMessages, [["error", "Ulysses sheet SHEET-1 could not be loaded."]], "it shows one error");
 test.assertDeepEqual(stops, [["cancel", undefined]], "cancels the run quietly");
 test.assertEqual(ulysses.calls.filter(([name]) => name == "readSheet").length, 1, "and asks Ulysses only once");
 test.assertEqual(sheet.inPipeline, false, "it is not in the pipeline");
@@ -182,7 +180,7 @@ ui = createMockUI();
 sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-2" });
 sheet.title;
 sheet.status;
-test.assertDeepEqual(messages(ui), [], "when Ulysses reported the error itself, no second error is shown");
+test.assertDeepEqual(ui.allMessages, [], "when Ulysses reported the error itself, no second error is shown");
 
 test.section("ulysses-v2 newSheet");
 
@@ -214,7 +212,7 @@ test.assertDoesNotThrow(() => {
   note.status;
   note.inPipeline;
 }, "a note that does not load does not throw when read");
-test.assertDeepEqual(messages(ui), [["error", "Bear note NOTE-1 could not be loaded."]], "it shows one error");
+test.assertDeepEqual(ui.allMessages, [["error", "Bear note NOTE-1 could not be loaded."]], "it shows one error");
 test.assertDeepEqual(stops, [["cancel", undefined]], "cancels the run quietly");
 test.assertEqual(callbacks.filter((url) => url.endsWith("open-note")).length, 1, "and asks Bear only once");
 
