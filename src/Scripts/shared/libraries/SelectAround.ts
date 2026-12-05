@@ -32,7 +32,7 @@ class SelectAround {
 
   static sentences(line: string): SentenceSpan[] {
     const sentences: SentenceSpan[] = [];
-    let start = line.match(SelectAround.prefix)[0].length;
+    let start = (line.match(SelectAround.prefix)?.[0] ?? "").length;
 
     for (const match of line.matchAll(SelectAround.sentenceEnd)) {
       const next = match.index + match[0].length;

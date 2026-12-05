@@ -142,6 +142,25 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
     valid: ['DraftsUI.displayError("Failed");', 'ui.displayErrorMessage("Failed");'],
     allowedIn: "src/Scripts/shared/libraries/DraftsUI.js",
   },
+  "no-shadow-drafts-global": {
+    invalid: [
+      "const draft = new AuthorUpdate();",
+      "let editor;",
+      "var app = 1;",
+      "const ui = new DraftsUI(),\n  context = {};",
+      "function device() {}",
+      "class action {}",
+      "const console = { log() {} };",
+    ],
+    valid: [
+      "const authorUpdate = new AuthorUpdate();",
+      "function save(draft) {\n  draft.update();\n}",
+      "function load() {\n  const draft = Draft.find(id);\n  return draft;\n}",
+      "class Template {\n  draft;\n  get editor() {\n    return editor;\n  }\n}",
+      "const drafts = Draft.query();",
+      "draft.update();",
+    ],
+  },
 };
 
 describe("restricted syntax rules", () => {

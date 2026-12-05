@@ -10,6 +10,9 @@ require("modules/bvr/core/Season.js");
 require("modules/bvr/core/Game.js");
 require("modules/bvr/storage/TeamFileStore.js");
 require("modules/bvr/storage/FormLinkStore.js");
+require("modules/bvr/messages/message_factory.js");
+
+const realMessageFactory = meesageFactory;
 
 const test = new TestAssertions("Edit Game");
 
@@ -242,7 +245,7 @@ function setUp({ games, edits, yesNo = {}, openDraftID = "GAME-1", recordDraftID
   /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "REC" ? recordDraft : undefined) };
   const sent = [];
   const opened = [];
-  /** @type {any} */ (globalThis).meesageFactory = (config) => ({ messageText: "score", compose() {}, send() { sent.push(config); } });
+  /** @type {any} */ (globalThis).meesageFactory = (config) => ({ message: { messageText: "score", compose() {}, send() { sent.push(config); } } });
   /** @type {any} */ (globalThis).app = { openURL: (url) => opened.push(url) };
 
   const game = new Game(team.dependencies, openDraftID);
@@ -454,5 +457,65 @@ run.team.season.updateWith(run.renderGame(gameEntry("GAME-3", "Synthetic C", "Ho
 test.assertEqual(run.recordDraft.updates, 1, "[item 10 change] Record Game Score appends to the open draft when it is the record draft");
 test.assertEqual(run.recordDraft.lines.slice(-1)[0], "| 10/15/2026 | Synthetic C | Home | Draw | 2 | 2 |", "[item 10 change] with the new row");
 test.assertEqual(foundRecord.updates, 0, "[item 10 change] not to a Draft.find copy");
+
+
+test.section("game report messages");
+
+function submitWithMessages(messageSettings) {
+  const games = [gameEntry("GAME-1", "Old Rivals", "Home", ["4", "2"], "Win", "10/1/2026"), twoGames()[1]];
+  const run = setUp({ games, edits: undefined });
+  run.team.gameReportSettings.messageSettings = messageSettings;
+  run.reportDraft.content = run.reportText;
+  const outbox = [];
+  const sender = (kind) => ({
+    create: () => {
+      const item = {};
+      item.send = () => outbox.push({ kind, to: item.toRecipients, subject: item.subject, body: item.body }) > 0;
+      return item;
+    },
+  });
+  const templateDraft = () => {
+    const tags = {};
+    return {
+      setTemplateTag: (name, value) => (tags[name] = value),
+      processTemplate: (text) => `${text}`.replace(/\[\[(\w+)\]\]/g, (match, name) => tags[name] ?? match),
+    };
+  };
+  /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "GAME-1" ? run.reportDraft : run.recordDraft), create: templateDraft };
+  /** @type {any} */ (globalThis).Mail = sender("email");
+  /** @type {any} */ (globalThis).Message = sender("text");
+  /** @type {any} */ (globalThis).meesageFactory = realMessageFactory;
+  run.game.submitReport();
+  return { run, outbox, errors: run.ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message) };
+}
+
+const emailReport = submitWithMessages([
+  { type: "email", recipients: ["coach@example.com"], subjectLine: "[[team_name]] vs [[game_opponent]]", bodyText: "[[game_summary]]" },
+]);
+test.assertDeepEqual(
+  emailReport.outbox,
+  [{ kind: "email", to: ["coach@example.com"], subject: "Test Team vs Old Rivals", body: emailReport.run.game.summary }],
+  "an email game report goes out with its subject and the game summary as its body",
+);
+test.assert(emailReport.run.game.summary.startsWith("Test Team recorded a win"), "and the summary is filled in");
+
+const setupMistake = (messages, expected, label) => {
+  const result = submitWithMessages(messages);
+  test.assertDeepEqual(result.errors, [expected], `${label}: one error`);
+  test.assertDeepEqual(result.outbox, [], `${label}: nothing is sent`);
+  test.assertDeepEqual(result.run.opened, [], `${label}: no form is opened`);
+  test.assertEqual(seasonGames(result.run.file)[0].submitted, false, `${label}: the game is not marked submitted`);
+};
+const text = { type: "text", recipients: ["555-0101"], bodyText: "[[game_summary]]" };
+setupMistake(
+  [text, { type: "system", recipients: [], bodyText: "[[game_summary]]" }],
+  'Test Team\'s game report message 2 has the unknown type "system". Fix it in teams.yaml or the team\'s level file.',
+  "an unknown message type",
+);
+setupMistake(
+  [text, { type: "email", recipients: ["coach@example.com"], bodyText: "[[game_summary]]" }],
+  "Test Team's game report message 2 is an email with no subjectLine. Fix it in teams.yaml or the team's level file.",
+  "an email with no subject line",
+);
 
 test.summary();

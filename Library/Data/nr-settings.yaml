@@ -3,6 +3,7 @@ queryLetter:
   sourceDraftUUID: "315D897D-FE86-465B-8DF0-BD624C21E9B3"
   sourceTag: "authoring/wfid/query"
   templateFile: "nr/query-letter.mustache"
+  workspaceName: Query Letters
   draftTags:
     - "authoring/wfid/query"
   flag: red

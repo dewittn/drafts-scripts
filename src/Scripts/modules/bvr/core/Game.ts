@@ -543,8 +543,11 @@ class Game {
 
     this.readReportComments(gameReportDraft);
 
+    const messages = this.#gameReportMessages();
+    if (messages == undefined) return;
+
     const googleForms = this.resolveGoogleForms();
-    if (this.msgSettings != undefined) this.sendMessages();
+    messages.forEach((message) => Game.#sendComposed(message));
     googleForms.forEach((gform) => this.submitGoogleForm(gform));
     if (!this.submitted) {
       const shortcut = Shortcut.create("Complete Game Day Tasks");
@@ -584,17 +587,27 @@ class Game {
     this.team.season.updateWith(this);
   }
 
-  sendMessages(): void {
-    this.msgSettings.forEach((msgConfig) =>
-      this.#createAndSendMessage(msgConfig)
-    );
+  sendMessages(): boolean {
+    const messages = this.#gameReportMessages();
+    if (messages == undefined) return false;
+
+    messages.forEach((message) => Game.#sendComposed(message));
+    return true;
   }
 
-  #createAndSendMessage(msgConfig: MessageConfig): void {
-    msgConfig.templateTags = this.tmplSettingsMessage?.templateTags;
-    const message = meesageFactory(msgConfig);
-    message.compose();
+  #gameReportMessages(): BVRMessage[] | undefined {
+    const templateTags = this.tmplSettingsMessage.templateTags;
+    const built = (this.msgSettings ?? []).map((msgConfig, index) =>
+      meesageFactory({ ...msgConfig, templateTags }, `${this.teamName}'s game report message ${index + 1}`)
+    );
+    const problem = built.flatMap((result) => ("problem" in result ? [result.problem] : []))[0];
+    if (problem != undefined) return this.ui.displayAppMessage("error", problem);
 
+    return built.flatMap((result) => ("message" in result ? [result.message] : []));
+  }
+
+  static #sendComposed(message: BVRMessage): void {
+    message.compose();
     if (message.messageText != "") message.send();
   }
 

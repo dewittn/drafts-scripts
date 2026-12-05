@@ -28,7 +28,7 @@ class CriticMarkup {
   static innermostMarkName(text: string, selection: textRange): string | null {
     const around = Object.entries(CriticMarkup.marks)
       .map(([name, mark]) => ({ name, found: CriticMarkup.markAround(text, selection, mark) }))
-      .filter(({ found }) => found)
+      .filter((around): around is { name: string; found: CriticMarkFound } => around.found != null)
       .sort((a, b) => a.found.length - b.found.length);
     return around.length ? around[0].name : null;
   }

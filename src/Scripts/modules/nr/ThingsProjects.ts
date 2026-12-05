@@ -10,7 +10,7 @@ class ThingsProjects {
 
   static parse(output: string | undefined): ThingsProject[] | null {
     try {
-      const { projects }: { projects?: ThingsProject[] } = JSON.parse(output);
+      const { projects }: { projects?: ThingsProject[] } = JSON.parse(output ?? "");
       return Array.isArray(projects) ? projects.filter((project) => project.title) : null;
     } catch {
       return null;

@@ -60,7 +60,7 @@ class LunchReminders {
     const todos = picked.map((day) => this.#todo(day));
     if (!new ThingsParser().send(todos)) return this.#ui.displayErrorMessage(messages.thingsFailed);
 
-    this.#ui.displaySuccessMessage(messages.added.replace("[[count]]", todos.length));
+    this.#ui.displaySuccessMessage(messages.added.replace("[[count]]", String(todos.length)));
     return true;
   }
 

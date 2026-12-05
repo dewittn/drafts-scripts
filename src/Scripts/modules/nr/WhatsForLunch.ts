@@ -30,7 +30,8 @@ class WhatsForLunch {
 
   show(now: Date = new Date()): boolean | undefined {
     const { messages } = this.settings;
-    if (this.menuDraft == undefined) {
+    const menuDraft = this.menuDraft;
+    if (menuDraft == undefined) {
       return this.#ui.displayErrorMessage(messages.noMenu, {
         class: "WhatsForLunch",
         function: "show()",
@@ -39,8 +40,8 @@ class WhatsForLunch {
       });
     }
 
-    const today = WhatsForLunch.isWeekend(now) ? undefined : LunchMenu.dayOn(LunchMenu.parse(this.menuDraft.content), now);
-    if (today == undefined) return this.openMenu();
+    const today = WhatsForLunch.isWeekend(now) ? undefined : LunchMenu.dayOn(LunchMenu.parse(menuDraft.content), now);
+    if (today == undefined) return this.openMenu(menuDraft);
     if (today.items.length == 0) return this.#ui.displayAppMessage("info", messages.noLunch);
 
     const dialog = this.#ui.buildMenu({
@@ -48,12 +49,12 @@ class WhatsForLunch {
       menuTitle: `${today.weekday}'s Lunch`,
       menuMessage: WhatsForLunch.dialogText(today),
     });
-    if (dialog.show() && dialog.buttonPressed == "open") this.openMenu();
+    if (dialog.show() && dialog.buttonPressed == "open") this.openMenu(menuDraft);
     return true;
   }
 
-  openMenu(): boolean {
-    editor.load(this.menuDraft);
+  openMenu(menuDraft: Draft): boolean {
+    editor.load(menuDraft);
     return true;
   }
 }

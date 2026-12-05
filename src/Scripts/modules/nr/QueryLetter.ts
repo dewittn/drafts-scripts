@@ -40,15 +40,9 @@ class QueryLetter {
     return this.#sourceDraft;
   }
 
-  get remainingAgents(): QueryAgent[] {
-    return this.sourceDraft.incompleteTasks.map((task) => ({
-      task,
-      ...QueryLetter.parseAgentLabel(task.label),
-    }));
-  }
-
   create(): Template | false | undefined {
-    if (this.sourceDraft == undefined) {
+    const sourceDraft = this.sourceDraft;
+    if (sourceDraft == undefined) {
       return this.#ui.displayErrorMessage("Agent list draft could not be found!", {
         class: "QueryLetter",
         function: "create()",
@@ -57,7 +51,7 @@ class QueryLetter {
       });
     }
 
-    const agents = this.remainingAgents;
+    const agents = QueryLetter.#remainingAgents(sourceDraft);
     if (agents.length == 0) {
       return this.#ui.displayAppMessage("info", "Every agent on the list has been queried!");
     }
@@ -67,12 +61,19 @@ class QueryLetter {
 
     const { agent, templateTags, choiceTags } = selection;
     const letter = this.#createLetter(agent, templateTags, choiceTags);
-    if (letter == undefined) return false;
+    if (!letter) return false;
 
-    this.#markQueried(agent);
+    QueryLetter.#markQueried(sourceDraft, agent);
     letter.activate();
     this.#ui.displayAppMessage("success", `Query letter created for ${agent.name}`);
     return letter;
+  }
+
+  static #remainingAgents(sourceDraft: Draft): QueryAgent[] {
+    return sourceDraft.incompleteTasks.map((task) => ({
+      task,
+      ...QueryLetter.parseAgentLabel(task.label),
+    }));
   }
 
   #promptForAgent(agents: QueryAgent[]): AgentSelection | undefined {
@@ -109,8 +110,12 @@ class QueryLetter {
     const { tagFields = [] } = this.settings;
     const text = new TextUtilities();
     return tagFields
-      .flatMap((field) => fieldValues[field] ?? [])
+      .flatMap((field) => QueryLetter.#listValue(fieldValues[field]))
       .map((choice) => text.convertTitleToSlug(choice));
+  }
+
+  static #listValue(value: unknown): string[] {
+    return Array.isArray(value) ? value : [];
   }
 
   #createLetter(agent: QueryAgent, templateTags: QueryTemplateTags, choiceTags: string[] = []): Template | false {
@@ -130,8 +135,8 @@ class QueryLetter {
     return letter.archive().save();
   }
 
-  #markQueried(agent: QueryAgent): void {
-    this.sourceDraft.completeTask(agent.task);
-    this.sourceDraft.update();
+  static #markQueried(sourceDraft: Draft, agent: QueryAgent): void {
+    sourceDraft.completeTask(agent.task);
+    sourceDraft.update();
   }
 }

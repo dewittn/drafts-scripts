@@ -1,7 +1,7 @@
 class LanguageModel {
   static create(settings: LanguageModelSettings = {}): AppleLanguageModel | AnthropicLanguageModel {
     const providers: Record<string, typeof AppleLanguageModel | typeof AnthropicLanguageModel> = { apple: AppleLanguageModel, anthropic: AnthropicLanguageModel };
-    const Provider = providers[settings.provider];
+    const Provider = providers[settings.provider ?? ""];
     if (Provider == undefined) {
       throw new Error(`Unknown language model provider "${settings.provider}" (use apple or anthropic)`);
     }

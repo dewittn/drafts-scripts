@@ -32,10 +32,11 @@ let created = [];
       uuid: `NEW-${created.length + 1}`,
       tags: [],
       content: "",
+      saves: 0,
       addTag: (tag) => newDraft.tags.push(tag),
       setTemplateTag: () => {},
       processTemplate: (template) => template,
-      update: () => {},
+      update: () => newDraft.saves++,
     };
     created.push(newDraft);
     return newDraft;
@@ -57,7 +58,8 @@ let cancels = [];
 };
 /** @type {any} */ (globalThis).Action = { find: (name) => ({ name }) };
 /** @type {any} */ (globalThis).Workspace = { find: () => undefined };
-/** @type {any} */ (globalThis).editor = { load: () => {}, activate: () => {} };
+let loaded = [];
+/** @type {any} */ (globalThis).editor = { load: (loadedDraft) => loaded.push(loadedDraft), activate: () => {} };
 /** @type {any} */ (Date.prototype).format = () => "December 2026";
 
 function reset(nextAnswer) {
@@ -65,6 +67,7 @@ function reset(nextAnswer) {
   created = [];
   queued = [];
   cancels = [];
+  loaded = [];
 }
 
 test.section("Author Update, answered");
@@ -73,6 +76,8 @@ const update = new AuthorUpdate();
 test.assertEqual(created.length, 1, "creates the draft");
 test.assertEqual(update.draft, created[0], "and returns it");
 update.save().activate().addToPipeline();
+test.assertEqual(created[0].saves, 1, "saves the draft once");
+test.assertDeepEqual(loaded, [created[0]], "loads it in the editor once");
 test.assertDeepEqual(queued, ["Add Draft to Pipeline"], "queues the next action");
 
 test.section("Beyond the Book, answered");
@@ -81,6 +86,8 @@ const book = new BeyondTheBook();
 test.assertEqual(created.length, 1, "creates the draft");
 test.assertDeepEqual(created[0].tags, ["beyond the book", "drafting"], "with its tags");
 book.save().activate().addToPipeline();
+test.assertEqual(created[0].saves, 1, "saves the draft once");
+test.assertDeepEqual(loaded, [created[0]], "loads it in the editor once");
 test.assertDeepEqual(queued, ["Add Draft to Pipeline"], "queues the next action");
 test.assertEqual(cancels.length, 0, "and does not cancel");
 
@@ -103,6 +110,7 @@ function checkCancelled(name, create) {
 
   test.assertDoesNotThrow(() => cancelled.save().activate().addToPipeline(), "the action's save, activate and add do not throw");
   test.assertDeepEqual(queued, [], "and queue nothing");
+  test.assertDeepEqual(loaded, [], "or load anything");
 }
 
 checkCancelled("Author Update", () => new AuthorUpdate());

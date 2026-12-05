@@ -7,8 +7,8 @@ plugin install, which the user does per machine, and the rest of Phase 6. The Co
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
 The shared libraries, the rest of `modules/bvr/` and the last 28 scripts are typed and merged
 into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `vendor/` is `.ts`.
-Still open from that round: the owner's answers on BVR message types and the default fixes for
-the last 28 scripts (see "Next steps"). Then the actions, then Phase 7. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+The BVR message types the owner answered and the default fixes for the last 28 scripts are done
+on `feature/phase6-fixes` (2026-12-05). Next are the actions, then Phase 7. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -121,14 +121,13 @@ Three limits to keep in view:
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 89 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
-  `.js`. The 83 actions in `src/Actions/` are still `.js` and become `.ts` in the round that types
-  them.
+- 87 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
+  `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
-  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 372 errors
-  on the shared libraries branch after the remaining scripts round (`typecheck-findings.md` groups
-  them): 294 in tests, 62 checker limitations, 9 real-bug candidates and 7 that depend on Drafts
-  behaviour. It was 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 322 errors
+  on `feature/phase6-fixes` after the shadowed `draft` round (`typecheck-findings.md`
+  groups them): 294 in tests, 19 checker limitations, 2 real-bug candidates and 7 that depend on
+  Drafts behaviour. It was 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
@@ -146,14 +145,20 @@ Three limits to keep in view:
    the findings that needed no owner answer were fixed the same day, and the rest after the
    owner's answers (see "Decided on 2026-12-05"). Everything else under `src/Scripts/` followed
    the same day (PR #20). Open from it, in order:
-   - **BVR message types** (owner, 2026-12-05): delete the `system` type and `SystemMessage`,
-     which was a way to test attendance before the dry run existed, and name an unknown type in
-     the error; make email work for game reports as text does; require a subject on every email.
-     A message preview inside the Attendance Dry Run was offered and not taken up.
-   - **Default fixes and neutral rewrites for the last 28 scripts**, listed in
-     `typecheck-findings.md`, plus two owner questions: whether `AuthorUpdate.save()` should
-     activate the draft a second time, and the unread `workspaceName` in `QueryLetter`.
-   - **The actions** (`src/Actions/`, 83 files).
+   - [x] **BVR message types** (owner, 2026-12-05; done the same day on `feature/phase6-fixes`):
+     delete the `system` type and `SystemMessage`, which was a way to test attendance before the
+     dry run existed, and name an unknown type in the error; make email work for game reports as
+     text does; require a subject on every email. A message preview inside the Attendance Dry Run
+     was offered and not taken up. A message's type is now `"text" | "email"`, and an email
+     requires `subjectLine`, so the settings check rejects either mistake. At run time the same
+     mistakes give one error naming the team and the message, and nothing is sent.
+   - [x] **Default fixes and neutral rewrites for the last 28 scripts** (2026-12-05, on
+     `feature/phase6-fixes`), listed in `typecheck-findings.md`. The owner confirmed that
+     `save()` in `AuthorUpdate` and `BeyondTheBook` only saves, so their actions now load the
+     draft once. The owner set `workspaceName: Query Letters` for `QueryLetter` in
+     `nr-settings.yaml` (`601bc2b`), so that setting is now used. It stays optional, because
+     `Template`, where it goes, treats it so.
+   - [x] **The actions** (`src/Actions/`, 83 files): they stay `.js` (2026-12-05, see Phase 6).
 
 How a conversion round goes (settled with the user on 2026-12-04):
 
@@ -921,12 +926,20 @@ which nothing can resolve. The gate passes.
   each machine and this one confirming call through the plugin
 - [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
   it and type the missing dependencies first
-- [ ] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
+- [x] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
   language server puts them in one, so their shared top-level names (`const team`) clash.
-  Exclude them or give them their own `tsconfig`. Checked 2026-12-05 against `src/Actions`: no
-  clashes, because every action but `cabin23/itj-generate-show-links.js` calls `require()`, so
-  the server treats each as its own module. Its only redeclaration errors were 76 in
-  `vendor/birchoutline.js`, which the server loads through `ThingsParser` despite the exclude
+  Checked 2026-12-05 against `src/Actions`: no clashes, because every action but
+  `cabin23/itj-generate-show-links.js` calls `require()`, so the server treats each as its own
+  module. **Decided 2026-12-05: the actions stay `.js`** (see Phase 6). With all 83 renamed to
+  `.ts` in a scratch copy, a stock `tsserver` on the repo's `tsconfig.json` reported 62
+  redeclaration errors in 46 actions, and the `const draft` in `author-update` and
+  `beyond-the-book` retyped the global `draft` for the whole program, adding 18 false errors in
+  13 library files. Excluding the actions put each in an inferred project that cannot see
+  `Team` or `draft`, and references to `Team.loadPracticePlan` came back empty. A nested
+  `src/Actions/tsconfig.json` clashed the same way, and with `moduleDetection: "force"` it turned
+  `src/Scripts` into modules, so `Team` did not resolve. Kept as `.js`, the actions appear in
+  references today (`Team.takeAttendance`, `ContentPipeline.addDocToPipeline`,
+  `EmailSender.send`)
 - [ ] Update `drafts-change-workflow` section 2 to use the `LSP` tool alongside `grep`
 
 **Gate**: references to a method reached through BVR dependencies come back complete.
@@ -948,7 +961,20 @@ Then `DocumentFactory` and the document classes, `NocoController`, and `Settings
 - [x] Convert `modules/nr/` (2026-12-05)
 - [x] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
   `PracticePlan`, `Game` and `Attendance` done 2026-12-05, and the other 24 files the same day
-- [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
+- [x] Convert `Library/Actions/` entry points (thin wrappers, lowest priority). **Not
+  converted; they stay `.js` (2026-12-05).** Every tool handles a `.ts` action: a four-file trial
+  passed typecheck, equivalence, build (the output is still `<name>.js`, so the Drafts `require`
+  lines hold), the 74 tests, lint, the lint hook and `bun run drafts`. Typing buys little.
+  `bun run typecheck` already checks the `.js` actions against the typed classes, 10 baseline
+  entries are in actions, and `strict` on all 83 adds 21 errors, all implicit `any` on local
+  helper parameters or a JSDoc `@type` that `.ts` ignores, and none of them a real-bug
+  candidate. What decides it is the language server (see "Add the LSP plugin"). The one clean
+  route found is a type-only `export type {};` line in each action, which Bun erases, so the
+  build output stays the same. To `tsserver` that makes each action a module, as it sees a `.js`
+  action today: 0 redeclarations, complete references, and 27 action diagnostics in place of
+  today's 159, 134 of which are "Cannot find module" on a `.js` `require`. It was not adopted:
+  it tells the checker an action is a module when Drafts runs it as a classic script, and a new
+  action without the line brings the clashes back unless a lint rule requires it
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
 

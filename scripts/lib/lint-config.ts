@@ -7,6 +7,7 @@ import { noComments, requirePath } from "./lint-rules";
 type Restriction = { selectors: string[]; message: string; allowedIn?: string[] };
 
 const dateOnly = "/^\\d{4}-\\d{2}-\\d{2}$/";
+const draftsGlobal = "/^(draft|editor|app|context|device|action|console)$/";
 
 export const lintedFiles = ["src/Scripts/**/*.js", "src/Actions/**/*.js", "src/Scripts/**/*.ts", "src/Actions/**/*.ts"];
 export const testFiles = ["Library/Tests/**/*.js", "Library/Tests/**/*.ts"];
@@ -82,6 +83,18 @@ export const restrictions: Record<string, Restriction> = {
       "Errors go through DraftsUI so they are logged and copied to the clipboard. Use DraftsUI.displayError(), " +
       'ui.displayErrorMessage() or ui.displayAppMessage("error", ...) instead of app.displayErrorMessage()',
     allowedIn: ["src/Scripts/shared/libraries/DraftsUI.js"],
+  },
+  "no-shadow-drafts-global": {
+    selectors: [
+      `Program > VariableDeclaration > VariableDeclarator > Identifier.id[name=${draftsGlobal}]`,
+      `Program > FunctionDeclaration > Identifier.id[name=${draftsGlobal}]`,
+      `Program > ClassDeclaration > Identifier.id[name=${draftsGlobal}]`,
+    ],
+    message:
+      "Every script in a run shares one global scope, so a top-level draft, editor, app, context, device, " +
+      "action or console hides the Drafts global from all the code the run loads: it reads this value instead, " +
+      "and throws a ReferenceError if it runs before this line. Name the value after what it holds " +
+      "(const authorUpdate = new AuthorUpdate()), or declare it inside a function",
   },
 };
 

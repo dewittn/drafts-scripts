@@ -70,7 +70,7 @@ class EmailDraft {
       text
         .split(/[,;]/)
         .map((part) => this.parseAddress(part))
-        .filter(Boolean);
+        .filter((recipient): recipient is EmailRecipient => recipient != undefined);
 
     const recipients = parseList(email);
     if (recipients.length == 0) return parseList(to);

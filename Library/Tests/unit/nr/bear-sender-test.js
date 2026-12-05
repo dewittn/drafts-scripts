@@ -3,8 +3,14 @@ require("../Tests/fixtures/assertions.js");
 let templatesRead = [];
 /** @type {any} */ (globalThis).fetchTemplate = (name) => {
   templatesRead.push(name);
-  return "TEMPLATE";
+  return name == "missing.md" ? undefined : "TEMPLATE";
 };
+let shown = { errors: [], cancels: 0 };
+/** @type {any} */ (globalThis).app = {
+  setClipboard: () => {},
+  displayErrorMessage: (message) => shown.errors.push(message),
+};
+/** @type {any} */ (globalThis).context = { cancel: () => shown.cancels++ };
 require("modules/nr/BearSender.js");
 
 const test = new TestAssertions("BearSender");
@@ -90,5 +96,18 @@ result = new BearSender(bear).sendAndStay("bear-note.md", d);
 
 test.assertEqual(result, false, "returns false when the Bear URL does not open");
 test.assertEqual(d.isTrashed, false, "keeps the draft");
+
+test.section("Template missing");
+
+bear = makeBear();
+d = makeDraft({ content: "See [[bear:Other Note]]" });
+result = new BearSender(bear).sendAndStay("missing.md", d);
+
+test.assertEqual(result, false, "returns false when the template cannot be read");
+test.assertDeepEqual(shown.errors, ['Bear template "missing.md" could not be read!'], "shows one error naming the template");
+test.assertEqual(shown.cancels, 1, "then stops the action quietly");
+test.assertEqual(bear.calls.length, 0, "creates no note");
+test.assertEqual(d.isTrashed, false, "keeps the draft");
+test.assertEqual(d.updates, 0, "and leaves it unchanged");
 
 test.summary();

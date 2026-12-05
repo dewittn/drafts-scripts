@@ -6,6 +6,9 @@ require("modules/bvr/utils/Staff.js");
 require("modules/bvr/utils/TeamConfig.js");
 require("modules/bvr/core/Attendance.js");
 require("modules/bvr/core/Team.js");
+require("modules/bvr/messages/message_factory.js");
+
+const realMessageFactory = meesageFactory;
 
 const test = new TestAssertions("Attendance form");
 
@@ -104,12 +107,14 @@ const editorText = [];
 /** @type {any} */ (globalThis).editor = { setText: (text) => editorText.push(text) };
 /** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
 /** @type {any} */ (globalThis).meesageFactory = (msgConfig) => ({
-  compose(names) {
-    this.names = names;
-  },
-  send() {
-    sent.push({ type: msgConfig.type, names: this.names });
-    return true;
+  message: {
+    compose(names) {
+      this.names = names;
+    },
+    send() {
+      sent.push({ type: msgConfig.type, names: this.names });
+      return true;
+    },
   },
 });
 
@@ -272,5 +277,60 @@ const errors = run.ui.getInteractionsByType("appMessage").filter((m) => m.messag
 test.assertDeepEqual(queued, [], "a missing shortcut action queues nothing");
 test.assert(errors.some((m) => m.message.includes("Attendance Taken")), "and says the shortcut did not run");
 test.assert(isSubmitted(run.rosterDraft), "and still marks the draft");
+
+
+test.section("attendance messages through the real factory");
+
+const fakeMessageFactory = meesageFactory;
+const levelAbsences = levels.ms.attendance.absences;
+const mailed = [];
+/** @type {any} */ (globalThis).meesageFactory = realMessageFactory;
+/** @type {any} */ (globalThis).Draft.create = () => {
+  const tags = {};
+  return {
+    setTemplateTag: (name, value) => (tags[name] = value),
+    processTemplate: (text) => `${text}`.replace(/\[\[(\w+)\]\]/g, (match, name) => tags[name] ?? match),
+  };
+};
+/** @type {any} */ (globalThis).Mail = {
+  create: () => {
+    const mail = {};
+    mail.send = () => mailed.push({ to: mail.toRecipients, subject: mail.subject, body: mail.body }) > 0;
+    return mail;
+  },
+};
+const attendanceErrors = (ui) => ui.getInteractionsByType("appMessage").filter((m) => m.messageType == "error").map((m) => m.message);
+
+levels.ms.attendance.absences = { ...levelAbsences, type: "email", recipients: ["ATT"], subjectLine: "[[team_name]] absences" };
+run = recordAttendance("fixture-ms", { names: ["Alex Smith", "Jordan Lee"], yesNo: saidYes });
+test.assertDeepEqual(
+  mailed.splice(0),
+  [{ to: ["attendance@example.com"], subject: "Fixture MS absences", body: `${levelAbsences.bodyText.replace("[[team_name]]", "Fixture MS")}- Alex Smith\n- Jordan Lee\n` }],
+  "an attendance email still lists the absent players under the filled body",
+);
+test.assert(isSubmitted(run.rosterDraft), "and the draft is marked submitted");
+
+levels.ms.attendance.absences = { ...levelAbsences, type: "system" };
+run = recordAttendance("fixture-ms", { names: ["Alex Smith"], yesNo: saidYes });
+test.assertDeepEqual(
+  attendanceErrors(run.ui),
+  ['Fixture MS\'s attendance message "absences" has the unknown type "system". Fix it in teams.yaml or the team\'s level file.'],
+  "an unknown attendance message type gives one error naming the team, the message and the type",
+);
+test.assert(!isSubmitted(run.rosterDraft), "and stops before marking the draft");
+test.assertDeepEqual(queued, [], "with nothing queued");
+
+levels.ms.attendance.absences = { ...levelAbsences, type: "email", recipients: ["ATT"] };
+run = recordAttendance("fixture-ms", { names: ["Alex Smith"], yesNo: saidYes });
+test.assertDeepEqual(
+  attendanceErrors(run.ui),
+  ['Fixture MS\'s attendance message "absences" is an email with no subjectLine. Fix it in teams.yaml or the team\'s level file.'],
+  "an attendance email with no subject line gives one error",
+);
+test.assertDeepEqual(mailed, [], "and sends nothing");
+test.assert(!isSubmitted(run.rosterDraft), "and stops before marking the draft");
+
+levels.ms.attendance.absences = levelAbsences;
+/** @type {any} */ (globalThis).meesageFactory = fakeMessageFactory;
 
 test.summary();

@@ -20,7 +20,7 @@ class ThingsParser {
 
   parse(text: string): ThingsItem[] {
     const outline = birchoutline.Outline.createTaskPaperOutline(text);
-    return outline.root.children.map((item) => this.#topLevel(item)).filter(Boolean);
+    return outline.root.children.map((item) => this.#topLevel(item)).filter((thing): thing is ThingsItem => thing != null);
   }
 
   unsent(text: string): string[] {
@@ -112,7 +112,7 @@ class ThingsParser {
     thing.title = this.#title(item);
     for (const field of fields) {
       const value = this.#tagValue(item, ThingsParser.fieldTags[field]);
-      if (value != undefined) thing[field] = value;
+      if (value != undefined) Object.assign(thing, { [field]: value });
     }
 
     const tags = this.#tagValue(item, ["tag", "tags"]);
@@ -121,7 +121,7 @@ class ThingsParser {
 
   #setStatus(thing: ThingsItem | TJSHeading | TJSChecklistItem, item: BirchItem, statuses: string[]): void {
     for (const status of statuses) {
-      thing[status] = ThingsParser.statusTags[status].some((tag) => item.hasAttribute(`data-${tag}`));
+      Object.assign(thing, { [status]: ThingsParser.statusTags[status].some((tag) => item.hasAttribute(`data-${tag}`)) });
     }
   }
 

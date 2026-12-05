@@ -9,7 +9,9 @@ class Kutt {
   #endPointURL: string;
 
   constructor() {
-    this.#authorize();
+    const credential = this.#authorize();
+    this.#domain = Kutt.#baseURL(credential.getValue("domain"));
+    this.#apiKey = credential.getValue("api_key");
     this.#endPointURL = `${this.#domain}/api/v2`;
   }
 
@@ -21,13 +23,12 @@ class Kutt {
     return Kutt.hostOf(this.#domain);
   }
 
-  #authorize(): void {
+  #authorize(): Credential {
     const credential = Credential.create("Kutt", "Kutt.it API");
     credential.addTextField("domain", "Kutt address (e.g., https://lnk.example.com)");
     credential.addPasswordField("api_key", "API Key");
     credential.authorize();
-    this.#domain = Kutt.#baseURL(credential.getValue("domain"));
-    this.#apiKey = credential.getValue("api_key");
+    return credential;
   }
 
   static #baseURL(domain: string | undefined): string {

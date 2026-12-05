@@ -107,6 +107,18 @@ reset(sessionReply, lookupReply, {
 result = new Fastmail().createDraft({ subject: "Hi", text: "" });
 test.assert(result.error?.includes("bad to"), "reports notCreated errors");
 
+reset(sessionReply, { status: 200, body: { methodResponses: [] } });
+result = new Fastmail().createDraft({ subject: "Hi", text: "" });
+test.assertEqual(result.error, "Fastmail Error: Drafts mailbox not found", "fails when the mailbox lookup gets no reply");
+
+reset(sessionReply, lookupReply, { status: 200, body: { methodResponses: [] } });
+result = new Fastmail().createDraft({ subject: "Hi", text: "" });
+test.assertEqual(result.error, "Fastmail Error: No reply to Email/set", "fails when Email/set gets no reply");
+
+reset(sessionReply, lookupReply, { status: 200, body: { methodResponses: [["Email/set", {}, "email"]] } });
+result = new Fastmail().createDraft({ subject: "Hi", text: "" });
+test.assertEqual(result.error, "Fastmail Error: Email/set did not return the draft", "fails when Email/set returns no draft");
+
 credentialValues = { username: "", token: "" };
 reset();
 result = new Fastmail().createDraft({ subject: "Hi", text: "" });

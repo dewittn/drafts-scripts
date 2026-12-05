@@ -21,7 +21,7 @@ class LunchMenu {
 
     return LunchMenu.daySections(content)
       .map((section) => LunchMenu.#day(section, week))
-      .filter(Boolean);
+      .filter((day): day is LunchDay => day != null);
   }
 
   static week(content: string): LunchWeek | undefined {

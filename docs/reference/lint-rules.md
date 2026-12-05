@@ -181,6 +181,19 @@ DraftsUI.displayError("Agent list draft could not be found!");
 
 **Limits:** Only the call on the global `app` is checked. Private helpers named `#displayErrorMessage` (`bear.ts`, `ulysses-v2.ts`) are fine; they call `DraftsUI.displayError()`.
 
+### `drafts/no-shadow-drafts-global`
+
+**Catches:** a top-level `const`, `let`, `var`, `function` or `class` named `draft`, `editor`, `app`, `context`, `device`, `action` or `console`, in `src/Scripts` or `src/Actions`.
+
+**Why:** An action and every file it requires run as classic scripts in one global scope, so a top-level name in one is seen by all the others. Drafts puts its globals on the global object, and a top-level declaration of the same name hides them. Every library function the run calls then reads the action's value, and one that runs before the declaration's line throws a ReferenceError, even behind a `typeof draft` guard. Until 2026-12-05 Author Update and Beyond the Book declared `const draft = new AuthorUpdate()` (and `new BeyondTheBook()`), so in those runs `DraftsRuntime.findDraft()` would have compared against the template object, not the open draft. Neither path called it, so nothing broke. The simulator models this: it runs every file in one `vm` context with the globals on the context object.
+
+```javascript
+const draft = new AuthorUpdate();
+const authorUpdate = new AuthorUpdate();
+```
+
+**Limits:** Only plain top-level names are checked. A destructured name (`const { draft } = values`) and a `var` inside a top-level block, which also lands in the global scope, are not flagged. Parameters and declarations inside a function are fine, which is why many functions can take a `draft` parameter. Other Drafts globals (`Draft`, `Prompt`, `HTTP`, ...) are left out: they are classes, so code would rarely redeclare them by accident.
+
 ### `drafts/no-comments`
 
 **Catches:** every comment except JSDoc blocks and boxed section markers.
