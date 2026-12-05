@@ -773,7 +773,7 @@ Inline scripts that do what a repo file already does:
 | Test files deleted by test-audit round 1 (`55e54dc`) | 2026-12-05 | Content Pipeline: Statuses Test, Drafts Document Lifecycle, Convert Draft To Sheet, Pipeline Workflow |
 | Never in git | unknown | Content Pipeline: Reapply Default Notes (`cp/contentpipline.js`). BVR Actions: Load workspace, Mustache Template Test, Get Season Data (`bvr/tests/`). Beta Scripts: openContent (`contentpipline.js`) |
 
-Test-audit round 2, uncommitted while this was written, removes `integration/cp/recent-records-test.js` and `unit/cp/document-factory-test.js`, which would break the Recent Records and Document Factory actions next. After round 3 none of Content Pipeline's Unit or Integration test actions has a file to run, as that audit already planned.
+Test-audit rounds 2 and 3 landed later the same day (`dd77579`, `384d5d5`) and are not in the counts above. They removed `integration/cp/recent-records-test.js`, `unit/cp/document-factory-test.js` and `integration/cp/ulysses-document-lifecycle-test.js`, so the Recent Records, Document Factory and Ulysses Document Lifcycle actions are broken too. Of Content Pipeline's Unit and Integration test actions, only those for `destinations-test.js` and `text-utilities-test.js` still have a file, and both now run under `bun run test`, so the whole set can go, as that audit planned.
 
 **Other things worth a look:**
 
