@@ -45,7 +45,7 @@ class TeamConfig {
   static merge<Value>(base: Value, override: unknown): Value;
   static merge(base: unknown, override: unknown): unknown {
     if (!DataFile.isObject(base) || !DataFile.isObject(override)) {
-      return override === undefined ? base : override;
+      return override == undefined ? base : override;
     }
 
     const merged: Record<string, unknown> = { ...base };

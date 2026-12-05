@@ -55,6 +55,11 @@ test.assertDeepEqual(
   "objects merge key by key; lists replace",
 );
 test.assertDeepEqual(TeamConfig.merge({ a: 1 }, undefined), { a: 1 }, "no override keeps the base");
+test.assertDeepEqual(
+  TeamConfig.merge({ a: 1, nested: { b: 2, c: 3 } }, { a: null, nested: { b: null, c: 4 } }),
+  { a: 1, nested: { b: 2, c: 4 } },
+  "a null override in teams.yaml keeps the level's default",
+);
 
 test.section("level defaults");
 
