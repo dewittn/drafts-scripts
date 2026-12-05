@@ -169,7 +169,7 @@ class DraftsDoc {
     return this.destination == "" || this.destination == undefined;
   }
 
-  get destinationName(): string | void {
+  get destinationName(): string | undefined {
     return this.#destinations.lookupDestinationName(this.destination);
   }
 

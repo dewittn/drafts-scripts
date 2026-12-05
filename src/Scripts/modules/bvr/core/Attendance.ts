@@ -125,7 +125,7 @@ class Attendance {
     return this.displayMsgs.alreadySubmitted;
   }
 
-  get globalTemplateTags(): TemplateTags {
+  get globalTemplateTags(): CoachTags {
     return { ...this.bvr.globalTags, ...this.team.coachTags };
   }
 
@@ -133,9 +133,9 @@ class Attendance {
     return this.names.length == 0;
   }
 
-  loadDraft(): Draft {
+  loadDraft(draftID: string): Draft {
     if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
-    return DraftsRuntime.findDraft(this.attendanceDraftID);
+    return DraftsRuntime.findDraft(draftID);
   }
 
   take(): boolean {
@@ -372,7 +372,7 @@ class Attendance {
       });
       return undefined;
     }
-    this.attendanceDraft = this.loadDraft();
+    this.attendanceDraft = this.loadDraft(this.attendanceDraftID);
     return this.attendanceDraft;
   }
 

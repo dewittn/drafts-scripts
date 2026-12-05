@@ -176,7 +176,7 @@ class UlyssesDoc {
     return this.destination == "";
   }
 
-  get destinationName(): string | void {
+  get destinationName(): string | undefined {
     return this.#destinations.lookupDestinationName(this.destination);
   }
 

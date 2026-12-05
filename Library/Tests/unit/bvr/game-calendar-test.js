@@ -69,6 +69,7 @@ test.assertFalsy(GameCalendar.isRecorded({ date: at(5), opponent: "Milton" }, re
 test.section("picking");
 
 const games = [{ date: at(2), opponent: "Applewild", location: "Away" }];
+/** @type {GamePickMenu} */
 const menu = { menuSettings: { menuTitle: "Pick", menuItems: [{ type: "button", data: { name: "Pick a Date", value: "pick" } }] }, button: "{day} vs {opponent}" };
 
 let ui = mockBVRUI({ Pick: { button: "game-0" } });

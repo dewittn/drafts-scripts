@@ -43,6 +43,10 @@ If upstream fixed one of the problems it works around, delete that block.
 - `Context.cancel()` and `Context.fail()` with no message. Upstream marks the message
   required while documenting it as optional.
 - `FileManager.readJSON()` returning `any` instead of `object`.
+- `Prompt.addButton()` taking text or a number as its value, as its own doc comment
+  shows, where upstream types it `object`.
+- `HTTP.request()` taking any JSON values in `data`, where upstream types it as a map
+  of strings while documenting it as an object encoded into the body.
 - Methods `src/Scripts/vendor/nr.js` adds to `Draft.prototype`.
 - `MustacheTemplate.createWithTemplate()` and `createWithPath()` as statics. Upstream
   declares them as instance methods while documenting static use.

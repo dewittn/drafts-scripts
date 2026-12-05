@@ -80,6 +80,28 @@ interface ContentRecord extends TitledRecord {
   Link?: string;
 }
 
+type NocoRecordFields = ContentRecordFields & Record<string, unknown>;
+
+interface NocoRecordData {
+  id: RecordID | null;
+  fields: NocoRecordFields;
+}
+
+type NocoParams = Record<string, string>;
+
+type RecordRef = { id: RecordID | null };
+
+interface NocoPayload {
+  method: string;
+  parameters?: NocoParams;
+  data?: { id?: RecordID | null; fields?: NocoRecordFields };
+}
+
+interface NocoRecord {
+  readonly docID: string | undefined;
+  readonly docIDType: DocIDType | undefined;
+}
+
 interface PipelineRecord extends ContentRecord {
   Status: string;
   Destination: string;
@@ -199,7 +221,7 @@ interface CPSettings {
   uiSettingsFile: string;
   draftLogUUID: string;
   defaultTable: string;
-  defaultWorkspace?: string;
+  defaultWorkspace: string;
   recentDocsFile: string;
   defaultTag?: string | Record<string, string>;
   destinations: DestinationSettings;
@@ -296,8 +318,14 @@ interface CPTemplateSettings {
 
 interface CPTemplateEntry {
   dateFormat?: string;
-  templateSettings: CPTemplateSettings;
+  templateSettings: CPTemplateSettings & { templateTag: string };
   uiSettings: Record<string, { menuSettings: MenuPrompt }>;
+}
+
+interface TemplateRequest {
+  destination: string;
+  templateName: string | undefined;
+  uiSettings: { menuSettings: MenuSettings };
 }
 
 type CPTemplatesFile = Record<"authorUpdate" | "beyondTheBook", CPTemplateEntry>;

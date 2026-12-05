@@ -6,7 +6,7 @@ Credentials (API tokens, addresses, secrets) live in Drafts' Credentials, never 
 
 ## Bear
 
-`shared/libraries/bear.js` talks to Bear through x-callback-url.
+`shared/libraries/bear.ts` talks to Bear through x-callback-url.
 
 - Bear issues a separate API token on each device, so the credential is stored per device model, named `Bear (<model>)`. Ulysses works the same way. The token is sent with `open-tag`.
 - By default Drafts waits for Bear's x-success, and that brings Drafts back to the front. Opening a plain URL instead (`returnToDrafts: false`, and `open-tag`) leaves Bear in front. Send to Bear and Stay uses the plain URL. Send to Bear and Return passes `open_note` and `show_window` "no" and waits for the callback. `openNote` and `showWindow` are Bear's "yes"/"no" flags.
@@ -31,7 +31,7 @@ Before switching it on:
 
 ## Ulysses
 
-`shared/libraries/ulysses-v2.js` talks to Ulysses through x-callback-url.
+`shared/libraries/ulysses-v2.ts` talks to Ulysses through x-callback-url.
 
 - These actions need authorization (an access token): `update-note`, `remove-note`, `remove-keywords`, `set-group-title`, `set-sheet-title`, `move`, `trash`, `get-item`, `get-root-items`, `read-sheet`. The token is stored per device model.
 - `get-quick-look-url` works only in Ulysses for Mac.
@@ -72,7 +72,7 @@ Adding months keeps the day of the month, or uses the month's last day when that
 
 ## NocoDB
 
-NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.js`, `modules/cp/databases/NocoDB.ts`).
+NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.ts`, `modules/cp/databases/NocoDB.ts`).
 
 - Unknown fields make NocoDB answer HTTP 422. Before saving, `NocoController` removes fields that are not in the table's `defaultFields`.
 - The v3 API takes a list of `{ id }` objects for delete, but Drafts' `HTTP` sends an array body that NocoDB rejects with 400. `delete()` sends one request per record.
@@ -80,7 +80,7 @@ NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.js`, `module
 
 ## Kutt
 
-`shared/libraries/kutt.js` is the link shortener behind Shorten Link, Find Short Link, Edit Short Link and Sync Kutt Links.
+`shared/libraries/kutt.ts` is the link shortener behind Shorten Link, Find Short Link, Edit Short Link and Sync Kutt Links.
 
 - The Kutt address in Drafts' Credentials should be Kutt's default domain (its `DEFAULT_DOMAIN`), because the address's host is treated as the default short-link domain.
 - Kutt returns at most 50 links per list request.
@@ -110,14 +110,14 @@ To deploy, at script.google.com:
 
 Other behaviour:
 
-- The web app replies in JSON, but Google answers with an HTML page when the deployment is wrong or the script crashed. `gmail.js` then logs the page and reports that the web app did not create a draft.
+- The web app replies in JSON, but Google answers with an HTML page when the deployment is wrong or the script crashed. `gmail.ts` then logs the page and reports that the web app did not create a draft.
 - A `CC:` line in the draft, read like `To:`, becomes the draft's CC (`cc` in the request). Fastmail sends it as the JMAP `cc` field. The web app echoes `cc` back. A web app deployed before 2026-12-01 ignores it, so Send to Gmail reports an error when CC was asked for and not confirmed: redeploy `Code.gs`.
 - Recipient names are quoted in the To header, because a comma in a name would otherwise split the recipient list.
 - After creating the draft, Send to Gmail asks whether to open Gmail. Yes opens the Gmail app on iPhone and iPad (`gmail.draftsAppURL` in `nr-settings.yaml`) and the web Drafts folder on a Mac (`gmail.draftsURL`, ending `/mail/u/0/#drafts`). The number after `/u/` is the account's position among those signed in to the browser, from 0.
 
 ## Language models
 
-`shared/libraries/LanguageModel.js` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`. Removing that key skips generated text.
+`shared/libraries/LanguageModel.ts` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`. Removing that key skips generated text.
 
 - `{ provider: "apple", mode }` uses Drafts' `ModelSession` (iOS and macOS 27, Apple Intelligence) with Drafts' tools turned off. `mode` is `onDevice` (the default), `pcc` (Private Cloud Compute), or another mode `ModelSession.availableModes()` lists.
 - `{ provider: "anthropic", model, maxTokens, thinking }` uses Drafts' `AnthropicAI`. The API key lives in Drafts' credentials. `thinking: false` turns thinking off.

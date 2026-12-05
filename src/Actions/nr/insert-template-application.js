@@ -4,6 +4,7 @@ require("modules/cp/templates/Template.js");
 const ui = new DraftsUI();
 ui.debug = true;
 const templateFile = "cp/application.md";
+/** @type {MenuPrompt} */
 const menuSettings = {
   menuTitle: "Select Due Date",
   menuMessage: "Please select the due date for this application:",

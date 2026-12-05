@@ -23,7 +23,7 @@ class BVR {
   #services: ServiceContainer;
   #staff: Staff | undefined;
   #forms: FormsFile | undefined;
-  #globalTags: TemplateTags | undefined;
+  #globalTags: CoachTags | undefined;
 
   constructor() {
     this.#services = ServiceContainer.getInstance();
@@ -39,7 +39,7 @@ class BVR {
       this.#services.register('bvrUI', (c): UIService<BVRUISections> => {
         if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
         const settings = c.get('bvrSettings');
-        return new DraftsUI(settings.ui);
+        return new DraftsUI(settings.ui as BVRUISections);
       }, true);
     }
 
@@ -135,7 +135,7 @@ class BVR {
     return data;
   }
 
-  get globalTags(): TemplateTags {
+  get globalTags(): CoachTags {
     if (!this.#globalTags) {
       const headCoach = this.settings.headCoach;
       this.#globalTags = { ...this.settings.globalTemplateTags };

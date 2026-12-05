@@ -48,12 +48,12 @@ Where things usually live:
 
 | Need | Look at |
 |---|---|
-| Prompts, menus, yes/no, success and error messages | `shared/libraries/DraftsUI.js` (`buildMenu`, `yesNoPrompt`, `display*Message`, `settingsCopy`) |
-| The open draft, switching workspaces, queueing an action, cancelling or failing a run | `shared/libraries/DraftsRuntime.js` (`findDraft`, `loadWorkspace`, `queueAction`, `queueFoundAction`, `cancel`, `fail`) |
+| Prompts, menus, yes/no, success and error messages | `shared/libraries/DraftsUI.ts` (`buildMenu`, `yesNoPrompt`, `display*Message`, `settingsCopy`) |
+| The open draft, switching workspaces, queueing an action, cancelling or failing a run | `shared/libraries/DraftsRuntime.ts` (`findDraft`, `loadWorkspace`, `queueAction`, `queueFoundAction`, `cancel`, `fail`) |
 | Loading settings, new drafts, templates, tags | `vendor/nr.js` (`loadSettings`, `newDraft`, `fetchTemplate`, `appendTags`) |
-| Service APIs | `shared/libraries/` (`nocodb.js`, `fastmail.js`, `gmail.js`, `bear.js`, `ulysses-v2.js`, `kutt.js`, `PushoverAlert.js`) |
-| Pickers built from records, action menus | `shared/libraries/UIUtilities.js`, `ActionMenu.js` |
-| Text and date helpers | `modules/cp/utils/TextUtilities.js`, `modules/bvr/utils/BVRUtilities.js` (`formatDateYMD`, `parseDateYMD`) |
+| Service APIs | `shared/libraries/` (`nocodb.ts`, `fastmail.ts`, `gmail.ts`, `bear.ts`, `ulysses-v2.ts`, `kutt.ts`, `PushoverAlert.ts`) |
+| Pickers built from records, action menus | `shared/libraries/UIUtilities.ts`, `ActionMenu.ts` |
+| Text and date helpers | `modules/cp/utils/TextUtilities.ts`, `modules/bvr/utils/BVRUtilities.ts` (`parseDateYMD`, `yearCount`, `ordinal`), `BVR.formatDateYMD()` in `modules/bvr/core/BVR.ts` |
 | How a similar action is put together | Sibling files in `src/Actions/<area>/` |
 | Test mocks | `Library/Tests/fixtures/mocks.js` |
 
@@ -71,7 +71,7 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 
 ## 3. Write it
 
-- **Thin actions.** A file in `src/Actions/` requires its modules, reads settings, calls a module class, and reports the result. Logic lives in a class under `src/Scripts/modules/<area>/` or `shared/`, where it can be tested and reused. `src/Actions/nr/send-to-fastmail.js` with `modules/nr/FastmailSender.js` is a good model.
+- **Thin actions.** A file in `src/Actions/` requires its modules, reads settings, calls a module class, and reports the result. Logic lives in a class under `src/Scripts/modules/<area>/` or `shared/`, where it can be tested and reused. `src/Actions/nr/send-to-fastmail.js` with `modules/nr/FastmailSender.ts` is a good model.
 - **Drafts is the notepad, not the home.** The user treats Drafts as a place to start writing, not to keep it. A post, note or any piece of writing begins in Drafts and always ends up somewhere else, even if that is the trash. So design for one direction: out. In the Content Pipeline a document moves from a draft to its destination and never converts back into a draft, and once it is in the pipeline it has a status and a destination, because those say where it is going and when to send it. A missing one is an error to report, not a blank to fill. BVR is the exception: a few of its scripts keep working drafts, such as the roster. When a change would bring content back into Drafts or keep it there for good, check with the user first.
 
   <!-- 2026-12-05, user: "it's more like a notepad than an app ... always ends up somewhere, even if the destination is in the trash"; status and destination "dictate WHERE the draft is going and WHEN to send it there" -->

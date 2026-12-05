@@ -438,9 +438,7 @@ class Game {
   }
 
   #unreportedGames(): CalendarGame[] {
-    const calendarName = this.team.calendar;
-    if (calendarName == undefined) return [];
-    const calendar = GameCalendar.find(calendarName);
+    const calendar = GameCalendar.find(this.team.calendar);
     if (calendar == undefined) return [];
     const { count, daysBack } = this.bvr.ui.settings("recordDate");
     return calendar.unreported(new Date(), this.currentSeasonRecord || [], { count, daysBack });
@@ -474,9 +472,7 @@ class Game {
   }
 
   #readCalendarData(): false | void {
-    const calendarName = this.team.calendar;
-    if (calendarName == undefined) return;
-    const cal = Calendar.find(calendarName);
+    const cal = Calendar.find(this.team.calendar);
     if (cal == undefined) return;
 
     const startDate = adjustDate(this.date, "-12 hours");

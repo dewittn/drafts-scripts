@@ -5,8 +5,12 @@ The in-between BVR classes are typed and merged into `dev` (2026-12-05, PR #18),
 language service now finds every caller in `src/` (see "Add the LSP plugin"). Next are the
 plugin install, which the user does per machine, and the rest of Phase 6. The Content Pipeline
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
-Decisions are under "Decided on 2026-12-04" and "Decided on
-2026-12-05".
+The shared libraries the converted classes call are typed on `feature/shared-library-types`
+(2026-12-05, 262c83d), with a fix round on top waiting for the owner's test in Drafts. The rest of
+`modules/bvr/` is typed on the same branch (2026-12-05), so every BVR file is now `.ts`, with a fix
+round on top for the findings that needed no owner answer. The last 28 `.js` files under
+`src/Scripts/` are typed on the same branch (2026-12-05), so only `vendor/` and the actions are
+still `.js`. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -111,17 +115,28 @@ Three limits to keep in view:
   BVR line, is synced, tested by the user in Drafts and merged into `dev` (PR #18). The second
   round, the Content Pipeline documents, `NocoController` and `CloudFS`, is synced,
   tested by the user in Drafts (the Ulysses conversion and cancelling the pickers) and merged
-  into `dev` (PR #19). Nothing is open on a branch.
+  into `dev` (PR #19). The third round, the shared libraries (`DraftsUI`, `DraftsRuntime`,
+  `nocodb`, `ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`) and the
+  Content Pipeline's `Template`, `template_factory` and `TextUtilities`, is typed on
+  `feature/shared-library-types` (262c83d, synced). A fix round for its findings is on the same
+  branch, not yet synced. The fourth round, the rest of `modules/bvr/` (24 files: the season,
+  schedule, email, game edit and cancel classes, `Sport`, the two stores, `utils/`, `GoogleForm` and
+  `messages/`), is typed on the same branch and not yet synced. Its fix round is on the same branch
+  too, not yet synced. The fifth round, the last 28 `.js` files under `src/Scripts/` (ten shared
+  libraries, the 15 classes in `modules/nr/`, `AuthorUpdate`, `BeyondTheBook` and
+  `TestRecentRecords`), is typed on the same branch and not yet synced.
 - Source is in `src/Scripts` and `src/Actions`. `Library/Scripts` and `Library/Actions` are
   gitignored build output (`bun run build`, and inside every sync). `Library/Tests` and
   `Library/Data` are still source.
-- 26 files are `.ts`: `ServiceContainer`, the Content Pipeline core, managers and documents,
-  `NocoController`, `CloudFS`, `TestFS`, `BVR`, `Team`, `Season`, `PracticePlan`, `Game` and
-  `Attendance`. Every other file is still `.js` and becomes `.ts` in the round that types it.
-- `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 14 settings sources
-  against their types. The baseline is 216 errors (`typecheck-findings.md` groups them): 174 in
-  tests, 34 checker limitations, 1 real-bug candidate (`newSheet()` with no content or group
-  ID), 6 that depend on Drafts behaviour, and 1 JSDoc mismatch. The 226 recorded on 2026-12-04 split as 169, 50, 0,
+- 89 files are `.ts`: every file under `src/Scripts/` except the four in `vendor/`, which stay
+  `.js`. The 83 actions in `src/Actions/` are still `.js` and become `.ts` in the round that types
+  them.
+- `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
+  against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 372 errors
+  on the shared libraries branch after the remaining scripts round (`typecheck-findings.md` groups
+  them): 294 in tests, 62 checker limitations, 9 real-bug candidates and 7 that depend on Drafts
+  behaviour. It was 228 after the BVR module fix round, 290 after the BVR module round, 216 after
+  the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
   6 and 1; it was written as 53 checker limitations, which did not add up.
 - The four broken Drafts actions that loaded deleted files were removed by the user.
 
@@ -921,12 +936,16 @@ Incremental. Can stop at any point — each module is independent. Start with th
 Then `DocumentFactory` and the document classes, `NocoController`, and `Settings` and
 `DataFile` in `CloudFS`, whose looseness hides the most.
 
-- [ ] Convert `shared/libraries/` (ulysses-v2, bear, DraftsUI, etc.)
+- [x] Convert `shared/libraries/`. `DraftsUI`, `DraftsRuntime`, `nocodb`, `ulysses-v2`, `bear`,
+  `UIUtilities`, `ActionMenu` and `MarkdownSections` done 2026-12-05, and the other ten the same
+  day
 - [x] Convert `modules/cp/documents/` (DocumentFactory + document types) (2026-12-05)
-- [ ] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
-  `filesystems/` done 2026-12-05
-- [ ] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
-  `PracticePlan`, `Game` and `Attendance` done 2026-12-05
+- [x] Convert `modules/cp/templates/`, `databases/`, `filesystems/`. `databases/` and
+  `filesystems/` done 2026-12-05, and `Template` and `template_factory` the same day (with
+  `utils/TextUtilities`), then `AuthorUpdate`, `BeyondTheBook` and `records/TestRecentRecords`
+- [x] Convert `modules/nr/` (2026-12-05)
+- [x] Convert the rest of `modules/bvr/` (its dependencies are typed in Phase 5). `Season`,
+  `PracticePlan`, `Game` and `Attendance` done 2026-12-05, and the other 24 files the same day
 - [ ] Convert `Library/Actions/` entry points (thin wrappers, lowest priority)
 
 **Gate**: Full diff clean. Can merge to `main` after each sub-module.
@@ -977,6 +996,86 @@ from every caller and stop quietly with nothing saved, a record with no document
 one error before any Ulysses call, Convert Draft stops when the draft was not added, and
 `UlyssesDoc` skips each call until the sheet has an ID. One Ulysses entry is left, `newSheet()`
 with no content or group ID.
+
+**Result (2026-12-05), on `feature/shared-library-types`.** `DraftsUI`, `DraftsRuntime`, `nocodb`,
+`ulysses-v2`, `bear`, `UIUtilities`, `ActionMenu`, `MarkdownSections`, `Template`,
+`template_factory` and `TextUtilities` are `.ts` and transpile to the same code as their `.js`
+did. `DraftsUI` (generic over its settings sections), `UIUtilities`, `TextUtilities` and `Ulysses`
+implement the interfaces in `services.d.ts`, and `NocoRecord` implements `ContentRecord`; the
+fields its accessors add and the `docID` and `docIDType` that `NocoDB.ts` puts on its prototype
+are declared, the first on the class and the second in `cp.d.ts`. `MenuItemData.value` became
+text or a number, because `ActionMenu` gives each button its action's index. `AuthorUpdate` and
+`BeyondTheBook` name their settings shape where the file loads, and `BVR` names its UI file's.
+No behaviour changed and no flow recording moved. The baseline went from 216 to 233: 13 cleared
+and 30 new (6 real-bug candidates, 2 to verify in Drafts, 21 checker limitations, 1 test fake),
+each in `typecheck-findings.md` with an owner question or default fix.
+
+A fix round the same day took the baseline to 216, adding no entries. Ulysses shows one error and
+stops when its authorize callback brings back no access token. A cancelled Author Update or Beyond
+the Book prompt creates no draft and queues nothing, and the pipeline no longer throws reading the
+draft of a cancelled Author Update. `NocoTable.update()` adds each record of NocoDB's PATCH reply,
+as a create does, where it added an empty record; the record callers read after a save is
+unchanged. Each fix has a unit test that fails on 262c83d. The rest were type and neutral fixes:
+`defaultWorkspace` is required, `NocoTable.newRecord()` is deleted, `Prompt.addButton()` and
+`HTTP.request()` are widened in `types/drafts-extensions.d.ts` to what their doc comments say, and
+the filter, constructor, two-step object and caller-guard rewrites listed in
+`typecheck-findings.md`. No flow recording moved. Left: the menu item union and `cpUI`'s section
+type (why is in `typecheck-findings.md`), the two prompt entries to verify in Drafts, and a
+NocoDB reply record with no `fields`.
+
+**Result (2026-12-05), on `feature/shared-library-types`, the rest of `modules/bvr/`.**
+`SeasonSetup`, `SeasonEditor`, `WeeklySchedule`, `TeamEmail`, `GameEditor`, `GameCancellation`,
+`CoachingDocument`, `PracticePlanTodos`, `Sport`, `TeamFileStore`, `FormLinkStore`, `TeamConfig`,
+`GameCalendar`, `SeasonFormLinks`, `SeasonRecordTable`, `TeamEmailList`, `TmplSettings`, `Staff`,
+`BVRUtilities`, `GoogleForm` and the four `messages/` files are `.ts` and transpile to the same code
+as their `.js` did, so every file in `modules/bvr/` is `.ts`. `bvr.d.ts` gained the team file and
+form links file shapes, the recipient, coach and staff shapes, the weekly schedule, season edit and
+game pick shapes, and `BVRMessage`. Where a type disagreed with the code, the type changed: a
+message's `recipients` and `bodyText` are required, the roster prompt's settings are
+`MenuSettings`, `BVR.globalTags` is `CoachTags`, teams and levels have typed `weeklySchedule`
+settings, and a schedule event may carry `isAllDay`. `TmplSettings` declares the fields of the
+plain object its constructor returns, which cleared the `templateTags` entry that waited on a
+Drafts check. Eight `as` casts name a file's shape where it is read or created, or a prompt's
+reply. `bun run test:scripts` reads `TeamFileStore.ts` through `transpileScript()`. No behaviour
+changed and no flow recording moved. The baseline went from 216 to 290: 4 cleared and 78 new (4
+real-bug candidates, 8 in code nothing calls, 50 checker limitations, 16 test fakes), each in
+`typecheck-findings.md` with an owner question or default fix. The four real-bug candidates are
+email and `system` messages, which no settings source uses yet.
+
+**Result (2026-12-05), the BVR module fix round, on `feature/shared-library-types`.** The findings
+that needed no owner answer are fixed, and the baseline went from 290 to 228 with none added. The
+8 in code nothing calls are deleted: the message getters nothing read, `EmailMessage`'s unused
+`#bodyText`, and `BVRUtilities`' instance methods, which leaves it the statics `parseDateYMD()`,
+`yearCount()`, `fill()` and `ordinal()`. `TeamFileStore.hasSeason()` lost its last caller and is
+deleted too. `calendar` is required in `TeamData`, since every team in `teams.yaml` has one, so the
+calendar name guards in `Game` and `PracticePlan` are gone. The 50 checker limitations were
+rewritten with no behaviour change on any path that runs today. The one visible difference is on a
+path no caller reaches: writing to a season the team file lacks now throws an error naming the team
+file and season instead of a TypeError. `team-config-test.js` gives its base team every required
+field, which cleared 4 test fakes. New tests: `messages-test.js` and the missing season errors in
+`season-storage-test.js`. No flow recording moved. Left: the four message real-bug candidates,
+which wait on the owner, and 12 BVR test fakes for the Phase 7 audit.
+
+**Result (2026-12-05), on `feature/shared-library-types`, the remaining scripts.** The last 28
+`.js` files under `src/Scripts/` outside `vendor/` are `.ts` and transpile to the same code as their
+`.js` did: `kutt`, `fastmail`, `gmail`, `LanguageModel`, `MustachePrompt`, `CriticMarkup`,
+`MarkdownEmphasis`, `LineMover`, `SelectAround` and `PushoverAlert` in `shared/libraries/`, the 15
+classes in `modules/nr/`, `AuthorUpdate`, `BeyondTheBook` and `TestRecentRecords`. Only `vendor/`
+and the actions in `src/Actions/` are still `.js`. `modules/nr/nr.d.ts` is new and holds the
+`nr-settings.yaml` sections, which the settings check now reads as `NRSettings`, and the shapes the
+nr classes pass around; the Kutt, Fastmail, Gmail and Anthropic reply shapes and the editor edit
+shapes went into `services.d.ts`. The editor tools changed nothing but types. `EmailSender` is
+generic over its settings, so `GmailSender` reads its own. Where a type disagreed with the code, the
+type changed: `Bear.create()` takes a `null` title, `CPTemplateEntry` requires `templateTag`, and
+`types/drafts-extensions.d.ts` widens `AnthropicAI.request()` and types the `birchoutline` outline.
+Four `as` casts name a shape where it is first read: the two template settings files, the Fastmail
+JMAP reply and the Things Projects callback reply. The `drafts/write-json` suppression for `kutt`
+moved to the `.ts` name. No behaviour changed and no flow recording moved. The baseline went from
+228 to 372: 5 cleared, 3 moved to the `.ts` paths, and 149 new (3 real-bug candidates, all a
+template file that cannot be read; 39 checker limitations; 107 test fakes), each in
+`typecheck-findings.md` with a default fix. `bun run community` now inlines the transpiled
+`BoldListItems.ts`, so rebuilding the Bold List Items bundle reformats it; the committed bundle was
+left as it was, since its behaviour is the same.
 
 ### Phase 7: Test Infrastructure (~1-2 sessions, zero risk)
 

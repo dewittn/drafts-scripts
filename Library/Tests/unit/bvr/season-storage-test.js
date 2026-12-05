@@ -172,9 +172,9 @@ test.assertEqual(store.seasonRecordDraftID, undefined, "an empty season record d
 test.assertEqual(store.startDate, undefined, "a null start date reads as none");
 test.assertDeepEqual(store.practicePlans, { W3: "OLD-PLAN" }, "plans follow the current season");
 
-test.assertEqual(store.hasSeason("2026-winter"), false, "hasSeason is false for an unknown season");
+test.assertEqual(store.seasonFor("2026-winter"), undefined, "seasonFor finds no unknown season");
 store.addSeason("2026-winter", { startDate: "2026-11-16" });
-test.assertEqual(store.hasSeason("2026-winter"), true, "addSeason creates the entry");
+test.assertEqual(store.seasonFor("2026-winter")?.startDate, "2026-11-16", "addSeason creates the entry");
 test.assertDeepEqual(
   Object.keys(file.seasons["2026-winter"]),
   [
@@ -190,6 +190,13 @@ store = new TeamFileStore(savable({ schemaVersion: 1, teamID: "x", currentSeason
 test.assertDeepEqual(store.games, [], "no current season means no games");
 test.assertEqual(store.label, null, "no current season means no label");
 test.assertEqual(store.isActiveOn("2026-10-19"), false, "no current season means not active");
+test.assertEqual(store.seasonFor(null), undefined, "no season ID finds no season");
+test.assertThrows(() => (store.games = []), "writing games with no current season throws", "The team file for x has no season null.");
+test.assertThrows(
+  () => store.updateSeason("2026-fall", { startDate: "2026-09-01" }),
+  "updating a season the file lacks throws",
+  "The team file for x has no season 2026-fall.",
+);
 
 const seasonEnding = (endDate) =>
   new TeamFileStore(savable({ schemaVersion: 1, teamID: "x", currentSeason: "2026-fall", seasons: { "2026-fall": { endDate } } }));
@@ -1065,17 +1072,17 @@ const undatedMessage = "A game in the season record has no date (vs Milton). Add
 test.assertDeepEqual(errorMessages(bvr.ui), [undatedMessage, undatedMessage], "each names the game and stops");
 test.assertEqual(file.saves, 0, "and nothing is saved");
 
-test.section("no calendar or report draft to look up");
+test.section("no report draft to look up");
 
 const lookups = [];
 /** @type {any} */ (globalThis).Calendar = { find: (name) => lookups.push(`Calendar ${name}`) && undefined };
 /** @type {any} */ (globalThis).Draft = { find: (uuid) => lookups.push(`Draft ${uuid}`) && undefined };
 bvr = mockBVR(teamFixturePath, mockBVRUI({ "Day of Game": { button: "today" } }));
 bvr.formatDateMDY = () => "10-14-2026";
-team = mockTeam(bvr);
+team = mockTeam(bvr, { calendar: "TT" });
 new Game(team.dependencies, "NOT-RECORDED").recordResult();
 new Game(team.dependencies, "NOT-RECORDED").submitReport();
-test.assertDeepEqual(lookups, [], "a team with no calendar and a game with no report draft look nothing up");
+test.assertDeepEqual(lookups, ["Calendar TT", "Calendar TT"], "only the team's calendar is looked up: a game with no report draft looks up no draft");
 test.assert(errorMessages(bvr.ui).includes("gameReportDraft could not be found"), "Submit Game Report still says the report draft could not be found");
 
 test.summary();
