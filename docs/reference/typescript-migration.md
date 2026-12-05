@@ -7,8 +7,9 @@ plugin install, which the user does per machine, and the rest of Phase 6. The Co
 documents, `NocoController` and `CloudFS` are typed and merged into `dev` (2026-12-05, PR #19).
 The shared libraries, the rest of `modules/bvr/` and the last 28 scripts are typed and merged
 into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `vendor/` is `.ts`.
-The BVR message types the owner answered and the default fixes for the last 28 scripts are done
-on `feature/phase6-fixes` (2026-12-05). Next are the actions, then Phase 7. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
+The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
+`.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done but for two small real-bug
+candidates listed in `typecheck-findings.md`. Next is Phase 7, starting with the test audit. Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
 
@@ -125,7 +126,7 @@ Three limits to keep in view:
   `.js`. `TestRecentRecords.ts`, which nothing used, was deleted on 2026-12-05. The 83 actions in `src/Actions/` stay `.js` (decided 2026-12-05, see Phase 6).
 - `bun run typecheck` checks `.ts` with `strict` on, `.js` loosely, and the 15 settings sources
   against their types (`nr-settings.yaml` joined them on 2026-12-05). The baseline is 322 errors
-  on `feature/phase6-fixes` after the shadowed `draft` round (`typecheck-findings.md`
+  on `dev` after the shadowed `draft` round (PR #21) (`typecheck-findings.md`
   groups them): 294 in tests, 19 checker limitations, 2 real-bug candidates and 7 that depend on
   Drafts behaviour. It was 326 after the fix round for the last 28 scripts, 368 after the BVR message types round, 372 after the remaining scripts round, 228 after the BVR module fix round, 290 after the BVR module round, 216 after
   the shared libraries fix round and 233 after their conversion. The 226 recorded on 2026-12-04 split as 169, 50, 0,
@@ -145,7 +146,7 @@ Three limits to keep in view:
    the findings that needed no owner answer were fixed the same day, and the rest after the
    owner's answers (see "Decided on 2026-12-05"). Everything else under `src/Scripts/` followed
    the same day (PR #20). Open from it, in order:
-   - [x] **BVR message types** (owner, 2026-12-05; done the same day on `feature/phase6-fixes`):
+   - [x] **BVR message types** (owner, 2026-12-05; done the same day, PR #21):
      delete the `system` type and `SystemMessage`, which was a way to test attendance before the
      dry run existed, and name an unknown type in the error; make email work for game reports as
      text does; require a subject on every email. A message preview inside the Attendance Dry Run
@@ -153,7 +154,7 @@ Three limits to keep in view:
      requires `subjectLine`, so the settings check rejects either mistake. At run time the same
      mistakes give one error naming the team and the message, and nothing is sent.
    - [x] **Default fixes and neutral rewrites for the last 28 scripts** (2026-12-05, on
-     `feature/phase6-fixes`), listed in `typecheck-findings.md`. The owner confirmed that
+     PR #21), listed in `typecheck-findings.md`. The owner confirmed that
      `save()` in `AuthorUpdate` and `BeyondTheBook` only saves, so their actions now load the
      draft once. The owner set `workspaceName: Query Letters` for `QueryLetter` in
      `nr-settings.yaml` (`601bc2b`), so that setting is now used. It stays optional, because

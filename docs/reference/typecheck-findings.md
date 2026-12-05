@@ -300,7 +300,7 @@ in `AuthorUpdate`, `BeyondTheBook`, `fastmail` and `PushoverAlert`. Added: 3 rea
 checker limitations and 107 test fakes, each under "Remaining scripts (2026-12-05)" in its group
 below. No behaviour changed and no flow recording moved.
 
-Updated 2026-12-05 (BVR message types, `feature/phase6-fixes`): 368 errors in 331 entries, the
+Updated 2026-12-05 (BVR message types, PR #21): 368 errors in 331 entries, the
 4 BVR message real-bug candidates cleared and none added, after the owner's answers. The `system`
 message type and `SystemMessage` are deleted. A message's type in `bvr.d.ts` is `"text" | "email"`,
 and an email message requires `subjectLine`, so the settings check rejects an unknown type or an
@@ -313,7 +313,7 @@ names, as `TextMessage` does, so an email game report is sent whole. New tests, 
 7944170: `messages-test.js`, the "game report messages" section of `edit-game-test.js` and the
 real-factory section of `attendance-form-test.js`. No flow recording moved.
 
-Updated 2026-12-05 (last scripts fix round, `feature/phase6-fixes`): 326 errors in 289 entries.
+Updated 2026-12-05 (last scripts fix round, PR #21): 326 errors in 289 entries.
 The 3 real-bug candidates and the 39 checker limitations from the remaining scripts round are
 cleared and none added. A template file that cannot be read now gives one error naming the
 template and a quiet stop in `BearSender`, `ShortLinks` and `QueryLetter`, before anything is
@@ -334,7 +334,7 @@ and non-list tag field cases, the save and load counts in `template-cancel-test.
 missing reply cases in `fastmail-test.js`, and `scripts/update-drafts-types.test.ts`. No flow
 recording moved.
 
-Updated 2026-12-05 (shadowed `draft` round, `feature/phase6-fixes`): 322 errors in 285 entries.
+Updated 2026-12-05 (shadowed `draft` round, PR #21): 322 errors in 285 entries.
 The 4 `const draft` checker limitations in Author Update and Beyond the Book are cleared and none
 added. The locals are now `authorUpdate` and `beyondTheBook`: a top-level `const draft` hid the
 Drafts global from every library the run loaded, and the new lint rule
