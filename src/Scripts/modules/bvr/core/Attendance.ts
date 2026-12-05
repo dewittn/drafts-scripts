@@ -187,7 +187,14 @@ class Attendance {
       : this.absencesMsgConfig;
     if (msgConfig == undefined || dryRun) return true;
 
-    const message = meesageFactory(msgConfig);
+    const messageName = this.noOneAbsent ? "noAbsences" : "absences";
+    const built = meesageFactory(msgConfig, `${this.teamName}'s attendance message "${messageName}"`);
+    if ("problem" in built) {
+      this.bvr.ui.displayAppMessage("error", built.problem);
+      return false;
+    }
+
+    const message = built.message;
     message.compose(this.names);
 
     if (message.send() == false) {

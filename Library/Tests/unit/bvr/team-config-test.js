@@ -13,6 +13,7 @@ const staff = new Staff({
   ATT: { email: "attendance@example.com" },
 });
 
+/** @type {LevelSettings} */
 const level = {
   attendance: {
     absences: { type: "text", recipients: ["AA", "BB"], bodyText: "Absent from [[team_name]]: " },

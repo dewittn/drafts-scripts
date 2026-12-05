@@ -300,9 +300,22 @@ in `AuthorUpdate`, `BeyondTheBook`, `fastmail` and `PushoverAlert`. Added: 3 rea
 checker limitations and 107 test fakes, each under "Remaining scripts (2026-12-05)" in its group
 below. No behaviour changed and no flow recording moved.
 
+Updated 2026-12-05 (BVR message types, `feature/phase6-fixes`): 368 errors in 331 entries, the
+4 BVR message real-bug candidates cleared and none added, after the owner's answers. The `system`
+message type and `SystemMessage` are deleted. A message's type in `bvr.d.ts` is `"text" | "email"`,
+and an email message requires `subjectLine`, so the settings check rejects an unknown type or an
+email without a subject. `meesageFactory()` takes the message's origin and returns the message or
+the problem; `Attendance` and `Game` show the problem as one error naming the team and the message
+(attendance `absences` or `noAbsences`, or game report message 1, 2 ...) and stop before anything
+is sent. A game report checks all its messages before it sends any, and Edit Game stops after the
+error when it re-sends them. `EmailMessage.compose()` fills the subject and body when there are no
+names, as `TextMessage` does, so an email game report is sent whole. New tests, each failing on
+7944170: `messages-test.js`, the "game report messages" section of `edit-game-test.js` and the
+real-factory section of `attendance-form-test.js`. No flow recording moved.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
-| Real-bug candidates | 9 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, which wait on the owner. The remaining scripts of 2026-12-05 brought 3 |
+| Real-bug candidates | 5 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50; 1 is left. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3 |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
 | Checker limitations in source | 62 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 were rewritten in its fix round; 39 from the remaining scripts of 2026-12-05) |
@@ -376,16 +389,9 @@ Author Update prompt no longer makes `.draft` throw. One is left.
 
 ### BVR module (2026-12-05)
 
-The fix round of 2026-12-05 left these four for the owner. All four come from message types no
-settings source uses today: every attendance and game report message in `levels/*.yaml` and
-`teams.yaml` is `type: text`. `team-config-test.js` builds an
-email attendance message, so email is meant to work.
-
-| Errors | Where | What goes wrong | Owner question |
-|--------|-------|-----------------|----------------|
-| 1 | `Game.ts:596`, `message.compose()` | Game report messages are composed with no names. A `system` message (or a misspelled type, which falls through to `system`) reads `names.length` and throws | Should a game report message ever be a `system` preview? Default: no; drop the `system` type and report an unknown type by name |
-| 2 | `email_message.ts:53,54`, `mail.subject` and `mail.body` | `EmailMessage.compose()` returns early when there are no names, so an email game report message, which always has none, is sent with no subject and no body | Should game report messages support email? Default: yes; build the subject and body with no names, as `TextMessage` does |
-| 1 | `email_message.ts:71`, `subjectLine` | An email message with no `subjectLine` in its settings gets the subject "undefined" or none | Is a subject line required for every email message? Default: yes; require it in the settings type when `type` is email |
+All four fixed after the owner's answers of 2026-12-05: the `system` type is gone, email game
+reports get their subject and body, and every email requires a subject line. See the update note
+under Error counts.
 
 ### Remaining scripts (2026-12-05)
 

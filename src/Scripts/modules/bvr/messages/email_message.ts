@@ -1,9 +1,9 @@
 class EmailMessage {
-  declare msgConfig: MessageConfig;
+  declare msgConfig: EmailMessageConfig;
   declare messageText: string | undefined;
   declare subjectLine: string | undefined;
 
-  constructor(msgConfig: MessageConfig) {
+  constructor(msgConfig: EmailMessageConfig) {
     this.msgConfig = msgConfig;
     this.messageText;
     this.subjectLine;
@@ -13,7 +13,7 @@ class EmailMessage {
     return this.msgConfig.attendanceDraft;
   }
 
-  get subjectLineTemplate(): string | undefined {
+  get subjectLineTemplate(): string {
     return this.msgConfig.subjectLine;
   }
 
@@ -38,9 +38,7 @@ class EmailMessage {
     return this.msgConfig.msgTemplateTag;
   }
 
-  compose(names?: string[]): void {
-    if (names == undefined || names.length == 0) return;
-
+  compose(names: string[] = []): void {
     const { bodyText, subjectLine } = this.#processTemplateText();
     this.messageText = `${bodyText}${this.#flattenNames(names)}`;
     this.subjectLine = subjectLine;
@@ -50,14 +48,13 @@ class EmailMessage {
     const mail = Mail.create();
     mail.toRecipients = this.toRecipients;
     if (this.ccRecipients != undefined) mail.ccRecipients = this.ccRecipients;
-    mail.subject = this.subjectLine;
-    mail.body = this.messageText;
+    mail.subject = this.subjectLine ?? "";
+    mail.body = this.messageText ?? "";
 
     return mail.send();
   }
 
-  #flattenNames(names: string[] | undefined): string {
-    if (names == undefined) return "";
+  #flattenNames(names: string[]): string {
     return names.map((name) => `- ${name}\n`).join("");
   }
 

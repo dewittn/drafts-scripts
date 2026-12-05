@@ -44,7 +44,7 @@ class GameEditor {
     const recordOutcome = this.#season.rebuildRecordWith(game, oldRow);
     notes.push(...this.#recordNotes(recordOutcome));
 
-    if (game.submitted) this.#correctSubmission(settings);
+    if (game.submitted && !this.#correctSubmission(settings)) return;
 
     this.#ui.displayAppMessage(this.#editMessageType(recordOutcome, notes), [...changes, ...notes].join(" "));
   }
@@ -141,14 +141,14 @@ class GameEditor {
     return "success";
   }
 
-  #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }: BVRUISections["editGame"]): void {
+  #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }: BVRUISections["editGame"]): boolean {
     const game = this.#game;
-    if (game.msgSettings != undefined && this.#ui.yesNoPrompt({ ...resendTextsPrompt }) == "yes") {
-      game.sendMessages();
-    }
-    if (game.googleFormSettings == undefined || game.googleFormSettings.length == 0) return;
-    if (this.#ui.yesNoPrompt({ ...reviewFormsPrompt }) != "yes") return;
+    const resend = game.msgSettings != undefined && this.#ui.yesNoPrompt({ ...resendTextsPrompt }) == "yes";
+    if (resend && !game.sendMessages()) return false;
+    if (game.googleFormSettings == undefined || game.googleFormSettings.length == 0) return true;
+    if (this.#ui.yesNoPrompt({ ...reviewFormsPrompt }) != "yes") return true;
 
     game.resolveGoogleForms().forEach((gform) => game.submitGoogleForm({ ...gform, postData: false }));
+    return true;
   }
 }

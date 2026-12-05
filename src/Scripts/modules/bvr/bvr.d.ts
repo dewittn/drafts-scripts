@@ -31,21 +31,37 @@ type BVRSettingsFile = Settings & BVRSettings;
 
 type TemplateTags = Record<string, unknown>;
 
-interface MessageSettings {
-  type: string;
+interface MessageBaseSettings {
   recipients: string[];
   ccRecipients?: string[];
   bodyText: string;
+}
+
+interface TextMessageSettings extends MessageBaseSettings {
+  type: "text";
   subjectLine?: string;
 }
 
-interface MessageConfig extends MessageSettings {
+interface EmailMessageSettings extends MessageBaseSettings {
+  type: "email";
+  subjectLine: string;
+}
+
+type MessageSettings = TextMessageSettings | EmailMessageSettings;
+
+interface MessageContext {
   templateTags?: TemplateTags;
   msgTemplateTag?: string;
   attendanceDraft?: Draft;
 }
 
-type BVRMessage = SystemMessage | TextMessage | EmailMessage;
+type MessageConfig = MessageSettings & MessageContext;
+
+type EmailMessageConfig = EmailMessageSettings & MessageContext;
+
+type BVRMessage = TextMessage | EmailMessage;
+
+type BuiltMessage = { message: BVRMessage } | { problem: string };
 
 interface TeamData {
   id: string;
