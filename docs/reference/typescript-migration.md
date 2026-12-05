@@ -429,7 +429,7 @@ Notes on estimate:
 | 3. Guardrails | ~5-8 hrs | | |
 | 4. `src/` restructure | ~1.5-3 hrs | ~1 hr | Agent session, 2026-12-04. Files moved as `.js`; the build copies them, so the gate was a byte comparison |
 | 5. Core types | ~4-6 hrs | ~4 hrs | Agent session, 2026-12-04, including the fix rounds from the owner questions and the settings check. Merged the same day |
-| 6. Remaining types | ~4-6 hrs | | |
+| 6. Remaining types | ~4-6 hrs | ~2 hrs so far | Agent session, 2026-12-05: the BVR line (`Season`, `PracticePlan`, `Game`, `Attendance`), its three fix rounds and two roster date fixes from the user's Drafts test. Merged the same day (PR #18). The Content Pipeline documents, `NocoDB` and `CloudFS` round started after it |
 | 7. Test infra | ~1.5-3 hrs | | |
 | **Total** | **~21-33 hrs** | | |
 
@@ -884,7 +884,9 @@ scope, so its JSDoc types and calls resolve. In `Library/Tests` one call is miss
 `edit-game-test.js:238` calls `team.season.recordRow()` on a fake team the test casts to `any`,
 which nothing can resolve. The gate passes.
 
-- [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`
+- [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`. The stock
+  language service check passed on 2026-12-05 (above), so what is left is the user's install on
+  each machine and this one confirming call through the plugin
 - [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
   it and type the missing dependencies first
 - [ ] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
