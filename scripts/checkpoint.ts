@@ -8,7 +8,8 @@ const docsOnlyPaths = ["docs/", ".claude/", "types/"];
 const isRuntimeFile = (file: string) =>
   !docsOnlyPaths.some((prefix) => file.startsWith(prefix)) && !(file.endsWith(".md") && !file.includes("/"));
 
-const reachesDrafts = (file: string) => file.startsWith("Library/") && !file.startsWith("Library/Tests/");
+const reachesDrafts = (file: string) =>
+  file.startsWith("src/") || (file.startsWith("Library/") && !file.startsWith("Library/Tests/"));
 
 const isFix = (commit: Commit) => /🐛|🚑/u.test(commit.subject);
 

@@ -9,7 +9,7 @@ A commit has settled when:
 1. it is at least 3 days old (committer date), and
 2. every later fix (a 🐛 or 🚑 commit) that changed one of the same Drafts files within 3 days of it has settled too.
 
-Drafts files are everything under `Library/` except `Library/Tests/`. Later work that isn't a fix never holds a commit back, and neither do tooling files such as `scripts/typecheck-baseline.json`, because they can't repair anything in Drafts. This relies on fixes carrying the right gitmoji.
+Drafts files are everything under `src/`, which the build turns into the scripts and actions Drafts runs, and everything under `Library/` except `Library/Tests/`. Later work that isn't a fix never holds a commit back, and neither do tooling files such as `scripts/typecheck-baseline.json`, because they can't repair anything in Drafts. This relies on fixes carrying the right gitmoji.
 
 Main can only move to the end of an unbroken run of settled commits, because it fast-forwards along dev's history. Docs-only commits (`docs/`, `.claude/`, `types/`, top-level `.md`) settle at once. A merged PR counts as one commit, dated when it landed on dev.
 
