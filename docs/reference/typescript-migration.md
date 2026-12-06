@@ -208,10 +208,6 @@ Three limits to keep in view:
    for each round: on 2026-12-05 a builder ran out of context in its fifth round and left a
    half-edited tree.
 5. **Small things left open on 2026-12-05:**
-   - The LSP plugin is installed on the user's Mac. In a new session, ask the `LSP` tool for
-     references to `BVR.pinDraft` and expect `Attendance`, `PracticePlan`, `SeasonEditor` and
-     `SeasonSetup`. If it passes, tick the two boxes under "Add the LSP plugin" and add the tool
-     to `drafts-change-workflow` section 2, beside `grep`.
    - Not yet run by the user in Drafts after 2026-12-05's changes: Record Attendance then
      Submit Game Report on a normal day (message types), Edit Season and Start New Season on an
      existing season, and one Send to Bear. All are simulator-tested.
@@ -274,11 +270,6 @@ pushed.
 4. **The actions audit's eight questions** (`actions-audit.md`, section 8), each with its own
    default. The one that unlocks the rest is question 7: build the read-only action-log probe,
    since the export holds no usage data.
-6. **Live type errors in the editor.** The plan held the LSP's live diagnostics back until the
-   baseline shrank. It is at 26. Default: switch them on. Separately, the `BVR.pinDraft`
-   references check in item 5 below still has not run: the session of 2026-12-05 had no `LSP`
-   tool.
-
 7. **A blank override in `teams.yaml`: answered 2026-12-06.** The change stays: a blank keeps
    the level's default. The owner used blanks for convenience, so a team with no welcome letter
    or practice plan would not break, and now that settings are type checked a blank should not
@@ -323,6 +314,10 @@ pushed.
    Items to Pack's logic into a module with no change in behaviour. Items to Pack's "Modify
    first" opens the new packing list in the editor. That last one is now a project rule in
    `drafts-change-workflow` section 3: an action that makes a new draft opens it.
+
+Answered and closed: question 6. The owner installed the `typescript-lsp` plugin on 2026-12-06
+with live diagnostics on, and the `BVR.pinDraft` references check passed (see "Add the LSP
+plugin"). If the diagnostics prove noisy, `/plugin disable typescript-lsp` turns them off.
 
 Answered and closed: question 5. The four files in `.claude/prompts/` were deleted on
 2026-12-06. An earlier agent wrote them in October 2025 as task briefs; Claude Code never
@@ -1104,10 +1099,10 @@ scope, so its JSDoc types and calls resolve. In `Library/Tests` one call is miss
 `edit-game-test.js:238` calls `team.season.recordRow()` on a fake team the test casts to `any`,
 which nothing can resolve. The gate passes.
 
-- [ ] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft`. The stock
+- [x] Install the plugin and ask its `LSP` tool for references to `BVR.pinDraft` (2026-12-06: the plugin was not installed until then, only the language server binary; the owner installed it and the check passed, see the next box). The stock
   language service check passed on 2026-12-05 (above), so what is left is the user's install on
   each machine and this one confirming call through the plugin
-- [ ] Keep it if the answer includes `Attendance` and `PracticePlan`. Otherwise `/plugin disable`
+- [x] Keep it if the answer includes `Attendance` and `PracticePlan` (2026-12-06: `Attendance`, `PracticePlan`, `SeasonEditor` and `SeasonSetup`, matching `git grep`. The first query after the server started returned only the definition; the second was complete. Kept, with live diagnostics on). Otherwise `/plugin disable`
   it and type the missing dependencies first
 - [x] Decide what to do with `Library/Actions/`: each action runs in its own scope, but a
   language server puts them in one, so their shared top-level names (`const team`) clash.
@@ -1123,7 +1118,7 @@ which nothing can resolve. The gate passes.
   `src/Scripts` into modules, so `Team` did not resolve. Kept as `.js`, the actions appear in
   references today (`Team.takeAttendance`, `ContentPipeline.addDocToPipeline`,
   `EmailSender.send`)
-- [ ] Update `drafts-change-workflow` section 2 to use the `LSP` tool alongside `grep`
+- [x] Update `drafts-change-workflow` section 2 to use the `LSP` tool alongside `grep` (2026-12-06)
 
 **Gate**: references to a method reached through BVR dependencies come back complete.
 
