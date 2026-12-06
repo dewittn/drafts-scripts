@@ -333,8 +333,8 @@ class Team {
     teamNotes.every((note) => this.#processNote(note));
   }
 
-  startNewSeason(): void {
-    this.season.startNewSeason();
+  startNewSeason(options?: Parameters<Season["startNewSeason"]>[0]): void {
+    this.season.startNewSeason(options);
   }
 
   editSeason(): void {

@@ -88,6 +88,95 @@ function bvrTeam(teamID: string, { ui = mockBVRUI(), bvr = {}, season = {}, file
   return team;
 }
 
+const seasonTeamFilePath = "../Tests/fixtures/bvr/team-file.json";
+
+class SeasonRecordingTemplate extends RecordingTemplate {
+  constructor(settings: CPTemplateSettings) {
+    super(settings);
+    this.draftID = settings.templateFile == "bvr/attendance.md" ? "NEW-ROSTER-DRAFT" : "NEW-RECORD-DRAFT";
+    this.draft = { uuid: this.draftID, content: "" };
+  }
+}
+
+function seasonTeamFile(): TeamFile & SavedFile {
+  return savable(DataFile.load(seasonTeamFilePath));
+}
+
+type SeasonTestBVR = {
+  ui: MockUI;
+  globalTags: TemplateTags;
+  staff: Staff;
+  pinned: string[];
+  pinDraft(workingDraft: { uuid: string }): void;
+  teamFilePath: () => string;
+  formatDateYMD(date: Date): string;
+  formatDateMDY?: () => string;
+};
+
+function seasonTestBVR(teamFilePath: string, ui: MockUI = mockBVRUI()): SeasonTestBVR {
+  const pad = (value: number) => `${value}`.padStart(2, "0");
+  return {
+    ui,
+    globalTags: {},
+    staff: new Staff({ AG: { cell: "555-0101" }, HM: { cell: "555-0102" }, WK: { cell: "555-0103" }, AN: { cell: "555-0104" } }),
+    pinned: [],
+    pinDraft(workingDraft) {
+      this.pinned.push(workingDraft.uuid);
+    },
+    teamFilePath: () => teamFilePath,
+    formatDateYMD: (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+  };
+}
+
+function seasonTestTeam(bvr: SeasonTestBVR, overrides: Record<string, unknown> = {}): any {
+  if (typeof Season == "undefined") require("modules/bvr/core/Season.js");
+  const team: any = {
+    id: "test-team",
+    name: "Test Team",
+    abbr: "TT",
+    startDate: "2026-08-31",
+    seasonName: "fall",
+    defaultTag: "bvr/test",
+    linksFile: null,
+    formNames: ["varsity-score-report"],
+    defaultRecipients: { attendance: ["AG", "HM"], gameReport: ["AG", "WK"] },
+    defaultCoaches: { head: "AG", assistants: ["HM"] },
+    attendanceDraftID: undefined,
+    form: (name: string) => ({ name, title: name == "varsity-score-report" ? "Varsity score report" : "MS score report" }),
+    gameReportSettings: {
+      googleFormSettings: [
+        { name: "ms-score-report", title: "MS score report", postData: true, fields: [] },
+        { name: "varsity-score-report", title: "Varsity score report", postData: false, fields: [] },
+      ],
+    },
+    dependencies: null,
+    season: null,
+    ...overrides,
+  };
+  Object.defineProperty(team, "gblTmplSettings", {
+    get() {
+      return {
+        teamName: team.name,
+        teamAbbr: team.abbr,
+        defaultDraftTags: [team.defaultTag],
+        globalTemplateTags: {},
+        teamTemplateTags: {},
+        currentSeasonID: team.season.currentSeasonID,
+        currentSeasonLabel: team.season.currentSeasonLabel,
+      };
+    },
+  });
+  team.dependencies = {
+    bvr,
+    team,
+    tmplSettings: { seasonRecord: { templateFile: "bvr/game-season-record.md" }, attendance: { templateFile: "bvr/attendance.md" } },
+  };
+  team.season = new Season(team.dependencies);
+  team.linksFile = savable({ schemaVersion: 1, terms: {} });
+  team.season.formLinks = new FormLinkStore(team.linksFile);
+  return team;
+}
+
 const oneHour = 60 * 60 * 1000;
 
 type CalendarEventOptions = {

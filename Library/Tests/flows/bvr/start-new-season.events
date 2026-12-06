@@ -1,0 +1,13 @@
+run: Start New Season
+workspace: BVR
+prompt: Start New Season
+    message: Start with the year, then any name, such as 2026-winter for a winter sport. Leave Name blank to use the season's, such as 2026 Winter. The last day is saved only when the switch is on.
+    fields: seasonID (textField), label (textField), startDate (datePicker), hasEndDate (switch), endDate (datePicker), form:varsity-score-report (textField), attendance (textField), gameReport (textField), headCoach (textField), assistantCoaches (textField), ccStaff (textField), roster (label), newRoster (switch)
+    buttons: Start Season
+file: write /Library/Data/bvr/formLinks.json
+template: left [[BVR Coaching]] as typed [not verified in Drafts]
+draft: update Season Record: FU Winter Fixture (0-0-0)
+file: write /Library/Data/bvr/teams/fixture-us.json
+message(success): Season record draft created.
+file: write /Library/Data/bvr/teams/fixture-us.json
+script end: Start New Season

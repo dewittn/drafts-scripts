@@ -349,8 +349,14 @@ interface BVRUISections {
   };
   recordDate: { count: number; daysBack: number; button: string; menuSettings: MenuPrompt };
   getDateFromPrompt: { menuSettings: MenuPrompt };
-  startNewSeason: { seasonIDField: MenuItem; startDateField: MenuItem; menuSettings: MenuPrompt };
-  editSeason: {
+  startNewSeason: {
+    seasonIDField: MenuItem;
+    noRosterText: string;
+    menuSettings: MenuPrompt;
+    messages: Record<"alreadyCurrent" | "madeCurrent" | "completed" | "shownLinksSkipped", string>;
+    dryRun: PromptText & Record<"roster" | "keepRoster" | "newRoster" | "existingSeason", string>;
+  };
+  seasonForm: {
     labelField: MenuItem;
     startDateField: MenuItem;
     hasEndDateField: MenuItem;
@@ -363,12 +369,14 @@ interface BVRUISections {
     ccStaffField: MenuItem;
     rosterLabel: MenuItem;
     newRosterField: MenuItem;
+    wording: SeasonFormWording;
+  };
+  editSeason: {
+    noRosterText: string;
     menuSettings: MenuPrompt;
     startDateWarning: PromptText;
     clearLinksPrompt: PromptText;
   };
-  recipientsPrompt: { attendanceField: MenuItem; gameReportField: MenuItem; menuSettings: MenuPrompt };
-  attendanceDraftPrompt: { menuSettings: MenuSettings };
   formURLPrompt: { urlField: MenuItem; menuSettings: MenuSettings };
   recordOpponent: { textField: MenuItem; menuSettings: MenuPrompt };
   getLocationFromPrompt: { menuSettings: MenuPrompt };
@@ -597,18 +605,45 @@ interface ActiveTeam {
   store: TeamFileStore;
 }
 
-interface NewSeasonDetails {
-  seasonID: string;
-  startDate: string;
+type SeasonFormWording = Record<
+  "teamDefault" | "sharedLink" | "rosterDraft" | "rosterDraftGone" | "none" | "notALink" | "unknownInitials",
+  string
+>;
+
+type SeasonFormEntry = Pick<SeasonData, "startDate" | "endDate" | "formURLs" | "recipients" | "coaches" | "ccStaff" | "attendanceDraftID">;
+
+interface SeasonFormSeed {
+  entry: SeasonFormEntry;
+  label: string;
+  term: string | undefined;
+  noRosterText: string;
 }
 
-interface SeasonEditAnswers extends RecipientFields, CoachFields {
-  [formField: `form:${string}`]: string | undefined;
+type FormFieldName = `form:${string}`;
+
+interface SeasonFormAnswers extends RecipientFields, CoachFields {
+  [formField: FormFieldName]: string | undefined;
   label?: string;
   startDate: Date;
   hasEndDate: boolean;
   endDate: Date;
   ccStaff?: string;
+  newRoster: boolean;
+}
+
+interface NewSeasonAnswers extends SeasonFormAnswers {
+  seasonID?: string;
+}
+
+interface SeasonFormValues {
+  label: string;
+  startDate: string;
+  endDate: string | null;
+  recipients: SeasonRecipients | null;
+  coaches: SeasonCoaches | null;
+  ccStaff: string[] | null;
+  links: FormURLs;
+  blankForms: string[];
   newRoster: boolean;
 }
 

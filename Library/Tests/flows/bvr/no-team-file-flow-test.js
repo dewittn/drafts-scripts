@@ -4,7 +4,6 @@ require("../Tests/fixtures/bvr-sim.js");
 const test = new TestAssertions("A team with no team file in the simulator");
 
 const teamFilePath = "/Library/Data/bvr/teams/fixture-us.json";
-const startNewSeason = { "Start New Season": { file: "bvr/start-new-season.js" } };
 
 test.section("Create Practice Plan");
 
@@ -21,11 +20,9 @@ test.section("Start New Season");
 
 const startSim = bvrSimulation(
   {
-    "Start New Season": { button: "start", fields: { seasonID: "2026-fall", startDate: new Date(2026, 8, 7) } },
-    "Varsity score report form": { button: "save", fields: { url: "" } },
-    "Who Gets Messages": { button: "save", fields: { attendance: "", gameReport: "AG, AH" } },
+    "Start New Season": { button: "start", fields: { seasonID: "2026-fall", startDate: new Date(2026, 8, 7), gameReport: "HC" } },
   },
-  { withoutFiles: [teamFilePath], actions: startNewSeason },
+  { withoutFiles: [teamFilePath] },
 );
 startSim.run("Start New Season", "SIM-ATTENDANCE-FU");
 const created = JSON.parse(startSim.readFile(teamFilePath) ?? "{}");

@@ -6,6 +6,7 @@
       "name": "Fixture US",
       "abbr": "FU",
       "sport": "ultimate",
+      "season": "fall",
       "defaultTag": "bvr/fixture/us",
       "attendance": {
         "formTeam": "Fixture Varsity"

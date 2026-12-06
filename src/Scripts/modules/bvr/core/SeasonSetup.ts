@@ -1,15 +1,18 @@
 if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
 if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
-if (typeof TeamConfig == "undefined") require("modules/bvr/utils/TeamConfig.js");
+if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
+if (typeof SeasonForm == "undefined") require("modules/bvr/core/SeasonForm.js");
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 
 class SeasonSetup {
   #season: Season;
   #tmplSettings: TeamTemplateSettings;
+  #form: SeasonForm;
 
   constructor(season: Season, tmplSettings: TeamTemplateSettings) {
     this.#season = season;
     this.#tmplSettings = tmplSettings;
+    this.#form = new SeasonForm(season);
   }
 
   static askUpToThreeTimes<Answer>(ask: (previous: Answer | undefined) => Answer | undefined, isAccepted: (answer: Answer) => boolean): Answer | undefined {
@@ -43,29 +46,25 @@ class SeasonSetup {
     return this.#season.seasonFormLinks;
   }
 
+  get #messages(): BVRUISections["startNewSeason"]["messages"] {
+    return this.#ui.settings("startNewSeason").messages;
+  }
+
   // **********************
   // Public Functions
   // **********************
 
-  start(): void {
+  start({ dryRun = false }: { dryRun?: boolean } = {}): void {
     if (!Template.available(this.#season.tmplSettingsSeasonRecord.templateFile, this.#tmplSettings.attendance.templateFile)) return;
-    const details = this.#promptForNewSeason();
-    if (details == undefined) return;
+    const answers = this.#promptForNewSeason();
+    if (answers == undefined) return;
 
-    const existing = this.#store.seasonFor(details.seasonID);
-    if (existing != undefined) return this.#completeExistingSeason(details, existing);
-    const rosterBefore = this.#team.attendanceDraftID;
-    const label = TeamFileStore.seasonLabel(details.seasonID);
-    const formURLs = this.#promptForMissingLinks(details.seasonID, {}, label);
-    const recipients = this.#promptForRecipients(this.#team.defaultRecipients);
-    this.#store.addSeason(details.seasonID, {
-      startDate: details.startDate,
-      formURLs,
-      recipients: recipients == undefined ? null : recipients,
-    });
-    this.#store.setCurrentSeason(details.seasonID);
-    this.#createSeasonRecordDraft();
-    this.#settleAttendanceDraft(details.seasonID, rosterBefore, label);
+    const seasonID = this.#typedSeasonID(answers);
+    const values = this.#form.read(answers);
+    const existing = this.#store.seasonFor(seasonID);
+    if (dryRun) return this.#showDryRun(seasonID, values, existing);
+    if (existing != undefined) return this.#completeExistingSeason(seasonID, values, existing);
+    this.#addSeason(seasonID, values);
   }
 
   createAttendanceDraft(seasonLabel: string | null): Template {
@@ -80,48 +79,49 @@ class SeasonSetup {
     return roster;
   }
 
-  draftTitle(draftID: string): string {
-    const found = typeof Draft == "undefined" ? undefined : Draft.find(draftID);
-    return found?.displayTitle || "the current roster draft";
-  }
-
-  reportUnknownInitials(...lists: InitialsLists[]): boolean {
-    const initials = lists.flatMap((list) => Object.values(list)).flat().filter((value) => value != undefined);
-    const unknown = this.#bvr.staff.unknown([...new Set(initials)]);
-    if (unknown.length == 0) return false;
-    this.#ui.displayAppMessage("info", `No one in staff.yaml.tpl has the initials ${unknown.join(", ")}. Check them and try again.`);
-    return true;
-  }
-
   // **********************
   // Starting a season
   // **********************
 
-  #completeExistingSeason({ seasonID, startDate }: NewSeasonDetails, entry: SeasonData): void {
+  #addSeason(seasonID: string, values: SeasonFormValues): void {
+    const rosterBefore = this.#team.attendanceDraftID;
+    const label = this.#seasonLabel(seasonID, values);
+    const newLinks = this.#changedLinks(seasonID, this.#withoutShownLinks(seasonID, values.links));
+    const { startDate, endDate, recipients, coaches, ccStaff } = values;
+    this.#store.addSeason(seasonID, {
+      label, startDate, endDate, recipients, coaches, ccStaff,
+      formURLs: this.#placeLinks(seasonID, {}, newLinks),
+    });
+    this.#store.setCurrentSeason(seasonID);
+    this.#createSeasonRecordDraft();
+    this.#settleAttendanceDraft(seasonID, this.#keptRoster(rosterBefore, values), label);
+  }
+
+  #completeExistingSeason(seasonID: string, values: SeasonFormValues, entry: SeasonData): void {
     const wasCurrent = this.#season.currentSeasonID == seasonID;
     const hadDraft = Boolean(entry.seasonRecordDraftID);
     const filledStartDate = !entry.startDate;
     this.#links.liftSeasonLinks(seasonID);
     const savedURLs = entry.formURLs || {};
-    const newURLs = this.#promptForMissingLinks(seasonID, savedURLs, entry.label || seasonID);
+    const missingLinks = this.#missingLinks(seasonID, savedURLs, this.#withoutShownLinks(seasonID, values.links));
+    const newURLs = this.#placeLinks(seasonID, savedURLs, missingLinks);
     const addedURLs = Object.keys(newURLs).length > 0;
 
     const fields: Partial<SeasonData> = {};
-    if (filledStartDate) fields.startDate = startDate;
+    if (filledStartDate) fields.startDate = values.startDate;
     if (addedURLs) fields.formURLs = { ...savedURLs, ...newURLs };
     this.#store.updateSeason(seasonID, fields);
     const rosterBefore = this.#team.attendanceDraftID;
     const needsRoster = !entry.attendanceDraftID;
     this.#store.setCurrentSeason(seasonID);
+    if (!hadDraft || needsRoster) this.#ui.displayAppMessage("info", BVRUtilities.fill(this.#messages.completed, { season: seasonID }));
     if (!hadDraft) this.#createSeasonRecordDraft();
-    if (needsRoster) this.#settleAttendanceDraft(seasonID, rosterBefore, entry.label || seasonID);
+    if (needsRoster) this.#settleAttendanceDraft(seasonID, this.#keptRoster(rosterBefore, values), entry.label || seasonID);
     if (!hadDraft || needsRoster) return;
 
     if (!wasCurrent || filledStartDate || addedURLs) this.#store.save();
-    const message = wasCurrent
-      ? `${this.#season.teamName} already has a ${seasonID} season.`
-      : `${seasonID} is now the current season. It already had a season record draft.`;
-    return this.#ui.displayAppMessage("info", message);
+    const message = wasCurrent ? this.#messages.alreadyCurrent : this.#messages.madeCurrent;
+    return this.#ui.displayAppMessage("info", BVRUtilities.fill(message, { team: this.#season.teamName, season: seasonID }));
   }
 
   #createSeasonRecordDraft(): void {
@@ -135,14 +135,18 @@ class SeasonSetup {
     return this.#ui.displayAppMessage("success", "Season record draft created.");
   }
 
+  #seasonLabel(seasonID: string, values: SeasonFormValues): string {
+    return values.label || TeamFileStore.seasonLabel(seasonID);
+  }
+
   // **********************
   // Season prompt
   // **********************
 
-  #promptForNewSeason(): NewSeasonDetails | undefined {
-    return SeasonSetup.askUpToThreeTimes<NewSeasonDetails>(
-      (previous) => this.#showNewSeasonPrompt(previous ? previous.seasonID : this.#defaultNewSeasonID()),
-      (answer) => this.#isSeasonName(answer.seasonID),
+  #promptForNewSeason(): NewSeasonAnswers | undefined {
+    return SeasonSetup.askUpToThreeTimes<NewSeasonAnswers>(
+      (previous) => this.#showNewSeasonPrompt(previous),
+      (answers) => this.#isSeasonName(this.#typedSeasonID(answers)) && this.#form.initialsAreKnown(answers),
     );
   }
 
@@ -155,19 +159,37 @@ class SeasonSetup {
     return false;
   }
 
-  #showNewSeasonPrompt(initialSeasonID: string): NewSeasonDetails | undefined {
+  #showNewSeasonPrompt(previous: NewSeasonAnswers | undefined): NewSeasonAnswers | undefined {
     const section = this.#ui.settingsCopy("startNewSeason");
-    const { menuSettings, seasonIDField, startDateField } = section;
-    seasonIDField.data.initialText = initialSeasonID;
-    startDateField.data.initialDate = this.#comingMonday();
-    menuSettings.menuItems.push(seasonIDField, startDateField);
+    const { menuSettings, seasonIDField, noRosterText } = section;
+    seasonIDField.data.initialText = previous ? previous.seasonID : this.#defaultNewSeasonID();
+    menuSettings.menuItems.push(seasonIDField, ...this.#form.fields(this.#newSeasonSeed(noRosterText), previous));
 
     const seasonPrompt = this.#ui.buildMenu(menuSettings);
     if (seasonPrompt.show() == false) return undefined;
+    return seasonPrompt.fieldValues as NewSeasonAnswers;
+  }
 
-    const seasonID = `${seasonPrompt.fieldValues[seasonIDField.data.name] || ""}`.trim();
-    const startDate = seasonPrompt.fieldValues[startDateField.data.name];
-    return { seasonID, startDate: this.#bvr.formatDateYMD(startDate) };
+  #newSeasonSeed(noRosterText: string): SeasonFormSeed {
+    const outgoing = this.#season.currentSeasonData;
+    return {
+      entry: {
+        startDate: this.#bvr.formatDateYMD(this.#comingMonday()),
+        endDate: null,
+        formURLs: {},
+        recipients: outgoing?.recipients ?? null,
+        coaches: outgoing?.coaches,
+        ccStaff: outgoing?.ccStaff,
+        attendanceDraftID: this.#team.attendanceDraftID ?? null,
+      },
+      label: "",
+      term: this.#shownTerm(),
+      noRosterText,
+    };
+  }
+
+  #typedSeasonID(answers: NewSeasonAnswers): string {
+    return `${answers.seasonID || ""}`.trim();
   }
 
   #defaultNewSeasonID(): string {
@@ -184,55 +206,53 @@ class SeasonSetup {
   }
 
   // **********************
-  // Form links and recipients
+  // Form links
   // **********************
 
-  #promptForMissingLinks(seasonID: string, seasonURLs: FormURLs, seasonLabel: string): FormURLs {
+  #shownTerm(): string | undefined {
+    return FormLinkStore.termFor(this.#defaultNewSeasonID());
+  }
+
+  #withoutShownLinks(seasonID: string, links: FormURLs): FormURLs {
+    const shownTerm = this.#shownTerm();
+    if (shownTerm == undefined || FormLinkStore.termFor(seasonID) == shownTerm) return links;
+
+    const shown = (formName: string) => this.#links.effective(formName, {}, shownTerm).url;
+    const kept = Object.entries(links).filter(([formName, url]) => url != shown(formName));
+    if (kept.length == Object.keys(links).length) return links;
+
+    const shownLabel = TeamFileStore.seasonLabel(shownTerm);
+    this.#ui.displayAppMessage("info", BVRUtilities.fill(this.#messages.shownLinksSkipped, { shown: shownLabel, season: seasonID }));
+    return Object.fromEntries(kept);
+  }
+
+  #changedLinks(seasonID: string, links: FormURLs): FormURLs {
     const term = FormLinkStore.termFor(seasonID);
-    const missing = this.#team.formNames.filter((formName) => !this.#links.effective(formName, seasonURLs, term).url);
-    const given = this.#promptForFormURLs(missing, seasonLabel);
-    const placed = this.#links.place(term, seasonURLs, given);
+    return Object.fromEntries(Object.entries(links).filter(([formName, url]) => url != this.#links.effective(formName, {}, term).url));
+  }
+
+  #missingLinks(seasonID: string, seasonURLs: FormURLs, links: FormURLs): FormURLs {
+    const term = FormLinkStore.termFor(seasonID);
+    return Object.fromEntries(Object.entries(links).filter(([formName]) => !this.#links.effective(formName, seasonURLs, term).url));
+  }
+
+  #placeLinks(seasonID: string, seasonURLs: FormURLs, links: FormURLs): FormURLs {
+    const placed = this.#links.place(FormLinkStore.termFor(seasonID), seasonURLs, links);
     if (placed.shared.length > 0) this.#season.formLinks.save();
     return placed.season;
-  }
-
-  #promptForFormURLs(formNames: string[], seasonLabel: string): FormURLs {
-    const formURLs: FormURLs = {};
-    for (const formName of formNames) {
-      const url = this.#season.promptForFormURL(formName, seasonLabel);
-      if (url != undefined) formURLs[formName] = url;
-    }
-    return formURLs;
-  }
-
-  #promptForRecipients(current: RecipientLists): SeasonRecipients | null | undefined {
-    const defaults = this.#team.defaultRecipients;
-    const lists = SeasonSetup.askUpToThreeTimes<RecipientLists>(
-      (previous) => this.#showRecipientsPrompt(previous || current, defaults),
-      (typed) => !this.reportUnknownInitials(typed),
-    );
-    return lists == undefined ? undefined : TeamConfig.recipientOverrides(lists, defaults);
-  }
-
-  #showRecipientsPrompt(lists: RecipientLists, defaults: RecipientLists): RecipientLists | undefined {
-    const section = this.#ui.settingsCopy("recipientsPrompt");
-    const { menuSettings, attendanceField, gameReportField } = section;
-    attendanceField.data.initialText = lists.attendance.join(", ");
-    gameReportField.data.initialText = lists.gameReport.join(", ");
-    menuSettings.menuItems.push(attendanceField, gameReportField);
-
-    const recipientsPrompt = this.#ui.buildMenu(menuSettings);
-    if (recipientsPrompt.show() == false) return undefined;
-    return TeamConfig.typedRecipients(recipientsPrompt.fieldValues, defaults);
   }
 
   // **********************
   // Roster draft
   // **********************
 
-  #settleAttendanceDraft(seasonID: string, rosterBefore: string | undefined, seasonLabel: string): void {
-    if (rosterBefore && this.#askKeepRoster(rosterBefore, seasonLabel)) {
-      this.#store.updateSeason(seasonID, { attendanceDraftID: rosterBefore });
+  #keptRoster(rosterBefore: string | undefined, values: SeasonFormValues): string | undefined {
+    return values.newRoster ? undefined : rosterBefore;
+  }
+
+  #settleAttendanceDraft(seasonID: string, keptRoster: string | undefined, seasonLabel: string): void {
+    if (keptRoster) {
+      this.#store.updateSeason(seasonID, { attendanceDraftID: keptRoster });
       this.#store.save();
       return;
     }
@@ -247,14 +267,23 @@ class SeasonSetup {
     );
   }
 
-  #askKeepRoster(draftID: string, seasonLabel: string): boolean {
-    const section = this.#ui.settingsCopy("attendanceDraftPrompt");
-    const { menuSettings } = section;
-    menuSettings.menuMessage = menuSettings.menuMessage
-      .replace("[[roster]]", () => this.draftTitle(draftID))
-      .replace("[[season]]", () => seasonLabel);
-    const rosterPrompt = this.#ui.buildMenu(menuSettings);
-    if (rosterPrompt.show() == false) return true;
-    return rosterPrompt.buttonPressed != "new";
+  // **********************
+  // Dry run
+  // **********************
+
+  #showDryRun(seasonID: string, values: SeasonFormValues, existing: SeasonData | undefined): void {
+    const { dryRun, seasonIDField } = this.#ui.settings("startNewSeason");
+    const page = { menuTitle: dryRun.menuTitle, menuMessage: BVRUtilities.fill(dryRun.existingSeason, { season: seasonID }) };
+    if (existing != undefined) return this.#ui.showPages([page]);
+
+    const keptRoster = this.#keptRoster(this.#team.attendanceDraftID, values);
+    const roster = keptRoster ? BVRUtilities.fill(dryRun.keepRoster, { title: this.#form.draftTitle(keptRoster) }) : dryRun.newRoster;
+    const saved = { ...values, label: this.#seasonLabel(seasonID, values), links: this.#withoutShownLinks(seasonID, values.links) };
+    const lines = [
+      `${seasonIDField.data.label}: ${seasonID}`,
+      ...this.#form.summary(saved),
+      BVRUtilities.fill(dryRun.roster, { choice: roster }),
+    ];
+    this.#ui.showPages([{ ...page, menuMessage: `${dryRun.menuMessage}\n\n${lines.join("\n")}` }]);
   }
 }

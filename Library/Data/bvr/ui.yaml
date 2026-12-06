@@ -121,22 +121,28 @@ startNewSeason:
     data:
       name: seasonID
       label: Season
-  startDateField:
-    type: datePicker
-    data:
-      name: startDate
-      label: First Day
-      options:
-        mode: date
+  noRosterText: The team has no roster draft yet, so a new one is made.
   menuSettings:
     menuTitle: Start New Season
-    menuMessage: "Name the season and pick its first day. Any name works, such as 2026-winter for a winter sport."
+    menuMessage: "Start with the year, then any name, such as 2026-winter for a winter sport. Leave Name blank to use the season's, such as 2026 Winter. The last day is saved only when the switch is on."
     menuItems:
       - type: button
         data:
           name: Start Season
           value: start
-editSeason:
+  messages:
+    alreadyCurrent: "{team} already has a {season} season. Change its details with Edit Season."
+    madeCurrent: "{season} is now the current season. It already had a season record draft. Change its details with Edit Season."
+    completed: "{season} already exists, so only a missing first day, missing links and missing drafts were filled in. Change its other details with Edit Season."
+    shownLinksSkipped: "The form links shown were for {shown}, so they were not saved for {season}."
+  dryRun:
+    menuTitle: "Start New Season: Dry Run"
+    menuMessage: "Nothing was saved. Start New Season would save this:"
+    roster: "Roster draft: {choice}"
+    keepRoster: "keep {title}"
+    newRoster: start a new one
+    existingSeason: "{season} already exists. Start New Season would make it current and fill in only a missing first day, missing links and missing drafts. Change its other details with Edit Season."
+seasonForm:
   labelField:
     type: textField
     data:
@@ -169,7 +175,7 @@ editSeason:
         keyboard: url
         autocorrect: false
         autocapitalization: none
-  attendanceField: &attendanceField
+  attendanceField:
     type: textField
     data:
       name: attendance
@@ -177,7 +183,7 @@ editSeason:
       options:
         autocorrect: false
         autocapitalization: allCharacters
-  gameReportField: &gameReportField
+  gameReportField:
     type: textField
     data:
       name: gameReport
@@ -220,9 +226,19 @@ editSeason:
     data:
       name: newRoster
       label: Start a new roster draft
+  wording:
+    teamDefault: "{text} (team default)"
+    sharedLink: "{text} (shared for {term})"
+    rosterDraft: "Roster draft: {title}"
+    rosterDraftGone: the current roster draft
+    none: none
+    notALink: "The {form} link is not a link, so it was left as it was."
+    unknownInitials: "No one in staff.yaml.tpl has the initials {initials}. Check them and try again."
+editSeason:
+  noRosterText: This season has no roster draft yet.
   menuSettings:
     menuTitle: Edit Season
-    menuMessage: "Change this season's name, dates, or form links. The last day is saved only when the switch is on."
+    menuMessage: "Change this season's name, dates, form links, who gets messages, coaches, or roster draft. The last day is saved only when the switch is on."
     menuItems:
       - type: button
         data:
@@ -234,31 +250,6 @@ editSeason:
   clearLinksPrompt:
     menuTitle: Clear form links?
     menuMessage: "These form links were left blank. Clear the saved links?"
-recipientsPrompt:
-  attendanceField: *attendanceField
-  gameReportField: *gameReportField
-  menuSettings:
-    menuTitle: Who Gets Messages
-    menuMessage: "Initials from staff.yaml.tpl, separated by commas. Leave them as they are to keep the team's usual lists."
-    menuItems:
-      - type: button
-        data:
-          name: Save
-          value: save
-attendanceDraftPrompt:
-  menuSettings:
-    menuTitle: Roster Draft
-    menuMessage: 'Keep "[[roster]]" for [[season]], or start a new one?'
-    menuItems:
-      - type: button
-        data:
-          name: Keep
-          value: keep
-          isDefault: true
-      - type: button
-        data:
-          name: Start a New One
-          value: new
 formURLPrompt:
   urlField:
     type: textField

@@ -192,9 +192,9 @@ class Season {
     return new Template(game.tmplSettingsRecordRow).content;
   }
 
-  startNewSeason(): void {
+  startNewSeason(options?: Parameters<SeasonSetup["start"]>[0]): void {
     if (typeof SeasonSetup == "undefined") require("modules/bvr/core/SeasonSetup.js");
-    return new SeasonSetup(this, this.#tmplSettings).start();
+    return new SeasonSetup(this, this.#tmplSettings).start(options);
   }
 
   editCurrentSeason(): void {
@@ -204,7 +204,7 @@ class Season {
   }
 
   // **********************
-  // Forms (also used by SeasonSetup and SeasonEditor)
+  // Forms (also used by SeasonForm and SeasonEditor)
   // **********************
 
   formTitle(formName: string): string {

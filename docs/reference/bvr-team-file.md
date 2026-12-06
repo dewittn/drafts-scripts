@@ -162,37 +162,52 @@ Season. `Season.ensureCurrentSeason()`
 makes the check and gives this message and the no-team-file one. The season
 template tags render empty.
 
+Start New Season shows one prompt: the season ID, then the same fields as
+Edit Season, with the same labels in the same order (the shared `seasonForm`
+section of `ui.yaml`, built by `SeasonForm`). The season ID is prefilled with
+`<year>-<season>` and re-asked, with everything typed kept, up to three times
+when it has no leading year or when a list names initials that are not in
+`staff.yaml.tpl`. The other fields start as follows:
+
+- **Name** is blank, meaning the label derived from the ID. A typed name is
+  saved as the season's `label`.
+- **First Day** is the coming Monday. **Has a last day** is off, and the last
+  day is saved only when it is on.
+- **Form links.** One field per score form the team submits (from its level or
+  `forms` in `teams.yaml`), filled with the link the suggested season's term
+  already shares. A link that differs from the term's is saved for the term,
+  or on the season when its ID has no term. A blank field means no link yet;
+  it is asked for at Submit Game Report. When the season typed is in another
+  term than the suggested one, links left as shown are not saved for it, and a
+  message says so.
+- **Who gets messages, coaches, CC on team emails** are carried forward from
+  the current season, else the team default, marked "(team default)" as in
+  Edit Season. A blank list means the default. Only a list that differs from
+  the default (in any order) is saved in `recipients` or `coaches`; otherwise
+  they stay null.
+- **Roster draft.** The line names the team's roster draft in use (the
+  current season's, else `teams.yaml`'s). With "Start a new roster draft"
+  off, the new season keeps it; on, or when the team has none, a new one is
+  made from `bvr/attendance.md` (override: `templates.attendance` in
+  `teams.yaml`), tagged with the team's `defaultTag`, titled
+  `# Attendance: <abbr> <season label>`, with its `_For:` line set to today,
+  and opened in the editor. The template fills these in itself with the
+  `[[team_abbr]]`, `[[season_label]]`, and `[[date|%Y-%m-%d]]` tags, so an
+  override template needs them too.
+
 Start New Season with the name of a season that already exists completes it
 instead of refusing: it becomes current, keeps its own start date (or takes
-the prompted one), and gets a season record draft if it has none. This covers
-a season `bvr:migrate` created from `teams.yaml` before its first game. Only a
-season that is current and already has a draft is reported as existing.
-Practice plan actions on a season with no start date, on a team with none in
-`teams.yaml` either, stop with a message instead of counting weeks.
+the typed one), takes typed links only for forms that have none, gets a
+season record draft if it has none, and a roster draft (by the switch) if it
+has none. Its other details are left as they are, and the message says to
+change them with Edit Season. This covers a season `bvr:migrate` created from
+`teams.yaml` before its first game. Practice plan actions on a season with no
+start date, on a team with none in `teams.yaml` either, stop with a message
+instead of counting weeks.
 
-Start New Season also asks for each score-form link the team submits (from
-its level or `forms` in `teams.yaml`) that the season's term does not share
-yet, and saves the ones given for the term. Completing an existing season
-works the same way. A link still missing at Submit Game Report is asked for
-there.
-
-Then it asks who gets attendance and score messages: two fields of
-comma-separated initials, prefilled with the team default. Unknown initials
-are named and the prompt asked again, up to three times. A blank field means
-the default. Only a list that differs from the default (in any order) is
-saved in `recipients`; otherwise `recipients` stays null.
-
-Last comes the roster draft. If the team has one in use (the current
-season's, else `teams.yaml`'s), it asks whether to keep it for the new season
-or start a new one; Keep is the default, and cancelling keeps it too. A new
-one is made from `bvr/attendance.md` (override: `templates.attendance` in
-`teams.yaml`), tagged with the team's `defaultTag`, titled
-`# Attendance: <abbr> <season label>`, with its `_For:` line set to today,
-and opened in the editor. The
-template fills these in itself with the `[[team_abbr]]`, `[[season_label]]`,
-and `[[date|%Y-%m-%d]]` tags, so an override template needs them too. A team
-with no roster draft gets a new one without being asked. Completing an
-existing season asks only if that season has no roster draft.
+Start New Season Dry Run (`start-new-season-dry-run.js`) shows the same
+prompt and checks, then one page listing what would be saved, and saves,
+creates and opens nothing.
 
 A kept roster still carries last season's title. Update Roster, run any time
 after Start New Season, retitles it for the current season and moves every
@@ -319,7 +334,9 @@ arrays.
 ## Editing a season
 
 The Edit Season action (`src/Actions/bvr/edit-season.js`) changes the
-current season of a team-file team in one prompt, prefilled from the file:
+current season of a team-file team in one prompt, prefilled from the file.
+Its fields are the ones Start New Season shows after the season ID, built by
+the same code (`SeasonForm`):
 
 - **Name** (`label`). A blank name keeps the old one. The season ID never
   changes.

@@ -1,0 +1,22 @@
+run: Start New Season Dry Run
+workspace: BVR
+prompt: Start New Season
+    message: Start with the year, then any name, such as 2026-winter for a winter sport. Leave Name blank to use the season's, such as 2026 Winter. The last day is saved only when the switch is on.
+    fields: seasonID (textField), label (textField), startDate (datePicker), hasEndDate (switch), endDate (datePicker), form:varsity-score-report (textField), attendance (textField), gameReport (textField), headCoach (textField), assistantCoaches (textField), ccStaff (textField), roster (label), newRoster (switch)
+    buttons: Start Season
+prompt: Start New Season: Dry Run
+    message: Nothing was saved. Start New Season would save this:
+
+             Season: 2026-winter
+             Name: Winter Fixture
+             First Day: 2026-11-16
+             Last Day: 2027-02-20
+             Varsity score report: https://docs.google.com/forms/d/e/SIM-WINTER-SCORE
+             Attendance messages to: HC
+             Score messages to: HC
+             Head coach: HC (team default)
+             Assistant coaches: AC1
+             CC on team emails: HC, AC1
+             Roster draft: start a new one
+    buttons: Done
+script end: Start New Season Dry Run

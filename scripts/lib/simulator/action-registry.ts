@@ -15,6 +15,8 @@ export const actionRegistry: ActionRegistry = {
   "Weekly Email": { file: "bvr/create-weekly-schedule.js" },
   "Welcome Letter": { file: "bvr/create-welcome-letter.js" },
   "Clean Up Coaching Document": { file: "bvr/clean-up-coaching-document.js" },
+  "Start New Season": { file: "bvr/start-new-season.js" },
+  "Start New Season Dry Run": { file: "bvr/start-new-season-dry-run.js" },
   "Add Draft to Pipeline": { file: "cp/add-draft-to-pipeline.js" },
   "Update Status of Current Draft": { file: "cp/update-status-of-draft.js" },
   "Add Sheet to Pipeline": { file: "cp/add-sheet-to-pipeline.js" },
