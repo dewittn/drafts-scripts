@@ -435,7 +435,8 @@ test.assertEqual(GoogleForm.baseURL(" https://docs.google.com/forms/d/e/ABC/ "),
 test.assertEqual(GoogleForm.baseURL("https://docs.google.com/forms/d/ABC/edit#responses"), "https://docs.google.com/forms/d/ABC", "an edit link is cut too");
 test.assertEqual(GoogleForm.baseURL("not a link"), undefined, "text that is not a link gives nothing");
 
-const urlResponse = (url) => ({ "Score Report Form": { button: "save", fieldValues: { url } } });
+const varsityLinkPrompt = "Varsity score report form";
+const urlResponse = (url, title = varsityLinkPrompt) => ({ [title]: { button: "save", fieldValues: { url } } });
 
 bvr = mockBVR(teamFixturePath, mockBVRUI(urlResponse("https://docs.google.com/forms/d/e/NEW/viewform?usp=sf_link")));
 team = mockTeam(bvr);
@@ -447,6 +448,7 @@ test.assertEqual(team.linksFile.saves, 1, "with one save of the shared file");
 test.assertEqual(file.saves, 0, "and none of the team file");
 const urlPrompt = bvr.ui.menus[0];
 test.assert(urlPrompt?.menuMessage.endsWith("Varsity score report, 2026 Fall"), "the prompt names the form and season");
+test.assertEqual(urlPrompt?.menuTitle, varsityLinkPrompt, "and is titled for the form it asks about");
 test.assertDeepEqual(urlPrompt?.menuItems.map((item) => item.type), ["button", "textField"], "with one text field");
 test.assertEqual(team.season.ensureFormURL("varsity-score-report"), "https://docs.google.com/forms/d/e/NEW", "a saved link is used without asking");
 test.assertEqual(bvr.ui.menus.length, 1, "so the prompt appears once");
@@ -466,7 +468,7 @@ test.assertEqual(team.season.ensureFormURL("varsity-score-report"), undefined, "
 test.assertEqual(file.saves, 0, "and saves nothing");
 test.assert(bvr.ui.messages("info").some((m) => m.includes("not a link")), "and says so");
 
-bvr = mockBVR(teamFixturePath, mockBVRUI(urlResponse("https://docs.google.com/forms/d/e/MS")));
+bvr = mockBVR(teamFixturePath, mockBVRUI(urlResponse("https://docs.google.com/forms/d/e/MS", "MS score report form")));
 team = mockTeam(bvr);
 file = teamFixture();
 file.seasons["2026-fall"].formURLs = { "varsity-score-report": "https://docs.google.com/forms/d/e/VARSITY" };
@@ -511,7 +513,7 @@ test.assertDeepEqual(
   "a new season saves the link given for its term",
 );
 test.assertDeepEqual(file.seasons["2026-winter"]?.formURLs, {}, "not on the season");
-const linkPrompt = bvr.ui.menus.find((menu) => menu.menuTitle == "Score Report Form");
+const linkPrompt = bvr.ui.menus.find((menu) => menu.menuTitle == varsityLinkPrompt);
 test.assert(linkPrompt?.menuMessage.endsWith("Varsity score report, 2026 Winter"), "the link prompt names the new season");
 
 bvr = mockBVR(teamFixturePath, mockBVRUI(startAndLink("2026-winter", "")));
@@ -549,7 +551,7 @@ team.linksFile.terms["2026-fall"] = { "varsity-score-report": "https://docs.goog
 team.season.store = new TeamFileStore(teamFixture());
 team.season.startNewSeason();
 test.assertEqual(
-  bvr.ui.menus.filter((menu) => menu.menuTitle == "Score Report Form").length,
+  bvr.ui.menus.filter((menu) => menu.menuTitle == varsityLinkPrompt).length,
   0,
   "a link the term already shares is not asked for",
 );

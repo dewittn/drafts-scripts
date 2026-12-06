@@ -22,7 +22,7 @@ test.section("Start New Season");
 const startSim = bvrSimulation(
   {
     "Start New Season": { button: "start", fields: { seasonID: "2026-fall", startDate: new Date(2026, 8, 7) } },
-    "Score Report Form": { button: "save", fields: { url: "" } },
+    "Varsity score report form": { button: "save", fields: { url: "" } },
     "Who Gets Messages": { button: "save", fields: { attendance: "", gameReport: "AG, AH" } },
   },
   { withoutFiles: [teamFilePath], actions: startNewSeason },

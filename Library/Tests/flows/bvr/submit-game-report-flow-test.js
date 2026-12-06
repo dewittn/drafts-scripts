@@ -414,17 +414,18 @@ assertRun(setupLaterSim, submitRun(setupLaterSim), {
 
 test.section("no form link for the season");
 
-const blankLink = { "Score Report Form": { button: "save", fields: { url: "" } } };
-const pastedLink = { "Score Report Form": { button: "save", fields: { url: `${formLink}/viewform?usp=sf_link` } } };
+const linkPrompt = "Sim score report form";
+const blankLink = { [linkPrompt]: { button: "save", fields: { url: "" } } };
+const pastedLink = { [linkPrompt]: { button: "save", fields: { url: `${formLink}/viewform?usp=sf_link` } } };
 
-const skipSim = submitSimulation({ "Score Report Form": [blankLink["Score Report Form"], pastedLink["Score Report Form"]], "Google Form Submitted": "yes" }, { formLinks: {} });
+const skipSim = submitSimulation({ [linkPrompt]: [blankLink[linkPrompt], pastedLink[linkPrompt]], "Google Form Submitted": "yes" }, { formLinks: {} });
 const skipRun = submitRun(skipSim);
 test.assertLines(
   skipRun,
   [
     "run: Submit Game Report",
     "workspace: BVR",
-    "prompt: Score Report Form",
+    `prompt: ${linkPrompt}`,
     "message(info): No Sim score report link for this season, so it was not submitted.",
     textSent,
     teamFileWrite,

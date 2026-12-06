@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot as root } from "./drafts-paths";
 import { restrictions } from "./lint-config";
-import { noComments, requirePath } from "./lint-rules";
+import { noComments, requirePath, settingsCopy } from "./lint-rules";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -78,6 +78,25 @@ ruleTester.run("drafts/require-path against src/", requirePath, {
   invalid: [
     { code: 'require("modules/OnlyBuilt.js");', options: scratchOptions, errors: missing },
     { code: 'require("modules/Typed.ts");', options: scratchOptions, errors: missing },
+  ],
+});
+
+const shared = [{ messageId: "shared" }];
+
+ruleTester.run("drafts/settings-copy", settingsCopy, {
+  valid: [
+    'const { menuSettings } = ui.settingsCopy("updateRoster");\nmenuSettings.menuItems.push(item);',
+    'const { wording } = ui.settings("weeklySchedule");\nshow(wording.game);',
+    'const section = this.ui.settings("practicePlanMarks");\nconst copy = { ...section, title };',
+    'const { menuSettings } = ui.settings("updateRoster");\nconst prompt = ui.buildMenu(menuSettings);',
+    'const list = getItems();\nlist.push(item);',
+    'const names = ui.settings("names").map(clean);\nnames.push("extra");',
+  ],
+  invalid: [
+    { code: 'const { menuSettings } = this.bvr.ui.settings("updateRoster");\nmenuSettings.menuItems.push(item);', errors: shared },
+    { code: 'const { menuSettings } = ui.settings("notePrompt");\nmenuSettings.menuMessage = text;', errors: shared },
+    { code: 'const { pickerData } = ui.settings("insertPlayerName");\npickerData.columns = [names];', errors: shared },
+    { code: 'const section = ui.settings("formURLPrompt");\nsection.menuSettings.menuItems.unshift(field);', errors: shared },
   ],
 });
 
@@ -227,8 +246,9 @@ describe("TypeScript source", () => {
     }
   });
 
-  test("drafts/no-comments and drafts/require-path apply", async () => {
+  test("drafts/no-comments, drafts/require-path and drafts/settings-copy apply", async () => {
     expect(await ruleIdsFor("// explains the next line\nrun();", typedSample)).toEqual(["drafts/no-comments"]);
+    expect(await ruleIdsFor('const { menuSettings } = ui.settings("updateRoster");\nmenuSettings.menuItems.push(item);', typedSample)).toEqual(["drafts/settings-copy"]);
     expect(await ruleIdsFor('require("shared/libraries/Missing.js");', typedSample)).toEqual(["drafts/require-path"]);
   });
 

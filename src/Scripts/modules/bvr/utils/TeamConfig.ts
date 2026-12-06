@@ -230,12 +230,12 @@ class TeamConfig {
 
   get coachTags(): CoachTags {
     const { head, assistants } = this.coaches;
-    const detail = (initials: string, field: "name" | "email") => this.#staff.detail(initials, field) || "";
+    const detail = (initials: string, field: "name" | "email" | "coachName") => this.#staff.detail(initials, field) || "";
     const tags: CoachTags = {};
     if (head != undefined) {
       tags.hc_name = detail(head, "name");
       tags.hc_email = detail(head, "email");
-      tags.hc_coach_name = this.#staff.coachName(head) || "";
+      tags.hc_coach_name = detail(head, "coachName") || detail(head, "name");
       const coaching = this.#yearTag(this.#staff.detail(head, "coachingSince"));
       const headCoaching = this.#yearTag(this.#staff.detail(head, "headCoachSince")?.[this.#team.sport]);
       if (coaching != undefined) tags.hc_years_coaching = coaching;

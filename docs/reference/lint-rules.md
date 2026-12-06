@@ -8,7 +8,7 @@ The full story of each project lint rule: what it catches, the bug or reason beh
 
 There is no recommended rule set and no `no-undef`. `bun run typecheck` already catches undefined names. Only the rules below run, so every message is about Drafts or this repo's conventions.
 
-- **Config.** `eslint.config.ts` re-exports `scripts/lib/lint-config.ts`. The restricted-syntax rules are data there (`restrictions`): an id, its selectors, its message and the files where it is allowed. Each one is ESLint's built-in `no-restricted-syntax`, registered under its own `drafts/` name (through `eslint/use-at-your-own-risk`) so it gets its own rule id and its own baseline count. The two custom rules are in `scripts/lib/lint-rules.ts`.
+- **Config.** `eslint.config.ts` re-exports `scripts/lib/lint-config.ts`. The restricted-syntax rules are data there (`restrictions`): an id, its selectors, its message and the files where it is allowed. Each one is ESLint's built-in `no-restricted-syntax`, registered under its own `drafts/` name (through `eslint/use-at-your-own-risk`) so it gets its own rule id and its own baseline count. The three custom rules are in `scripts/lib/lint-rules.ts`.
 - **Scripts.** Files are parsed as classic scripts (`sourceType: "script"`), as Drafts runs them.
 - **Inline directives do nothing.** `linterOptions.noInlineConfig` is on, so `// eslint-disable` comments have no effect. ESLint warns about them and `drafts/no-comments` reports them. Fix the code or, for code that broke a rule before the rule existed, use the baseline.
 - **Messages.** Each says what is wrong, why (the Drafts fact) and what to use instead, and ends with the rule id.
@@ -239,6 +239,24 @@ require("modules/cp/utils/TextUtilities.js");
 ```
 
 **Limits:** Only a string literal, or a template literal with no `${}`, is checked. `require(path)` is skipped. A path is checked for existence only, not whether its case matches the file on disk.
+
+### `drafts/settings-copy`
+
+**Catches:** a variable declared from a `.settings("...")` call (destructured or not) that the code then changes: an assignment to one of its properties, or `push`, `unshift`, `splice`, `pop`, `shift`, `sort` or `reverse` called on it or on one of its properties. Not run on `Library/Tests`.
+
+**Why:** `DraftsUI.settings(fnName)` returns the same object on every call, so a change made to it lasts for the rest of the run. A prompt that adds its items to it shows them twice the next time it is built in the same run, as a retried prompt or a loop does. `Team.insertPlayerName()`, `Team.updateRoster()`, `Team.#getTeamIDFromPrompt()` and Archive Notes' `#processNote()` all did this until the bug fix round of 2026-12-06. `settingsCopy()` gives a fresh copy to change.
+
+```javascript
+const { menuSettings } = this.bvr.ui.settings("updateRoster");
+menuSettings.menuItems.push(contentLabel);
+
+const { menuSettings } = this.bvr.ui.settingsCopy("updateRoster");
+menuSettings.menuItems.push(contentLabel);
+```
+
+**Baselined:** `Game.ts` (5: `recordOpponent` sets `textField.data.initialText` and pushes the field, `recordScore` sets `pickerData.columns` and pushes the picker) and `AuthorUpdate.ts` (1: `getMonthFromPrompt` pushes a button per month). Each is a one-word change to `settingsCopy()`.
+
+**Limits:** Only a value held in a variable is followed. A section stored on a field (`this.#displayMsgs = ui.settings("displayMsgs")`), passed to a function that changes it, or copied into another variable first is not checked. Any method named `settings` counts, whatever its receiver.
 
 ## Adding a rule
 

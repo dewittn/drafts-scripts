@@ -39,4 +39,25 @@ test.assertEqual(result, false, "returns false without a token");
 test.assertDeepEqual(fakeApp.messages("error"), ["Bear API token is required!"], "says the token is missing");
 test.assertEqual(fakeApp.opened.length, 0, "opens nothing");
 
+test.section("callbacks Bear does not confirm");
+
+reset();
+setDraftsGlobals({ CallbackURL: new FakeCallbacks({ succeeds: false, failsWith: "cancelled" }) });
+let bear = Bear.create();
+test.assertEqual(bear.readNote("NOTE-1"), undefined, "a cancelled callback returns nothing");
+test.assertEqual(bear.error, true, "and counts as an error");
+test.assertEqual(bear.errorMessage, "open-note was not confirmed (cancelled)", "named by the call and how it ended");
+
+reset();
+setDraftsGlobals({ CallbackURL: new FakeCallbacks({ succeeds: false, responses: [{ error: "Note not found" }] }) });
+bear = Bear.create();
+bear.readNote("NOTE-1");
+test.assertDeepEqual(fakeApp.messages("error"), ["Bear Error - Note not found"], "Bear's own error message wins when it sends one");
+
+reset();
+setDraftsGlobals({ CallbackURL: new FakeCallbacks({ succeeds: false }) });
+bear = Bear.create();
+bear.open("NOTE-1");
+test.assertEqual(bear.error, false, "opening a note does not wait for Bear, so it is not judged by the reply");
+
 test.summary();

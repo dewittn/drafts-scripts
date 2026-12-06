@@ -265,6 +265,7 @@ class Bear {
     if (this.#debug)
       this.#logResponse(callbackAction, params, success, response);
     if (response?.error != undefined) return this.#processError(response);
+    if (waitForResponse && !success) return this.#processError({ error: `${callbackAction} was not confirmed (${cb.status})` });
 
     return response;
   }

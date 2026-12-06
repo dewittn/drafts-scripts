@@ -369,7 +369,7 @@ interface BVRUISections {
   };
   recipientsPrompt: { attendanceField: MenuItem; gameReportField: MenuItem; menuSettings: MenuPrompt };
   attendanceDraftPrompt: { menuSettings: MenuSettings };
-  formURLPrompt: { urlField: MenuItem; menuSettings: MenuPrompt };
+  formURLPrompt: { urlField: MenuItem; menuSettings: MenuSettings };
   recordOpponent: { textField: MenuItem; menuSettings: MenuPrompt };
   getLocationFromPrompt: { menuSettings: MenuPrompt };
   notePrompt: { tempMessage: string; menuSettings: MenuPrompt };

@@ -27,7 +27,7 @@ class BearSender {
     const text = d.processTemplate(template);
 
     const created = this.#bear.create(null, text, "", options);
-    if (created === false || this.#bear.error) return false;
+    if (!created || this.#bear.error) return false;
 
     d.isTrashed = true;
     d.update();

@@ -415,12 +415,17 @@ against the same types, not cast. `managerContextWith()` and `pipelineDocWith()`
 `load-failure-test.js` and `pipeline-fields-test.js`. `services`, which no manager read, left the
 context. The built JavaScript of the managers did not change.
 
+Updated 2026-12-06 (bug fix round, `dev`): 19 errors, none in tests and 19 in source. The 4 date
+arithmetic errors in `record-attendance.js` and `record-attendance-dry-run.js` cleared when their
+line was rewritten to rename `oneSecond` to `tenSeconds`, which compares `Date.now()` with
+`draft.createdAt.getTime()`.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture. The `Shortcut.create` text argument was settled by a probe on 2026-12-06 |
-| Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
+| Checker limitations in source | 12 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05, and the 4 date arithmetic errors in the bug fix round of 2026-12-06) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
 | Test-only | 0 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, round 4's typed fakes another 135, and the `ManagerContext` builder of 2026-12-06 the last 2) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
@@ -526,7 +531,7 @@ JSDoc in Phases 4 and 5. Do not "fix" them now.
 | `this.constructor.X` | 0 | TypeScript types `this.constructor` as `Function`, so static fields read through it are unknown (TypeScript issue #3841). A `.ts` class declares `declare ["constructor"]: typeof ClassName;`, which emits nothing (`ContentPipeline`, `BVR`, the documents, `CloudFS` and since 2026-12-05 the shared libraries, `Sport` and `GoogleForm` do). `Settings.basePath`, which read a static `Settings` never had, was deleted 2026-12-05. The last five, in `AuthorUpdate`, `BeyondTheBook`, `fastmail` and `PushoverAlert`, cleared when those files became `.ts` on 2026-12-05. |
 | `Settings` fields | 0 | `Settings` copies keys from JSON with `Object.assign(this, ...)`. The fields exist only at runtime. `Settings` declares the three it reads itself since 2026-12-05, and `AuthorUpdate` and `BeyondTheBook` name their settings shape where the file loads since the shared libraries round of 2026-12-05. |
 | Setters that return a value | 0 | The three document setters were rewritten 2026-12-05, and `TestDoc`, which held the last two, was deleted in test audit round 2 the same day. |
-| Date arithmetic | 4 | `new Date() - draft.createdAt` in `record-attendance.js:2` and `record-attendance-dry-run.js:5`. Valid JavaScript that TypeScript rejects. Separately, `oneSecond = 10000` is ten seconds. The two date sorts in `WeeklySchedule.ts` compare `.getTime()` since the BVR module fix round of 2026-12-05. |
+| Date arithmetic | 0 | `record-attendance.js` and `record-attendance-dry-run.js` compare `Date.now()` with `draft.createdAt.getTime()` since the bug fix round of 2026-12-06, when `oneSecond = 10000` was renamed `tenSeconds`. The two date sorts in `WeeklySchedule.ts` compare `.getTime()` since the BVR module fix round of 2026-12-05. |
 | `const draft` in actions | 0 | `beyond-the-book.js` and `author-update.js` declared their own top-level `draft`, which hid the Drafts global from every library the run loaded. Renamed to `beyondTheBook` and `authorUpdate` on 2026-12-05; `drafts/no-shadow-drafts-global` now rejects such a name. |
 | `Draft.prototype.isMorningPage` | 2 | `morning-pages.js` extends `Draft` locally. TypeScript ignores prototype assignments on declared classes. |
 | Other inference | 0 | The `doc == false` comparison in `DocumentFactory` was dropped 2026-12-05. |

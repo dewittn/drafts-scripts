@@ -341,9 +341,7 @@ class Team {
   }
 
   insertPlayerName(): void {
-    const { menuSettings, pickerData } = this.bvr.ui.settings(
-      "insertPlayerName",
-    );
+    const { menuSettings, pickerData } = this.bvr.ui.settingsCopy("insertPlayerName");
     this.attendanceDraft = this.#findRosterDraft();
     if (this.attendanceDraft == undefined) return;
 
@@ -380,7 +378,7 @@ class Team {
       return this.ui.displayAppMessage("info", "Roster has already been updated!");
     }
 
-    const { menuSettings } = this.bvr.ui.settings("updateRoster");
+    const { menuSettings } = this.bvr.ui.settingsCopy("updateRoster");
     menuSettings.menuItems.push({
       type: "label",
       data: {
@@ -419,7 +417,7 @@ class Team {
 
   #findRosterDraft(): Draft | undefined {
     const rosterID = this.attendanceDraftID;
-    const roster = rosterID == undefined ? undefined : Draft.find(rosterID);
+    const roster = rosterID == undefined ? undefined : DraftsRuntime.findDraft(rosterID);
     if (roster == undefined) this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
     return roster;
   }
@@ -432,7 +430,7 @@ class Team {
   }
 
   #processNote(workingDraft: Draft): boolean {
-    const { menuSettings, tempMessage } = this.bvr.ui.settings("notePrompt");
+    const { menuSettings, tempMessage } = this.bvr.ui.settingsCopy("notePrompt");
     menuSettings.menuMessage = `${tempMessage}\n\n${workingDraft.displayTitle}`;
 
     const notePrompt = this.bvr.ui.buildMenu(menuSettings);
@@ -441,7 +439,7 @@ class Team {
     if (notePrompt.buttonPressed == "leave") return true;
 
     if (typeof BearSender == "undefined") require("modules/nr/BearSender.js");
-    return new BearSender().sendAndStay("bear-note.md", workingDraft);
+    return new BearSender().sendAndReturn("bear-note.md", workingDraft);
   }
 
   #getTeamData(teamID: string, pickerOptions: Required<TeamPickerOptions>): TeamData {
@@ -475,7 +473,7 @@ class Team {
   }
 
   #getTeamIDFromPrompt(teams: TeamData[], { noneActive = false }: { noneActive?: boolean } = {}): string {
-    const { menuSettings, noneActiveMessage } = this.bvr.ui.settings("getTeamIDFromPrompt");
+    const { menuSettings, noneActiveMessage } = this.bvr.ui.settingsCopy("getTeamIDFromPrompt");
     if (noneActive) menuSettings.menuMessage = noneActiveMessage;
     teams.forEach((team) =>
       menuSettings.menuItems.push({

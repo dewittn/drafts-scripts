@@ -1,33 +1,5 @@
 [
   {
-    "file": "src/Actions/bvr/record-attendance-dry-run.js",
-    "code": 2362,
-    "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
-    "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
-    "count": 1
-  },
-  {
-    "file": "src/Actions/bvr/record-attendance-dry-run.js",
-    "code": 2363,
-    "message": "The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
-    "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
-    "count": 1
-  },
-  {
-    "file": "src/Actions/bvr/record-attendance.js",
-    "code": 2362,
-    "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
-    "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
-    "count": 1
-  },
-  {
-    "file": "src/Actions/bvr/record-attendance.js",
-    "code": 2363,
-    "message": "The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
-    "line": "const recentlyCreated = new Date() - draft.createdAt < oneSecond;",
-    "count": 1
-  },
-  {
     "file": "src/Actions/nr/morning-pages.js",
     "code": 2339,
     "message": "Property 'isMorningPage' does not exist on type 'Draft'.",

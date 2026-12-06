@@ -93,3 +93,49 @@ export const requirePath: Rule.RuleModule = {
     };
   },
 };
+
+const mutatingMethods = new Set(["push", "unshift", "splice", "pop", "shift", "sort", "reverse"]);
+
+function isSettingsCall(node: Node | null | undefined) {
+  if (node?.type != "CallExpression" || node.callee.type != "MemberExpression") return false;
+  return node.callee.property.type == "Identifier" && node.callee.property.name == "settings";
+}
+
+type ParentedNode = Node & { parent?: ParentedNode | null };
+
+function outermostMember(node: ParentedNode): ParentedNode {
+  const parent = node.parent;
+  if (parent?.type != "MemberExpression" || parent.object != node) return node;
+  return outermostMember(parent);
+}
+
+function changesValue(reference: ParentedNode) {
+  const member = outermostMember(reference);
+  const parent = member.parent;
+  if (member != reference && parent?.type == "AssignmentExpression" && parent.left == member) return true;
+  if (member.type != "MemberExpression" || member.property.type != "Identifier") return false;
+  return parent?.type == "CallExpression" && parent.callee == member && mutatingMethods.has(member.property.name);
+}
+
+export const settingsCopy: Rule.RuleModule = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      shared:
+        "{{name}} comes from ui.settings(), which returns the same object on every call, so this change stays for the " +
+        "rest of the run and a second prompt repeats it. Read the section with ui.settingsCopy() (drafts/settings-copy).",
+    },
+  },
+  create(context) {
+    return {
+      VariableDeclarator(node) {
+        if (!isSettingsCall(node.init as Node | null)) return;
+        for (const variable of context.sourceCode.getDeclaredVariables(node)) {
+          const changed = variable.references.filter((reference) => changesValue(reference.identifier as ParentedNode));
+          for (const reference of changed) context.report({ node: reference.identifier, messageId: "shared", data: { name: variable.name } });
+        }
+      },
+    };
+  },
+};

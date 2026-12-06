@@ -199,6 +199,7 @@ test.assertEqual(tags.hc_name, "Hana Cole", "hc_name from the head coach");
 test.assertEqual(tags.hc_email, "hana@example.com", "hc_email from the head coach");
 test.assertEqual(tags.hc_coach_name, "Coach Hana", "hc_coach_name from the head coach's coachName");
 test.assertEqual(coachConfig({ headCoach: "OT" }).coachTags.hc_coach_name, "Oli Tan", "no coachName → hc_coach_name is the full name");
+test.assertEqual(coachConfig({ headCoach: "XX" }).coachTags.hc_coach_name, "", "a head coach missing from staff gives a blank hc_coach_name instead of stopping the template");
 test.assertEqual(tags.hc_years_coaching, yearTag("2016-02-29"), "hc_years_coaching from coachingSince");
 test.assertEqual(tags.hc_year, yearTag("2021-02-22"), "hc_year from headCoachSince for the team's sport");
 test.assertEqual(tags.ac_name, "Alex Able", "ac_name is the first assistant");
@@ -229,6 +230,14 @@ const noEmail = new TeamConfig({
 }).coachTags;
 test.assertEqual(noEmail.hc_email, "", "a head coach without an email gives a blank hc_email, not the usual one's");
 test.assertEqual(noEmail.ac_email, "", "an assistant without an email does not stop the templates");
+test.assertEqual(
+  new TeamConfig({
+    team: { ...baseTeam, sport: "ultimate" },
+    level, forms, staff: new Staff({ HC: { email: "hana@example.com" } }), attendanceOffice: "ATT", headCoach: "HC",
+  }).coachTags.hc_coach_name,
+  "",
+  "a head coach with neither coachName nor name gives a blank hc_coach_name",
+);
 test.assertDeepEqual(
   TeamConfig.coachOverrides({ head: "HC", assistants: ["BB", "AA"] }, { head: "HC", assistants: ["AA", "BB"] }),
   { assistants: ["BB", "AA"] },

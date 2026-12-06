@@ -271,7 +271,7 @@ formURLPrompt:
         autocorrect: false
         autocapitalization: none
   menuSettings:
-    menuTitle: Score Report Form
+    menuTitle: "{form} form"
     menuMessage: "Paste this season's link to the form, from the athletic department's email. Leave it blank to skip."
     menuItems:
       - type: button

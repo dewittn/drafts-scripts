@@ -2,7 +2,7 @@ import typescriptParser from "@typescript-eslint/parser";
 import type { ESLint, Linter, Rule } from "eslint";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import { repoRoot } from "./drafts-paths";
-import { noComments, requirePath } from "./lint-rules";
+import { noComments, requirePath, settingsCopy } from "./lint-rules";
 
 type Restriction = { selectors: string[]; message: string; allowedIn?: string[] };
 
@@ -107,6 +107,7 @@ const plugin: ESLint.Plugin = {
     ...Object.fromEntries(ruleIds.map((id): [string, Rule.RuleModule] => [id, restrictedSyntax])),
     "no-comments": noComments,
     "require-path": requirePath,
+    "settings-copy": settingsCopy,
   },
 };
 
@@ -142,6 +143,7 @@ export default [
     rules: {
       ...Object.fromEntries(ruleIds.map((id) => [`drafts/${id}`, restrictionRule(id)])),
       "drafts/no-comments": "error",
+      "drafts/settings-copy": "error",
     },
   },
   ...allowances,

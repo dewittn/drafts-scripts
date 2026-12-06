@@ -20,6 +20,7 @@ function makeBear({ error = false } = {}) {
     error,
     create(title, text, tags, options) {
       this.calls.push({ title, text, tags, options });
+      return error ? undefined : { identifier: "NOTE-1" };
     },
   };
 }
@@ -107,5 +108,32 @@ test.assertEqual(runContext.cancels.length, 1, "then stops the action quietly");
 test.assertEqual(bear.calls.length, 0, "creates no note");
 test.assertEqual(d.isTrashed, false, "keeps the draft");
 test.assertEqual(d.updates, 0, "and leaves it unchanged");
+
+test.section("Bear does not confirm the note");
+
+/** @param {FakeCallbacksOptions} options */
+function sendThroughCallback(options) {
+  const callbacks = new FakeCallbacks(options);
+  const app = new RecordingApp();
+  const context = new RecordingContext();
+  setDraftsGlobals({ CallbackURL: callbacks, app, context });
+  const sent = makeDraft();
+  const sendResult = new BearSender().sendAndReturn("bear-note.md", sent);
+  return { sendResult, sent, callbacks, app, context };
+}
+
+let callback = sendThroughCallback({ succeeds: false, failsWith: "cancelled", fallback: {} });
+test.assertEqual(callback.sendResult, false, "a cancelled callback is a failure");
+test.assertEqual(callback.sent.isTrashed, false, "so the draft is kept");
+test.assertDeepEqual(callback.app.messages("error"), ["Bear Error - create was not confirmed (cancelled)"], "and the error says Bear did not confirm it");
+test.assertEqual(callback.context.cancels.length, 1, "then the action stops");
+
+callback = sendThroughCallback({ succeeds: false, failsWith: "timeout", fallback: {} });
+test.assertEqual(callback.sent.isTrashed, false, "a callback that times out keeps the draft too");
+
+callback = sendThroughCallback({ responses: [{ identifier: "NOTE-9", title: "Body" }] });
+test.assertEqual(callback.callbacks.opened[0]?.baseURL, "bear://x-callback-url/create", "a confirmed note goes through Bear's create callback");
+test.assertEqual(callback.sendResult, true, "and returns true");
+test.assertEqual(callback.sent.isTrashed, true, "and trashes the draft");
 
 test.summary();

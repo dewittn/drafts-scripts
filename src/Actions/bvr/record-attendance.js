@@ -1,5 +1,5 @@
-const oneSecond = 10000;
-const recentlyCreated = new Date() - draft.createdAt < oneSecond;
+const tenSeconds = 10000;
+const recentlyCreated = Date.now() - draft.createdAt.getTime() < tenSeconds;
 const teamID = recentlyCreated ? draft.content : "";
 
 require("modules/bvr/core/BVR.js");

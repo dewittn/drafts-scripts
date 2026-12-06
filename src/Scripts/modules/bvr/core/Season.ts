@@ -213,9 +213,11 @@ class Season {
 
   promptForFormURL(formName: string, seasonLabel: string | null = this.currentSeasonLabel): string | undefined {
     if (typeof GoogleForm == "undefined") require("modules/bvr/services/GoogleForm.js");
+    if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
     const section = this.ui.settingsCopy("formURLPrompt");
     const { menuSettings, urlField } = section;
     const title = this.formTitle(formName);
+    menuSettings.menuTitle = BVRUtilities.fill(menuSettings.menuTitle, { form: title });
     menuSettings.menuMessage = `${menuSettings.menuMessage}\n\n${title}, ${seasonLabel}`;
     menuSettings.menuItems.push(urlField);
 

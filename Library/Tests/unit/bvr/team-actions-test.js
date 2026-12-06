@@ -179,6 +179,22 @@ test.assertDeepEqual(fakeEditor.loaded.map((loaded) => loaded.uuid), ["ROSTER"],
 rosterDraft = roster("# Attendance: FM 2025 Fall");
 updateRosterWith(rosterDraft, verify("no"));
 test.assertEqual(rosterDraft.updates, 0, "on no, the roster is left alone");
+team.updateRoster();
+test.assertDeepEqual(
+  ui.menus.map((menu) => menu.menuItems.filter((item) => item.type == "label").length),
+  [1, 1],
+  "asking twice in one run shows the roster once each time",
+);
+
+const openRoster = roster("# Attendance: FM 2025 Fall");
+const storedRoster = roster("# Attendance: FM 2025 Fall");
+/** @type {any} */ (globalThis).Draft = { find: () => storedRoster };
+ui = mockBVRUI(verify("yes"));
+team = bvrTeam("fixture-ms", { ui, bvr: teamBVR, season: withRoster, openDraft: openRoster });
+fakeEditor = useEditor();
+team.updateRoster();
+test.assertEqual(openRoster.lines[0], "# Attendance: FM 2026 Fall", "when the roster is the open draft, that draft is the one updated");
+test.assertEqual(storedRoster.updates, 0, "not a separate copy that Drafts writes over when the step ends");
 
 rosterDraft = roster("# Attendance: FM 2026 Fall");
 updateRosterWith(rosterDraft, verify("yes"));
@@ -229,6 +245,12 @@ test.assertDeepEqual(
   "offers the roster's players, without the Recorded and Submitted lines",
 );
 test.assertEqual(fakeEditor.text, "Another Player ", "and inserts the picked name");
+team.insertPlayerName();
+test.assertDeepEqual(
+  ui.menus.map((menu) => menu.menuItems.filter((item) => item.type == "picker").length),
+  [1, 1],
+  "asking twice in one run shows one player picker each time",
+);
 
 test.section("Things project that makes no draft");
 
@@ -462,9 +484,9 @@ function teamNote(uuid, title) {
 /**
  * @param {any[]} notes
  * @param {string[]} buttons
- * @param {{ bearOpens?: boolean }} [options]
+ * @param {{ bearConfirms?: boolean }} [options]
  */
-function archiveNotesWith(notes, buttons, { bearOpens = true } = {}) {
+function archiveNotesWith(notes, buttons, { bearConfirms = true } = {}) {
   const queries = [];
   /** @type {any} */ (globalThis).Draft = class {
     static query(...args) {
@@ -472,12 +494,9 @@ function archiveNotesWith(notes, buttons, { bearOpens = true } = {}) {
       return notes;
     }
   };
+  const bear = new FakeCallbacks({ succeeds: bearConfirms, failsWith: "cancelled", fallback: bearConfirms ? { identifier: "BEAR-NOTE" } : {} });
   const bearApp = new RecordingApp();
-  bearApp.openURL = (url) => {
-    bearApp.opened.push(url);
-    return bearOpens;
-  };
-  setDraftsGlobals({ app: bearApp, context: new RecordingContext() });
+  setDraftsGlobals({ app: bearApp, CallbackURL: bear, context: new RecordingContext() });
 
   const notesUI = new MockUI({ settings: bvrUISettings, answers: buttons.map((button) => ({ button })) });
   const asked = [];
@@ -487,10 +506,8 @@ function archiveNotesWith(notes, buttons, { bearOpens = true } = {}) {
     return buildMenu(menu);
   };
   bvrTeam("fixture-ms", { ui: notesUI, bvr: teamBVR }).archiveNotes();
-  return { queries, asked, opened: bearApp.opened, infos: notesUI.messages("info") };
+  return { queries, asked, sent: bear.opened, infos: notesUI.messages("info"), errors: bearApp.messages("error") };
 }
-
-const bearText = (url) => decodeURIComponent(url.split("?text=")[1] ?? "");
 
 let notes = [teamNote("NOTE-1", "Scouting notes"), teamNote("NOTE-2", "Drill ideas")];
 let archived = archiveNotesWith(notes, ["leave", "archive"]);
@@ -501,20 +518,26 @@ test.assertDeepEqual(
   "asks about each note by its title",
 );
 test.assertEqual(notes[0].isTrashed, false, "a note left in place is not trashed");
-test.assertEqual(archived.opened.length, 1, "only the archived note goes to Bear");
-test.assert(archived.opened[0].startsWith("bear://x-callback-url/create?"), "as a new Bear note");
-test.assertEqual(bearText(archived.opened[0]), "# Drill ideas\nSee [[Season Notes]]", "with the note's text and its Bear links made plain");
+test.assertEqual(archived.sent.length, 1, "only the archived note goes to Bear");
+test.assertEqual(archived.sent[0].baseURL, "bear://x-callback-url/create", "as a new Bear note");
+test.assertEqual(archived.sent[0].parameters.text, "# Drill ideas\nSee [[Season Notes]]", "with the note's text and its Bear links made plain");
+test.assertDeepEqual(
+  [archived.sent[0].parameters.show_window, archived.sent[0].parameters.open_note],
+  ["no", "no"],
+  "made in the background, so Drafts stays in front for the next note",
+);
 test.assertEqual(notes[1].isTrashed, true, "and the archived note is trashed");
 
 notes = [teamNote("NOTE-1", "Scouting notes"), teamNote("NOTE-2", "Drill ideas")];
 archived = archiveNotesWith(notes, []);
 test.assertEqual(archived.asked.length, 1, "cancelling the prompt stops at that note");
-test.assertEqual(archived.opened.length + notes.filter((note) => note.isTrashed).length, 0, "and nothing is sent or trashed");
+test.assertEqual(archived.sent.length + notes.filter((note) => note.isTrashed).length, 0, "and nothing is sent or trashed");
 
 notes = [teamNote("NOTE-1", "Scouting notes"), teamNote("NOTE-2", "Drill ideas")];
-archived = archiveNotesWith(notes, ["archive", "archive"], { bearOpens: false });
-test.assertEqual(archived.asked.length, 1, "when Bear does not open, the next note is not offered");
+archived = archiveNotesWith(notes, ["archive", "archive"], { bearConfirms: false });
+test.assertEqual(archived.asked.length, 1, "when Bear does not confirm the note, the next note is not offered");
 test.assertEqual(notes[0].isTrashed, false, "and the note is kept");
+test.assertDeepEqual(archived.errors, ["Bear Error - create was not confirmed (cancelled)"], "and the error says so");
 
 archived = archiveNotesWith([], []);
 test.assertDeepEqual(archived.infos, ["No team drafts were found!"], "with no archived team drafts, says so");

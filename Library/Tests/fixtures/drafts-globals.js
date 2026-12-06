@@ -369,14 +369,16 @@ class FakeCallback {
  * @property {(Record<string, any> | undefined)[]} [responses]
  * @property {Record<string, any>} [fallback]
  * @property {boolean} [succeeds]
+ * @property {CallbackURL["status"]} [failsWith]
  */
 
 class FakeCallbacks {
   /** @param {FakeCallbacksOptions} [options] */
-  constructor({ responses = [], fallback = undefined, succeeds = true } = {}) {
+  constructor({ responses = [], fallback = undefined, succeeds = true, failsWith = "error" } = {}) {
     this.responses = [...responses];
     this.fallback = fallback;
     this.succeeds = succeeds;
+    this.failsWith = failsWith;
     /** @type {FakeCallback[]} */
     this.opened = [];
   }
@@ -389,7 +391,7 @@ class FakeCallbacks {
   answer(callback) {
     this.opened.push(callback);
     callback.callbackResponse = this.responses.length > 0 ? this.responses.shift() : this.fallback;
-    callback.status = this.succeeds ? "success" : "error";
+    callback.status = this.succeeds ? "success" : this.failsWith;
     return this.succeeds;
   }
 }
