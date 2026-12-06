@@ -1,39 +1,45 @@
 # Documentation
 
-This directory contains comprehensive documentation for the Drafts Scripts project, organized using the [Diátaxis framework](https://diataxis.fr/).
+The code is the authority. These docs hold what the code can't show. Each file sits in one of four places, by what it is for and how long it lives.
 
-## Documentation Structure
+How changes are made (sizing, testing, commits, checkpoints) is not here. It is in the `drafts-change-workflow` skill under `.claude/skills/`.
 
-The Diátaxis framework organizes documentation into four categories based on their purpose and the user's needs:
+## `docs/`: how the repo works
 
-There are no tutorials or how-to guides yet. The change workflow (sizing, testing in Drafts, commits, checkpoints) lives in the `drafts-change-workflow` skill under `.claude/skills/`.
+For a person or an agent arriving new. Lives as long as the code it describes.
 
-### 📋 [Reference](reference/)
-**Information-oriented** - Technical descriptions and API documentation
+- [ServiceContainer pattern](service-container-pattern.md) - How services are shared within one action run and swapped for fakes in tests
 
-- [Drafts Runtime Behavior](reference/drafts-runtime.md) - Non-obvious runtime facts (fresh context per run, global draft write-back, API return values, prompts, names that must match, Eval Draft testing, 1Password)
-- [External Services](reference/integrations.md) - How Bear, Ulysses, Things, NocoDB, Kutt, Fastmail, Gmail, language models and Google Forms behave, with workarounds and known issues
-- [Build and Tooling](reference/build-tooling.md) - Rules behind the sync pipeline, watch, type check, test runner and other Bun tooling
-- [BVR Settings](reference/bvr-settings.md) - What each key in the BVR settings files means
-- [BVR Team File](reference/bvr-team-file.md) - The per-team runtime file, form links, and the migration commands
-- [Bug Backlog](plans/bug-backlog.md) - Known bugs found in the code, waiting to be fixed
-- [Testing](reference/testing.md) - Kinds of test, running them, shared fakes, and the rules a new test follows
-- [Type Check Findings](reference/typecheck-findings.md) - Baseline type check errors ranked by production impact
+## `reference/`: what to look up while working
 
-## Quick Links
+Runtime behaviour, data formats and tooling rules. A file stays as long as it is true, and the docs review in `drafts-change-workflow` keeps it true.
 
-- [Project README](../README.md) - Main project documentation
-- [Claude Code Instructions](../CLAUDE.md) - Development guidance for Claude Code
-- [Scripts](../src/Scripts/) - Source code
-- [Test Suite](../Library/Tests/) - Test files
+- [Drafts runtime](reference/drafts-runtime.md) - Drafts behaviour the code can't show. Read it before editing
+- [Ulysses runtime](reference/ulysses-runtime.md) - How Ulysses answers its callback URLs
+- [External services](reference/integrations.md) - Bear, Ulysses, Things, NocoDB, Kutt, Fastmail, Gmail, language models and Google Forms, with workarounds
+- [Build and tooling](reference/build-tooling.md) - Every `bun run` command and the rules behind sync, watch, the type check, the test runner and the Drafts simulator
+- [Testing](reference/testing.md) - Kinds of test, the shared fakes, and the rules a new test follows
+- [Lint rules](reference/lint-rules.md) - Each project lint rule, with the bug behind it
+- [Type check findings](reference/typecheck-findings.md) - The ledger for `scripts/typecheck-baseline.json`: what every baselined error means
+- [BVR settings](reference/bvr-settings.md) - What each key in the BVR settings files means
+- [BVR team file](reference/bvr-team-file.md) - The per-team runtime file, form links and the migration commands
+- [Ghost slugs](reference/ghost-slugs.md) - The spec the slug converter is tested against
 
-## About Diátaxis
+## `reports/`: the result of looking at something once
 
-The Diátaxis framework recognizes that documentation serves different purposes:
+An audit, a survey or a measurement, with its raw data beside it under the same name. The date is in the file name, and the top of each says what makes it obsolete. Remove a report once it is.
 
-1. **Tutorials** teach basic competence through lessons
-2. **How-to guides** solve specific problems with directions
-3. **Reference** provides technical descriptions and facts
-4. **Explanation** deepens understanding through discussion
+- [Actions audit, 2026-12-06](reports/actions-audit-2026-12-06.md) - Which Drafts actions the owner does not really run
 
-This structure ensures documentation meets users where they are and guides them to where they need to be.
+## `plans/`: work in progress
+
+What is being built, what is decided and what is left. A plan is removed when its work is done, after what a later session needs has moved into reference or the skill. The bug backlog is the one standing file.
+
+- [Bug backlog](plans/bug-backlog.md) - Known bugs and test gaps, found by reading the code
+- [TypeScript migration leftovers](plans/typescript-migration-leftovers.md) - The owner's checks in Drafts, the hold on main for Submit Game Report, two code follow-ups
+- [BVR season cleanup](plans/bvr-season-cleanup.md) - Old files and settings to retire after the season rebuild
+- [Docs restructure](plans/docs-restructure.md) - The plan that produced this layout
+
+## Adding a document
+
+Decide which of the four it is before writing it. If it is none of them, it probably should not be a file. Nothing goes in `reference/` by default, and there is no archive folder: git history is the archive.

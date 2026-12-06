@@ -91,8 +91,8 @@ Each step is one commit. The moves are `git mv`, so history follows.
 4. [x] Harvest and remove the two finished audits (`test-audit.md`, `comment-drift-audit.md`).
 5. [x] Harvest and remove the two plans in `docs/explanation/`; remove the folder.
 6. [x] Harvest `typescript-migration.md` by the five kinds above. Remove it, or leave a short plan if work remains.
-7. [ ] Rewrite `docs/README.md` as the index.
-8. [ ] Put the four-place rule where sessions will meet it: a short section in `CLAUDE.md` ("Which sources to trust" already exists and should say which folders are authoritative), and the docs review in `drafts-change-workflow/references/docs-review.md`, which should also say when a report or plan is due for removal. Editing the skill means consulting `skill-creator`; editing `CLAUDE.md` means running the context audit.
+7. [x] Rewrite `docs/README.md` as the index.
+8. [x] Put the four-place rule where sessions will meet it: a short section in `CLAUDE.md` ("Which sources to trust" already exists and should say which folders are authoritative), and the docs review in `drafts-change-workflow/references/docs-review.md`, which should also say when a report or plan is due for removal. Editing the skill means consulting `skill-creator`; editing `CLAUDE.md` means running the context audit.
 9. [ ] Run `bun run test`, `bun run typecheck`, `bun run lint` (a lint message may name a moved doc), then grep once more for old paths.
 10. [ ] Remove this plan.
 

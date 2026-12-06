@@ -20,7 +20,11 @@ Every other command, and how each works, is in `docs/reference/build-tooling.md`
 
 ## Which sources to trust
 
-The code is the authority. `docs/reference/drafts-runtime.md` records Drafts behaviour the code can't show, so read it before editing. The rest of `docs/` is the user's reference: check any claim from it against the code before relying on it.
+The code is the authority. `docs/reference/drafts-runtime.md` records Drafts behaviour the code can't show, so read it before editing. Check any claim from the rest of `docs/` against the code before relying on it.
+
+`docs/reference/` is kept true to the code. `docs/reports/` holds dated one-time looks, and `docs/plans/` holds work in progress: both go stale, and neither describes how the code works now.
+
+A new document goes in the place that fits what it is, never in `docs/reference/` by default: `docs/README.md` has the four places and the rule for each.
 
 ## Secrets and personal data
 
