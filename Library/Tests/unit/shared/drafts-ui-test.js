@@ -43,6 +43,16 @@ test.assertEqual(shown.length, 1, "stops at Done");
 
 test.assert(shown.every((prompt) => prompt.isCancellable === false), "shows no Cancel button");
 
+test.section("yesNoPrompt");
+
+const confirmPrompt = { menuTitle: "Sure?", menuMessage: "Really?" };
+presses = ["yes", "no"];
+shown = [];
+const answers = [new DraftsUI().yesNoPrompt(confirmPrompt), new DraftsUI().yesNoPrompt(confirmPrompt)];
+test.assertDeepEqual(answers, ["yes", "no"], "returns the button pressed each time");
+test.assertDeepEqual(shown.map(buttonsOf), [["yes", "no"], ["yes", "no"]], "shows Yes and No once each time the same settings are used");
+test.assertDeepEqual(confirmPrompt, { menuTitle: "Sure?", menuMessage: "Really?" }, "leaves the settings it was given unchanged");
+
 test.section("insertAtCursor");
 
 let stub = useEditor("- Clean gutters", [15, 0]);

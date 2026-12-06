@@ -3,6 +3,7 @@ import type { EventLog } from "./event-log";
 import { evaluateIn } from "./script-loader";
 
 export const callbackSeconds = 2;
+export const shortcutTimeoutSeconds = 120;
 export const readsBeforeWaiting = 1000;
 const waitStepMs = 1;
 

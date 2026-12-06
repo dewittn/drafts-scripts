@@ -1,4 +1,4 @@
-import { callbackSeconds, type Clock } from "./clock";
+import { callbackSeconds, type Clock, shortcutTimeoutSeconds } from "./clock";
 import { type EventLog, type Failures, strict } from "./event-log";
 import type { CallbackReply, ReplyBook } from "./services";
 
@@ -88,7 +88,10 @@ function makeMessage({ log, failures, messages }: OutsideAppState) {
 
 export const shortcutURL = "shortcuts://x-callback-url/run-shortcut";
 
-const shortcutStatuses: Record<string, string> = { success: "success", cancel: "cancelled", error: "error" };
+const shortcutStatuses: Record<string, string> = { success: "success", cancel: "cancelled", error: "error", timeout: "timeout" };
+const verifiedShortcutStatuses = ["success", "timeout"];
+
+const shortcutWaitSeconds = (status: string) => (status == "timeout" ? shortcutTimeoutSeconds : callbackSeconds);
 
 function makeShortcut({ log, failures, clock, callbacks }: OutsideAppState) {
   const create = (name: string, text?: string) => {
@@ -102,18 +105,20 @@ function makeShortcut({ log, failures, clock, callbacks }: OutsideAppState) {
         return shortcut.response.result;
       },
       run() {
-        const input = shortcut.text == undefined ? "" : `&input=text&text=${shortcut.text}`;
+        const input = shortcut.text ? `&input=text&text=${shortcut.text}` : "";
         const target = `${shortcutURL}?name=${shortcut.name}${input}`;
         const reply = callbacks.take(target);
         const outcome = reply == undefined ? "no reply" : shortcutStatuses[reply.status ?? "success"];
         const waits = shortcut.waitForResponse ? "the script waits for Shortcuts to return" : "the script carries on at once";
-        log.addUnverified("shortcut", `${shortcut.name} (${outcome}; ${waits})`, { input: shortcut.text ?? "(no text)" });
+        const isVerified = shortcut.waitForResponse && verifiedShortcutStatuses.includes(outcome);
+        const record = isVerified ? log.add.bind(log) : log.addUnverified.bind(log);
+        record("shortcut", `${shortcut.name} (${outcome}; ${waits})`, { input: shortcut.text || "(no text)" });
         if (reply == undefined) {
           throw failures.record(`No reply for the shortcut "${shortcut.name}". Add one to the simulation's replies.callbacks matching ${target}: the replies option in a flow test, or the --replies file of bun run drafts.`);
         }
-        if (shortcut.waitForResponse) clock.advance(callbackSeconds);
+        if (shortcut.waitForResponse) clock.advance(shortcutWaitSeconds(outcome));
         shortcut.status = outcome;
-        shortcut.response = reply.response ?? {};
+        shortcut.response = outcome == "timeout" ? {} : (reply.response ?? {});
         return shortcut.status == "success";
       },
     };

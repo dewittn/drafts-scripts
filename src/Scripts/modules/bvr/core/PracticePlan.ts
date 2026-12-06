@@ -85,10 +85,7 @@ class PracticePlan {
   create({ dryRun = false }: { dryRun?: boolean } = {}): false | void {
     if (!this.team.season.ensureCurrentSeason() || !this.#hasStartDate()) return;
     if (this.ppTmplSettings == undefined) {
-      return this.bvr.ui.displayErrorMessage("ppTmplSettings is undefined!", {
-        class: "PracticePlan",
-        function: "create()",
-      });
+      return this.bvr.ui.displayAppMessage("info", `${this.team.name} has no practice plan.`);
     }
     if (!this.#pickWeek()) return;
     if (!dryRun && this.practicePlans?.[this.planID] != undefined) {
@@ -108,6 +105,7 @@ class PracticePlan {
     Object.assign(templateSettings.templateTags, this.#scheduleTags());
     PracticePlan.#requireTemplate();
     const newPlan = new Template(templateSettings).archive();
+    if (newPlan.templateMissing) return;
     this.#savePracticePlan(newPlan, dryRun);
     newPlan.activate();
     this.#unflagPreviousPlan();

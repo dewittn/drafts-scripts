@@ -131,7 +131,7 @@ const stoppedAtReadyPrompt = [
   "editor: load Attendance: FU 2026 Fall",
   "editor: pinning on",
   "message(info): Attendance draft loaded.",
-  "prompt: Submit Attendenace?",
+  "prompt: Submit Attendance?",
   "script end: Record Attendance",
 ];
 
@@ -139,13 +139,13 @@ for (const [label, answer] of [
   ["answering No", "no"],
   ["cancelling", { cancel: true }],
 ]) {
-  const run = notReadyRun({ "Submit Attendenace?": answer });
+  const run = notReadyRun({ "Submit Attendance?": answer });
   test.assertLines(run.events, stoppedAtReadyPrompt, `${label}: the run asks, then stops with the roster open and pinned`);
   test.assertEqual(run.findDraft("SIM-ATTENDANCE-FU").content, notRecorded, `${label}: the roster is left as it was`);
 }
 
 const submitAnyway = notReadyRun({
-  "Submit Attendenace?": "yes",
+  "Submit Attendance?": "yes",
   "Unexcused Absences": { button: "fill", fields: { unexcused: [] } },
   "Attendance Form Submitted?": "yes",
   "Outstanding Todos": "ok",
@@ -153,7 +153,7 @@ const submitAnyway = notReadyRun({
 const promptsShown = submitAnyway.events.filter((event) => event.startsWith("prompt: "));
 test.assertDeepEqual(
   promptsShown,
-  ["prompt: Submit Attendenace?", "prompt: Unexcused Absences", "prompt: Attendance Form Submitted?", "prompt: Outstanding Todos"],
+  ["prompt: Submit Attendance?", "prompt: Unexcused Absences", "prompt: Attendance Form Submitted?", "prompt: Outstanding Todos"],
   "answering Yes asks first, then goes on to the form",
 );
 test.assertIncludes(submitAnyway.events, "message(success): Attendance has been submitted!", "and submits the attendance");

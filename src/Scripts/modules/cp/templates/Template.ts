@@ -1,5 +1,6 @@
 if (typeof CloudFS == "undefined") require("modules/cp/filesystems/CloudFS.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
+if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
 class Template {
   static basePath = "/Library/Templates";
   declare ["constructor"]: typeof Template;
@@ -17,6 +18,15 @@ class Template {
   static load(fileName: string): string {
     const fs = new CloudFS(this.basePath);
     return fs.read(fileName) as string;
+  }
+
+  static available(...templateFiles: (string | undefined)[]): boolean {
+    const fs = new CloudFS(this.basePath);
+    const missing = templateFiles.find((templateFile) => templateFile != undefined && !fs.exists(templateFile));
+    if (missing == undefined) return true;
+
+    Template.#reportMissing(missing);
+    return false;
   }
 
   get basePath(): string {
@@ -69,13 +79,17 @@ class Template {
     return this.#settings.workspaceName;
   }
 
+  get templateMissing(): boolean {
+    return this.draft == undefined;
+  }
+
   save(): this {
-    this.draft.update();
+    this.draft?.update();
     return this;
   }
 
   archive(): this {
-    this.draft.isArchived = true;
+    if (this.draft != undefined) this.draft.isArchived = true;
     return this;
   }
 
@@ -83,7 +97,7 @@ class Template {
 
   flag(color: string): this {
     const flagType = Template.flagColors.indexOf(`${color}`.toLowerCase());
-    if (flagType != -1) this.draft.flagType = flagType as draftFlagType;
+    if (flagType != -1 && this.draft != undefined) this.draft.flagType = flagType as draftFlagType;
     return this;
   }
 
@@ -105,25 +119,31 @@ class Template {
   }
 
   #createDraft(): void {
+    const { templateFile } = this;
+    const template = templateFile == undefined ? undefined : (this.#fs.read(templateFile) as string | undefined);
+    if (templateFile != undefined && template == undefined) return Template.#reportMissing(templateFile);
+
     this.draft = Draft.create();
     this.draftTags.forEach((tag) => this.draft.addTag(tag));
     this.templateTags
       .filter(([_key, value]) => ["string", "number", "boolean"].includes(typeof value))
       .forEach(([key, value]) => this.draft.setTemplateTag(key, `${value}`));
 
-    this.#processTemplate();
+    if (templateFile != undefined && template != undefined) this.#processTemplate(templateFile, template);
   }
 
-  #processTemplate(): void {
-    if (this.templateFile == undefined) return;
+  static #reportMissing(templateFile: string): void {
+    const message = `The template file "${templateFile}" is missing. Nothing was made or changed.`;
+    DraftsUI.displayError(message, { class: "Template", templateFile: `${Template.basePath}/${templateFile}` });
+    DraftsRuntime.cancel(message);
+  }
 
-    const template = this.#fs.read(this.templateFile) as string;
-
-    if (this.templateFile.endsWith(".md")) {
+  #processTemplate(templateFile: string, template: string): void {
+    if (templateFile.endsWith(".md")) {
       this.draft.content = this.draft.processTemplate(template);
     }
 
-    if (this.templateFile.endsWith(".mustache")) {
+    if (templateFile.endsWith(".mustache")) {
       const mustache = MustacheTemplate.createWithTemplate(template);
       mustache.contentType = "text";
       this.draft.content = mustache.render(this.mustacheTags);

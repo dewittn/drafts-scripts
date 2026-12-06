@@ -59,7 +59,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - The message banner is gone before anyone can read it. `DraftsUI` therefore always logs errors and warnings too, to the action log or the log draft when one is set. Every error shown through `DraftsUI` (`displayErrorMessage`, `displayAppMessage("error")`, or the static `DraftsUI.displayError()` that libraries use) is also copied to the clipboard with its details, so it can be pasted straight into a bug report or a coding session.
 - Show errors through `DraftsUI`, not `app.displayErrorMessage()` (`drafts/display-error`).
 - `alert()` blocks until someone taps OK and hangs MCP-driven runs (`drafts/no-alert`).
-- `DraftsUI.settings(fnName)` returns the same object on every call. Code that adds fields or buttons must work on a copy (`settingsCopy()`), or a retried prompt repeats them. `yesNoPrompt` adds its buttons to the object it is given, so callers pass a copy.
+- `DraftsUI.settings(fnName)` returns the same object on every call. Code that adds fields or buttons must work on a copy (`settingsCopy()`), or a retried prompt repeats them. `yesNoPrompt` adds its Yes and No buttons to a copy and leaves the object it is given unchanged.
 
 ## Workspaces
 
@@ -95,7 +95,7 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 | `Insert Website Title` | Drafts action | Link Tools |
 | `Link Actions`, `Template Actions`, `File As Actions`, `NextCloud Actions`, `Bear Actions`, `Send To Actions` | Drafts action groups | Link Tools, Insert Template, File As, Send to NextCloud, Send to Bear, Send To (`ActionMenu.createFromGroup()`) |
 | `workspace` in BVR settings, `defaultWorkspace` in CP settings, `workspaceName` in a CP template's settings | Drafts workspaces | `BVR`, `ContentPipeline`, `Template` (through `DraftsRuntime.loadWorkspace()`) |
-| `Complete Game Day Tasks` | Apple Shortcut | Submit Game Report, the first time a game is submitted |
+| `Complete Game Day Tasks` | Apple Shortcut | Submit Game Report, as its last step, until a run returns `true` |
 | `Get Things Projects` | Apple Shortcut | Insert Things Project (`things.projectsShortcut` in `nr-settings.yaml`) |
 | `nextAction` in a CP template's settings | Drafts action | `Template` queues it after creating the draft |
 
@@ -119,7 +119,7 @@ Verified 2026-12-06 on the Mac with an Eval Draft probe that ran the owner's "Co
 - `Shortcut.create(name)` and `Shortcut.create(name, "")` behave the same. A new shortcut has `waitForResponse` set to `true` and `status` `"created"`.
 - `run()` blocks the script until the shortcut returns. When it does, `run()` returns `true`, `status` is `"success"`, and `response.result` (also `result`) holds the shortcut's output as text, even when the shortcut was not written to return anything: it hands back the output of its last step.
 - If the shortcut has not returned after 120 seconds, `run()` returns `false`, `status` is `"timeout"` and `response` is an empty object. A shortcut that stops to ask a question nobody answers ends this way.
-- "Complete Game Day Tasks" asks two yes/no questions (mark the report score task complete, then mark the project complete) every time, including on a day with no game. So Submit Game Report waits on those answers, and an unanswered one holds the script for two minutes.
+- "Complete Game Day Tasks" asks two yes/no questions (mark the report score task complete, then mark the project complete) every time, including on a day with no game. So Submit Game Report waits on those answers, and an unanswered one holds the script for two minutes, then leaves the game's shortcut step unfinished for the next run.
 
 ## Testing inside Drafts with the Eval Draft action
 

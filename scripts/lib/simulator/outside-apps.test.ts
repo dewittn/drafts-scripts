@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { callbackSeconds } from "./clock";
+import { callbackSeconds, shortcutTimeoutSeconds } from "./clock";
 import { notVerifiedMarker } from "./event-log";
 import { scratchActions } from "./test-kit";
 
@@ -98,25 +98,42 @@ describe("Shortcut", () => {
   `;
   const reply = { url: "shortcuts://x-callback-url/run-shortcut?name=Complete Game Day Tasks" };
 
-  test("a run is recorded with its name and input, answered from callback replies, waited for, and flagged as unverified", () => {
+  test("a run is recorded with its name and input, answered from callback replies, waited for, and verified", () => {
     const sim = simulate(action("Run", runShortcut(', "FU"')), { replies: { callbacks: [{ ...reply, response: { result: "done" } }] } });
     const start = sim.now.getTime();
     sim.run("Run");
-    const shortcutEvent = `shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return) ${notVerifiedMarker}`;
+    const shortcutEvent = "shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return)";
     expect(sim.transcript).toEqual(["run: Run", shortcutEvent, "    input: FU", "message(info): true success done", "script end: Run"]);
-    expect(sim.unverified).toEqual([shortcutEvent]);
+    expect(sim.unverified).toEqual([]);
     expect(sim.now.getTime() - start).toBe(callbackSeconds * 1000);
   });
 
-  test("with no text the input is shown as missing", () => {
-    const sim = simulate(action("Run", runShortcut("")), { replies: { callbacks: [reply] } });
-    sim.run("Run");
-    expect(sim.transcript).toContain("    input: (no text)");
+  test("with no text or an empty text the input is shown as missing and the reply matches on the name", () => {
+    ["", ', ""'].forEach((input) => {
+      const sim = simulate(action("Run", runShortcut(input)), { replies: { callbacks: [reply] } });
+      sim.run("Run");
+      expect(sim.transcript).toContain("    input: (no text)");
+      expect(sim.transcript).toContain("message(info): true success undefined");
+    });
   });
 
-  test("a cancel reply makes run() return false with the status Drafts gives", () => {
+  test("a timeout reply holds the script for two minutes, then run() returns false with an empty response", () => {
+    const sim = simulate(action("Run", runShortcut(', ""')), { replies: { callbacks: [{ ...reply, status: "timeout", response: { result: "late" } }] } });
+    const start = sim.now.getTime();
+    expect(sim.run("Run")).toEqual([
+      "run: Run",
+      "shortcut: Complete Game Day Tasks (timeout; the script waits for Shortcuts to return)",
+      "message(info): false timeout undefined",
+      "script end: Run",
+    ]);
+    expect(sim.unverified).toEqual([]);
+    expect(sim.now.getTime() - start).toBe(shortcutTimeoutSeconds * 1000);
+  });
+
+  test("a cancel reply makes run() return false with the status Drafts gives, still unverified", () => {
     const sim = simulate(action("Run", runShortcut("")), { replies: { callbacks: [{ ...reply, status: "cancel" }] } });
     expect(sim.run("Run")).toContain("message(info): false cancelled undefined");
+    expect(sim.unverified).toEqual([`shortcut: Complete Game Day Tasks (cancelled; the script waits for Shortcuts to return) ${notVerifiedMarker}`]);
   });
 
   test("without waiting the clock does not move", () => {

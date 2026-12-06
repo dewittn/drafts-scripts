@@ -63,8 +63,47 @@ Each season entry:
 | `attendanceDraftID` | string or null | The season's roster draft. Record Attendance and Update Roster use it first, then `attendanceDraftID` in `teams.yaml`. An empty string, left by an old migration, means no draft, the same as null |
 | `teamEmailsDraftID` | string or null | The season's team email list (`## Player Emails` and `## Parent Emails`). Email Team creates it the first time it runs in a season |
 | `seasonRecordDraftID` | string or null | The season record draft. Copied verbatim from `records.json`, so an old `""` stays `""` |
-| `games` | Game[] | Exactly what `Game.toJSON()` writes, unchanged from `records.json`. Every game has a `date`; Submit Game Report, Edit Game and Weekly Email name a game without one and stop. Matched by `draftID`; a game without one is matched by its whole content, and repeats keep their count |
+| `games` | Game[] | Exactly what `Game.toJSON()` writes, unchanged from `records.json`. Every game has a `date`; Submit Game Report, Edit Game and Weekly Email name a game without one and stop. Matched by `draftID`; a game without one is matched by its whole content, and repeats keep their count. Which game report steps have finished is in `submittedSteps` (see "Game report steps") |
 | `practicePlans` | object | Week key (`W7`) to practice plan draft ID |
+
+## Game report steps
+
+Submit Game Report has three steps, and each game records which have finished:
+
+```json
+{ "submitted": false, "submittedSteps": { "message": true, "form": false, "shortcut": true } }
+```
+
+- `message`: every game report message with text was sent. A cancelled Messages or Mail
+  window leaves it unfinished. With several messages, one cancelled leaves the step
+  unfinished, and the next run sends all of them again. A message that renders empty is
+  skipped, and a team with no message has the step finish with nothing sent.
+- `form`: every score form the team submits was opened and answered Yes at "Google Form
+  Submitted". No or cancel leaves it unfinished, and so does a form with no link for the
+  season (the link prompt left blank). The next run asks for the link again. A team with
+  no forms has the step finish.
+- `shortcut`: Complete Game Day Tasks returned `true`. A timeout, cancel or error leaves it
+  unfinished.
+
+`submitted` is true only when all three are, and Drafts writes it beside `submittedSteps`
+so older code still reads the game correctly. A step only ever goes from unfinished to
+finished: doing a step again on a submitted game never unfinishes it. Record Game Score
+starts a new game with all three unfinished. The team file is saved after each step that
+runs, so a text that went out is on record before the form or the shortcut.
+
+A game saved before steps were tracked has only `submitted`. `submitted: true` reads as all
+three finished, and `submitted: false` or missing as none, so no migration is needed. The
+first submit writes `submittedSteps`.
+
+A run on a game that is not fully submitted does only the unfinished steps, in order, and
+asks nothing about resubmitting. On a fully submitted game it asks once, with a check box
+per step and none checked, and runs only the checked ones; cancelling runs nothing. A game
+report message set up wrong stops the run before anything is sent, but only when the
+message step is going to run.
+
+Edit Game offers to re-send the texts only when the message step has finished, and to
+reopen the forms only when the form step has. An unfinished step goes out with the new
+score on the next Submit Game Report.
 
 ## Season IDs
 

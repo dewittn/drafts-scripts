@@ -60,6 +60,11 @@ test.assertDeepEqual(
   { a: 1, nested: { b: 2, c: 4 } },
   "a null override in teams.yaml keeps the level's default",
 );
+test.assertDeepEqual(
+  TeamConfig.merge({ welcomeLetter: "bvr/letter.mustache", gameReport: "bvr/report.md" }, { welcomeLetter: false, gameReport: "bvr/own.md" }),
+  { welcomeLetter: false, gameReport: "bvr/own.md" },
+  "a false override replaces the level's default, as a value does",
+);
 
 test.section("level defaults");
 
@@ -126,6 +131,23 @@ test.assertDeepEqual(
   "a team's welcome letter replaces the level's",
 );
 test.assertDeepEqual(tmpl.thingsProject, { templateFile: "bvr/custom.mustache" }, "game-day project override");
+
+test.section("switching a level default off with false");
+
+test.assertEqual(levelLetter({ templates: { welcomeLetter: false } }).templateSettings.welcomeLetter, undefined, "welcomeLetter: false leaves the team with no welcome letter");
+test.assertDeepEqual(
+  levelLetter({ templates: { welcomeLetter: null } }).templateSettings.welcomeLetter,
+  { templateFile: "bvr/ms-letter.mustache" },
+  "a blank welcomeLetter keeps the level's letter",
+);
+const gameDayFileExists = (file) => file == "bvr/test-hoops-game-day-project.mustache";
+test.assertEqual(config({ templates: { thingsProject: false } }, gameDayFileExists).templateSettings.thingsProject, undefined, "thingsProject: false leaves no game-day project, even when its file exists");
+test.assertEqual(config({ templates: { practicePlan: false } }).templateSettings.practicePlan, undefined, "practicePlan: false leaves the team with no practice plan");
+test.assertDeepEqual(
+  config({ templates: { practicePlan: null } }).templateSettings.practicePlan,
+  { draftTags: ["bvr/hoops/practice/plan"] },
+  "a blank practicePlan keeps the practice plan",
+);
 test.assertDeepEqual(
   tmpl.teamTemplateTags,
   {

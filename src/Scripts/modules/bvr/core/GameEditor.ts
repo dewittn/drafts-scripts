@@ -1,6 +1,7 @@
 if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 if (typeof MarkdownSections == "undefined") require("shared/libraries/MarkdownSections.js");
+if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 
 class GameEditor {
   #game: Game;
@@ -30,6 +31,8 @@ class GameEditor {
       return this.#ui.displayAppMessage("error", settings.notFoundMessage);
     }
 
+    if (!Template.available(game.tmplSettingsRecordRow?.templateFile, game.tmplSettingsGameReport?.templateFile)) return;
+
     const oldRow = this.#season.recordRow(game);
     const answers = this.#askGameEdits(settings);
     if (answers == undefined) return;
@@ -39,12 +42,13 @@ class GameEditor {
     this.#applyGameEdits(answers);
 
     const reportDraft = DraftsRuntime.findDraft(game.draftID);
-    if (game.submitted) game.readReportComments(reportDraft);
+    const sentSteps = game.submittedSteps;
+    if (sentSteps.message || sentSteps.form) game.readReportComments(reportDraft);
     const notes = this.#rewriteReportDraft(reportDraft, settings.reportSections);
     const recordOutcome = this.#season.rebuildRecordWith(game, oldRow);
     notes.push(...this.#recordNotes(recordOutcome));
 
-    if (game.submitted && !this.#correctSubmission(settings)) return;
+    if (!this.#correctSubmission(settings, sentSteps)) return;
 
     this.#ui.displayAppMessage(this.#editMessageType(recordOutcome, notes), [...changes, ...notes].join(" "));
   }
@@ -110,7 +114,6 @@ class GameEditor {
   }
 
   #rewriteReportDraft(reportDraft: Draft, headings: string[]): string[] {
-    if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const rendered = new Template(this.#game.tmplSettingsGameReport).content.split("\n");
     const { lines, missing } = MarkdownSections.transplant(reportDraft.content.split("\n"), rendered, headings);
 
@@ -141,11 +144,11 @@ class GameEditor {
     return "success";
   }
 
-  #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }: BVRUISections["editGame"]): boolean {
+  #correctSubmission({ resendTextsPrompt, reviewFormsPrompt }: BVRUISections["editGame"], sentSteps: GameReportSteps): boolean {
     const game = this.#game;
-    const resend = game.msgSettings != undefined && this.#ui.yesNoPrompt({ ...resendTextsPrompt }) == "yes";
+    const resend = sentSteps.message && game.msgSettings != undefined && this.#ui.yesNoPrompt({ ...resendTextsPrompt }) == "yes";
     if (resend && !game.sendMessages()) return false;
-    if (game.googleFormSettings == undefined || game.googleFormSettings.length == 0) return true;
+    if (!sentSteps.form || game.googleFormSettings == undefined || game.googleFormSettings.length == 0) return true;
     if (this.#ui.yesNoPrompt({ ...reviewFormsPrompt }) != "yes") return true;
 
     game.resolveGoogleForms().forEach((gform) => game.submitGoogleForm({ ...gform, postData: false }));

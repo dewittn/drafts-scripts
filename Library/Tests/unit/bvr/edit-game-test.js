@@ -78,6 +78,10 @@ test.assertDeepEqual(SeasonRecordTable.withTally(["No title", rowA], "1-0-0"), [
 test.section("Edit Game flow");
 
 class RenderingTemplate {
+  static available() {
+    return true;
+  }
+
   constructor(settings) {
     const text = /** @type {string} */ (new CloudFS("/Library/Templates").read(settings.templateFile));
     const tags = settings.templateTags || {};
@@ -290,6 +294,15 @@ test.assertEqual(lastMessage(run.ui), "Score 4 - 2 → 5 - 2, still a Win.", "en
 run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score: [5, 2] } });
 run.game.editGame();
 test.assertEqual(run.sent.length + run.opened.length, 0, "on no, nothing is sent or opened");
+
+const formOnlySteps = { submitted: false, submittedSteps: { message: false, form: true, shortcut: true } };
+games = [gameEntry("GAME-1", "Old Rivals", "Home", ["4", "2"], "Win", "10/1/2026", formOnlySteps), twoGames()[1]];
+run = setUp({ games, edits: { opponent: "Old Rivals", location: ["Home"], score: [5, 2] }, yesNo: { "Open the score forms?": "yes" } });
+run.game.editGame();
+test.assertDeepEqual(run.ui.yesNos.map((prompt) => prompt.menuTitle), ["Open the score forms?"], "a game whose text never went out is asked only about the forms it submitted");
+test.assertEqual(run.sent.length, 0, "and no text is sent: the next Submit Game Report sends it with the new score");
+test.assertEqual(run.opened.length, 1, "the submitted form is opened for review");
+test.assertDeepEqual(seasonGames(run.file)[0].submittedSteps, formOnlySteps.submittedSteps, "and the finished steps are kept");
 
 test.section("report highlights and comments");
 

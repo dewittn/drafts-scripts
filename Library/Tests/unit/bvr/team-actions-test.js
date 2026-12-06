@@ -239,11 +239,7 @@ class DraftlessTemplate extends RecordingTemplate {
 queued.length = 0;
 ({ team, ui } = makeTeam("fixture-us"));
 team.createEndOfSeasonTasks();
-test.assertDeepEqual(
-  ui.messages("error"),
-  ["The Things project template made no draft, so Things Parser was not queued."],
-  "End of Season Tasks shows one error",
-);
+test.assertDeepEqual(ui.messages("error"), [], "End of Season Tasks adds no error of its own, since Template reports the missing file");
 test.assertDeepEqual(queued, [], "and queues nothing");
 /** @type {any} */ (globalThis).Template = RecordingTemplate;
 
@@ -351,7 +347,7 @@ test.assertDeepEqual(
 const repairedRoster = rosterWithoutDateLine.content;
 test.assertEqual(team.takeAttendance(), false, "the next run the same day reads it as a normal roster");
 test.assertEqual(rosterWithoutDateLine.content, repairedRoster, "so it is not reset again");
-test.assert(ui.messages("info").includes("Addendace has already been submitted today."), "and says today's attendance was already submitted");
+test.assert(ui.messages("info").includes("Attendance has already been submitted today."), "and says today's attendance was already submitted");
 
 test.section("Copy Player Names");
 

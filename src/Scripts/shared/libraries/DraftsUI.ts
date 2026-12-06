@@ -117,7 +117,7 @@ class DraftsUI<Sections = Record<string, unknown>> implements UIService<Sections
       },
     ];
 
-    const yesNo = this.buildMenu(Object.assign(menuSettings, { menuItems }));
+    const yesNo = this.buildMenu({ ...menuSettings, menuItems });
     yesNo.isCancellable = false;
     yesNo.show();
     return yesNo.buttonPressed;

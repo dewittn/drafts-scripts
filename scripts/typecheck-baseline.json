@@ -56,13 +56,6 @@
     "count": 1
   },
   {
-    "file": "src/Scripts/modules/bvr/core/Game.ts",
-    "code": 2554,
-    "message": "Expected 2 arguments, but got 1.",
-    "line": "const shortcut = Shortcut.create(\"Complete Game Day Tasks\");",
-    "count": 1
-  },
-  {
     "file": "src/Scripts/modules/bvr/core/Team.ts",
     "code": 2554,
     "message": "Expected 5-7 arguments, but got 3.",

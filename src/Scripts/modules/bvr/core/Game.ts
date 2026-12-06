@@ -20,8 +20,14 @@ class Game {
     return game;
   }
 
+  static reportSteps: GameReportStep[] = ["message", "form", "shortcut"];
+
   static #dataFrom(record: GameRecord): GameData {
     return { ...record, date: new Date(record.date) };
+  }
+
+  static #stepsWith(isDone: (step: GameReportStep) => boolean): GameReportSteps {
+    return { message: isDone("message"), form: isDone("form"), shortcut: isDone("shortcut") };
   }
 
   static scoreColumns(maxValue: number): string[][] {
@@ -118,12 +124,19 @@ class Game {
     this.#gameData.opponent = value;
   }
 
-  get submitted(): boolean | undefined {
-    return this.#gameData.submitted;
+  get submitted(): boolean {
+    const steps = this.submittedSteps;
+    return Game.reportSteps.every((step) => steps[step]);
   }
 
-  set submitted(value: boolean) {
-    this.#gameData.submitted = value;
+  get submittedSteps(): GameReportSteps {
+    const saved = this.#gameData.submittedSteps;
+    const legacyDone = this.#gameData.submitted == true;
+    return Game.#stepsWith((step) => (saved == undefined ? legacyDone : saved[step] == true));
+  }
+
+  finishStep(step: GameReportStep): void {
+    this.#gameData.submittedSteps = { ...this.submittedSteps, [step]: true };
   }
 
   get draftID(): string | undefined {
@@ -405,6 +418,7 @@ class Game {
       recorded: this.recorded,
       appended: this.appended,
       submitted: this.submitted,
+      submittedSteps: this.submittedSteps,
     };
   }
 
@@ -509,53 +523,16 @@ class Game {
 
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const gameReportDraft = new Template(this.tmplSettingsGameReport);
+    if (gameReportDraft.templateMissing) return;
     gameReportDraft.archive().save().activate();
     this.draftID = gameReportDraft.draftID;
-    this.submitted = false;
-    this.#updateSeasonRecord();
+    this.#gameData.submittedSteps = Game.#stepsWith(() => false);
+    this.updateSeasonRecord();
   }
 
   submitReport(): void {
-    if (!this.team.season.ensureCurrentSeason() || !this.team.season.ensureDatedGames()) return;
-
-    if (this.submitted) {
-      this.ui.displayAppMessage(
-        "info",
-        "this game has already been submitted!",
-      );
-      const menuSettings = {
-        menuTitle: "Game Already submitted",
-        menuMessage: "Would you like to submit it anyway?",
-      };
-
-      if (this.ui.yesNoPrompt(menuSettings) == "no") return;
-    }
-
-    const draftID = this.draftID;
-    const gameReportDraft = draftID == undefined ? undefined : Draft.find(draftID);
-    if (gameReportDraft == undefined) {
-      return this.ui.displayAppMessage(
-        "error",
-        "gameReportDraft could not be found",
-        { draftID: this.draftID },
-      );
-    }
-
-    this.readReportComments(gameReportDraft);
-
-    const messages = this.#gameReportMessages();
-    if (messages == undefined) return;
-
-    const googleForms = this.resolveGoogleForms();
-    messages.forEach((message) => Game.#sendComposed(message));
-    googleForms.forEach((gform) => this.submitGoogleForm(gform));
-    if (!this.submitted) {
-      const shortcut = Shortcut.create("Complete Game Day Tasks");
-      shortcut.run();
-    }
-
-    this.submitted = true;
-    this.#updateSeasonRecord();
+    if (typeof GameReportSubmission == "undefined") require("modules/bvr/core/GameReportSubmission.js");
+    return new GameReportSubmission(this).submit();
   }
 
   resolveGoogleForms(): GoogleFormSubmission[] {
@@ -583,19 +560,19 @@ class Game {
     return new TmplSettings(this.gblTmplSettings, tmplSettings, this);
   }
 
-  #updateSeasonRecord(): void {
+  updateSeasonRecord(): void {
     this.team.season.updateWith(this);
   }
 
   sendMessages(): boolean {
-    const messages = this.#gameReportMessages();
+    const messages = this.gameReportMessages();
     if (messages == undefined) return false;
 
-    messages.forEach((message) => Game.#sendComposed(message));
+    Game.sendAll(messages);
     return true;
   }
 
-  #gameReportMessages(): BVRMessage[] | undefined {
+  gameReportMessages(): BVRMessage[] | undefined {
     const templateTags = this.tmplSettingsMessage.templateTags;
     const built = (this.msgSettings ?? []).map((msgConfig, index) =>
       meesageFactory({ ...msgConfig, templateTags }, `${this.teamName}'s game report message ${index + 1}`)
@@ -606,12 +583,18 @@ class Game {
     return built.flatMap((result) => ("message" in result ? [result.message] : []));
   }
 
-  static #sendComposed(message: BVRMessage): void {
-    message.compose();
-    if (message.messageText != "") message.send();
+  static sendAll(messages: BVRMessage[]): boolean {
+    const outcomes = messages.map((message) => Game.#sendIfWritten(message));
+    return outcomes.every((sent) => sent);
   }
 
-  submitGoogleForm(gformSettings: GoogleFormSubmission): void {
+  static #sendIfWritten(message: BVRMessage): boolean {
+    message.compose();
+    if (message.messageText == "") return true;
+    return message.send();
+  }
+
+  submitGoogleForm(gformSettings: GoogleFormSubmission): boolean {
     const { menuSettings } = this.ui.settings("submitGoogleForm");
     const dependencies = {
       settings: gformSettings,
@@ -623,7 +606,8 @@ class Game {
     googleForm.submit();
 
     const formSubmittedPrompt = this.ui.buildMenu(menuSettings);
-    formSubmittedPrompt.show();
+    if (formSubmittedPrompt.show() == false) return false;
+    return formSubmittedPrompt.buttonPressed == "yes";
   }
 
   readReportComments(gameReportDraft: Draft): void {

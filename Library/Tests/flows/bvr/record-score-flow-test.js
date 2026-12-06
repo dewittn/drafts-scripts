@@ -47,4 +47,32 @@ const gamesAfterCancel = JSON.parse(cancelSim.readFile("/Library/Data/bvr/teams/
 test.assertEqual(gamesAfterCancel.length, 1, "cancelling Another Day's date prompt records nothing");
 test.assertEqual(cancelSim.events.filter((event) => event.startsWith("prompt:")).length, 2, "and asks nothing more");
 
+test.section("a missing game report template");
+
+const noTemplateSim = bvrSimulation(
+  {
+    "Day of Game": "game-0",
+    "Name of Opponent": "ok",
+    "Location of Game": "Home",
+    "What was the score?": { button: "go", fields: { score: [15, 11] } },
+  },
+  { now: new Date(2026, 9, 14, 19, 0), withoutFiles: ["/Library/Templates/bvr/game-report.md"] },
+);
+noTemplateSim.run("Record Game Score", "SIM-SEASON-RECORD");
+test.assert(
+  noTemplateSim.events.some((event) => event.startsWith("message(error):") && event.includes("game-report.md")),
+  "names the missing template in an error",
+);
+test.assertDeepEqual(
+  noTemplateSim.events.filter((event) => /^(file: write|draft: (create|update))/.test(event)),
+  [],
+  "and writes nothing: no report draft, no team file, no season record",
+);
+test.assertEqual(
+  JSON.parse(noTemplateSim.readFile("/Library/Data/bvr/teams/fixture-us.json")).seasons["2026-fall"].games.length,
+  1,
+  "the game is not recorded",
+);
+test.assertEqual(noTemplateSim.findDraft("SIM-SEASON-RECORD").content, bvrSimFixture("season-record.md"), "and the season record draft is unchanged");
+
 test.summary();

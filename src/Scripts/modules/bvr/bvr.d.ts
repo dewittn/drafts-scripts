@@ -86,8 +86,28 @@ interface TeamData {
   gameReport?: GameReportConfig;
   weeklySchedule?: WeeklyScheduleSettings;
   practicePlan?: { draftTags?: string[] };
-  templates?: Record<string, string>;
+  templates?: TeamTemplateFiles;
   templateTags?: TemplateTags;
+}
+
+interface LevelTemplateFiles {
+  gameReport?: string;
+  recordRow?: string;
+  seasonRecord?: string;
+  attendance?: string;
+  endOfSeasonProject?: string;
+  weeklySchedule?: string;
+  weeklySummaryPrompt?: string;
+  teamEmail?: string;
+  teamEmailList?: string;
+  thingsProject?: string;
+  welcomeLetter?: string;
+}
+
+interface TeamTemplateFiles extends Omit<LevelTemplateFiles, "thingsProject" | "welcomeLetter"> {
+  thingsProject?: string | false;
+  welcomeLetter?: string | false;
+  practicePlan?: false;
 }
 
 interface TeamsFile {
@@ -167,7 +187,7 @@ interface LevelSettings {
   attendance?: LevelAttendanceSettings;
   gameReport?: GameReportConfig;
   weeklySchedule?: WeeklyScheduleSettings;
-  templates?: Record<string, string>;
+  templates?: LevelTemplateFiles;
 }
 
 interface TeamConfigOptions {
@@ -247,7 +267,7 @@ interface TeamTemplateSettings {
   gameReport: TemplateFileSettings & { draftTags: string[] };
   recordRow: TemplateFileSettings;
   seasonRecord: TemplateFileSettings;
-  practicePlan: { draftTags: string[]; templateFile?: string; templateTags?: TemplateTags };
+  practicePlan?: { draftTags: string[]; templateFile?: string; templateTags?: TemplateTags };
   attendance: TemplateFileSettings;
   endOfSeasonProject: TemplateFileSettings;
   weeklySchedule: TemplateFileSettings & { draftTags: string[]; summaryPrompt: string };
@@ -357,6 +377,7 @@ interface BVRUISections {
   copyPlayerNames: PlayerPicker;
   attendanceForm: PlayerPicker & { submittedPrompt: PromptText };
   submitGoogleForm: { menuSettings: MenuPrompt };
+  resubmitGameReport: { stepLabels: Record<GameReportStep, string>; stepsField: MenuItem; menuSettings: MenuPrompt };
   updateRoster: { menuSettings: MenuPrompt };
   deletePracticePlan: { pickPlan: PromptText; confirmPrompt: PromptText };
   practicePlanWeek: WeekPrompts;
@@ -439,7 +460,12 @@ interface GameRecord {
   recorded?: boolean;
   appended?: boolean;
   submitted?: boolean;
+  submittedSteps?: Partial<GameReportSteps>;
 }
+
+type GameReportStep = "message" | "form" | "shortcut";
+
+type GameReportSteps = Record<GameReportStep, boolean>;
 
 interface GameData extends Omit<GameRecord, "date"> {
   date: Date;

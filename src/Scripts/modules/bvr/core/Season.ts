@@ -258,6 +258,8 @@ class Season {
       this.ui.displayAppMessage("error", "Game could not be appended.");
       return false;
     }
+    if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
+    if (!Template.available(game.tmplSettingsRecordRow.templateFile)) return false;
 
     if (typeof SeasonRecordTable == "undefined") require("modules/bvr/utils/SeasonRecordTable.js");
     if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");

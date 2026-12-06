@@ -76,11 +76,12 @@ class MockUI {
   yesNoPrompt(menuSettings) {
     if (menuSettings == undefined) return this.displayErrorMessage("Menu settings passed to yesNoPrompt() are undefined!");
 
-    menuSettings.menuItems = [
+    /** @type {MenuItem[]} */
+    const menuItems = [
       { type: "button", data: { name: "Yes", value: "yes" } },
       { type: "button", data: { name: "No", value: "no" } },
     ];
-    this.yesNos.push(menuSettings);
+    this.yesNos.push({ ...menuSettings, menuItems });
     return this.#answerFor(menuSettings.menuTitle)?.button ?? "no";
   }
 
@@ -162,6 +163,10 @@ class RecordingTemplate {
     return RecordingTemplate.text;
   }
 
+  static available() {
+    return RecordingTemplate.text != undefined;
+  }
+
   /** @param {CPTemplateSettings} settings */
   constructor(settings) {
     this.settings = settings;
@@ -174,6 +179,10 @@ class RecordingTemplate {
     /** @type {string | undefined} */
     this.flaggedWith = undefined;
     RecordingTemplate.made.push(this);
+  }
+
+  get templateMissing() {
+    return this.draft == undefined;
   }
 
   archive() {

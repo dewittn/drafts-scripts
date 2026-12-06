@@ -88,17 +88,19 @@ The Team dropdown on the US attendance form lists only the current term's teams 
 
 Tags and template files follow from `id` and `defaultTag`. Each can be overridden under `templates` in the level or team.
 
+A blank or `null` value in `teams.yaml` keeps the level's default. To switch a default off for one team, write `false`. Only the three templates a team can do without take `false`: `welcomeLetter`, `thingsProject` and `practicePlan`. The team then has none, as if its level named none: Welcome Letter says the team has no welcome letter, Game Day Tasks says it found none, and Create Practice Plan says the team has no practice plan. The settings check (`bun run typecheck`) rejects `false` anywhere else, and in a level file.
+
 | What | Default | Override |
 |---|---|---|
 | Game report | `bvr/game-report.md` | `templates.gameReport` |
-| Game-day Things project | `bvr/<id>-game-day-project.mustache`, if it exists | `templates.thingsProject` |
+| Game-day Things project | `bvr/<id>-game-day-project.mustache`, if it exists | `templates.thingsProject`, or `false` for none |
 | End of season Things project | `bvr/end-of-season-project.mustache` | `templates.endOfSeasonProject` |
-| Practice plan | `bvr/<id>-practice-plan.md` | |
+| Practice plan | `bvr/<id>-practice-plan.md` | `templates.practicePlan: false` for none (the file name cannot be changed) |
 | Weekly email | `bvr/weekly-schedule.mustache`, tagged `<defaultTag>/weekly-email` | `templates.weeklySchedule` |
 | Weekly summary prompt | `bvr/weekly-summary-prompt.mustache`, the prompt for the email's opening | `templates.weeklySummaryPrompt` |
 | Roster draft | `bvr/attendance.md` | `templates.attendance` |
 | Season record row and table | `bvr/game-record-row.md`, `bvr/game-season-record.md` | `templates.recordRow`, `templates.seasonRecord` |
-| Welcome letter | The level's `templates.welcomeLetter` | `templates.welcomeLetter` |
+| Welcome letter | The level's `templates.welcomeLetter` | `templates.welcomeLetter`, or `false` for none |
 
 ## Template tags
 

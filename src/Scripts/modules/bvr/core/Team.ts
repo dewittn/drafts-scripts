@@ -224,7 +224,9 @@ class Team {
   // **********************
 
   createWelcomeLetter(): void {
-    if (this.welcomeLetterData == undefined) return;
+    if (this.welcomeLetterData == undefined) {
+      return this.ui.displayAppMessage("info", `${this.name} has no welcome letter.`);
+    }
 
     const tmplSettings = this.welcomeLetterData;
     const welcomeLetterSettings = new TmplSettings(
@@ -425,14 +427,7 @@ class Team {
   #queueThingsProject(tmplSettings: ConstructorParameters<typeof Template>[0]): boolean {
     if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
     const projectTemplate = new Template(tmplSettings);
-    if (projectTemplate.draft == undefined) {
-      return this.ui.displayErrorMessage("The Things project template made no draft, so Things Parser was not queued.", {
-        class: "Team",
-        function: "#queueThingsProject()",
-        team: this.id,
-        templateFile: tmplSettings.templateFile,
-      });
-    }
+    if (projectTemplate.templateMissing) return false;
     return DraftsRuntime.queueAction("Things Parser", projectTemplate.draft);
   }
 

@@ -399,11 +399,16 @@ Updated 2026-12-05 (test audit rounds 5 and 6, `dev`): 26 errors, 2 in tests and
 check gained a shape: `ThingsSettings.dateMenu` is a `ThingsDateMenu` tuple, so a renamed field
 or an unknown button in `nr-settings.yaml` fails the check.
 
+Updated 2026-12-06 (three-step Submit Game Report, `dev`): 25 errors, 2 in tests and 23 in
+source. A probe showed `Shortcut.create(name)` and `Shortcut.create(name, "")` behave the same
+(`drafts-runtime.md`, "Shortcuts"), so `GameReportSubmission` passes the empty text and the
+`Game.ts` entry under "Ambiguous, verify in Drafts" cleared.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
 | Code nothing calls | 0 | The 8 found by the BVR module round of 2026-12-05 were deleted in its fix round the same day |
-| Ambiguous, verify in Drafts | 7 | Depends on runtime behavior the definitions do not capture |
+| Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture. The `Shortcut.create` text argument was settled by a probe on 2026-12-06 |
 | Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
 | Test-only | 2 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and round 4's typed fakes another 135) |
@@ -497,7 +502,6 @@ the "Eval Draft" action.
 | Location | Error | Question |
 |----------|-------|----------|
 | `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.ts:36` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
-| `src/Scripts/modules/bvr/core/Game.ts:550` | `Shortcut.create` expects 2 arguments, got 1 | Same question for the `text` argument. |
 | `src/Scripts/modules/cp/templates/AuthorUpdate.ts:84,87` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
 | `src/Scripts/shared/libraries/DraftsUI.ts:42,43` | `prompt.title` and `prompt.message` get `undefined` when a menu has none | Menus without a message exist (CriticMarkup). Does Drafts show an empty message or the word "undefined"? If empty, pass `?? ""` or loosen the definition. |
 

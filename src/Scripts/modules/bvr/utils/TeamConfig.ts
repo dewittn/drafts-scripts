@@ -188,7 +188,7 @@ class TeamConfig {
 
   get templateSettings(): TeamTemplateSettings {
     const team = this.#team;
-    const templates = TeamConfig.merge(this.#level.templates || {}, team.templates || {});
+    const templates = TeamConfig.merge<TeamTemplateFiles>(this.#level.templates || {}, team.templates || {});
     const defaults = TeamConfig.defaultTemplates;
 
     const settings: TeamTemplateSettings = {
@@ -199,7 +199,6 @@ class TeamConfig {
       },
       recordRow: { templateFile: templates.recordRow || defaults.recordRow },
       seasonRecord: { templateFile: templates.seasonRecord || defaults.seasonRecord },
-      practicePlan: { draftTags: [...(team.practicePlan?.draftTags || [])] },
       attendance: { templateFile: templates.attendance || defaults.attendance },
       endOfSeasonProject: { templateFile: templates.endOfSeasonProject || defaults.endOfSeasonProject },
       weeklySchedule: {
@@ -214,7 +213,8 @@ class TeamConfig {
       teamEmailList: { templateFile: templates.teamEmailList || defaults.teamEmailList },
     };
 
-    const thingsProject = templates.thingsProject || this.#derivedThingsProject();
+    if (templates.practicePlan !== false) settings.practicePlan = { draftTags: [...(team.practicePlan?.draftTags || [])] };
+    const thingsProject = this.#thingsProjectFile(templates.thingsProject);
     if (thingsProject) settings.thingsProject = { templateFile: thingsProject };
     if (templates.welcomeLetter) settings.welcomeLetter = { templateFile: templates.welcomeLetter };
     return settings;
@@ -273,6 +273,11 @@ class TeamConfig {
       resolved.ccRecipients = this.#staff.contacts(message.ccRecipients, "email");
     }
     return resolved;
+  }
+
+  #thingsProjectFile(setting: string | false | undefined): string | undefined {
+    if (setting === false) return undefined;
+    return setting || this.#derivedThingsProject();
   }
 
   #derivedThingsProject(): string | undefined {

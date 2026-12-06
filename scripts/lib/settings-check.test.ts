@@ -111,3 +111,27 @@ describe("settingsSources", () => {
     ]);
   });
 });
+
+describe("switching a BVR level default off", () => {
+  const bvrTypes = readFileSync(join(repoRoot, "src/Scripts/modules/bvr/bvr.d.ts"), "utf8");
+
+  test("a team may write false for its welcome letter, game-day project and practice plan", () => {
+    expect(findingsFor({ welcomeLetter: false, thingsProject: false, practicePlan: false }, bvrTypes, "TeamTemplateFiles")).toEqual([]);
+  });
+
+  test("false is rejected for a template every team needs", () => {
+    const [finding] = findingsFor({ gameReport: false }, bvrTypes, "TeamTemplateFiles");
+    expect(finding?.path).toBe("gameReport");
+    expect(finding?.message).toContain("'boolean' is not assignable to type 'string'");
+  });
+
+  test("a level cannot switch its own default off", () => {
+    const [finding] = findingsFor({ welcomeLetter: false }, bvrTypes, "LevelTemplateFiles");
+    expect(finding?.path).toBe("welcomeLetter");
+  });
+
+  test("practicePlan takes only false, since the practice plan file is named after the team", () => {
+    const [finding] = findingsFor({ practicePlan: "bvr/other-practice-plan.md" }, bvrTypes, "TeamTemplateFiles");
+    expect(finding?.path).toBe("practicePlan");
+  });
+});

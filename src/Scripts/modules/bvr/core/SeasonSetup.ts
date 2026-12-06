@@ -1,6 +1,7 @@
 if (typeof TeamFileStore == "undefined") require("modules/bvr/storage/TeamFileStore.js");
 if (typeof FormLinkStore == "undefined") require("modules/bvr/storage/FormLinkStore.js");
 if (typeof TeamConfig == "undefined") require("modules/bvr/utils/TeamConfig.js");
+if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 
 class SeasonSetup {
   #season: Season;
@@ -47,6 +48,7 @@ class SeasonSetup {
   // **********************
 
   start(): void {
+    if (!Template.available(this.#season.tmplSettingsSeasonRecord.templateFile, this.#tmplSettings.attendance.templateFile)) return;
     const details = this.#promptForNewSeason();
     if (details == undefined) return;
 

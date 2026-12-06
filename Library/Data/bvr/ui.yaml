@@ -3,7 +3,7 @@ displayMsgs:
   messageSuccess:
   submitSuccess: Attendance has been submitted!
   submitFailure: Attendance could not be submitted!
-  alreadySubmitted: Addendace has already been submitted today.
+  alreadySubmitted: Attendance has already been submitted today.
   noOneAbsent: No one is absent today!
   busListNotReady: Submit today's attendance before making the bus list.
   busListOn: "Bus list: checked players are not riding the bus."
@@ -20,8 +20,8 @@ getTeamIDFromPrompt:
     menuItems: []
 attendanceIsReady:
   menuSettings:
-    menuTitle: Submit Attendenace?
-    menuMessage: Attenhance has not been marked as taken. Submit it anyway?
+    menuTitle: Submit Attendance?
+    menuMessage: Attendance has not been marked as taken. Submit it anyway?
     menuItems:
       - type: button
         data:
@@ -382,6 +382,26 @@ submitGoogleForm:
         data:
           name: No
           value: no
+resubmitGameReport:
+  stepLabels:
+    message: Send the game report message again
+    form: Open the Google form again
+    shortcut: Run Complete Game Day Tasks again
+  stepsField:
+    type: select
+    data:
+      name: steps
+      label: Check each step to do again
+      allowMultiple: true
+  menuSettings:
+    menuTitle: Game Already Submitted
+    menuMessage: This game's report has already been submitted. Only the checked steps run.
+    menuItems:
+      - type: button
+        data:
+          name: Submit
+          value: submit
+          isDefault: true
 updateRoster:
   menuSettings:
     menuTitle: Please Verify

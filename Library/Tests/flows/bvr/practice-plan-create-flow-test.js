@@ -79,4 +79,16 @@ test.assertLines(
   "says the season has no start date, before any prompt, and saves nothing",
 );
 
+test.section("a team that switches its practice plan off");
+
+const teams = JSON.parse(bvrSimFixture("teams.json"));
+teams.teamsData[0].templates = { practicePlan: false };
+const noPlanSim = bvrSimulation({}, { files: { "/Library/Data/bvr/teams.json": teams } });
+noPlanSim.run("Create Practice Plan", "SIM-PLAN-FU-W6");
+test.assertLines(
+  noPlanSim.events,
+  ["run: Create Practice Plan", "workspace: BVR", "message(info): Fixture US has no practice plan.", "script end: Create Practice Plan"],
+  "says the team has no practice plan, before any prompt, and makes nothing",
+);
+
 test.summary();

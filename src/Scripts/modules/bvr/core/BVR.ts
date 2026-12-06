@@ -13,6 +13,7 @@ if (typeof CloudFS == "undefined") require("modules/cp/filesystems/CloudFS.js");
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
 if (typeof ServiceContainer == "undefined") require("shared/core/ServiceContainer.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
+if (typeof Dates == "undefined") require("shared/libraries/Dates.js");
 require("modules/bvr/messages/message_factory.js");
 
 class BVR {
@@ -160,15 +161,11 @@ class BVR {
   }
 
   formatDateYMD(date: Date): string {
-    const { day, month, year } = this.#deconstructDate(date);
-
-    return `${year}-${month}-${day}`;
+    return Dates.formatYMD(date);
   }
 
   formatDateMDY(date: Date): string {
-    const { day, month, year } = this.#deconstructDate(date);
-
-    return `${month}-${day}-${year}`;
+    return Dates.formatMDY(date);
   }
 
   cleanUpName(text: string): string {
@@ -176,30 +173,6 @@ class BVR {
 
     const [textToClean] = text.match(regex) ?? [""];
     return textToClean.replace(/\*/g, "").trim();
-  }
-
-  getMonth(d: Date = new Date()): string | number {
-    const month = d.getMonth() + 1;
-    if (month < 10) return `0${month}`;
-    return month;
-  }
-
-  getDay(d: Date = new Date()): string | number {
-    const day = d.getDate();
-    if (day < 10) return `0${day}`;
-    return day;
-  }
-
-  getYear(d: Date = new Date()): number {
-    return d.getFullYear();
-  }
-
-  #deconstructDate(date: Date): { day: string | number; month: string | number; year: number } {
-    return {
-      day: this.getDay(date),
-      month: this.getMonth(date),
-      year: this.getYear(date),
-    };
   }
 
   #loadWorkspace(): void {

@@ -25,6 +25,8 @@ function bvrSimFiles() {
     "/Library/Templates/bvr/team-email.mustache": bvrSimTemplate("team-email.mustache"),
     "/Library/Templates/bvr/game-report.md": bvrSimTemplate("game-report.md"),
     "/Library/Templates/bvr/game-record-row.md": bvrSimTemplate("game-record-row.md"),
+    "/Library/Templates/bvr/game-season-record.md": bvrSimTemplate("game-season-record.md"),
+    "/Library/Templates/bvr/attendance.md": bvrSimTemplate("attendance.md"),
     "/Library/Templates/bvr/team-emails.mustache": bvrSimTemplate("team-emails.mustache"),
     "/Library/Templates/bvr/weekly-schedule.mustache": bvrSimTemplate("weekly-schedule.mustache"),
     "/Library/Templates/bvr/weekly-summary-prompt.mustache": bvrSimTemplate("weekly-summary-prompt.mustache"),

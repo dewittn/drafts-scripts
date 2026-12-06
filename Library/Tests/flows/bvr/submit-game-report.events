@@ -2,11 +2,13 @@ run: Submit Game Report
 workspace: BVR
 text message: to 555-0100, 555-0101 (sent)
     body: Fixture US recorded a win at home against Sample School, with a score of 15 - 11 on 10-14-2026.
+file: write /Library/Data/bvr/teams/fixture-us.json
 url: https://docs.google.com/forms/d/e/SIM-SCORE-FORM/viewform?usp=pp_url&entry.1001=Fixture%20US&entry.1002=Fixture%20Coach&entry.1003=2026-10-14&entry.1004=Sample%20School&entry.1005=Win&entry.1006=15%20-%2011&entry.1007=Jamie%20Rivera%20scored%20four%20goals.&entry.1008=The%20bus%20was%2020%20minutes%20late.
 prompt: Google Form Submitted
     message: Has google form has been submitted?
     buttons: Yes, No
-shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return) [not verified in Drafts]
+file: write /Library/Data/bvr/teams/fixture-us.json
+shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return)
     input: (no text)
 file: write /Library/Data/bvr/teams/fixture-us.json
 script end: Submit Game Report

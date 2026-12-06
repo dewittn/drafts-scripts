@@ -54,6 +54,7 @@ class SeasonEditor {
 
     const { changed, seasonChanged, sharedChanged } = this.#applySeasonEdits(entry, changes);
     const roster = answers.newRoster ? this.#setup.createAttendanceDraft(season.currentSeasonLabel) : undefined;
+    if (roster?.templateMissing) return;
     if (roster != undefined) {
       this.#store.updateSeason(season.currentSeasonID, { attendanceDraftID: roster.draftID });
       changed.push("roster draft");

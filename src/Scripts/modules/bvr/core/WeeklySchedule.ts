@@ -34,6 +34,8 @@ class WeeklySchedule {
 
   create(date?: Date): void {
     if (!this.#team.season.ensureDatedGames()) return;
+    const { templateFile, summaryPrompt } = this.#tmplSettings.weeklySchedule;
+    if (!Template.available(templateFile, summaryPrompt)) return;
     const monday = date == undefined ? WeeklySchedule.pickWeek(this.ui, "weeklySchedule") : WeeklySchedule.scheduleMonday(date);
     if (monday == undefined) return;
 

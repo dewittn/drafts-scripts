@@ -46,9 +46,10 @@ const level = loadRepoYAML("bvr/levels/us.yaml");
 delete level.templates;
 const noLetterSim = bvrSimulation({}, { files: { ...coachedSeason, "/Library/Data/bvr/levels/us.json": level } });
 noLetterSim.run("Welcome Letter", "SIM-PLAN-FU-W6");
-test.assert(
-  !noLetterSim.events.some((event) => event.startsWith("draft: update") || event.startsWith("editor: load")),
-  "no letter is made or opened",
+test.assertLines(
+  noLetterSim.events,
+  ["run: Welcome Letter", "workspace: BVR", "message(info): Fixture US has no welcome letter.", "script end: Welcome Letter"],
+  "says the team has no welcome letter, and makes and opens nothing",
 );
 
 test.summary();
