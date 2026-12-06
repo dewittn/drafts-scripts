@@ -47,6 +47,31 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 
+test.section("an Author Update, whose title keeps its prefix");
+
+const authorUpdate = cpSimulation({
+  drafts: [{ uuid: "SIM-UPDATE", content: "# Author Update: December 2026\n\nWhat happened this month." }],
+  replies: JSON.parse(cpSimFixture("replies/add-draft.json")),
+  answers: {
+    "Add to Pipeline": "yes",
+    "Chose Status:": "Drafting",
+    "Chose destination:": { button: "ok", fields: { destination: [3] } },
+  },
+});
+authorUpdate.run("Add Draft to Pipeline", "SIM-UPDATE");
+
+assertRecordedFlow(test, "cp/add-author-update-to-pipeline", authorUpdate);
+
+const sentUpdate = authorUpdate.entries.find((entry) => entry.type == "http" && entry.text.startsWith("POST "));
+test.assertDeepEqual(
+  [sentUpdate?.detail.body.fields.Title, sentUpdate?.detail.body.fields.Slug],
+  ["Author Update: December 2026", "december-2026"],
+  "NocoDB gets the title with its prefix and a slug without it",
+);
+const recentUpdate = JSON.parse(authorUpdate.readFile("/Library/Data/cp/recentRecords.json")).Content[0];
+test.assertEqual(recentUpdate.fields.Title, "Author Update: December 2026", "and the recent records show the title with its prefix");
+test.assertDeepEqual(authorUpdate.unverified, [], "the run relies only on Drafts behavior verified in the app");
+
 const entriesOf = (sim, type, start = "") => sim.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
 
 test.section("cancelling a picker");

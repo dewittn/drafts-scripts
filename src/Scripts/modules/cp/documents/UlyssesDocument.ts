@@ -104,10 +104,7 @@ class UlyssesDoc {
 
   get scrubedTitle(): string {
     if (this.#data?.scrubedTitle == undefined) {
-      this.#data.scrubedTitle = this.#text.scrubTitle(
-        this.title ?? "",
-        this.#destinations.getScrubText(this.destination),
-      );
+      this.#data.scrubedTitle = this.#destinations.shownTitle(this.destination, this.title ?? "");
     }
 
     return this.#data.scrubedTitle;
@@ -115,7 +112,7 @@ class UlyssesDoc {
 
   get slug(): string {
     if (this.#data.slug == undefined) {
-      this.#data.slug = this.#text.convertTitleToSlug(this.scrubedTitle);
+      this.#data.slug = this.record?.Slug || this.#destinations.slugFor(this.destination, this.title ?? "");
     }
 
     return this.#data.slug;

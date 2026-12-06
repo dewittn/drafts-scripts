@@ -19,9 +19,9 @@ function dependencies(ui) {
   return /** @type {any} */ ({
     ui,
     defaultTag: "pipeline",
-    textUtilities: { scrubTitle: (title) => `${title}`, convertTitleToSlug: (title) => title, convertMarkdown: (text) => text },
+    textUtilities: { convertMarkdown: (text) => text },
     statuses: { statusList: ["writing"], getCurrentStatus: () => "writing" },
-    destinations: { isValidKey: () => true, getCurrentDestination: () => "blog", getScrubText: () => "", lookupDestinationName: () => "Blog" },
+    destinations: { isValidKey: () => true, getCurrentDestination: () => "blog", shownTitle: (key, title) => `${title}`, slugFor: (key, title) => title, lookupDestinationName: () => "Blog" },
     ulysses: { error: false, readSheet: () => undefined },
     settings: {
       documentFactory: {
@@ -45,6 +45,21 @@ test.section("a missing title");
 ui = createMockUI();
 const untitledSheet = new UlyssesDoc(dependencies(ui), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
 test.assertEqual(untitledSheet.scrubedTitle, "", "becomes empty text in the record's title, never \"undefined\"");
+
+test.section("a slug already in NocoDB");
+
+function documentsFor(record) {
+  const deps = dependencies(createMockUI());
+  const { draftsDoc, ulyssesDoc } = deps.settings.documentFactory;
+  return {
+    sheet: new UlyssesDoc(deps, ulyssesDoc, { docID: "SHEET-1", ...record }),
+    draft: new DraftsDoc(deps, draftsDoc, { docID: "DRAFT-1", ...record }),
+  };
+}
+for (const [kind, doc] of Object.entries(documentsFor({ Title: "What’s Next", Slug: "what’s-next" }))) {
+  test.assertEqual(doc.slug, "what’s-next", `${kind}: is kept, so a published URL never changes`);
+}
+test.assertEqual(documentsFor({ Title: "What’s Next" }).sheet.slug, "What’s Next", "is made from the title when the record has none");
 
 function managerContext(doc) {
   const managerUI = createMockUI();

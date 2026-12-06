@@ -18,6 +18,7 @@ Content:
     template: authorUpdate
     statusWhenToConvert: writing
     scrubText: "Author Update: "
+    keepPrefixInTitle: true
     convertTo: sheet
   beyond the book:
     groupID: 82Du-mNX2qy1GvPSQ3I8xA

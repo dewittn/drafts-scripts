@@ -12,6 +12,8 @@ const destinationsFile = {
     "newsletter.com": { groupID: "GROUP-NEWS", destinationName: "Newsletter.com", statusWhenToConvert: "writing", convertTo: "sheet" },
     "book notes": { groupID: "GROUP-NOTES", convertTo: "note" },
     "fixture.studio": { groupID: "GROUP-STUDIO" },
+    "series notes": { groupID: "GROUP-SERIES", scrubText: "Series Notes: " },
+    "monthly letter": { groupID: "GROUP-MONTHLY", scrubText: "Monthly Letter: ", keepPrefixInTitle: true },
   },
 };
 const contentKeys = Object.keys(destinationsFile.Content);
@@ -61,6 +63,20 @@ for (const { destination, expected, label } of names) {
 const missUI = createMockUI();
 test.assertEqual(destinationsWith(missUI).lookupDestinationName("Substack"), undefined, "an unknown destination has no name");
 test.assertDeepEqual(missUI.allMessages, [["error", "Destination not found!"]], "and shows one error");
+
+test.section("Titles and slugs");
+
+const titles = [
+  { destination: "series notes", title: "Series Notes: What’s Left?", shown: "What’s Left?", slug: "whats-left", label: "a destination's prefix is hidden from the title and kept out of the slug" },
+  { destination: "Series Notes", title: "Series Notes: What’s Left?", shown: "What’s Left?", slug: "whats-left", label: "as NocoDB names the destination, capitalized" },
+  { destination: "monthly letter", title: "Monthly Letter: December 2026", shown: "Monthly Letter: December 2026", slug: "december-2026", label: "keepPrefixInTitle keeps the prefix in the title, never in the slug" },
+  { destination: "essay site", title: "Series Notes: Essay", shown: "Series Notes: Essay", slug: "series-notes-essay", label: "another destination's prefix stays" },
+  { destination: "substack", title: "Series Notes: Essay", shown: "Series Notes: Essay", slug: "series-notes-essay", label: "and so does any prefix on an unknown destination" },
+];
+for (const { destination, title, shown, slug, label } of titles) {
+  test.assertEqual(destinations.shownTitle(destination, title), shown, `${destination}, shown title: ${label}`);
+  test.assertEqual(destinations.slugFor(destination, title), slug, `${destination}, slug: ${label}`);
+}
 
 test.section("select()");
 

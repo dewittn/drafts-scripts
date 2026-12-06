@@ -29,10 +29,22 @@ class Destinations {
     return this.data[key] != undefined;
   }
 
-  getScrubText(key: string): string | undefined {
-    if (this.isValidKey(key) == false) return undefined;
-    const text = this.data[key]["scrubText"];
-    return this.data[key]["scrubText"];
+  shownTitle(key: string, title: string): string {
+    if (this.#info(key)?.keepPrefixInTitle == true) return title;
+
+    return this.#titleWithoutPrefix(key, title);
+  }
+
+  slugFor(key: string, title: string): string {
+    return this.#text.convertTitleToSlug(this.#titleWithoutPrefix(key, title));
+  }
+
+  #titleWithoutPrefix(key: string, title: string): string {
+    return this.#text.scrubTitle(title, this.#info(key)?.scrubText);
+  }
+
+  #info(key: string): DestinationInfo | undefined {
+    return this.data[key.toLowerCase()];
   }
 
   getCurrentDestination(testFunction: (destination: string) => boolean): string {

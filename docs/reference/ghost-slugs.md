@@ -121,3 +121,20 @@ Three rows are easy to get wrong: tabs and line breaks join words with no hyphen
 ## How far the converter goes
 
 Decided 2026-12-06: the converter carries a short table of its own, not `unidecode`'s. It covers accented Latin letters, curly quotes and apostrophes, dashes, the ellipsis and common symbols, which is everything in the table above except the rows in other alphabets (`日本語`, `Привет мир`). The owner's titles are in English and Spanish. A character the table does not know is dropped.
+
+Accented letters are not listed one by one. The converter splits each letter from its accent (Unicode NFD) and drops the accent, so `é` gives `e` and `Ñ` gives `n`. The table lists only what that misses: letters with no accent to drop (`ß`, `æ`, `ø`, `œ`, `ł` and a few more), quotes, apostrophes, dashes, the ellipsis and the symbols. Invisible characters are every control and format character in Unicode, which takes in the soft hyphen, the zero-width characters and the byte order mark.
+
+## A slug already in NocoDB is kept
+
+A document whose NocoDB record already has a slug sends that slug back on every update. Only a record with no slug gets one from the converter, so a change to the converter or to a title never moves a published post's URL.
+
+## The destination's prefix
+
+Two settings on a destination in `Library/Data/cp/destinations.yaml` handle a series prefix such as "Author Update: ".
+
+| Key | What it does |
+|---|---|
+| `scrubText` | The prefix. Matched as plain text, in any case, only at the start of the title. The slug is always made from the title without it, because a Ghost collection gives each series its own path (`author-update/<slug>/`). |
+| `keepPrefixInTitle` | `true` keeps the prefix in the title the pipeline shows and saves: the recent records list in Drafts and the Title in NocoDB. Left out, the prefix is hidden there too. Author Update sets it, because "December 2026" on its own is hard to recognise. |
+
+`Destinations.shownTitle()` and `Destinations.slugFor()` apply both. Each document's `scrubedTitle` is the shown title.

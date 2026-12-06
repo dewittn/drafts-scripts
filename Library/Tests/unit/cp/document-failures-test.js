@@ -30,7 +30,7 @@ function dependencies({ ui = createMockUI(), ulysses = undefined, select = () =>
     ui,
     ulysses,
     defaultTag: "pipeline",
-    textUtilities: { scrubTitle: (title) => title, convertTitleToSlug: (title) => title, convertMarkdown: (text) => text },
+    textUtilities: { convertMarkdown: (text) => text },
     statuses: { statusList: ["writing"], getCurrentStatus: () => "writing" },
     destinations: {
       select,
@@ -38,7 +38,8 @@ function dependencies({ ui = createMockUI(), ulysses = undefined, select = () =>
       lookupTemplate: () => undefined,
       lookupGroupID: () => groupID,
       getCurrentDestination: () => "blog",
-      getScrubText: () => "",
+      shownTitle: (key, title) => title,
+      slugFor: (key, title) => title,
       lookupDestinationName: () => "Blog",
     },
     settings: {

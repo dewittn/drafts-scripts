@@ -1,4 +1,49 @@
 class TextUtilities implements TextService {
+  static #invisibleChars = /[\p{Cc}\p{Cf}]/gu;
+  static #urlPunctuation = /[\s.@:/?#[\]!$&()*+,;=\\%<>|^~"{}`]/g;
+  static #combiningMarks = /[\u0300-\u036f]/g;
+  static #transliterations: Record<string, string> = {
+    ß: "ss",
+    æ: "ae",
+    ø: "o",
+    œ: "oe",
+    đ: "d",
+    ð: "d",
+    þ: "th",
+    ł: "l",
+    ı: "i",
+    "’": "'",
+    "‘": "'",
+    "‚": "'",
+    "‛": "'",
+    "´": "'",
+    "′": "'",
+    "“": '"',
+    "”": '"',
+    "„": '"',
+    "‟": '"',
+    "″": '"',
+    "«": '"',
+    "»": '"',
+    "‐": "-",
+    "‑": "-",
+    "‒": "-",
+    "–": "-",
+    "—": "--",
+    "―": "--",
+    "−": "-",
+    "…": "...",
+    "£": "-",
+    "€": "eur",
+    "×": "x",
+    "½": "1/2",
+    "¼": "1/4",
+    "¾": "3/4",
+    "™": "tm",
+    "©": "(c)",
+    "®": "(r)",
+  };
+
   constructor() {}
 
   titleCase(string: string | undefined): string | undefined {
@@ -14,19 +59,31 @@ class TextUtilities implements TextService {
   convertTitleToSlug(title: string | undefined): string {
     if (title == undefined) return "";
 
-    const removeChars = new RegExp(/[:\\"'\\?\\(\\)-,]/, "g");
-    return title.toLowerCase().replace(removeChars, "").replace(/[ ]+/g, "-");
+    const visible = title.replace(TextUtilities.#invisibleChars, "").toLowerCase();
+    return TextUtilities.#toASCII(visible)
+      .replace(TextUtilities.#urlPunctuation, "-")
+      .replace(/'/g, "")
+      .replace(/[^a-z0-9_-]/g, "")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
   }
 
   scrubTitle(title: string, scrubText: string | undefined): string {
     if (scrubText == undefined) return title;
 
-    const regEx = new RegExp(scrubText, "ig");
-    return title.replace(regEx, "");
+    const startsWithPrefix = title.toLowerCase().startsWith(scrubText.toLowerCase());
+    return startsWithPrefix ? title.slice(scrubText.length) : title;
   }
 
   capitalize(string: string): string {
-    return string.replace(/\w\S*/g, (w) => w.replace(/^\w/, (c) => c.toUpperCase()));
+    return string.replace(/[\p{L}\p{N}_]\S*/gu, (word) => word.replace(/^./u, (first) => first.toUpperCase()));
+  }
+
+  static #toASCII(text: string): string {
+    return Array.from(text.normalize("NFD"))
+      .map((char) => TextUtilities.#transliterations[char] ?? char)
+      .join("")
+      .replace(TextUtilities.#combiningMarks, "");
   }
 
   convertMarkdown(content: string): string {

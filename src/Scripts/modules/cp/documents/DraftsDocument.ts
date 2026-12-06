@@ -6,7 +6,6 @@ class DraftsDoc {
   declare ["constructor"]: typeof DraftsDoc;
   #dependencyProvider: DependencyProvider;
   #ui: UIService;
-  #text: TextService;
   #settings: DraftsDocSettings;
   #template_factory: TemplateFactory;
 
@@ -22,7 +21,6 @@ class DraftsDoc {
   constructor(dependencyProvider: DependencyProvider, settings: DraftsDocSettings, record: DocRecord = {}) {
     this.#dependencyProvider = dependencyProvider;
     this.#ui = dependencyProvider.ui;
-    this.#text = dependencyProvider.textUtilities;
     this.#settings = settings;
     this.#template_factory = new TemplateFactory(dependencyProvider);
 
@@ -93,7 +91,7 @@ class DraftsDoc {
 
   get scrubedTitle(): string {
     if (this.#data.scrubedTitle == undefined) {
-      this.#data.scrubedTitle = this.#getScrubedTitleOfDraft();
+      this.#data.scrubedTitle = this.#destinations.shownTitle(this.destination, this.title ?? "");
     }
 
     return this.#data.scrubedTitle;
@@ -101,7 +99,7 @@ class DraftsDoc {
 
   get slug(): string {
     if (this.#data.slug == undefined) {
-      this.#data.slug = this.#text.convertTitleToSlug(this.scrubedTitle);
+      this.#data.slug = this.record?.Slug || this.#destinations.slugFor(this.destination, this.title ?? "");
     }
 
     return this.#data.slug;
@@ -312,11 +310,6 @@ class DraftsDoc {
     return this.record?.Title != undefined
       ? this.record.Title
       : this.workingDraft.displayTitle;
-  }
-
-  #getScrubedTitleOfDraft(): string {
-    const scrubText = this.#destinations.getScrubText(this.destination);
-    return this.#text.scrubTitle(this.title ?? "", scrubText);
   }
 
   #draftIsInPipeline(): boolean {

@@ -23,6 +23,7 @@ interface DocRecord extends DocLocator {
   Title?: string;
   Destination?: string;
   Status?: string;
+  Slug?: string;
 }
 
 interface DocumentText {
@@ -159,6 +160,7 @@ interface DestinationInfo {
   destinationName?: string;
   template?: string;
   scrubText?: string;
+  keepPrefixInTitle?: boolean;
   statusWhenToConvert?: string;
   convertTo?: ConversionTarget;
 }
