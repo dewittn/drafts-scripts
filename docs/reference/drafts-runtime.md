@@ -2,6 +2,8 @@
 
 Facts about how Drafts runs these scripts that are not obvious from the code and have caused real bugs. Each was verified in the app; dates and Drafts versions are noted where known.
 
+How Ulysses answers the calls these scripts make is in [Ulysses Runtime Behavior](ulysses-runtime.md); read it before editing code that talks to Ulysses.
+
 A fact that `bun run lint` enforces is one line here naming its rule. The rule's message gives the fix, and [Lint Rules](lint-rules.md) has the full story.
 
 ## Every action run starts from scratch

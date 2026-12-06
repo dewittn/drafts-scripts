@@ -277,23 +277,23 @@ pushed.
    in fact a `null` used to clear the default. No team has a `null` override today. Default:
    keep the change. Revert that one commit if you want `null` to clear.
 
-8. **Does Ulysses answer `new-sheet` with the sheet?** `Ulysses.newSheet` builds a sheet only
-   when the reply has a `sheet` field, and the Convert Draft flow's reply follows the code. The
-   builder recalled that Ulysses documents only `targetId` for `new-sheet`; the docs page could
-   not be fetched on 2026-12-05. Default: nothing changes, since the owner converted a draft in
-   Drafts on 2026-12-05 and it worked. Say so if that run did not create a new sheet.
 9. **Two Convert Draft findings** (`bug-backlog.md`, found by the flow): the old entry stays in
    recent records after a conversion, and a draft with a record but no destination tag gets a
    message with the destination blank. Default: fix both, each with a test; the second becomes
    an error naming the document.
 
-10. **Submit Game Report marks the game submitted whatever happens** (`bug-backlog.md`, shown
-   by the flow). Cancelling the Messages or Mail window, or answering No to "Google Form
-   Submitted", still runs the shortcut and saves the game as submitted. Default: a cancelled
-   send or a No stops the run with a message and leaves the game unsubmitted, so the action can
-   be run again.
+10. **Submit Game Report: answered 2026-12-06, not built yet.** Submitting is three steps, each
+   with its own state: the message, the form and the shortcut. The game remembers which have
+   finished and counts as submitted only when all three have. A cancelled message, or No to
+   "Google Form Submitted", leaves that step unfinished and does not stop the other steps (the
+   owner may cancel the text at night and send it in the morning; the form's Yes/No is a
+   backstop, and No must never mark it done). Running the action again on an unfinished game
+   does only the steps that are left, with no prompt. On a fully submitted game, the
+   "resubmit?" question becomes one prompt with three check boxes (message, form, shortcut),
+   none ticked by default, and only the ticked ones run.
 11. **The Ulysses status findings** (`bug-backlog.md`): an empty `remove-keywords` and a
-   one-second wait when a sheet has no status or destination yet, a misleading second error when
+   one-second wait when a sheet has no status or destination yet (Ulysses accepts it and
+   removes nothing, verified 2026-12-06, so this is waste, not an error), a misleading second error when
    Ulysses cannot find a sheet, and two prompt wordings. Default: skip the empty removal, show
    only the Ulysses error, fix the wording.
 12. **The `Complete Game Day Tasks` shortcut** gets no input text from the script, and the
@@ -305,6 +305,10 @@ pushed.
    nothing when the level has none, and Items to Pack's "Modify first" saving the list without
    opening it. Default: fix the typos, make the missing template an error naming the file, add
    the two messages, and move Items to Pack's logic into a module with its date helper shared.
+
+Answered and closed: question 8, whether Ulysses answers `new-sheet` with the sheet. It does
+(probe on 2026-12-06, recorded in `ulysses-runtime.md`), so the code and the Convert Draft
+flow's reply are right. The numbers above are kept so they match the session reports.
 
 By hand, when convenient:
 
