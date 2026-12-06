@@ -260,9 +260,16 @@ pushed.
    tests. Only new slugs change. **Still open:** Ghost turns Unicode into ASCII with the
    `unidecode` package. Default: vendor its tables so every character matches; the other way is
    a short table of our own that covers accents, curly quotes, dashes and common symbols.
-3. **`scrubTitle` and `titleCase`** (same list). The scrub text is read as a regex and matches
-   anywhere in the title; an accented first letter is skipped. Default: match the scrub text
-   literally at the start only, and capitalize accented letters, each with a test.
+3. **`scrubTitle` and `titleCase`: answered 2026-12-06, not built yet.** Capitalize accented
+   first letters. Match a destination's prefix as plain text, at the start of the title only.
+   The slug is always built from the title without the prefix, because Ghost collections give
+   each series its own path (`beyond-the-book/<post title>/`, `author-update/<month>-<year>/`)
+   and the prefix must not repeat in the slug. What changes is the title shown in Drafts: Author
+   Update keeps its prefix there, since a bare "<month> <year>" is hard to recognise, while
+   Beyond The Book goes on hiding it. So one setting can no longer drive both: the prefix stays
+   per destination for the slug, and whether the shown title keeps it becomes its own optional
+   setting. Assumed, not asked: the Title saved in NocoDB follows the shown title, as it does
+   today.
 4. **The actions audit's eight questions** (`actions-audit.md`, section 8), each with its own
    default. The one that unlocks the rest is question 7: build the read-only action-log probe,
    since the export holds no usage data.
