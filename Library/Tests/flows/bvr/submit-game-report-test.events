@@ -13,7 +13,7 @@ mail: to coach@example.com (sent)
 file: write /Library/Data/bvr/tests/game-report-test.json
 url: https://docs.google.com/forms/d/e/SIM-SCORE-FORM/viewform?usp=pp_url&entry.1004=TEST%20-%20do%20not%20submit&entry.1006=2%20-%201
 prompt: Google Form Submitted
-    message: Has google form has been submitted?
+    message: Has the Google Form been submitted?
     buttons: Yes, No
 file: write /Library/Data/bvr/tests/game-report-test.json
 shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return)

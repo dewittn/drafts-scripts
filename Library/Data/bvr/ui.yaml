@@ -363,7 +363,7 @@ attendanceForm:
 submitGoogleForm:
   menuSettings:
     menuTitle: Google Form Submitted
-    menuMessage: Has google form has been submitted?
+    menuMessage: Has the Google Form been submitted?
     menuItems:
       - type: button
         data:
