@@ -73,6 +73,14 @@ A real example: the Outstanding Todos pop-up went into `PracticePlan.load()`. Re
 
 <!-- dev-insights: 2026-12-02, drafts-scripts, todos pop-up before the Attendance Taken shortcut (ae2dea7, fixed in 5181b1c) -->
 
+### Look for sibling actions that would benefit
+
+Requests name one action, but the improvement often fits others. Before you build an improvement or feature for one action, list the actions that do the same kind of job: ones that make the same kind of draft (an email, a schedule, a report), read the same source (the calendar, the team email list, NocoDB), or share its last step (send, archive, open). For each, ask whether it would be better with the change. Build it once where they can share it (`shared/`, the module's `core/` or `utils/`), not inline in the one action. Put actions that clearly fit in the same round. List any you aren't sure about in the report and let the user decide.
+
+A real example: Cancel Game's email went through `TeamEmail`, so it got the team email list on To and the staff on CC. The weekly email builds a parent email too, but it got no recipients until the user noticed. `TeamEmail.addresses()` now serves both.
+
+<!-- 2026-12-06, user: "when making improvements or adding features to one action, try to find similar actions that might benefit from the improvement" (To: emails on Cancel Game, missing from the weekly email) -->
+
 ## 3. Write it
 
 - **Thin actions.** A file in `src/Actions/` requires its modules, reads settings, calls a module class, and reports the result. Actions stay `.js`; the language server is why (`docs/reference/build-tooling.md`, Type check). When a run hits an error, show one message with `DraftsUI.displayErrorMessage()`, which cancels quietly, and stop; a cancelled prompt stops with no message at all. Logic lives in a class under `src/Scripts/modules/<area>/` or `shared/`, where it can be tested and reused. `src/Actions/nr/send-to-fastmail.js` with `modules/nr/FastmailSender.ts` is a good model.
