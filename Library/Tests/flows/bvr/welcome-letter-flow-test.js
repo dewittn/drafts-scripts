@@ -39,6 +39,18 @@ for (const [value, label] of [
   test.assert(text.includes(value), `the letter gives ${label}`);
 }
 test.assert(!/\{\{|\[\[/.test(text), "every tag is filled in");
+const year = 2026;
+test.assertDeepEqual(
+  text.split("\n").slice(0, 5),
+  [
+    `# Welcome to the ${year} Fixture US Season!`,
+    "",
+    "To: player.one@example.com, player.two@example.com, parent.one@example.com",
+    "CC: Fixture Coach <coach@example.com>",
+    `Subject: Welcome to the ${year} Fixture US Season!`,
+  ],
+  "it goes to the team email list, with the season's staff on CC, under the title as its subject",
+);
 
 test.section("a level with no welcome letter");
 

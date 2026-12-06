@@ -228,12 +228,13 @@ class Team {
       return this.ui.displayAppMessage("info", `${this.name} has no welcome letter.`);
     }
 
-    const tmplSettings = this.welcomeLetterData;
-    const welcomeLetterSettings = new TmplSettings(
-      this.gblTmplSettings,
-      tmplSettings,
-    );
-    const welcomeLetter = new Template(welcomeLetterSettings);
+    if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
+    const addresses = new TeamEmail(this.dependencies).addresses();
+    if (addresses == undefined) return;
+
+    const settings = new TmplSettings(this.gblTmplSettings, this.welcomeLetterData);
+    const templateTags = { ...settings.templateTags, ...TeamEmail.addressTags(addresses) };
+    const welcomeLetter = new Template({ ...settings, templateTags });
     welcomeLetter.archive().save().activate();
   }
 
