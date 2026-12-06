@@ -254,7 +254,7 @@ const { menuSettings } = this.bvr.ui.settingsCopy("updateRoster");
 menuSettings.menuItems.push(contentLabel);
 ```
 
-**Baselined:** `Game.ts` (5: `recordOpponent` sets `textField.data.initialText` and pushes the field, `recordScore` sets `pickerData.columns` and pushes the picker) and `AuthorUpdate.ts` (1: `getMonthFromPrompt` pushes a button per month). Each is a one-word change to `settingsCopy()`.
+**Baselined:** nothing. `Game.ts` (`recordOpponent`, `recordScore`) and `AuthorUpdate.ts` (`getMonthFromPrompt`) were baselined when the rule was added and moved to `settingsCopy()` in the next round (2026-12-06).
 
 **Limits:** Only a value held in a variable is followed. A section stored on a field (`this.#displayMsgs = ui.settings("displayMsgs")`), passed to a function that changes it, or copied into another variable first is not checked. Any method named `settings` counts, whatever its receiver.
 

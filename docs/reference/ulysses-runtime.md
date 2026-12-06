@@ -23,7 +23,7 @@ To verify something new, run a probe the same way: create a scratch sheet with `
 
 ## Not verified
 
-- `set-sheet-title`: the archived documentation names the sheet parameter `sheet`. `Ulysses.setSheetTitle()` sends `id`. Nothing in the repo calls it today.
+- `set-sheet-title`: `Ulysses.setSheetTitle()` sends the sheet as `sheet`, as the archived documentation names it. Nothing in the repo calls it today.
 - How the app answers on iOS. Everything above was run on the Mac.
 - What an `authorize` answer looks like beyond `access-token`.
 

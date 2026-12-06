@@ -118,7 +118,7 @@ class Destinations {
   }
 
   lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: ConversionTarget | undefined } {
-    const destData = this.data[destination];
+    const destData = this.#info(destination);
     return {
       covertDoc:
         destData?.statusWhenToConvert?.toLowerCase() == status.toLowerCase(),

@@ -378,6 +378,7 @@ class NocoTable {
     );
     const http = HTTP.create();
     const response = http.request(request);
+    this.#params = {};
 
     if (response.success == false) {
       return this.#requestError(response, debugMessage);
@@ -387,8 +388,6 @@ class NocoTable {
       JSON.stringify(response.headers)
     }\n\nResponse: ${response.responseText}`;
     if (this.debug) console.log(debugMessage);
-
-    this.#params = {};
 
     return response;
   }

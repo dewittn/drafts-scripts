@@ -130,8 +130,8 @@ class Ulysses implements UlyssesService {
     let params: CallbackParams = {
       id: id,
       image: HTML.escape(image),
-      filename: filename,
     };
+    if (filename != undefined) params["filename"] = filename;
     if (this.#imageFormatCheck(imageFormat)) params["format"] = imageFormat;
 
     return this.#openCallback("attach-image", params, false);
@@ -174,12 +174,12 @@ class Ulysses implements UlyssesService {
     return this.#openCallback("set-group-title", params);
   }
 
-  setSheetTitle(id: string, title: string, type?: string): UlyssesReply | undefined {
-    if (!this.#typeCheckString(id, "setSheetTitle")) return;
+  setSheetTitle(sheet: string, title: string, type?: string): UlyssesReply | undefined {
+    if (!this.#typeCheckString(sheet, "setSheetTitle")) return;
 
     if (!this.#authorize()) return;
     let params: CallbackParams = {
-      id: id,
+      sheet: sheet,
       title: title,
       "access-token": this.accessToken,
     };
@@ -266,7 +266,7 @@ class Ulysses implements UlyssesService {
     return response?.sheet ? new UlyssesSheet(response.sheet) : response;
   }
 
-  getQuickLookUrl(id: string): unknown {
+  getQuickLookUrl(id: string): string | false | undefined {
     if (!id) return this.#displayErrorMessage("TargetID missing!");
 
     const model = device.model;
@@ -276,8 +276,7 @@ class Ulysses implements UlyssesService {
       id: id,
     };
 
-    const response = this.#openCallback("get-quick-look-url", params);
-    return response?.url ? JSON.parse(response.url) : response;
+    return this.#openCallback("get-quick-look-url", params)?.url;
   }
 
   open(id: string): boolean {
@@ -305,33 +304,34 @@ class Ulysses implements UlyssesService {
   // Private Functions
   // ***********
 
-  #textFormatCheck(textFormat: string | undefined): RegExpMatchArray | null | false {
-    if (!this.#typeCheckString(textFormat, "#textFormatCheck")) return false;
-    return textFormat.match(/^(markdown|text|html)$/);
+  #textFormatCheck(textFormat: string | undefined): boolean {
+    return this.#optionalValueMatches(textFormat, /^(markdown|text|html)$/, "#textFormatCheck");
   }
 
   #indexCheck(index: number | undefined): boolean {
     return Number.isInteger(index);
   }
 
-  #potisionCheck(potision: string | undefined): RegExpMatchArray | null | false | undefined {
-    if (!this.#typeCheckString(potision, "#potisionCheck")) return false;
-    if (potision) return potision.match(/^(begin|end)$/);
+  #potisionCheck(potision: string | undefined): boolean {
+    return this.#optionalValueMatches(potision, /^(begin|end)$/, "#potisionCheck");
   }
 
-  #newlineCheck(newLine: string | undefined): RegExpMatchArray | null | false | undefined {
-    if (!this.#typeCheckString(newLine, "#newlineCheck")) return false;
-    if (newLine) return newLine.match(/^(prepend|append|enclose)$/);
+  #newlineCheck(newLine: string | undefined): boolean {
+    return this.#optionalValueMatches(newLine, /^(prepend|append|enclose)$/, "#newlineCheck");
   }
 
-  #typeCheck(type: string | undefined): RegExpMatchArray | null | false | undefined {
-    if (!this.#typeCheckString(type, "#typeCheck")) return false;
-    if (type) return type.match(/^(heading[1-6]|comment|filename)$/);
+  #typeCheck(type: string | undefined): boolean {
+    return this.#optionalValueMatches(type, /^(heading[1-6]|comment|filename)$/, "#typeCheck");
   }
 
-  #imageFormatCheck(imageFormat: string | undefined): RegExpMatchArray | null | false | undefined {
-    if (!this.#typeCheckString(imageFormat, "#imageFormatCheck")) return false;
-    if (imageFormat) return imageFormat.match(/^(png|pdf|jpg|raw|gif)$/);
+  #imageFormatCheck(imageFormat: string | undefined): boolean {
+    return this.#optionalValueMatches(imageFormat, /^(png|pdf|jpg|raw|gif)$/, "#imageFormatCheck");
+  }
+
+  #optionalValueMatches(value: string | undefined, pattern: RegExp, location: string): boolean {
+    if (value == undefined) return false;
+    if (!this.#typeCheckString(value, location)) return false;
+    return pattern.test(value);
   }
 
   #authorize(): boolean {
@@ -407,6 +407,7 @@ class Ulysses implements UlyssesService {
     if (this.#debug)
       this.#logResponse(callbackAction, params, success, response);
     if (response?.errorCode != undefined) return this.#processError(response);
+    if (waitForResponse && !success) return this.#processError({ errorCode: cb.status, errorMessage: `${callbackAction} was not confirmed` });
 
     return response;
   }
@@ -442,7 +443,7 @@ class Ulysses implements UlyssesService {
       .toLowerCase();
     if (varType == "string") return true;
     this.#continueWithWarning(
-      `Ulysses-v2.js, ${location}: Incorret or missing value!`,
+      `Ulysses-v2.js, ${location}: Incorrect or missing value!`,
       `Type mismatch: Ulysses-v2.js, ${location}\nExpected type 'string', got '${varType}' instead.`
     );
     return false;

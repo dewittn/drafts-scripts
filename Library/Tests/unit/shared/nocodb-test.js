@@ -38,4 +38,19 @@ test.assertDeepEqual(
 );
 test.assertEqual(table.firstRecord?.fields.Status, "Drafting", "and the first record is still the one fetched before the save");
 
+test.section("query parameters after a failed request");
+
+const failing = new FakeHTTP([{ status: 500 }, { body: { records: [] } }]);
+const shown = new RecordingApp();
+setDraftsGlobals({ HTTP: failing, app: shown });
+
+const failedTable = new NocoDB().base().table("Content");
+failedTable.fields(["Title", "Status"]).limit(5).sort({ field: "Title", direction: "asc" });
+failedTable.findFirstByField("docID", "ESSAY");
+test.assertEqual(failedTable.error, true, "the failed request is reported");
+test.assertDeepEqual(failedTable.params, {}, "and its parameters are cleared");
+
+failedTable.findAllRecords();
+test.assertDeepEqual(failing.requests[1].parameters, {}, "so the next query sends none of them");
+
 test.summary();

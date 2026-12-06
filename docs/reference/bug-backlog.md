@@ -9,20 +9,19 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 | Where | What goes wrong |
 |---|---|
 | `Draft.prototype.archive` in `vendor/nr.js` | Sets `this.isAchived`, a misspelling, so the helper never archives the draft. |
-| `PipelineManager.convertDraft()` | "Get or create" calls `addDocument()` when no record exists, then assigns the stale `undefined` record to `activeDoc.record`. The new record is never used, and the setter shows "Record does not have an id!". |
 
 ## Wrong result
 
 | Where | What goes wrong |
 |---|---|
-| `NocoTable` in `shared/libraries/nocodb.ts` | Query parameters (filter, limit, fields, sort) are cleared only after a successful request. After a failed one they carry over into the next query on the same table. |
 | `setCursorLocation()` in `vendor/nr.js` | `String.search("<\|>")` treats its argument as a regex, so it finds the first `<` or `>` anywhere, not the `<\|>` marker. The `replace()` after it is literal. |
 | `actionMenu()` in `vendor/nr.js` | The condition `draftAction == undefined ? draftAction : chooseAction(actions)` looks inverted: it returns the undefined action and prompts only when one was given. |
-| `StatusManager.updateStatus()` on a sheet | Choosing a status equal to the destination's `statusWhenToConvert` returns `convertDoc`, which would try to convert a sheet into a new sheet. Read, not run: the picker only offers later statuses. |
 | `ItemsToPack.prepare()` (Items to Pack) | "Create" queues Things Parser on the packing list draft without saving it first. Not verified in Drafts whether a queued action can run on an unsaved draft. |
-| `ulysses-v2.ts` | `#openCallback` ignores whether `cb.open()` succeeded, as Bear's did before 2026-12-06. `attachImage` sends `filename` as undefined when none is given. Leaving out an optional format, position, newline or type shows an "Incorret or missing value!" warning (no caller does today). `getQuickLookUrl` runs `JSON.parse` on a plain URL (nothing calls it). All read, not run. `setSheetTitle` sends the sheet as `id`, where the archived Ulysses documentation says `sheet` (nothing calls it; not verified). |
-| `Destinations.lookupDocConvertionData()` | Does not lowercase the destination key, though `lookupDestinationName()` does. |
 | `itj-generate-show-links.js` (cabin23) | `.trim()` runs after spaces have become hyphens, so leading and trailing hyphens survive in the slug. |
+| `UlyssesDoc.save()` when Ulysses fails or cancels `new-sheet` | Convert Draft shows Ulysses's error, then a second "Document could not be created!", because `save()` does not set `errorShown` when Ulysses reported the error. Found 2026-12-06. |
+| `Destinations.lookupTemplate()` and `lookupGroupID()` | Use the destination key as given, while the other lookups lowercase it. Today's callers pass lowercase keys. Found 2026-12-06. |
+| `StatusManager.updateStatus()` menu | Appends to `this.settings.updateStatusOfDoc.menuSettings.menuMessage` in place, the shared-settings bug `drafts/settings-copy` catches elsewhere; the rule misses it because it does not go through `ui.settings()`. Found 2026-12-06. |
+| `Ulysses.attachImage()` | Runs the image through `HTML.escape()`, where the Ulysses documentation asks for base64 that is then URL-encoded. Nothing calls it. Found 2026-12-06. |
 
 ## Minor
 

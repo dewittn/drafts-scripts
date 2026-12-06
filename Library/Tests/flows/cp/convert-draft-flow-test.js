@@ -157,8 +157,33 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(noStatusAnywhere.findDraft("SIM-ESSAY").tags, ["inbox"], "and the draft keeps its tags");
 
+test.section("a draft not yet in NocoDB");
+
+const notInNocoDB = JSON.parse(cpSimFixture("replies/convert-draft.json"));
+notInNocoDB.http[0].body.records = [];
+notInNocoDB.http.splice(1, 0, JSON.parse(cpSimFixture("replies/add-draft.json")).http[1]);
+const added = cpSimulation({
+  drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Writing"], isArchived: true }],
+  actions: { Welcome: { file: "cp/welcome.js" } },
+  replies: notInNocoDB,
+  answers: {
+    "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
+    "Modify Current Draft": "convertDraft",
+    "Add to Pipeline": "yes",
+  },
+});
+added.run("Welcome", "SIM-ESSAY");
+test.assertEqual(entriesOf(added, "http", "POST").length, 1, "it is added to NocoDB first");
 test.assertDeepEqual(
-  [confirmed, repicked, declinedDestination, noStatusTag, noTags, noStatusAnywhere].flatMap((run) => run.unverified),
+  entriesOf(added, "http", "PATCH").map((entry) => [entry.detail.body.id, entry.detail.body.fields.docID]),
+  [[101, "SIM-SHEET"]],
+  "then the record NocoDB just made is pointed at the sheet",
+);
+test.assertDeepEqual(entriesOf(added, "message(error)"), [], "with no error on the way");
+test.assertEqual(entriesOf(added, "message").at(-1)?.text, "Draft has been converted to a sheet.", "and the draft is converted");
+
+test.assertDeepEqual(
+  [confirmed, repicked, declinedDestination, noStatusTag, noTags, noStatusAnywhere, added].flatMap((run) => run.unverified),
   [],
   "the runs rely only on Drafts behavior verified in the app",
 );

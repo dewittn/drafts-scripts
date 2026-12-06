@@ -67,7 +67,7 @@ class AuthorUpdate {
   }
 
   #getMonthFromPrompt(): string | undefined {
-    const { menuSettings } = this.#ui.settings("getMonthFromPrompt");
+    const { menuSettings } = this.#ui.settingsCopy("getMonthFromPrompt");
     const months = this.#getMonths();
     months.forEach((month) =>
       menuSettings.menuItems.push({ type: "button", data: { name: month } })

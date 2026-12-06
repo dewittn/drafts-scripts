@@ -42,6 +42,7 @@ const conversions = [
   { destination: "essay site", status: "Writing", expected: { covertDoc: true, newDocType: "sheet" }, label: "a capitalized status matches the settings' lowercase one" },
   { destination: "essay site", status: "WRITING", expected: { covertDoc: true, newDocType: "sheet" }, label: "in any case" },
   { destination: "essay site", status: "Editing", expected: { covertDoc: false, newDocType: "sheet" }, label: "another status does not convert" },
+  { destination: "Essay Site", status: "Writing", expected: { covertDoc: true, newDocType: "sheet" }, label: "a capitalized destination, as NocoDB names it, finds the lowercase entry" },
   { destination: "book notes", status: "Writing", expected: { covertDoc: false, newDocType: "note" }, label: "a destination with no conversion status never converts on a status" },
   { destination: "substack", status: "Writing", expected: { covertDoc: false, newDocType: undefined }, label: "an unknown destination does not convert" },
 ];

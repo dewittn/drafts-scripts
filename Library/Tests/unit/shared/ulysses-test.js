@@ -80,6 +80,7 @@ const calls = [
   ["readSheet() asking for the text", (u) => u.readSheet("SHEET-1", "Yes"), "read-sheet", { id: "SHEET-1", text: "Yes", "access-token": token }, true],
   ["attachNote() in another format", (u) => u.attachNote("SHEET-1", "<p>Note</p>", "html"), "attach-note", { id: "SHEET-1", text: "<p>Note</p>", format: "html" }, false],
   ["attachNote() in a format Ulysses lacks", (u) => u.attachNote("SHEET-1", "Note", "rtf"), "attach-note", { id: "SHEET-1", text: "Note" }, false],
+  ["updateNote() with no index or format", (u) => u.updateNote("SHEET-1", "Note"), "update-note", { id: "SHEET-1", text: "Note", "access-token": token }, false],
   ["updateNote()", (u) => u.updateNote("SHEET-1", "Note", 2, "markdown"), "update-note", { id: "SHEET-1", text: "Note", "access-token": token, format: "markdown", index: 2 }, false],
   ["updateNote() on the first note", (u) => u.updateNote("SHEET-1", "Note", 0, "text"), "update-note", { id: "SHEET-1", text: "Note", "access-token": token, format: "text", index: 0 }, false],
   ["updateNote() with an index that is not a whole number", (u) => u.updateNote("SHEET-1", "Note", 1.5, "text"), "update-note", { id: "SHEET-1", text: "Note", "access-token": token, format: "text" }, false],
@@ -91,11 +92,15 @@ const calls = [
   ["newGroup()", (u) => u.newGroup("Drafts", "GROUP-1", 3), "new-group", { name: "Drafts", parent: "GROUP-1", index: 3 }, true],
   ["newGroup() at the top level", (u) => u.newGroup("Drafts"), "new-group", { name: "Drafts" }, true],
   ["insert()", (u) => u.insert("SHEET-1", "Line", "text", "begin", "prepend"), "insert", { id: "SHEET-1", text: "Line", format: "text", position: "begin", newline: "prepend" }, true],
+  ["insert() with no format, position or newline", (u) => u.insert("SHEET-1", "Line"), "insert", { id: "SHEET-1", text: "Line" }, true],
   ["insert() with a position and newline Ulysses lacks", (u) => u.insert("SHEET-1", "Line", "text", "middle", "twice"), "insert", { id: "SHEET-1", text: "Line", format: "text" }, true],
   ["attachImage()", (u) => u.attachImage("SHEET-1", "IMAGE-DATA", "png", "cover.png"), "attach-image", { id: "SHEET-1", image: "escaped(IMAGE-DATA)", filename: "cover.png", format: "png" }, false],
+  ["attachImage() with no filename", (u) => u.attachImage("SHEET-1", "IMAGE-DATA", "png"), "attach-image", { id: "SHEET-1", image: "escaped(IMAGE-DATA)", format: "png" }, false],
+  ["attachImage() with a filename only", (u) => u.attachImage("SHEET-1", "IMAGE-DATA", undefined, "cover.png"), "attach-image", { id: "SHEET-1", image: "escaped(IMAGE-DATA)", filename: "cover.png" }, false],
   ["setGroupTitle()", (u) => u.setGroupTitle("GROUP-1", "Essays"), "set-group-title", { group: "GROUP-1", title: "Essays", "access-token": token }, true],
-  ["setSheetTitle()", (u) => u.setSheetTitle("SHEET-1", "Essay", "heading2"), "set-sheet-title", { id: "SHEET-1", title: "Essay", "access-token": token, type: "heading2" }, true],
-  ["setSheetTitle() with a type Ulysses lacks", (u) => u.setSheetTitle("SHEET-1", "Essay", "heading7"), "set-sheet-title", { id: "SHEET-1", title: "Essay", "access-token": token }, true],
+  ["setSheetTitle()", (u) => u.setSheetTitle("SHEET-1", "Essay", "heading2"), "set-sheet-title", { sheet: "SHEET-1", title: "Essay", "access-token": token, type: "heading2" }, true],
+  ["setSheetTitle() with a type Ulysses lacks", (u) => u.setSheetTitle("SHEET-1", "Essay", "heading7"), "set-sheet-title", { sheet: "SHEET-1", title: "Essay", "access-token": token }, true],
+  ["setSheetTitle() with no type", (u) => u.setSheetTitle("SHEET-1", "Essay"), "set-sheet-title", { sheet: "SHEET-1", title: "Essay", "access-token": token }, true],
   ["move()", (u) => u.move("SHEET-1", "GROUP-2", 0), "move", { id: "SHEET-1", targetGroup: "GROUP-2", "access-token": token, index: 0 }, true],
   ["copy()", (u) => u.copy("SHEET-1", "GROUP-2", 1), "copy", { id: "SHEET-1", targetGroup: "GROUP-2", index: 1 }, true],
   ["trash()", (u) => u.trash("SHEET-1"), "trash", { id: "SHEET-1", "access-token": token }, false],
@@ -105,10 +110,15 @@ const calls = [
 ];
 
 calls.forEach(([name, call, action, parameters, waits]) => {
-  const { ulysses: client, sent } = authorizedUlysses();
+  const { ulysses: client, sent, shown } = authorizedUlysses();
   call(client);
   test.assertDeepEqual(callbacksSent(sent), [{ url: `ulysses://x-callback-url/${action}`, parameters, waits }], `${name} sends ${action} with only the parameters Ulysses reads`);
+  test.assertDeepEqual(shown.messages("warning"), [], `${name} shows no warning`);
 });
+
+const { ulysses: imageSender, sent: imageSent } = authorizedUlysses();
+imageSender.attachImage("SHEET-1", "IMAGE-DATA", "png");
+test.assertDeepEqual(Object.keys(imageSent.opened[0].parameters), ["id", "image", "format"], "attachImage() with no filename leaves the filename out, not sent empty");
 
 const { ulysses: credentialed, credentials } = authorizedUlysses();
 credentialed.removeKeywords("SHEET-1", "Editing");
@@ -119,6 +129,34 @@ opener.open("SHEET 1&2");
 test.assertDeepEqual(openShown.opened, ["ulysses://x-callback-url/open?id=SHEET%201%262"], "open() opens the sheet's URL with its ID encoded");
 test.assertEqual(openSent.opened.length, 0, "without a callback");
 
+test.section("a callback Ulysses does not confirm");
+
+/** @param {FakeCallbacksOptions} outcome */
+function unconfirmedUlysses(outcome) {
+  const sent = new FakeCallbacks({ responses: [{}], ...outcome });
+  const shown = new RecordingApp();
+  const stopped = new RecordingContext();
+  setDraftsGlobals({ CallbackURL: sent, app: shown, context: stopped, device: { model: "Mac" }, Credential: new FakeCredentials({ "access-token": token }) });
+  return { ulysses: Ulysses.create(), shown, stopped };
+}
+
+const cancelled = unconfirmedUlysses({ succeeds: false, failsWith: "cancelled" });
+test.assertEqual(cancelled.ulysses.attachKeywords("SHEET-1", "Pipeline"), undefined, "a cancelled callback returns nothing");
+test.assertEqual(cancelled.ulysses.error, true, "and counts as an error");
+test.assertEqual(cancelled.ulysses.errorCode, "cancelled", "with how it ended as the code");
+test.assertDeepEqual(cancelled.shown.messages("error"), ["Ulysses Error cancelled - attach-keywords was not confirmed"], "and one error naming the call");
+test.assertEqual(cancelled.stopped.cancels.length, 1, "which cancels the run");
+
+const unanswered = unconfirmedUlysses({ succeeds: false });
+unanswered.ulysses.attachNote("SHEET-1", "Note");
+test.assertEqual(unanswered.ulysses.error, false, "a call that does not wait for Ulysses is not judged by the reply");
+
+test.section("Quick Look URL");
+
+const sheetPath = "/Users/writer/Library/Ulysses/Sheet.ulysses";
+const { ulysses: looker } = authorizedUlysses([{ url: sheetPath }]);
+test.assertEqual(looker.getQuickLookUrl("SHEET-1"), sheetPath, "getQuickLookUrl() returns the URL as Ulysses sends it");
+
 test.section("an ID that is not text");
 
 const { ulysses: untyped, sent: untypedSent, shown: untypedShown } = authorizedUlysses();
@@ -127,7 +165,7 @@ untyped.updateNote(/** @type {any} */ (42), "Note", 0, "markdown");
 test.assertEqual(untypedSent.opened.length, 0, "and neither call reaches Ulysses");
 test.assertDeepEqual(
   untypedShown.messages("warning"),
-  ["Ulysses-v2.js, readSheet: Incorret or missing value!", "Ulysses-v2.js, updateNote: Incorret or missing value!"],
+  ["Ulysses-v2.js, readSheet: Incorrect or missing value!", "Ulysses-v2.js, updateNote: Incorrect or missing value!"],
   "each warns, naming the method",
 );
 

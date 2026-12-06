@@ -358,7 +358,7 @@ class Game {
   }
 
   recordOpponent(): boolean {
-    const { menuSettings, textField } = this.bvr.ui.settings("recordOpponent");
+    const { menuSettings, textField } = this.bvr.ui.settingsCopy("recordOpponent");
     if (this.calOpponent != undefined) {
       textField.data.initialText = this.calOpponent;
     }
@@ -382,7 +382,7 @@ class Game {
   }
 
   recordScore(): boolean {
-    const { menuSettings, pickerData } = this.bvr.ui.settings("recordScore");
+    const { menuSettings, pickerData } = this.bvr.ui.settingsCopy("recordScore");
     const pickerColums = Game.scoreColumns(this.sport.maxScore);
 
     pickerData.columns = pickerColums;

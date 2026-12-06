@@ -67,7 +67,7 @@ class StatusManager extends BaseManager {
       newStatus
     );
 
-    if (covertDoc) {
+    if (covertDoc && this.activeDoc.docIDType == "DraftsID") {
       return { action: "convertDoc", newDocType };
     }
 
