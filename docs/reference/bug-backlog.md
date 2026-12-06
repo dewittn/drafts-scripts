@@ -38,6 +38,11 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 | `StatusManager.updateStatus()` when Ulysses cannot find the sheet | The user gets Ulysses's "Error 31 - Sheet not found", then a second, misleading "Error! Title of recent record is missing." (`cp/update-status-ulysses-not-found`). |
 | `StatusManager.updateStatus()` on a sheet | Choosing a status equal to the destination's `statusWhenToConvert` returns `convertDoc`, which would try to convert a sheet into a new sheet. Read, not run: the picker only offers later statuses. |
 | `Game.submitReport()` | `Shortcut.create("Complete Game Day Tasks")` passes no input text (a baselined type error). What Drafts hands the shortcut is not known. |
+| `Template` (`shared/libraries/Template.ts`) with a missing template file | Makes a draft whose content and title are "undefined". Seen in the simulator on 2026-12-05, not checked in Drafts. |
+| `Team.createWelcomeLetter()` | Does nothing, with no message, when the level has no welcome letter. |
+| `Team.archiveNotes()` with Send and Stay | Leaves Bear in front while the loop prompts for the next note. Read, not run. |
+| `items-to-pack.js` | "Modify first" saves the packing list but neither opens it nor says so. "Create" queues Things Parser on a draft it never saved (not verified in Drafts). Its date formatting repeats `BVR.formatDateYMD()`, the `templateFile` constant is unused, and the logic sits in the action, not a module. |
+| `ulysses-v2.ts` | `attachImage` sends `filename` as undefined when none is given. Leaving out an optional format, position, newline or type shows an "Incorret or missing value!" warning (no caller does today). `getQuickLookUrl` runs `JSON.parse` on a plain URL (nothing calls it). All read, not run. |
 | `Destinations.select()` | Changes the settings object it reads, so a second call on the same instance would add a second picker and repeat the title in the message (read, not run). `lookupDocConvertionData()` does not lowercase the destination key, though `lookupDestinationName()` does. |
 | `itj-generate-show-links.js` (cabin23) | `.trim()` runs after spaces have become hyphens, so leading and trailing hyphens survive in the slug. |
 
@@ -45,6 +50,7 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 
 | Where | What |
 |---|---|
+| `ui.yaml` (BVR) | Typos the user sees: "Submit Attendenace?", "Attenhance", "Addendace". The attendance flow answers the first by its title, so fix the test's answers with it. |
 | Content Pipeline prompts | Add Sheet to Pipeline says "The current Draft is not in the Pipeline" about a sheet, and the status prompt reads "Please select a status for for:". |
 | `record-attendance.js`, `record-attendance-dry-run.js` | `const oneSecond = 10000` is ten seconds. Rename it or change the value. |
 | `ThingsProjects` and `things-insert-project.js` | `openCallback` already calls `context.fail()` on failure, then the action calls it a second time. |

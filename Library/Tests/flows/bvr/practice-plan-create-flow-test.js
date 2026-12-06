@@ -45,4 +45,38 @@ test.assert(
   "a test plan says it is a test plan",
 );
 
+test.section("the week already has a plan");
+
+const existingSim = bvrSimulation({ "Practice Plan": "This Coming Week", "Outstanding Todos": "ok" });
+existingSim.run("Create Practice Plan", "SIM-PLAN-FU-W6");
+test.assertLines(
+  existingSim.events,
+  [
+    "run: Create Practice Plan",
+    "workspace: BVR",
+    "prompt: Practice Plan",
+    "editor: load FU Practice Plan W6",
+    "editor: pinning on",
+    "message(info): Attendance draft loaded.",
+    "prompt: Outstanding Todos",
+    "script end: Create Practice Plan",
+  ],
+  "this week's plan opens pinned with its todos instead, and nothing is made or saved",
+);
+
+test.section("a season with no start date");
+
+const undatedSim = bvrSimulation({}, { files: bvrSimTeamFileWith({ startDate: null }) });
+undatedSim.run("Create Practice Plan", "SIM-PLAN-FU-W6");
+test.assertLines(
+  undatedSim.events,
+  [
+    "run: Create Practice Plan",
+    "workspace: BVR",
+    "message(info): Fixture US's current season has no start date. Run Start New Season, or set startDate in its team file.",
+    "script end: Create Practice Plan",
+  ],
+  "says the season has no start date, before any prompt, and saves nothing",
+);
+
 test.summary();

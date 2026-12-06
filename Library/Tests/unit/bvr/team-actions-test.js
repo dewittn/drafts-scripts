@@ -455,5 +455,73 @@ test.assertEqual(chosen.offered, undefined, "without a prompt");
 
 TeamFileStore.load = realLoad;
 
+test.section("Archive Notes");
+
+/** @returns {any} */
+function teamNote(uuid, title) {
+  const note = fakeDraft(uuid, `# ${title}\nSee [[bear:Season Notes]]`, ["bvr/fixture/ms"]);
+  return Object.assign(note, { displayTitle: title, isTrashed: false, setTemplateTag() {}, processTemplate: () => note.content });
+}
+
+/**
+ * @param {any[]} notes
+ * @param {string[]} buttons
+ * @param {{ bearOpens?: boolean }} [options]
+ */
+function archiveNotesWith(notes, buttons, { bearOpens = true } = {}) {
+  const queries = [];
+  /** @type {any} */ (globalThis).Draft = class {
+    static query(...args) {
+      queries.push(args);
+      return notes;
+    }
+  };
+  const bearApp = new RecordingApp();
+  bearApp.openURL = (url) => {
+    bearApp.opened.push(url);
+    return bearOpens;
+  };
+  setDraftsGlobals({ app: bearApp, context: new RecordingContext() });
+
+  const notesUI = new MockUI({ settings: bvrUISettings, answers: buttons.map((button) => ({ button })) });
+  const asked = [];
+  const buildMenu = notesUI.buildMenu.bind(notesUI);
+  notesUI.buildMenu = (menu) => {
+    asked.push(menu.menuMessage);
+    return buildMenu(menu);
+  };
+  bvrTeam("fixture-ms", { ui: notesUI, bvr: teamBVR }).archiveNotes();
+  return { queries, asked, opened: bearApp.opened, infos: notesUI.messages("info") };
+}
+
+const bearText = (url) => decodeURIComponent(url.split("?text=")[1] ?? "");
+
+let notes = [teamNote("NOTE-1", "Scouting notes"), teamNote("NOTE-2", "Drill ideas")];
+let archived = archiveNotesWith(notes, ["leave", "archive"]);
+test.assertDeepEqual(archived.queries, [["", "archive", ["bvr/fixture/ms"]]], "looks for the team's archived drafts by its tag");
+test.assertDeepEqual(
+  archived.asked.map((message) => message.split("\n").pop()),
+  ["Scouting notes", "Drill ideas"],
+  "asks about each note by its title",
+);
+test.assertEqual(notes[0].isTrashed, false, "a note left in place is not trashed");
+test.assertEqual(archived.opened.length, 1, "only the archived note goes to Bear");
+test.assert(archived.opened[0].startsWith("bear://x-callback-url/create?"), "as a new Bear note");
+test.assertEqual(bearText(archived.opened[0]), "# Drill ideas\nSee [[Season Notes]]", "with the note's text and its Bear links made plain");
+test.assertEqual(notes[1].isTrashed, true, "and the archived note is trashed");
+
+notes = [teamNote("NOTE-1", "Scouting notes"), teamNote("NOTE-2", "Drill ideas")];
+archived = archiveNotesWith(notes, []);
+test.assertEqual(archived.asked.length, 1, "cancelling the prompt stops at that note");
+test.assertEqual(archived.opened.length + notes.filter((note) => note.isTrashed).length, 0, "and nothing is sent or trashed");
+
+notes = [teamNote("NOTE-1", "Scouting notes"), teamNote("NOTE-2", "Drill ideas")];
+archived = archiveNotesWith(notes, ["archive", "archive"], { bearOpens: false });
+test.assertEqual(archived.asked.length, 1, "when Bear does not open, the next note is not offered");
+test.assertEqual(notes[0].isTrashed, false, "and the note is kept");
+
+archived = archiveNotesWith([], []);
+test.assertDeepEqual(archived.infos, ["No team drafts were found!"], "with no archived team drafts, says so");
+test.assertEqual(archived.asked.length, 0, "without a prompt");
 
 test.summary();

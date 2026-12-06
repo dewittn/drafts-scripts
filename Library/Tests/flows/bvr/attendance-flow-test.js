@@ -117,4 +117,50 @@ const choseActiveTeam = "message(info): Using Fixture US.";
 test.assert(!runOnTeamIDDraft(5).includes(choseActiveTeam), "a draft made 5 seconds ago is read as the team ID");
 test.assertIncludes(runOnTeamIDDraft(11), choseActiveTeam, "an older one is not, so the team comes from the active teams");
 
+test.section("attendance not marked as taken");
+
+const notRecorded = bvrSimFixture("attendance.md").replace("- [x] Recorded", "- [ ] Recorded");
+const notReadyRun = (answers) => {
+  const run = bvrSimulation(answers, { drafts: [{ uuid: "SIM-ATTENDANCE-FU", content: notRecorded, tags: ["bvr/fixture/us"] }] });
+  run.run("Record Attendance", "SIM-ATTENDANCE-FU");
+  return run;
+};
+const stoppedAtReadyPrompt = [
+  "run: Record Attendance",
+  "workspace: BVR",
+  "editor: load Attendance: FU 2026 Fall",
+  "editor: pinning on",
+  "message(info): Attendance draft loaded.",
+  "prompt: Submit Attendenace?",
+  "script end: Record Attendance",
+];
+
+for (const [label, answer] of [
+  ["answering No", "no"],
+  ["cancelling", { cancel: true }],
+]) {
+  const run = notReadyRun({ "Submit Attendenace?": answer });
+  test.assertLines(run.events, stoppedAtReadyPrompt, `${label}: the run asks, then stops with the roster open and pinned`);
+  test.assertEqual(run.findDraft("SIM-ATTENDANCE-FU").content, notRecorded, `${label}: the roster is left as it was`);
+}
+
+const submitAnyway = notReadyRun({
+  "Submit Attendenace?": "yes",
+  "Unexcused Absences": { button: "fill", fields: { unexcused: [] } },
+  "Attendance Form Submitted?": "yes",
+  "Outstanding Todos": "ok",
+});
+const promptsShown = submitAnyway.events.filter((event) => event.startsWith("prompt: "));
+test.assertDeepEqual(
+  promptsShown,
+  ["prompt: Submit Attendenace?", "prompt: Unexcused Absences", "prompt: Attendance Form Submitted?", "prompt: Outstanding Todos"],
+  "answering Yes asks first, then goes on to the form",
+);
+test.assertIncludes(submitAnyway.events, "message(success): Attendance has been submitted!", "and submits the attendance");
+test.assertDeepEqual(
+  submitAnyway.findDraft("SIM-ATTENDANCE-FU").content.split("\n").slice(3, 5),
+  ["- [x] Recorded", "- [x] Submitted"],
+  "the roster is marked both recorded and submitted",
+);
+
 test.summary();

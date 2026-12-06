@@ -11,7 +11,7 @@ const nrSimCredentials = {
 };
 
 /**
- * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies, files?: Record<string, unknown>, actions?: Record<string, { file: string }> }} [options]
+ * @param {{ answers?: Record<string, any>, drafts?: SimDraftSeed[], replies?: SimReplies, files?: Record<string, unknown>, actions?: Record<string, { file: string } | { callbackApp: string }> }} [options]
  * @returns {DraftsSimulator}
  */
 function nrSimulation({ answers = {}, drafts = [], replies, files = {}, actions } = {}) {

@@ -188,11 +188,17 @@ Three limits to keep in view:
    `UlyssesDoc`) returns at once and shows as `sleep: 1s` in a recording. On them stand the
    Submit Game Report flow (`flows/bvr/submit-game-report-flow-test.js`) and the Ulysses-ID
    flows (`flows/cp/update-status-ulysses-flow-test.js`: Update Status, Sync Status, Add Sheet
-   to Pipeline). What the flows found is in `bug-backlog.md`. **Left in round 7, from section 4
-   of the audit:** extra runs for attendance not ready and for Create Practice Plan when the
-   plan exists or has no start date; unit tests for `ulysses-v2.ts` reading a sheet and its
-   notes; Archive Notes, Create Welcome Letter and `CoachingDocument.cleanUp`; and
-   `items-to-pack.js`. `RecentRecords` and the slug tables were covered in round 2.
+   to Pipeline). What the flows found is in `bug-backlog.md`. The rest of section 4
+   followed the same day: runs for attendance not marked as taken and for Create Practice Plan
+   when the plan exists or the season has no start date, flows for Welcome Letter, Clean Up
+   Coaching Document and Items to Pack, a unit test for Archive Notes, and a table of what
+   every `ulysses-v2.ts` call sends. **Round 7 is done, and with it the test audit.** Two
+   paths stay untested, both for want of a fake: a successful Ulysses authorize (needs a
+   `Prompt` fake in the unit tests) and Record Attendance on a roster from an earlier day in
+   the simulator (it has no `draft.tasks`; `team-actions-test.js` covers it as a unit). Archive
+   Notes cannot be a flow until the simulator fills Drafts' own template tags in
+   `bear-note.md`. What is left of Phase 7 is "Convert test files to TypeScript" (see Phase 7)
+   and the owner's questions below.
    Use a fresh builder per flow. The live LSP diagnostics the
    plan held back until the baseline shrank can be reconsidered now: 26 errors are left. The
    `ManagerContext` builder waits on the owner: the type names concrete classes with
@@ -293,6 +299,12 @@ pushed.
 12. **The `Complete Game Day Tasks` shortcut** gets no input text from the script, and the
    simulator's `Shortcut` is marked unverified. Default: leave the call; next game day, say
    whether the shortcut ran as expected so the simulator can be marked verified.
+
+13. **Small findings from the last test round** (`bug-backlog.md`): typos in the attendance
+   prompts, a missing template file giving a draft titled "undefined", Welcome Letter saying
+   nothing when the level has none, and Items to Pack's "Modify first" saving the list without
+   opening it. Default: fix the typos, make the missing template an error naming the file, add
+   the two messages, and move Items to Pack's logic into a module with its date helper shared.
 
 By hand, when convenient:
 

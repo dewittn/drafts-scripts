@@ -28,6 +28,7 @@ function bvrSimFiles() {
     "/Library/Templates/bvr/team-emails.mustache": bvrSimTemplate("team-emails.mustache"),
     "/Library/Templates/bvr/weekly-schedule.mustache": bvrSimTemplate("weekly-schedule.mustache"),
     "/Library/Templates/bvr/weekly-summary-prompt.mustache": bvrSimTemplate("weekly-summary-prompt.mustache"),
+    "/Library/Templates/bvr/welcome-letter.mustache": bvrSimTemplate("welcome-letter.mustache"),
   };
 }
 
@@ -44,7 +45,7 @@ function bvrSimTeamFileWith(seasonFields) {
 function bvrSimDrafts() {
   return [
     { uuid: "SIM-ATTENDANCE-FU", content: bvrSimFixture("attendance.md"), tags: ["bvr/fixture/us"] },
-    { uuid: "SIM-PLAN-FU-W6", content: bvrSimFixture("practice-plan.md"), tags: ["bvr/fixture/us"], flagType: 3 },
+    { uuid: "SIM-PLAN-FU-W6", content: bvrSimFixture("practice-plan.md"), tags: ["bvr/fixture/us"], isFlagged: true, flagType: 3 },
     { uuid: "SIM-COACHING", content: bvrSimFixture("coaching.md") },
     { uuid: "SIM-SEASON-RECORD", content: bvrSimFixture("season-record.md"), tags: ["bvr/fixture/us"], isArchived: true },
     { uuid: "SIM-TEAM-EMAILS", content: bvrSimFixture("team-emails.md"), tags: ["bvr/fixture/us"], isArchived: true },

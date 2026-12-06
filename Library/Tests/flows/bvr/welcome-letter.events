@@ -1,0 +1,6 @@
+run: Welcome Letter
+workspace: BVR
+draft: update Welcome to the 2026 Fixture US Season!
+editor: load Welcome to the 2026 Fixture US Season!
+editor: activate
+script end: Welcome Letter

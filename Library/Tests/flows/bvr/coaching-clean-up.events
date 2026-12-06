@@ -1,0 +1,5 @@
+run: Clean Up Coaching Document
+workspace: BVR
+draft: update BVR Coaching
+message(success): Moved 3 practice plan links.
+script end: Clean Up Coaching Document

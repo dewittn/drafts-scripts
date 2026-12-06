@@ -13,6 +13,8 @@ export const actionRegistry: ActionRegistry = {
   "Record Game Score": { file: "bvr/record-score.js" },
   "Submit Game Report": { file: "bvr/submit-game-report.js" },
   "Weekly Email": { file: "bvr/create-weekly-schedule.js" },
+  "Welcome Letter": { file: "bvr/create-welcome-letter.js" },
+  "Clean Up Coaching Document": { file: "bvr/clean-up-coaching-document.js" },
   "Add Draft to Pipeline": { file: "cp/add-draft-to-pipeline.js" },
   "Update Status of Current Draft": { file: "cp/update-status-of-draft.js" },
   "Add Sheet to Pipeline": { file: "cp/add-sheet-to-pipeline.js" },
