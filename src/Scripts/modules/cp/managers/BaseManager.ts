@@ -1,21 +1,21 @@
 class BaseManager {
   #context: ManagerContext;
-  #dependencyProvider: DependencyProvider;
+  #dependencyProvider: ManagerDependencies;
 
   constructor(context: ManagerContext) {
     this.#context = context;
     this.#dependencyProvider = context.dependencyProvider;
   }
 
-  get ui(): UIService {
+  get ui(): ManagerUI {
     return this.#dependencyProvider.ui;
   }
 
-  get settings(): CPSettingsFile {
+  get settings(): ManagerSettings {
     return this.#dependencyProvider.settings;
   }
 
-  get db(): PipelineDatabase {
+  get db(): ManagerDatabase {
     return this.#context.database;
   }
 
@@ -27,19 +27,19 @@ class BaseManager {
     return this.#dependencyProvider.textUtilities;
   }
 
-  get statuses(): Statuses {
+  get statuses(): ManagerStatuses {
     return this.#context.statuses;
   }
 
-  get destinations(): Destinations {
+  get destinations(): ManagerDestinations {
     return this.#context.destinations;
   }
 
-  get recent(): RecentRecords {
+  get recent(): ManagerRecentRecords {
     return this.#context.recentRecords;
   }
 
-  get documentFactory(): DocumentFactory {
+  get documentFactory(): ManagerDocumentFactory {
     return this.#context.documentFactory;
   }
 

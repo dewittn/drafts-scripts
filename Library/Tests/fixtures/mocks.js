@@ -216,6 +216,7 @@ class MockDatabase {
     this.shouldFail = options.shouldFail || false;
     this.databaseError = false;
     this.stackTrace = {};
+    this.currentRecord = undefined;
   }
 
   deleteUsingDoc(doc) {
@@ -262,6 +263,16 @@ class MockDatabase {
       }
     }
     return null;
+  }
+
+  retrieveRecordsByField(field, value) {
+    this.queries.push({ type: 'getAllByField', field, value });
+    if (this.shouldFail) {
+      this.databaseError = true;
+      return undefined;
+    }
+
+    return [...this.records.values()].filter((record) => record[field] === value);
   }
 
   retrieveRecordById(id) {

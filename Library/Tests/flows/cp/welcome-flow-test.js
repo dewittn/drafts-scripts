@@ -18,6 +18,35 @@ assertRecordedFlow(test, "cp/welcome-add-content", stepped);
 const prompts = stepped.entries.filter((entry) => entry.type == "prompt").map((entry) => entry.text);
 test.assertDeepEqual(prompts, ["Welcome to the Content Pipeline", "Add Document to Pipeline"], "Create or Add Content opens the add-content menu");
 
+test.section("Add from Ulysses Sheet ID");
+const sheetAdded = cpSimulation({
+  drafts: [olderEssay],
+  actions: welcome,
+  replies: JSON.parse(cpSimFixture("replies/add-sheet.json")),
+  answers: {
+    "Welcome to the Content Pipeline": toAddContent,
+    "Add Document to Pipeline": "addSheetToPipeline",
+    "Enter UlyssesID": { button: "ok", fields: { docID: "SIM-SHEET" } },
+    "Add to Pipeline": "yes",
+    "Chose Status:": "Editing",
+    "Chose destination:": { button: "ok", fields: { destination: [0] } },
+  },
+});
+sheetAdded.run("Welcome");
+assertRecordedFlow(test, "cp/welcome-add-sheet", sheetAdded);
+const addedSheet = sheetAdded.entries.filter((entry) => entry.type == "http" && entry.text.startsWith("POST ")).map((entry) => entry.detail.body.fields);
+test.assertDeepEqual(
+  addedSheet.map((fields) => [fields.docID, fields.docIDType, fields.Status]),
+  [["SIM-SHEET", "UlyssesID", "Editing"]],
+  "asks for a sheet ID and adds that sheet to NocoDB, as Add Sheet to Pipeline does",
+);
+test.assertDeepEqual(
+  sheetAdded.entries.filter((entry) => entry.type == "message(success)").map((entry) => entry.text),
+  ["Document was added to the Content Pipeline."],
+  "then says so",
+);
+test.assertDeepEqual(sheetAdded.unverified, [], "the run relies only on Drafts behavior verified in the app");
+
 test.section("no recent records");
 const noRecent = cpSimulation({
   actions: welcome,

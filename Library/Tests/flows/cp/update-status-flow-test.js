@@ -20,7 +20,7 @@ test.assertDeepEqual(
   [101, "Editing"],
   "NocoDB's existing record gets the new status",
 );
-test.assert(sim.findDraft("SIM-ESSAY").tags.includes("Pipeline::Editing"), "the draft gets the new status tag");
+test.assertDeepEqual(sim.findDraft("SIM-ESSAY").tags, ["inbox", "Pipeline::Editing"], "the draft's status tag is replaced by the new one");
 
 const recent = JSON.parse(sim.readFile("/Library/Data/cp/recentRecords.json")).Content;
 test.assertDeepEqual(

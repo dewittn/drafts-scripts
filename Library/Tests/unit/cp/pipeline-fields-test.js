@@ -1,6 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
 require("../Tests/fixtures/drafts-globals.js");
+require("../Tests/fixtures/cp-fakes.js");
 require("modules/cp/documents/DocumentFactory.js");
 require("modules/cp/managers/DocumentManager.js");
 
@@ -63,19 +64,10 @@ test.assertEqual(documentsFor({ Title: "What’s Next" }).sheet.slug, "What’s 
 
 function managerContext(doc) {
   const managerUI = createMockUI();
-  return {
-    ui: managerUI,
-    context: /** @type {any} */ ({
-      dependencyProvider: { ui: managerUI, settings },
-      get activeDoc() {
-        return doc;
-      },
-      setActiveDoc() {},
-    }),
-  };
+  return { ui: managerUI, context: managerContextWith({ ui: managerUI, settings, activeDoc: doc }) };
 }
 
-const untitledDoc = { title: undefined, docIDType: "UlyssesID" };
+const untitledDoc = pipelineDocWith({ title: undefined, docIDType: "UlyssesID" });
 let run = managerContext(untitledDoc);
 new DocumentManager(run.context).delete();
 let shown = run.ui.menus[0]?.menuMessage;

@@ -8,7 +8,7 @@ prompt: Enter UlyssesID
 http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-SHEET)&limit=1
 http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?where=(UlyssesID,eq,SIM-SHEET)&limit=1
 prompt: Add to Pipeline
-    message: The current Draft is not in the Pipeline, add it now?
+    message: This document is not in the Content Pipeline. Add it now?
     buttons: Yes, No
 credential: Ulysses (iPhone)
 callback: ulysses://x-callback-url/read-sheet
@@ -17,30 +17,16 @@ callback: ulysses://x-callback-url/read-sheet
       text: 'No'
       access-token: (hidden)
 prompt: Chose Status:
-    message: Please select a status for for: Sample Sheet Title
+    message: Please select a status for: Sample Sheet Title
     buttons: Developing, Drafting, Writing, Editing, Polishing, On Deck, Not Publishing
 prompt: Chose destination:
     message: Please select a destination for: Sample Sheet Title
     fields: destination (picker)
     buttons: Ok
-credential: Ulysses (iPhone)
-callback: ulysses://x-callback-url/remove-keywords
-    parameters:
-      id: SIM-SHEET
-      keywords: ''
-      access-token: (hidden)
-sleep: 1s
 callback: ulysses://x-callback-url/attach-keywords
     parameters:
       id: SIM-SHEET
       keywords: Editing
-credential: Ulysses (iPhone)
-callback: ulysses://x-callback-url/remove-keywords
-    parameters:
-      id: SIM-SHEET
-      keywords: ''
-      access-token: (hidden)
-sleep: 1s
 callback: ulysses://x-callback-url/attach-keywords
     parameters:
       id: SIM-SHEET

@@ -31,6 +31,7 @@ class ContentPipeline {
     selectDocByStatus: (pipeline) => pipeline.selectDocByStatus(),
     createNewDoc: (pipeline) => pipeline.createNewDoc(),
     addDocToPipeline: (pipeline) => pipeline.addDocToPipeline(),
+    addSheetToPipeline: (pipeline) => pipeline.addDocToPipeline("UlyssesID"),
     updateStatusOfDoc: (pipeline) => pipeline.updateStatusOfDoc(),
     convertDraft: (pipeline) => pipeline.convertDraft(),
   };
@@ -273,7 +274,6 @@ class ContentPipeline {
       setActiveDoc: (doc: ActiveDoc) => {
         this.#activeDoc = doc;
       },
-      services: this.#services,
       database: this.db,
       statuses: this.statuses,
       destinations: this.destinations,

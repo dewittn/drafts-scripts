@@ -26,7 +26,7 @@ statuses:
   selectStatus:
     menuSettings:
       menuTitle: "Chose Status:"
-      menuMessage: Please select a status for
+      menuMessage: Please select a status
   statusList:
     - Developing
     - Drafting
@@ -194,7 +194,7 @@ addContent:
       - type: button
         data:
           name: Add from Ulysses Sheet ID
-          value: addDocToPipeline
+          value: addSheetToPipeline
 addDocToPipeline:
   successMessage: Document was added to the Content Pipeline.
   errorMessage: "Error: Document could not be added to the Content Pipeline!"
@@ -202,9 +202,10 @@ addDocToPipeline:
   infoMessage: Document will not be added to the Content Pipeline
   menuSettings:
     menuTitle: Add to Pipeline
-    menuMessage: "The current Draft is not in the Pipeline, add it now?"
+    menuMessage: "This document is not in the Content Pipeline. Add it now?"
 convertDraft:
   recentDocsNotSaved: "Warning: Recent documents was not saved!"
+  missingDestination: "The destination is missing from this draft. NocoDB's destination is picked below: press Ok to convert it there, or pick another."
 modifyActiveDoc:
   errorMessage: Could not find a document with that ID!
   errorMessage2: "modifyActiveDoc: Pipeline could not be updated!"

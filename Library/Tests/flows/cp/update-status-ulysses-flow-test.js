@@ -93,7 +93,7 @@ const missing = runOnSheetID("updateStatusWithUlyssesID", {
   }),
 });
 assertRecordedFlow(test, "cp/update-status-ulysses-not-found", missing);
-test.assertEqual(errors(missing)[0], "Ulysses Error 31 - Sheet not found", "shows Ulysses's error first");
+test.assertDeepEqual(errors(missing), ["Ulysses Error 31 - Sheet not found"], "shows only Ulysses's error");
 test.assertEqual(missing.entries.some((entry) => entry.type == "prompt"), false, "asks for no status");
 test.assertDeepEqual(keywordChanges(missing), [], "changes no keywords");
 test.assertEqual(sentTo(missing, "PATCH").length, 0, "and saves nothing to NocoDB");
@@ -163,6 +163,11 @@ test.assertDeepEqual(
   callbacks(added, "attach-keywords").map(({ keywords }) => keywords),
   ["Editing", "inbox", "Pipeline"],
   "the sheet gets the picked status, the picked destination, then the pipeline keyword",
+);
+test.assertDeepEqual(
+  keywordChanges(added),
+  ["attach-keywords Editing", "attach-keywords inbox", "attach-keywords Pipeline"],
+  "with no status or destination to replace, no keywords are removed and nothing waits",
 );
 test.assertDeepEqual(
   sentTo(added, "POST").map((entry) => [entry.detail.body.fields.docID, entry.detail.body.fields.docIDType, entry.detail.body.fields.Status]),

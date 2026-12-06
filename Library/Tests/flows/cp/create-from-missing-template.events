@@ -1,0 +1,23 @@
+run: Welcome
+workspace: Content Pipeline
+credential: NocoDB
+prompt: Welcome to the Content Pipeline
+    message: What content would you like to work with?
+    fields: recent (picker)
+    buttons: Open Selected Content, Update Selected Content, Delete Selected Content, Use Current Draft, Create or Add Content, Select Other Content
+prompt: Add Document to Pipeline
+    message: Select the kind of document would you like to add:
+    buttons: Create New Draft, Add from Ulysses Sheet ID
+prompt: Chose destination:
+    message: Please select a destination for this post.
+    fields: destination (picker)
+    buttons: Ok
+prompt: Working title?
+    message: Please enter a working title for your draft (no markdown):
+    fields: workingTitle (textField)
+    buttons: Developing, Drafting
+clipboard: The template file "cp/default.md" is missing. Nothing was made or changed. | - class: "Template" | - templateFile: "/Library/Templates/cp/default.md"
+message(error): The template file "cp/default.md" is missing. Nothing was made or changed.
+context: cancel: The template file "cp/default.md" is missing. Nothing was made or changed.
+context: cancel
+script end: Welcome

@@ -1,0 +1,62 @@
+require("../Tests/fixtures/assertions.js");
+require("../Tests/fixtures/cp-sim.js");
+
+const test = new TestAssertions("Content Pipeline documents made from a missing template file in the simulator");
+
+const missingFile = "cp/no-such-template.md";
+const templates = loadRepoYAML("cp/templates.yaml");
+templates.beyondTheBook.templateSettings.templateFile = missingFile;
+
+const actions = {
+  Welcome: { file: "cp/welcome.js" },
+  "Beyond the Book": { file: "cp/beyond-the-book.js" },
+};
+
+function runWithoutTemplates(action, answers) {
+  const sim = cpSimulation({ actions, answers, files: { "/Library/Data/cp/templates.json": templates } });
+  sim.run(action);
+  return sim;
+}
+
+const entriesOf = (sim, type, start = "") => sim.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
+const missingMessage = (file) => `The template file "${file}" is missing. Nothing was made or changed.`;
+
+function assertStoppedCleanly(sim, file, label) {
+  test.assertDeepEqual(entriesOf(sim, "message").map((entry) => entry.text), [missingMessage(file)], `${label}: shows one error naming the file`);
+  test.assert(entriesOf(sim, "context", "cancel").length > 0, "and cancels the run");
+  test.assertDeepEqual(
+    [...entriesOf(sim, "draft", "create"), ...entriesOf(sim, "http", "POST"), ...entriesOf(sim, "file", "write"), ...entriesOf(sim, "queue"), ...entriesOf(sim, "editor")],
+    [],
+    "makes no draft, adds nothing to NocoDB or the recent records, queues nothing and opens nothing",
+  );
+}
+
+const toCreateNewDraft = {
+  "Welcome to the Content Pipeline": { button: "addContent" },
+  "Add Document to Pipeline": "createNewDoc",
+};
+
+test.section("Create New Draft, with the default template");
+const plain = runWithoutTemplates("Welcome", {
+  ...toCreateNewDraft,
+  "Chose destination:": { button: "ok", fields: { destination: [0] } },
+  "Working title?": { button: "Drafting", fields: { workingTitle: "A New Essay" } },
+});
+assertRecordedFlow(test, "cp/create-from-missing-template", plain);
+assertStoppedCleanly(plain, "cp/default.md", "Create New Draft");
+
+test.section("Create New Draft, with a destination's own template");
+const ownTemplate = runWithoutTemplates("Welcome", {
+  ...toCreateNewDraft,
+  "Chose destination:": { button: "ok", fields: { destination: [4] } },
+  "Beyond The Book": { button: "go", fields: { workingTitle: "A Chapter" } },
+});
+assertStoppedCleanly(ownTemplate, missingFile, "Create New Draft for Beyond the Book");
+
+test.section("the Beyond the Book action");
+const beyondTheBook = runWithoutTemplates("Beyond the Book", { "Beyond The Book": { button: "go", fields: { workingTitle: "A Chapter" } } });
+assertStoppedCleanly(beyondTheBook, missingFile, "Beyond the Book");
+
+test.assertDeepEqual([plain, ownTemplate, beyondTheBook].flatMap((sim) => sim.unverified), [], "the runs rely only on Drafts behavior verified in the app");
+
+test.summary();

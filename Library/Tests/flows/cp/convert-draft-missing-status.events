@@ -1,0 +1,52 @@
+run: Welcome
+workspace: Content Pipeline
+credential: NocoDB
+prompt: Welcome to the Content Pipeline
+    message: What content would you like to work with?
+    fields: recent (picker)
+    buttons: Open Selected Content, Update Selected Content, Delete Selected Content, Use Current Draft, Create or Add Content, Select Other Content
+prompt: Modify Current Draft
+    message: What would you like to do?
+    buttons: Add Current Draft to Pipeline, Update Status of Current Draft, Convert Draft to Other Document, Delete..., << Back
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-ESSAY)&limit=1
+draft: update Sample Essay Title
+draft: update Sample Essay Title
+callback: ulysses://x-callback-url/new-sheet
+    parameters:
+      text: |
+        # Sample Essay Title
+
+        An opening paragraph for the simulator.
+      group: hZ7IX2jqKbVmPGlYUXkZjQ
+      format: markdown
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Pipeline, inbox, Writing
+callback: ulysses://x-callback-url/attach-note
+    parameters:
+      id: SIM-SHEET
+      text: This is a placeholder for the excerpt!!
+      format: markdown
+callback: ulysses://x-callback-url/attach-note
+    parameters:
+      id: SIM-SHEET
+      text: |-
+        [Content Pipeline: Update Status](drafts://x-callback-url/runAction?action=updateStatusWithUlyssesID&text=SIM-SHEET)
+        [Content Pipeline: Sync Status](drafts://x-callback-url/runAction?action=syncStatusWithUlyssesID&text=SIM-SHEET)
+      format: markdown
+http: PATCH https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records
+    body:
+      id: 101
+      fields:
+        docID: SIM-SHEET
+        docIDType: UlyssesID
+        Destination: Inbox
+        Title: Sample Essay Title
+        Slug: sample-essay-title
+        Status: Writing
+draft: update Sample Essay Title
+file: write /Library/Data/cp/recentRecords.json
+draft: update Content Pipeline Log
+message(success): Draft has been converted to a sheet.
+script end: Welcome

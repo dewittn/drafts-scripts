@@ -126,6 +126,7 @@ class DraftsDoc {
   }
 
   set status(newStatus: string) {
+    const inPipeline = this.inPipeline;
     this.#currentStatus = newStatus;
 
     if (this.workingDraft == undefined) {
@@ -133,8 +134,8 @@ class DraftsDoc {
       return;
     }
 
-    if (this.inPipeline) newStatus = `${this.#defaultTag}::${newStatus}`;
-    this.workingDraft.addTag(newStatus);
+    this.#removeStatusTags(this.workingDraft);
+    this.workingDraft.addTag(inPipeline ? `${this.#defaultTag}::${newStatus}` : newStatus);
     this.workingDraft.update();
   }
 
@@ -158,8 +159,10 @@ class DraftsDoc {
       return;
     }
 
-    this.workingDraft.addTag(newDest);
-    this.workingDraft.update();
+    const workingDraft = this.workingDraft;
+    this.#destinations.keys.forEach((key) => workingDraft.removeTag(key));
+    workingDraft.addTag(newDest);
+    workingDraft.update();
     this.#currentDest = newDest;
   }
 
@@ -240,6 +243,14 @@ class DraftsDoc {
     this.#currentStatus = "";
   }
 
+  #removeStatusTags(workingDraft: Draft): void {
+    const defaultTag = this.#defaultTag;
+    this.#statuses.statusList.forEach((status) => {
+      workingDraft.removeTag(status);
+      workingDraft.removeTag(`${defaultTag}::${status}`);
+    });
+  }
+
   #logMissingDraft(action: string): void {
     this.#ui.logError(`[DraftsDoc] Cannot ${action}: workingDraft is undefined`, {
       class: "DraftsDoc",
@@ -313,7 +324,8 @@ class DraftsDoc {
   }
 
   #draftIsInPipeline(): boolean {
-    if (this.workingDraft == undefined) return false;
-    return this.workingDraft.hasTag(`${this.#defaultTag}::${this.status}`);
+    const workingDraft = this.workingDraft;
+    if (workingDraft == undefined) return false;
+    return this.#statuses.statusList.some((status) => workingDraft.hasTag(`${this.#defaultTag}::${status}`));
   }
 }

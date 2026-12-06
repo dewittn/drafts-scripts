@@ -33,7 +33,7 @@ class DocumentManager extends BaseManager {
     this.activeDoc.open();
   }
 
-  create(): PipelineDoc | undefined {
+  create(): NewDraftDoc | undefined {
     const newDraft = this.documentFactory.create("draft");
     if (newDraft?.workingDraft == undefined) return undefined;
     this.activeDoc = newDraft;
@@ -110,7 +110,7 @@ class DocumentManager extends BaseManager {
     return answer == "yes";
   }
 
-  #removeFromPipeline(doc: PipelineDoc): boolean {
+  #removeFromPipeline(doc: ManagedDoc): boolean {
     if (this.db.deleteUsingDoc(doc) == false) {
       this.throwDBError("DocumentManager.delete()");
       return false;

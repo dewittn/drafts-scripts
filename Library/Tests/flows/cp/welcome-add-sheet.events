@@ -1,0 +1,57 @@
+run: Welcome
+workspace: Content Pipeline
+credential: NocoDB
+prompt: Welcome to the Content Pipeline
+    message: What content would you like to work with?
+    fields: recent (picker)
+    buttons: Open Selected Content, Update Selected Content, Delete Selected Content, Use Current Draft, Create or Add Content, Select Other Content
+prompt: Add Document to Pipeline
+    message: Select the kind of document would you like to add:
+    buttons: Create New Draft, Add from Ulysses Sheet ID
+prompt: Enter UlyssesID
+    message: Enter the unique identifier of the document you wand to add:
+    fields: docID (textField)
+    buttons: OK
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-SHEET)&limit=1
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?where=(UlyssesID,eq,SIM-SHEET)&limit=1
+prompt: Add to Pipeline
+    message: This document is not in the Content Pipeline. Add it now?
+    buttons: Yes, No
+credential: Ulysses (iPhone)
+callback: ulysses://x-callback-url/read-sheet
+    parameters:
+      id: SIM-SHEET
+      text: 'No'
+      access-token: (hidden)
+prompt: Chose Status:
+    message: Please select a status for: Sample Sheet Title
+    buttons: Developing, Drafting, Writing, Editing, Polishing, On Deck, Not Publishing
+prompt: Chose destination:
+    message: Please select a destination for: Sample Sheet Title
+    fields: destination (picker)
+    buttons: Ok
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Editing
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: inbox
+http: POST https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records
+    body:
+      fields:
+        docID: SIM-SHEET
+        docIDType: UlyssesID
+        Destination: Inbox
+        Title: Sample Sheet Title
+        Slug: sample-sheet-title
+        Status: Editing
+callback: ulysses://x-callback-url/attach-keywords
+    parameters:
+      id: SIM-SHEET
+      keywords: Pipeline
+file: write /Library/Data/cp/recentRecords.json
+draft: update Content Pipeline Log
+message(success): Document was added to the Content Pipeline.
+script end: Welcome

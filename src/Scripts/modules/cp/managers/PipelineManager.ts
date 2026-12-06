@@ -92,6 +92,10 @@ class PipelineManager extends BaseManager {
     }
     if (record == undefined && this.addDocument("DraftsID", uuid) != true) return;
     if (record != undefined) this.activeDoc.record = record;
+    if (record != undefined && this.activeDoc.destinationIsNotSet && !this.#restoreDestination(this.activeDoc, record)) {
+      return DraftsRuntime.cancel();
+    }
+    if (record != undefined && this.activeDoc.statusIsNotSet) this.#restoreStatus(this.activeDoc, record);
 
     const { newDocType } = this.destinations.lookupDocConvertionData(
       this.activeDoc.destination
@@ -114,15 +118,31 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  #restorePipelineTags(doc: PipelineDoc, record: PipelineRecord, docExistsMessage: string): boolean {
+  #restorePipelineTags(doc: ManagedDoc, record: PipelineRecord, docExistsMessage: string): boolean {
     if (doc.inPipeline) {
       this.displayAppMessage("info", docExistsMessage);
       return true;
     }
 
     doc.record = record;
+    this.#restoreStatus(doc, record);
+    return true;
+  }
+
+  #restoreStatus(doc: ManagedDoc, record: PipelineRecord): void {
     if (doc.statusIsNotSet) doc.status = record.Status;
     doc.inPipeline = true;
+  }
+
+  #restoreDestination(doc: ManagedDoc, record: PipelineRecord): boolean {
+    const { missingDestination } = this.settings.convertDraft;
+    const destination = this.destinations.select("", {
+      message: missingDestination,
+      selected: record.Destination,
+    });
+    if (destination == undefined) return false;
+
+    doc.destination = destination;
     return true;
   }
 

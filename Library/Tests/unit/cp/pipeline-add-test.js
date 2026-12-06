@@ -1,20 +1,14 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/cp-fakes.js");
 require("modules/cp/managers/PipelineManager.js");
 
 const test = new TestAssertions("PipelineManager.addDocument() existing record");
-const settings = { addDocToPipeline: loadRepoYAML("cp/ui.yaml").addDocToPipeline };
+const settings = loadRepoYAML("cp/ui.yaml");
 
 function runAdd({ tagsInPipeline, status = "" }) {
   const steps = [];
-  const doc = {
-    title: "Test Doc",
-    inPipeline: tagsInPipeline,
-    status: status,
-    get statusIsNotSet() {
-      return this.status == "";
-    },
-  };
+  const doc = pipelineDocWith({ docID: "doc-1", title: "Test Doc", inPipeline: tagsInPipeline, status });
   const watched = new Proxy(doc, {
     set(target, key, value) {
       steps.push(`${String(key)}=${typeof value == "object" ? "record" : value}`);
@@ -23,16 +17,13 @@ function runAdd({ tagsInPipeline, status = "" }) {
     },
   });
 
-  const record = { Status: "Developing", Destination: "blog" };
   const ui = createMockUI();
-  const managerContext = {
-    dependencyProvider: { ui, settings },
-    database: { retrieveRecordByDocID: () => record, databaseError: false },
-    get activeDoc() {
-      return watched;
-    },
-    setActiveDoc() {},
-  };
+  const managerContext = managerContextWith({
+    ui,
+    settings,
+    database: createMockDatabase([{ docID: "doc-1", Status: "Developing", Destination: "blog" }]),
+    activeDoc: watched,
+  });
 
   const result = new PipelineManager(managerContext).addDocument("DraftsID");
   const messages = ui.allMessages.map(([, message]) => message);

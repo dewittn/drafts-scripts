@@ -53,15 +53,14 @@ class Destinations {
       .toString();
   }
 
-  select(title: string = ""): string | undefined {
-    const { menuSettings, menuPicker, errorMessage2 } =
-      this.#settings;
+  select(title: string = "", { message, selected }: DestinationChoice = {}): string | undefined {
+    const { menuSettings, menuPicker, errorMessage2 } = JSON.parse(JSON.stringify(this.#settings)) as DestinationSettings;
 
-    menuSettings.menuMessage = title == ""
-      ? `${menuSettings.menuMessage} this post.`
-      : `${menuSettings.menuMessage}: ${title}`;
-    menuPicker["columns"] = [this.keys];
-    menuSettings.menuItems.push({ type: "picker", data: menuPicker });
+    menuSettings.menuMessage = message ?? this.#promptMessage(menuSettings.menuMessage, title);
+    menuSettings.menuItems.push({
+      type: "picker",
+      data: { ...menuPicker, columns: [this.keys], selectedRows: this.#selectedRows(selected) },
+    });
 
     const choseDestination = this.#ui.buildMenu(menuSettings);
 
@@ -80,6 +79,15 @@ class Destinations {
     }
 
     return this.keys[selectedDestination];
+  }
+
+  #promptMessage(message: string, title: string): string {
+    return title == "" ? `${message} this post.` : `${message}: ${title}`;
+  }
+
+  #selectedRows(destination: string | undefined): number[] | undefined {
+    const row = this.keys.indexOf(destination?.toLowerCase() ?? "");
+    return row == -1 ? undefined : [row];
   }
 
   lookupTemplate(destination: string): string | undefined {

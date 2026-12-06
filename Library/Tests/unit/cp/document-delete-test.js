@@ -1,13 +1,13 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/mocks.js");
+require("../Tests/fixtures/cp-fakes.js");
 require("modules/cp/managers/DocumentManager.js");
 
 const test = new TestAssertions("DocumentManager.delete()");
-const settings = { delContent: loadRepoYAML("cp/ui.yaml").delContent };
 
 function runDelete(level, { confirm = "yes", dbFails = false } = {}) {
   const steps = [];
-  const doc = {
+  const doc = pipelineDocWith({
     docID: "doc-1",
     title: "My Post",
     set inPipeline(value) {
@@ -16,7 +16,7 @@ function runDelete(level, { confirm = "yes", dbFails = false } = {}) {
     delete() {
       steps.push("trash");
     },
-  };
+  });
 
   const db = createMockDatabase([{ docID: "doc-1" }]);
   db.setShouldFail(dbFails);
@@ -29,15 +29,12 @@ function runDelete(level, { confirm = "yes", dbFails = false } = {}) {
   const ui = createMockUI({
     answersByTitle: { Delete: { button: level }, "Are you sure?": { button: confirm } },
   });
-  const managerContext = {
-    dependencyProvider: { ui, settings },
+  const managerContext = managerContextWith({
+    ui,
     database: db,
-    recentRecords: { delete: () => steps.push("recent") },
-    get activeDoc() {
-      return doc;
-    },
-    setActiveDoc() {},
-  };
+    recentRecords: { records: [], save: () => true, delete: () => steps.push("recent") > 0, selectByIndex: () => undefined },
+    activeDoc: doc,
+  });
 
   const result = new DocumentManager(managerContext).delete();
   return { result, steps, ui };

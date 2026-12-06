@@ -404,6 +404,17 @@ source. A probe showed `Shortcut.create(name)` and `Shortcut.create(name, "")` b
 (`drafts-runtime.md`, "Shortcuts"), so `GameReportSubmission` passes the empty text and the
 `Game.ts` entry under "Ambiguous, verify in Drafts" cleared.
 
+Updated 2026-12-06 (`ManagerContext` builder, `dev`): 23 errors, none in tests and 23 in source.
+`ManagerContext` in `cp.d.ts` now names what the managers read from each member instead of the
+classes: `ManagerDependencies`, `ManagerUI`, `ManagerSettings`, `ManagerDatabase`,
+`ManagerStatuses`, `ManagerDestinations`, `ManagerRecentRecords`, `ManagerDocumentFactory`, and
+`ManagedDoc` (with `NewDraftDoc` and `ConvertedDoc`) for the document. `ActiveDoc` is
+`ManagedDoc | null | undefined`. The real classes still satisfy each one, so a test fake is checked
+against the same types, not cast. `managerContextWith()` and `pipelineDocWith()` in
+`fixtures/cp-fakes.js` build them, which cleared the 2 partial-context errors and the `any` casts in
+`load-failure-test.js` and `pipeline-fields-test.js`. `services`, which no manager read, left the
+context. The built JavaScript of the managers did not change.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
@@ -411,7 +422,7 @@ source. A probe showed `Shortcut.create(name)` and `Shortcut.create(name, "")` b
 | Ambiguous, verify in Drafts | 6 | Depends on runtime behavior the definitions do not capture. The `Shortcut.create` text argument was settled by a probe on 2026-12-06 |
 | Checker limitations in source | 16 | Valid JavaScript TypeScript cannot follow (10 left of the 21 from the shared libraries of 2026-12-05; the 50 from the BVR module of 2026-12-05 and the 39 from the remaining scripts of 2026-12-05 were rewritten in their fix rounds; the 4 `const draft` errors cleared in the shadowed `draft` round of 2026-12-05) |
 | JSDoc does not match the code | 0 | Comments are wrong, runtime is fine |
-| Test-only | 2 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, and round 4's typed fakes another 135) |
+| Test-only | 0 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, round 4's typed fakes another 135, and the `ManagerContext` builder of 2026-12-06 the last 2) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
 Line numbers below are as of commit `94e0a92` plus this branch.
@@ -584,12 +595,11 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 
 ## Test-only
 
-Two are left after test audit rounds 4 to 6 (2026-12-05). The 294 of that morning went by deleting
-tests that repeated a flow or tested a fake (152) and by typed shared fakes (135).
-
-| Pattern | Errors | Detail |
-|---------|--------|--------|
-| A partial `ManagerContext` | 2 | `document-delete-test.js` and `pipeline-add-test.js` pass a context with only what the method touches. `ManagerContext` names concrete classes with `#private` fields, so a fake cannot match it. Clearing them needs a types-only change to `cp.d.ts` or one cast in a fixture; the owner decides. |
+None are left (2026-12-06). The 294 of 2026-12-05 went by deleting tests that repeated a flow or
+tested a fake (152) and by typed shared fakes (135). The last 2 were tests that passed a partial
+`ManagerContext`, which named classes with `#private` fields that no fake can match. `ManagerContext`
+now names interfaces of what the managers read, and `managerContextWith()` in `fixtures/cp-fakes.js`
+builds a checked fake.
 
 ## Fixed in the definitions
 

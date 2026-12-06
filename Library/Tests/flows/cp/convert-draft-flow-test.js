@@ -3,8 +3,15 @@ require("../Tests/fixtures/cp-sim.js");
 
 const test = new TestAssertions("Convert Draft from the Content Pipeline welcome menu in the simulator");
 
+const seededRecent = JSON.parse(cpSimFixture("recent-records.json"));
+seededRecent.Content.unshift({
+  id: 101,
+  fields: { Title: "Sample Essay Title", docID: "SIM-ESSAY", docIDType: "DraftsID", Destination: "inbox", Status: "Writing", Updated: "2026-10-10T12:00:00.000Z" },
+});
+
 const sim = cpSimulation({
   drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Writing"], isArchived: true }],
+  files: { "/Library/Data/cp/recentRecords.json": seededRecent },
   actions: { Welcome: { file: "cp/welcome.js" } },
   replies: JSON.parse(cpSimFixture("replies/convert-draft.json")),
   answers: {
@@ -50,8 +57,110 @@ test.assertDeepEqual(
     [101, "SIM-SHEET", "UlyssesID", "inbox"],
     [77, "SIM-OLDER", "DraftsID", "inbox"],
   ],
-  "the sheet goes to the top of the recent records, under the draft's NocoDB record",
+  "the sheet's entry replaces the draft's, under the same NocoDB record",
 );
 test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
+
+test.section("a draft in NocoDB that lost its destination tag");
+
+const entriesOf = (run, type, start = "") => run.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
+
+function convertUntagged(destinationAnswer) {
+  const replies = JSON.parse(cpSimFixture("replies/convert-draft.json"));
+  replies.http[0].body.records[0].fields.Destination = "Storytelling";
+  const run = cpSimulation({
+    drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["Pipeline::Writing"], isArchived: true }],
+    actions: { Welcome: { file: "cp/welcome.js" } },
+    replies,
+    answers: {
+      "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
+      "Modify Current Draft": "convertDraft",
+      "Chose destination:": destinationAnswer,
+    },
+  });
+  run.run("Welcome", "SIM-ESSAY");
+  return run;
+}
+const missingDestination = JSON.parse(cpSimFixture("settings.json")).convertDraft.missingDestination;
+const sentDestination = (run) => entriesOf(run, "http", "PATCH").map((entry) => entry.detail.body.fields.Destination);
+const newSheetGroup = (run) => entriesOf(run, "callback", "ulysses://x-callback-url/new-sheet").map((entry) => entry.detail.parameters.group);
+
+const confirmed = convertUntagged("ok");
+assertRecordedFlow(test, "cp/convert-draft-missing-destination", confirmed);
+test.assertDeepEqual(
+  entriesOf(confirmed, "prompt", "Chose destination:").map((entry) => entry.detail.message),
+  [missingDestination],
+  "asks for the destination, saying it is missing from the draft",
+);
+test.assertDeepEqual(newSheetGroup(confirmed), ["f61KZwMNx4207TcoS8U8cg"], "the picker starts on NocoDB's destination, so Ok converts the draft there");
+test.assertDeepEqual(sentDestination(confirmed), ["Storytelling"], "and NocoDB keeps that destination");
+test.assertDeepEqual(confirmed.findDraft("SIM-ESSAY").tags, ["Pipeline::Writing", "storytelling"], "the destination tag goes back on the draft");
+test.assertEqual(confirmed.findDraft("SIM-ESSAY").isTrashed, true, "before the converted draft goes to the trash");
+
+const repicked = convertUntagged({ button: "ok", fields: { destination: [1] } });
+test.assertDeepEqual(newSheetGroup(repicked), ["_irtj5J8siY8DXj0E4ckmA"], "picking another destination converts the draft there");
+test.assertDeepEqual(sentDestination(repicked), ["NR.com"], "and NocoDB gets the new destination");
+
+const declinedDestination = convertUntagged({ cancel: true });
+test.assert(entriesOf(declinedDestination, "context", "cancel").length > 0, "cancelling the picker cancels the run");
+test.assertDeepEqual(entriesOf(declinedDestination, "message"), [], "with no message");
+test.assertDeepEqual(
+  [...entriesOf(declinedDestination, "callback"), ...entriesOf(declinedDestination, "http", "PATCH"), ...entriesOf(declinedDestination, "file", "write")],
+  [],
+  "and makes no sheet, changes nothing in NocoDB and leaves the recent records alone",
+);
+test.assertDeepEqual(entriesOf(declinedDestination, "draft", "update Sample Essay Title"), [], "the draft is not changed");
+test.assertDeepEqual(declinedDestination.findDraft("SIM-ESSAY").tags, ["Pipeline::Writing"], "and keeps its tags");
+test.section("a draft in NocoDB that lost its status tag");
+
+function convertWithTags(tags, { withoutStatus = false } = {}) {
+  const replies = JSON.parse(cpSimFixture("replies/convert-draft.json"));
+  if (withoutStatus) delete replies.http[0].body.records[0].fields.Status;
+  const run = cpSimulation({
+    drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags, isArchived: true }],
+    actions: { Welcome: { file: "cp/welcome.js" } },
+    replies,
+    answers: {
+      "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
+      "Modify Current Draft": "convertDraft",
+      "Chose destination:": "ok",
+    },
+  });
+  run.run("Welcome", "SIM-ESSAY");
+  return run;
+}
+const sheetKeywords = (run) => entriesOf(run, "callback", "ulysses://x-callback-url/attach-keywords").map((entry) => entry.detail.parameters.keywords);
+const sentStatus = (run) => entriesOf(run, "http", "PATCH").map((entry) => entry.detail.body.fields.Status);
+
+const noStatusTag = convertWithTags(["inbox"]);
+assertRecordedFlow(test, "cp/convert-draft-missing-status", noStatusTag);
+test.assertDeepEqual(entriesOf(noStatusTag, "prompt", "Chose destination:"), [], "the status comes back from NocoDB without a prompt");
+test.assertDeepEqual(sheetKeywords(noStatusTag), ["Pipeline, inbox, Writing"], "so the sheet gets NocoDB's status keyword");
+test.assertDeepEqual(sentStatus(noStatusTag), ["Writing"], "and NocoDB keeps its status");
+
+const noTags = convertWithTags([]);
+test.assertDeepEqual(entriesOf(noTags, "prompt", "Chose destination:").length, 1, "with neither tag, the destination is asked for");
+test.assertDeepEqual(sheetKeywords(noTags), ["Pipeline, inbox, Writing"], "and the status still comes back from NocoDB");
+test.assertDeepEqual(sentStatus(noTags), ["Writing"], "so NocoDB never gets an empty status");
+
+const noStatusAnywhere = convertWithTags(["inbox"], { withoutStatus: true });
+test.assertDeepEqual(
+  entriesOf(noStatusAnywhere, "message").map((entry) => entry.text),
+  ['"Sample Essay Title" has no status in NocoDB. Add it there, then try again.'],
+  "a record with no status either shows one error naming the document",
+);
+test.assert(entriesOf(noStatusAnywhere, "context", "cancel").length > 0, "and cancels the run");
+test.assertDeepEqual(
+  [...entriesOf(noStatusAnywhere, "prompt").slice(2), ...entriesOf(noStatusAnywhere, "callback"), ...entriesOf(noStatusAnywhere, "http", "P"), ...entriesOf(noStatusAnywhere, "file", "write")],
+  [],
+  "before any further prompt, sheet, NocoDB change or recent record",
+);
+test.assertDeepEqual(noStatusAnywhere.findDraft("SIM-ESSAY").tags, ["inbox"], "and the draft keeps its tags");
+
+test.assertDeepEqual(
+  [confirmed, repicked, declinedDestination, noStatusTag, noTags, noStatusAnywhere].flatMap((run) => run.unverified),
+  [],
+  "the runs rely only on Drafts behavior verified in the app",
+);
 
 test.summary();

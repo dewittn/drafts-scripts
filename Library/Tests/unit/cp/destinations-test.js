@@ -86,6 +86,26 @@ const [menuSettings] = pickUI.menus;
 test.assertDeepEqual(menuSettings.menuItems.at(-1).data.columns, [contentKeys], "from a picker listing the destinations in order");
 test.assertEqual(menuSettings.menuMessage, "Please select a destination for: Essay", "and names the piece being placed");
 
+const twiceUI = createMockUI();
+const asked = destinationsWith(twiceUI);
+asked.select("Essay");
+asked.select("Essay");
+test.assertDeepEqual(
+  twiceUI.menus.map((menu) => [menu.menuMessage, menu.menuItems.filter((item) => item.type == "picker").length]),
+  [["Please select a destination for: Essay", 1], ["Please select a destination for: Essay", 1]],
+  "asking twice shows the same prompt with one picker, so the settings are left unchanged",
+);
+
+const presetUI = createMockUI();
+destinationsWith(presetUI).select("", { message: "Where does this go?", selected: "Book Notes" });
+const [presetMenu] = presetUI.menus;
+test.assertEqual(presetMenu.menuMessage, "Where does this go?", "a given message replaces the settings' one");
+test.assertDeepEqual(presetMenu.menuItems.at(-1).data.selectedRows, [2], "and a given destination, in any case, starts the picker on its row");
+
+const unknownUI = createMockUI();
+destinationsWith(unknownUI).select("", { selected: "Substack" });
+test.assertEqual(unknownUI.menus[0].menuItems.at(-1).data.selectedRows, undefined, "an unknown destination leaves the picker on its first row");
+
 test.assertEqual(destinationsWith(createMockUI()).select("Essay"), undefined, "cancelling the picker returns nothing");
 
 const noPickUI = createMockUI({ answersByTitle: { "Chose destination:": { fieldValues: {} } } });

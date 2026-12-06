@@ -174,6 +174,11 @@ interface DestinationSettings {
   menuSettings: MenuSettings;
 }
 
+interface DestinationChoice {
+  message?: string;
+  selected?: string;
+}
+
 interface StatusSettings {
   selectStatus: { menuSettings: MenuSettings };
   statusList: string[];
@@ -196,7 +201,8 @@ type PipelineStep =
   | "createNewDoc"
   | "addDocToPipeline"
   | "updateStatusOfDoc"
-  | "convertDraft";
+  | "convertDraft"
+  | "addSheetToPipeline";
 
 interface StepButton {
   type: "button";
@@ -241,7 +247,7 @@ interface CPSettings {
     infoMessage: string;
     menuSettings: YesNoSettings;
   };
-  convertDraft: { recentDocsNotSaved: string };
+  convertDraft: { recentDocsNotSaved: string; missingDestination: string };
   modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: StepMenuSettings };
   updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings };
   getPublishedPostURL: PickerMenuSettings;
@@ -255,16 +261,99 @@ type YearMenuSettings = PromptText & {
 
 type CPSettingsFile = Settings & CPSettings;
 
+interface ManagedDoc {
+  readonly title: string | undefined;
+  readonly docID: string | undefined;
+  readonly docIDType: DocIDType;
+  readonly recordID: RecordID | null | undefined;
+  readonly scrubedTitle: string;
+  readonly slug: string;
+  readonly destinationName: string | undefined;
+  readonly content: string | undefined;
+  readonly statusIsNotSet: boolean;
+  readonly destinationIsNotSet: boolean;
+  readonly errorShown?: boolean;
+  status: string;
+  destination: string;
+  inPipeline: boolean;
+  get record(): DocRecord;
+  set record(record: DocRecord | undefined);
+  open(): void;
+  delete(): void;
+}
+
+interface NewDraftDoc extends ManagedDoc {
+  readonly workingDraft: Draft | undefined;
+  save(): void;
+}
+
+interface ConvertedDoc extends ManagedDoc {
+  get content(): string | undefined;
+  set content(content: string);
+  readonly stackTrace: ErrorDetails | undefined;
+  save(): boolean;
+}
+
+interface ManagerUI extends Pick<UIService, "buildMenu" | "yesNoPrompt" | "debugLog" | "displayAppMessage"> {
+  readonly utilities: Pick<UIUtilitiesService, "addRecordColomsToMenuPicker" | "getIndexFromPromptPicker" | "createPickerFromRecords">;
+}
+
+type ManagerSettings = Pick<
+  CPSettings,
+  | "welcome"
+  | "openDoc"
+  | "useCurrentDraft"
+  | "delContent"
+  | "addContent"
+  | "addDocToPipeline"
+  | "convertDraft"
+  | "modifyActiveDoc"
+  | "updateStatusOfDoc"
+  | "getPublishedPostURL"
+  | "selectDocByStatus"
+  | "selectYear"
+>;
+
+interface ManagerDependencies {
+  readonly ui: ManagerUI;
+  readonly settings: ManagerSettings;
+  readonly fileSystem: PipelineFileSystem;
+  readonly textUtilities: TextService;
+}
+
+type ManagerDatabase = Pick<
+  PipelineDatabase,
+  | "databaseError"
+  | "errorShown"
+  | "stackTrace"
+  | "currentRecord"
+  | "retrieveRecordByDocID"
+  | "retrieveRecordsByField"
+  | "deleteUsingDoc"
+  | "updateUsingDoc"
+>;
+
+type ManagerStatuses = Pick<Statuses, "select" | "generateStatusMenuItems">;
+
+type ManagerDestinations = Pick<Destinations, "select" | "lookupDocConvertionData">;
+
+type ManagerRecentRecords = Pick<RecentRecords, "records" | "save" | "delete" | "selectByIndex">;
+
+interface ManagerDocumentFactory {
+  load(record: DocRecord): ManagedDoc | undefined;
+  create(type: "draft"): NewDraftDoc;
+  create(type: ConversionTarget): ConvertedDoc;
+}
+
 interface ManagerContext {
-  dependencyProvider: DependencyProvider;
+  dependencyProvider: ManagerDependencies;
   readonly activeDoc: ActiveDoc;
   setActiveDoc(doc: ActiveDoc): void;
-  services: ServiceContainer;
-  database: PipelineDatabase;
-  statuses: Statuses;
-  destinations: Destinations;
-  recentRecords: RecentRecords;
-  documentFactory: DocumentFactory;
+  database: ManagerDatabase;
+  statuses: ManagerStatuses;
+  destinations: ManagerDestinations;
+  recentRecords: ManagerRecentRecords;
+  documentFactory: ManagerDocumentFactory;
 }
 
 type StatusUpdateResult =
@@ -278,7 +367,7 @@ type YearChange = { action: "changeYear"; year: string };
 
 type Route = { action: string };
 
-type ActiveDoc = PipelineDoc | null | undefined;
+type ActiveDoc = ManagedDoc | null | undefined;
 
 type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubedTitle" | "docID" | "docIDType" | "destination" | "status">;
 

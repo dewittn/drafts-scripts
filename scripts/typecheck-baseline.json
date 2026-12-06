@@ -1,19 +1,5 @@
 [
   {
-    "file": "Library/Tests/unit/cp/document-delete-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ dependencyProvider: { ui: MockUI; settings: { delContent: any; }; }; database: MockDatabase; recentRecords: { delete: () => number; }; readonly activeDoc: { docID: string; title: string; inPipeline: any; delete(): void; }; setActiveDoc(): void; }' is not assignable to parameter of type 'ManagerContext'.   Type '{ dependencyProvider: { ui: MockUI; settings: { delContent: any; }; }; database: MockDatabase; recentRecords: { delete: () => number; }; readonly activeDoc: { docID: string; title: string; inPipeline: any; delete(): void; }; setActiveDoc(): void; }' is missing the following properties from type 'ManagerContext': services, statuses, destinations, documentFactory",
-    "line": "const result = new DocumentManager(managerContext).delete();",
-    "count": 1
-  },
-  {
-    "file": "Library/Tests/unit/cp/pipeline-add-test.js",
-    "code": 2345,
-    "message": "Argument of type '{ dependencyProvider: { ui: MockUI; settings: { addDocToPipeline: any; }; }; database: { retrieveRecordByDocID: () => { Status: string; Destination: string; }; databaseError: boolean; }; readonly activeDoc: { ...; }; setActiveDoc(): void; }' is not assignable to parameter of type 'ManagerContext'.   Type '{ dependencyProvider: { ui: MockUI; settings: { addDocToPipeline: any; }; }; database: { retrieveRecordByDocID: () => { Status: string; Destination: string; }; databaseError: boolean; }; readonly activeDoc: { ...; }; setActiveDoc(): void; }' is missing the following properties from type 'ManagerContext': services, statuses, destinations, recentRecords, documentFactory",
-    "line": "const result = new PipelineManager(managerContext).addDocument(\"DraftsID\");",
-    "count": 1
-  },
-  {
     "file": "src/Actions/bvr/record-attendance-dry-run.js",
     "code": 2362,
     "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",

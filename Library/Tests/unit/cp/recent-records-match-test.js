@@ -130,6 +130,22 @@ recent.save(doc(2, { status: "Editing" }));
 test.assertDeepEqual(titlesOf(recent), ["Piece 2", "Piece 3", "Piece 1"], "saving a listed document moves it to the front without a second entry");
 test.assertEqual(recent.records[0].fields.Status, "Editing", "with its new status");
 
+recent = savedInOrder(1, 2, 3);
+recent.save(doc(2, { docID: "sheet-2", docIDType: "UlyssesID" }));
+test.assertDeepEqual(
+  recent.records.map((record) => [record.id, record.fields.docID]),
+  [[2, "sheet-2"], [3, "doc-3"], [1, "doc-1"]],
+  "a record saved under a new document replaces its old entry, so one record never has two"
+);
+
+recent = recentWith(entries());
+recent.save({ ...doc(5), docID: "draft-4" });
+test.assertDeepEqual(
+  titlesOf(recent),
+  ["Piece 5", "Current format", "Older Drafts format", "Older Ulysses format"],
+  "an entry with no record ID is still replaced by its document ID"
+);
+
 recent = savedInOrder(...Array.from({ length: 20 }, (_, index) => index + 1));
 test.assertEqual(recent.records.length, 15, "keeps at most 15 entries");
 test.assertEqual(recent.records[0].fields.Title, "Piece 20", "the newest first");

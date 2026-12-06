@@ -67,9 +67,14 @@ class RecentRecords {
       },
     };
 
-    const others = this.records.filter((record) => this.#docIDOf(record) != activeDoc.docID);
+    const others = this.records.filter((record) => !this.#isEntryFor(record, activeDoc));
     this.records = [currentRecord, ...others].slice(0, 15);
     return this.#fs.write(this.#recentDocsFile, this.allRecords);
+  }
+
+  #isEntryFor(record: RecentRecordData, doc: RecentDocSource): boolean {
+    if (doc.recordID != undefined && record.id == doc.recordID) return true;
+    return this.#docIDOf(record) == doc.docID;
   }
 
   delete(activeDoc: Pick<PipelineDoc, "docID"> | null | undefined): boolean {

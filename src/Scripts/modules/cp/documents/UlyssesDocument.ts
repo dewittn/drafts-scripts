@@ -282,6 +282,7 @@ class UlyssesDoc {
     if (this.sheet instanceof UlyssesSheet) return this.sheet;
 
     this.#loadFailed = true;
+    this.#errorShown = true;
     if (!this.#ulysses.error) this.#reportSheetNotLoaded();
     return undefined;
   }
@@ -346,10 +347,14 @@ class UlyssesDoc {
 
   #updateKeywords(keywordToRemove: string, keywordToAdd: string): void {
     this.#withDocID((docID) => {
-      this.#ulysses.removeKeywords(docID, keywordToRemove);
-      DraftsRuntime.sleep(1);
+      if (keywordToRemove != "") this.#removeKeywordsThenWait(docID, keywordToRemove);
       this.#ulysses.attachKeywords(docID, keywordToAdd);
     });
+  }
+
+  #removeKeywordsThenWait(docID: string, keywords: string): void {
+    this.#ulysses.removeKeywords(docID, keywords);
+    DraftsRuntime.sleep(1);
   }
 
   #withDocID<T>(call: (docID: string) => T): T | undefined {

@@ -28,6 +28,7 @@ class StatusManager extends BaseManager {
     }
 
     if (this.activeDoc.title == undefined) {
+      if ("errorShown" in this.activeDoc && this.activeDoc.errorShown) return;
       return this.displayAppMessage("error", errorMessage2, {
         errorMessage: errorMessage2,
         class: "StatusManager",
