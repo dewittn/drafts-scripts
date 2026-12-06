@@ -1,6 +1,6 @@
 # Actions Audit
 
-Which Drafts actions exist, which run code from this repo, which are broken, and what evidence there is of use. It is written for the owner, who decides what gets deleted or archived. Nothing in the repo or in Drafts was changed to make it. It adds this page and the run counts in `actions-usage-2026-12-06.json` beside it; the probe that produced them ran in a scratch draft that was trashed afterwards.
+Which Drafts actions the owner does not really run, so the owner can review those scripts directly and decide what to keep or delete. The answer is "Candidates to remove", right after the summary. The rest of the page is the evidence behind it: which actions exist, which run code from this repo, which are broken, and what the action logs show. Nothing is automated, and nothing is done in Drafts for the owner. Nothing in the repo or in Drafts was changed to make it. It adds this page and the run counts in `actions-usage-2026-12-06.json` beside it; the probe that produced them ran in a scratch draft that was trashed afterwards.
 
 **What it ran against.** The Drafts action backup in `~/Downloads/2026-12-03-16-41-30/`: 27 `.draftsActionGroup` files (188K), one per action group, exported from Drafts on 2026-12-03 at 16:41. The repo at `55e54dc` (2026-12-05). That commit is test-audit round 1, which landed during this audit and deleted four test files that Drafts actions still require (section 6). **The backup sits in Downloads and is not durable.** This page is the lasting record of what it held. To repeat the audit, export the action groups from Drafts again. Run counts come from Drafts' action logs, read on 2026-12-06 (section 9).
 
@@ -54,6 +54,7 @@ Of the 81 class-a actions, 76 require one file each under `src/Actions` (76 of t
 
 **Headline findings.**
 
+- **What this audit is for: finding actions the owner does not run.** "Candidates to remove", next, lists them for review, from the strongest evidence to the weakest: 9 whole groups with no logged run or none in years, 8 groups where only one to three actions run, 75 actions with no run inside groups in active use, and 32 more seen only rarely or long ago. The owner decides what to remove; section 8 holds the facts and notes that go with the list.
 - **341 actions in 27 groups, plus 34 separators.** 81 run repo code, 105 carry their own script (about 2,950 non-blank lines), 118 have no script step, 4 mix the two, and 33 require a path that no longer exists.
 - **The export holds no usage data, so run counts come from Drafts' action logs (section 9).** No action in the export has a date, a run count or a log. A read-only probe on 2026-12-06 read the action log of every draft, kept and trashed. 97 of the 341 actions have at least one logged run (71 of them since 2026-10-01) and 244 have none. The counts are a floor: a log goes when its draft is emptied from the trash, and the owner uses Drafts as a notepad. A logged run proves use; no run does not prove disuse. 106 of the 244 are set to log level 0 or 1, which appear to keep few or no entries, so for them no run says almost nothing.
 - **The most-run actions are Eval Draft (620 runs), Record Game Score (268), Content Pipeline (131, the My Scripts action that opens the workspace), Game Day Tasks (81), Record Attendance (69, every entry "failed") and the two Content Pipeline "Welcome" actions (60 and 48).** BVR Actions is the busiest group: 30 of its 35 actions have a run. Kutt Actions (4 of 4), Query Actions (3 of 3) and Things (6 of 7) have runs on nearly every action, almost all of them since November 2026.
@@ -64,6 +65,211 @@ Of the 81 class-a actions, 76 require one file each under `src/Actions` (76 of t
 - **Favorites repeats four Markdown Actions by name, with different scripts, and both "Markdown Emphasis (_)" actions are bound to `Cmd-I`.** Favorites' Bold and Emphasis require `nr/bold.js` and `nr/italic.js`; the Markdown Actions copies are the older inline versions.
 - **Several groups look retired, and the logs mostly agree, with one exception.** Action Scripting, Archived and Beta Scripts have group visibility 0, where every other group is non-zero, and Action Scripting and Beta Scripts were last modified in September 2024. Examples: Mustache has not changed since it was installed on 2025-04-21. Social Media (Twitter steps, last modified 2024-09-11) and NextCloud Actions (2025-08-25, two of four broken) look unused too. Day One Actions is as old, but Morning Pages queues its "DayOne" action by name. The logs show no run at all in Action Scripting, Archived, Examples: Mustache, NextCloud Actions, Day One Actions, Cabin23 or Keyboard-Tools, and Social Media's last run was on 2022-05-20. The exception is Beta Scripts: it holds Eval Draft, the most-run action of all (620 runs, the last on 2026-12-06), which coding sessions use to test inside Drafts (`drafts-runtime.md`). Visibility 0 does not stop an action from running. The silence of Keyboard-Tools (all 17 actions) and most of Action Scripting (17 of 24) means little, because those actions log at level 1.
 - **No hard-coded credentials were found.** One action holds personal data: Archived's "Dentist Postcard" has an email address in its script and URL step. "Add To Notion" (Other Servies) has Notion page and database IDs in commented-out lines, and the Ulysses actions in Beta Scripts have Ulysses group IDs. Those are identifiers, not credentials.
+
+## Candidates to remove
+
+A review list. It names the actions the logs did not see running, so you can open each one in Drafts, read its script and decide whether to keep it. Nothing has been changed in Drafts.
+
+**What "not seen" means.** A log entry lives on the draft the action ran on and is gone once that draft is emptied from the trash. Actions set to log level 0 or 1 appear to keep few or no entries at all (this is not confirmed in the app). So this list shows what was not seen, which is a reason to look, not proof that an action is unused. Each entry gives the log level: at level 2 a missing run means something, at level 0 or 1 it means very little.
+
+**Two marks.** **Broken** means the action cannot work as it stands: it requires a file that no longer exists, includes an action that is not installed, or its Script step starts with `#`, which probably fails to parse (section 6). Broken and never run is the strongest case for removal. **Used by other code** means another action, a menu list, a template or a setting runs it by name or includes it (sections 4 and 7). Deleting one of those breaks its caller even if you never run it yourself.
+
+Counts and dates are from the logs read on 2026-12-06 (section 9). Action names are exactly as they appear in Drafts. The lists run from the strongest evidence to the weakest.
+
+### a. Whole groups with no logged run, or none in years
+
+"Level 2" counts the actions whose silence means something; "level 0 or 1" those whose silence does not. Strongest first.
+
+| Group | Actions | Most recent run | Level 2 | Level 0 or 1 | What it is |
+|---|---|---|---|---|---|
+| NextCloud Actions | 4 | none | 4 | 0 | Notes sent to NextCloud over WebDAV. NextCloud: New Note and NextCloud: Derek are broken. The group is the menu that Send To Actions' NextCloud opens, and that action is likely broken too |
+| Cabin23 | 2 | none | 2 | 0 | ITJ Update Show URLs and ITJ Create Episode Dict, for ITJ show links. File As Actions' Cabin23 ran on 2026-11-24, so Cabin23 work itself goes on |
+| Examples: Mustache | 6 | none | 4 | 2 | Mustache template demos, unchanged since they were installed on 2025-04-21 |
+| Social Media | 4 | 2022-05-20 (Twitter Splitter; Hashtags 2018-08-27) | 4 | 0 | Twitter actions: Twitter Splitter, Hashtags, Tweet, Tweet with Twitter app |
+| Personal | 3 | 2023-09-12 (Meat Reminders, broken) | 2 | 1 | ~Send to... and ~Thoughts for..., which include My Scripts' Send to... and the broken Template Actions' Thoughts for..., and Meat Reminders |
+| Archived | 10 | none | 4 | 6 | The parking group: Cold Brew, Dentist Postcard, Note Card, Footnote 2, Paprika Recipe (broken), IP Lookup, Pay A Bill, Send to Gmail, Daily Attestation, Things Parser (old) |
+| Day One Actions | 3 | none | 2 | 1 | Day One entries. DayOne is used by other code: Morning Pages queues it. DayOne: Inspirasion is broken (it includes "DayOne: New Entry", which is not installed) |
+| Action Scripting | 24 | none | 7 | 17 | Helpers for writing scripts: Go to Line, Comment (`Cmd-/`), Encode/Decode, the if, else and prompt snippets, links to the Drafts documentation. ⸁ Smart Code, ⸁ Time/Date… and ⸁ Clipboard… are broken |
+| Keyboard-Tools | 17 | none | 0 | 17 | Keyboard row actions: Find, Inbox, Archive, Flag, case changes, Smart Parentheses, Smart Brackets, Smart Braces. Every action logs at level 1, so the silence says nothing, and the group was changed on 2026-11-19. Smart Parentheses, Smart Brackets and Smart Braces are used by other code (Action Scripting includes them), and Sort List is in the List tools menu |
+
+### b. Groups where only one or two actions run
+
+The actions that run are named, so you can see what removing the group would lose. Strongest first.
+
+| Group | Actions | What runs | The rest |
+|---|---|---|---|
+| Beta Scripts | 24 | Eval Draft: 620 runs, last 2026-12-06. It must stay installed under that name (section 8) | 23 with no run: 21 at level 2, 2 at level 0 or 1. Broken: META Data, openContent, Auible Scrapper |
+| Other Servies | 28 | Pushover Message: 2 runs, last 2026-11-30 | 27 with no run, all at level 2. 13 of them send to Dropbox, Evernote, OneDrive, Google Drive, Box or Notion |
+| Bear Actions | 7 | Bear: New & File: 1 run, 2026-11-15 | 6 with no run, all at level 2. Bear: Spark Note is used by other code (Send To Actions' Add to Spark Notes includes it). The group is the menu that Send To Actions' Bear opens |
+| Template Actions | 9 | Three have run, none since 2025-07-15: Online Application (4 runs, last 2025-07-15, broken since 2025-10-11), Book Review (1, 2022-11-03), Thoughts for... (1, 2022-04-28, broken) | 6 with no run: 4 at level 2, 2 at level 0 or 1. Broken: Things Project Template, New Script. Used by other code: Author Update, Beyond The Book and Book Review (included by Content Pipeline's ~Author Update, ~Beyond The Book and ~Book Review) and Thoughts for... (included by Personal's ~Thoughts for...). The group is the menu that My Scripts' Insert Template opens, and Insert Template is likely broken |
+| Coto.Studio | 2 | Website Questionare: 3 runs, last 2026-10-31 | ~Send to..., an include of My Scripts' Send to..., with no run |
+| Keyboard - Cursor | 12 | End of draft: 1 run, 2026-11-13 | 11 with no run: 7 at level 2, 4 at level 1 |
+| Link Actions | 6 | ~Get URL of Published Post: 3 runs, last 2026-12-04 | 5 with no run, all at level 1. Markdown Link and Insert Website Title are used by other code (Get URL of Published Post and Link tools queue them). The group is the menu that Favorites' Link tools opens |
+| Markdown Actions | 21 | Select Around: 1 run, 2026-11-24 | 20 with no run: 2 at level 2 (Copy as HTML, Copy as Rich Text), 18 at level 0 or 1. 13 are used by other code, through the menus of List tools (Markdown List, Markdown Numbered, Markdown Task), Insert MD Characters (Markdown Table, Markdown Horizontal, Inline Code (\`), Code Block (\`\`\`), CriticMarkup) and Preview Text (Standard Preview, Preview (with MathJax Support), Swiss Preview, Foghorn Preview, Dark-Light Preview) |
+
+### c. Actions with no logged run in groups you use
+
+The groups here all have actions that run often. Kutt Actions and Query Actions are left out because every one of their actions has a run. Within each group, broken actions come first, then level 2, then level 0 or 1.
+
+**Content Pipeline** (22 of 36 with no run)
+
+Of the 22, 14 are broken. Text Utilities is the only test action here whose file still exists, and that file also runs under `bun run test` (section 6).
+
+- Reapply Default Notes: level 2, **broken: require missing**
+- Statuses Test: level 2, **broken: require missing**
+- Document Factory: level 2, **broken: require missing**
+- Drafts Document Lifecycle: level 2, **broken: require missing**
+- Convert Draft To Sheet: level 2, **broken: require missing**
+- Pipeline Workflow: level 2, **broken: require missing**
+- Recent Records: level 2, **broken: require missing**
+- Ulysses Document Lifcycle: level 2, **broken: require missing**
+- Migrate Current Season: level 2, **broken: require missing**
+- Ulysses Doc: level 2, **broken: require missing**
+- In Pipeline: level 2, **broken: require missing**
+- AirTable Extend ATRecord: level 2, **broken: require missing**
+- AirTable Connect: level 2, **broken: require missing**
+- New Document (Ulysses): level 2, **broken: require missing**
+- updateStatusWithUlyssesID: level 2, used by other code (called back from Ulysses by a runAction URL in CP settings)
+- syncStatusWithUlyssesID: level 2, used by other code (called back from Ulysses by a runAction URL in CP settings)
+- ~Beyond The Book: level 2
+- ~Book Review: level 2
+- Text Utilities: level 2
+- Show Alert: level 2
+- Update Status of Current Draft: level 1
+- ~Author Update: level 1
+
+
+**BVR Actions** (5 of 35 with no run)
+
+- Load workspace: level 2, **broken: require missing**
+- Mustache Template Test: level 2, **broken: require missing**
+- Get Season Data: level 2, **broken: require missing**
+- Edit Game Score: level 2, used by other code (in the menu of BVR Actions / BVR)
+- YouTube Links: level 2
+
+
+**My Scripts** (12 of 23 with no run)
+
+- Insert Template: level 0, **likely syntax error**
+- Share: level 2
+- Project Manager: level 2
+- WFID: level 2
+- LLM Essay: level 2
+- Feature Plan: level 2
+- El Archivo: level 2
+- Publish on NR.com: level 2
+- Morning Pages: level 1, used by other code (included by Send To Actions / ~Morning Pages)
+- I need to pack!: level 0
+- Edit Markdown Table: level 1
+- Write Good: level 1
+
+
+**Send To Actions** (4 of 7 with no run)
+
+The whole group is the menu that My Scripts’ Send to... opens.
+
+- NextCloud: level 1, **likely syntax error**
+- Add to Spark Notes: level 2
+- iMessage: level 2
+- ~Morning Pages: level 1
+
+
+**Email** (3 of 6 with no run)
+
+- Mail: level 2
+- Markdown Mail: level 2
+- Markdown Mail (w/ Mail Assistant): level 2
+
+
+**File As Actions** (4 of 9 with no run)
+
+The whole group is the menu that My Scripts’ File As... opens. These are tag-and-archive actions with no steps.
+
+- US Ultimate: level 2
+- MSGS: level 2
+- MS Ultimate: level 2
+- Personal: level 2
+
+
+**Things** (1 of 7 with no run)
+
+- @note: level 2
+
+**Favorites** (24 of 29 with no run)
+
+Most of this group logs at level 0 or 1, so the silence says little here.
+
+- Date: level 2
+- Markdown Header (#): level 1
+- Markdown Bold (\*\*): level 1
+- Markdown Emphasis (\_): level 1
+- Markdown Quotation (>): level 1
+- List tools: level 1
+- Insert MD Characters: level 0
+- Colon: level 0
+- Insert dictation: level 1
+- Undo: level 1
+- Redo: level 1
+- Indent: level 1, used by other code (included by Action Scripting / ⸁ Indent)
+- Outdent: level 1, used by other code (included by Action Scripting / ⸁ Outdent)
+- Move Lines Up: level 1
+- Move Lines Down: level 1
+- Copy: level 1
+- Stats: level 1
+- Preview Text: level 0
+- Paste: level 1
+- Toggle Focus Mode: level 1
+- Toggle Theme: level 0
+- Word-count of selection: level 0
+- Duplicate Line: level 1
+- Open Marked Streaming Preview: level 0
+
+
+### d. Actions seen rarely or long ago
+
+In the same groups as c. Actions in the groups of a and b are covered there.
+
+**Not seen since before 2025.**
+
+| Action | Group | Runs | Last seen | Log level | Notes |
+|---|---|---|---|---|---|
+| Link tools | Favorites | 24 | 2024-09-22 | 1 |  |
+| Delete Line | Favorites | 3 | 2024-06-02 | 2 |  |
+| Add Draft to Pipeline (in "Actions") | Content Pipeline | 15 | 2023-10-24 | 1 | used by other code (queued by name by the Author Update and Beyond The Book templates) |
+| Add Sheet to Pipeline | Content Pipeline | 2 | 2024-01-25 | 1 |  |
+| Destinations Tests | Content Pipeline | 2 | 2023-10-20 | 2 |  |
+| tittleCase | Content Pipeline | 6 | 2024-01-10 | 2 | broken: require missing |
+| Convert drafts to sheet | Content Pipeline | 2 | 2024-01-09 | 2 | broken: require missing |
+| Add Draft to Pipeline (in "Other") | Content Pipeline | 85 | 2023-10-25 | 2 | broken: require missing |
+| Save Recent Docs | Content Pipeline | 28 | 2023-12-24 | 2 | broken: require missing |
+| New Document (Drafts) | Content Pipeline | 15 | 2024-08-20 | 2 | broken: require missing |
+| Open Document | Content Pipeline | 3 | 2023-10-29 | 2 | broken: require missing |
+| Bold List Items | My Scripts | 4 | 2021-08-06 | 1 |  |
+
+**Seen once or twice, all since 2025.** Most of these are recent, so they are weak candidates; they are listed because a single run is little evidence of steady use.
+
+| Action | Group | Runs | Last seen | Log level | Notes |
+|---|---|---|---|---|---|
+| Submit Game Report | BVR Actions | 1 | 2026-09-23 | 2 | used by other code (in the menu of BVR Actions / BVR) |
+| Email Team | BVR Actions | 2 | 2026-12-01 | 2 |  |
+| ~Draft in Gmail | BVR Actions | 2 | 2026-12-01 | 2 |  |
+| End of Season Items | BVR Actions | 1 | 2026-10-20 | 2 |  |
+| What's for lunch? | BVR Actions | 1 | 2026-12-01 | 2 | used by other code (included by My Scripts / ~What's for lunch?) |
+| Lunch Reminders | BVR Actions | 2 | 2026-11-16 | 2 |  |
+| Clean Up Coaching Document | BVR Actions | 1 | 2026-11-20 | 2 |  |
+| Split Text | Favorites | 2 | 2025-09-30 | 2 |  |
+| Copy as Rich Text - V2 | Favorites | 1 | 2026-10-17 | 2 |  |
+| New Email | Email | 2 | 2026-12-01 | 2 |  |
+| My Notebook | Send To Actions | 2 | 2026-03-06 | 2 | broken: require missing |
+| Ulysses | Send To Actions | 1 | 2026-11-25 | 2 | used by other code (included by Beta Scripts / Ulysses: Newsletter) |
+| Bear | Send To Actions | 2 | 2026-11-15 | 2 | likely syntax error |
+| Authoring | File As Actions | 1 | 2026-09-23 | 2 |  |
+| E-Mail | File As Actions | 1 | 2026-10-28 | 2 |  |
+| ~Send to... | Content Pipeline | 1 | 2026-11-25 | 2 |  |
+| Review Spark Notes | My Scripts | 1 | 2026-04-11 | 2 |  |
+| Record Frisbee Score | My Scripts | 1 | 2025-04-28 | 2 |  |
+| NR.com (Los Testigos) | My Scripts | 2 | 2026-12-04 | 2 |  |
+| Things Format Helper | Things | 2 | 2026-11-22 | 2 |  |
 
 ## 2. What the export holds
 
@@ -803,44 +1009,23 @@ Test-audit rounds 2 and 3 landed later the same day (`dd77579`, `384d5d5`) and a
 
 **How runs were measured.** `types/drafts.d.ts` has no last-run or run-count property on `Action`, but each draft's `actionLogs` returns `ActionLog` entries with `executedAt`, `action` (undefined if the action was deleted), `status` and `executedDevice`. On 2026-12-06 a read-only script, run once on the Mac through Eval Draft (`drafts-runtime.md`, "Testing inside Drafts"), queried every kept draft and every draft in the trash, tallied each log entry by `action.uuid`, and returned the tally with no draft content in it. The tally was joined to this audit by UUID. It cannot see runs whose draft was emptied from the trash, and actions at log level 0 or 1 appear to leave few or no entries. Logs sync between devices, so one run on the Mac also counted the iPhone and iPad. `Action.recent()` returned only nine actions and adds nothing. Section 9 has the method in full and the results.
 
-## 8. Open questions for the owner
+## 8. Notes for the owner
 
-The action logs (section 9) answer question 7 and change the defaults of most of the others. The safety rule from the first version of this list still holds for everything below: nothing is deleted from Drafts until its group has been exported to a file outside the repo, and an action you are unsure about is moved to Archived rather than deleted.
+You decide what to remove, by reviewing the candidates near the top of this page ("Candidates to remove"). This section collects the facts behind that list, plus a few notes. None of it is an instruction, and nothing has been done in Drafts.
 
-The first version had eight questions: broken actions in menus (1), Script steps that start with `#` (2), Content Pipeline's "Other" and test actions (3), groups that look retired (4), Favorites against Markdown Actions (5), repo files with no action (6), measuring use (7) and keeping the backup (8). Each now sits in one of the groups below.
+**What is broken.** 33 actions require a path that no longer exists (section 6). Three more Content Pipeline test actions, Recent Records, Document Factory and Ulysses Document Lifcycle, broke when test-audit rounds 2 and 3 removed their files. Four Include Action steps point at actions that are not installed: ⸁ Smart Code, ⸁ Time/Date… and ⸁ Clipboard… in Action Scripting, and DayOne: Inspirasion in Day One Actions. Three Script steps start with `#` and probably fail to parse: Insert Template (My Scripts), and Bear and NextCloud (Send To Actions). No broken action has a logged run after the date it broke. Send To Actions' Bear does have two completed runs, the last on 2026-11-15, which does not fit the parse problem: either Drafts accepts the line or the line came later.
 
-### Answered
+Some broken actions have a working replacement, or their code is still in the repo. My Notebook was replaced by Bear: New & File on 2026-10-27. Online Application's code is now `src/Actions/nr/insert-template-application.js`, so requiring `../Actions/nr/insert-template-application.js` would make it work again. The actions that require `nr.js` would work with `vendor/nr.js`. Edit Season (18 runs, last 2026-12-01) carries the two lines of `bvr/edit-season.js` inline, so that file is not used.
 
-**Question 7, measure use.** Done on 2026-12-06, by a read-only probe run once on the Mac (section 9). A second run on the iPhone is not needed: logs sync between devices, and the Mac's result already holds 302 iPhone and 32 iPad entries. The probe ran from a scratch draft; no script was added to the repo.
+**What is duplicated** (section 5). Content Pipeline has two "Welcome" and two "Add Draft to Pipeline". The Author Update and Beyond The Book templates queue "Add Draft to Pipeline" by name, and `Action.find` returns the first, the one in the "Actions" section; the one in "Other" is broken. Both "Welcome" actions ran as recently as 2026-12-05, and the second runs the test script `cp/test-pipeline.js`. Favorites and Markdown Actions each have Markdown Header (#), Markdown Bold (\*\*), Markdown Emphasis (\_) and Markdown Quotation (>), with different scripts. Both Emphasis actions are bound to `Cmd-I`, and none of the eight has a logged run. Five CriticMarkup toggle files in the repo (`addition`, `comment`, `delete`, `highlight`, `substitution`) were never installed as actions.
 
-### (a) Settled by the data, safe to act on
+**What the logs show.** Use was measured on 2026-12-06 from Drafts' action logs (section 9). 97 of the 341 actions have a logged run and 244 have none, 106 of them at log level 0 or 1.
 
-These need no further question. Export the group first, as the safety rule says.
+**Notes.**
 
-1. **Broken actions that have not run since they broke (question 1).** Delete My Notebook (Send To Actions; last run 2026-03-06, replaced by Bear: New & File on 2026-10-27) and Meat Reminders (Personal; last run 2023-09-12, its code removed on purpose). Move Thoughts for... (last run 2022-04-28), Things Project Template and New Script (Template Actions, no logged run) to Archived; Personal's ~Thoughts for... include still reaches Thoughts for... there. Repoint Online Application at `../Actions/nr/insert-template-application.js`: it ran four times on 2025-07-15, before it broke, and its code is still maintained. NextCloud's two broken actions go with their group in item 4.
-2. **The `#` Script steps (question 2).** Change `#` to `//` in Insert Template (My Scripts) and Send To: Bear, then run each once. The change is harmless either way. Send To: Bear completed twice, the last time on 2026-11-15, so either Drafts accepts the line or the line came later. Send To: NextCloud goes with its group in item 4.
-3. **Content Pipeline's "Other" and test actions (question 3).** No action in either section has a logged run after 2025-09-26, when NocoDB Connection Test last ran. The broken Add Draft to Pipeline in "Other", the busiest of them, stopped on 2023-10-25. Delete the 13 broken "Other" actions, Show Alert, Reapply Default Notes (never in git, no logged run) and every Unit and Integration test action (Destinations Tests last ran 2023-10-20; the rest have no logged run). That also leaves a single Add Draft to Pipeline for the templates to find by name. Keep the test "Welcome" and rename it "Welcome (Test)": it is in use, with 60 runs and the last on 2026-12-05.
-4. **Groups the logs confirm as retired (question 4, part).** Export and delete Examples: Mustache (6 actions, unchanged since it was installed on 2025-04-21, no logged run), NextCloud Actions (4 actions, all logging at full level, no logged run, two broken) together with Send To: NextCloud, the menu that opens it, and Social Media (4 actions with Twitter steps; the last runs were on 2022-05-20 and 2018-08-27).
-5. **Eval Draft stays (question 4, part).** Whatever happens to Beta Scripts, Eval Draft must stay installed under that name. It is the most-run action (620 runs, the last on 2026-12-06), and testing inside Drafts depends on it (`drafts-runtime.md`).
-6. **Edit Season (question 6, part).** It ran 18 times between 2026-10-18 and 2026-12-01, so it is in use. Pointing it at `../Actions/bvr/edit-season.js` swaps two inline lines for the same two lines in the file. Make the change, then run it once.
-
-### (b) Needs the owner's choice
-
-Each item stands alone, in the order to ask.
-
-1. **Beta Scripts.** Apart from Eval Draft, none of its 23 actions has a logged run, and 21 of them log at full level; they include Ulysses: With Tags, Ulysses: Without Tags, Respond to Email and Airtable API. Default: move Eval Draft to My Scripts, export Beta Scripts and delete the group.
-2. **Action Scripting.** Its 24 actions, among them Go to Line, Comment (bound to `Cmd-/`), Encode/Decode and the if, else and prompt snippets, have no logged run, but 17 of them log at level 1, so the logs cannot say whether you use them. Default: export the group and delete it, unless you use `Cmd-/` to comment lines, in which case Comment moves to Keyboard-Tools first.
-3. **Other Servies' cloud-service actions.** Only Pushover Message has a run in this group of 28 (2026-11-30). Thirteen actions send to Dropbox, Evernote, OneDrive, Google Drive, Box or Notion: Save to Dropbox, Append to Dropbox Journal, New Note in Evernote, Append to Evernote Journal, Evernote as Todos, Save to OneDrive, Append to OneDrive Journal, Save to Google Drive, Append to Google Drive Journal, Save to Box, Append to Box Journal, Copy to Notion and Add To Notion. Default: move those 13 to Archived and keep the other 15.
-4. **Log level 1.** Record Attendance has 69 logged runs and every one says "failed", and it is set to log level 1, which seems to keep only failures. Default: in Drafts, set Record Attendance and Morning Pages to log every run, so the next probe can tell how often they run and whether they succeed.
-
-### (c) What the data cannot speak to
-
-These keep their earlier defaults. None depends on how often an action runs.
-
-- **Favorites against Markdown Actions (question 5).** None of the eight duplicate formatting actions has a logged run, and all eight log at level 1, so the logs cannot say which copy you use. The default stands: point Markdown Actions' Bold and Emphasis at `nr/bold.js` and `nr/italic.js`, and drop `Cmd-I` from the Markdown Actions copy.
-- **The five CriticMarkup toggles (question 6, part).** They are not installed, and the CriticMarkup action itself logs at level 0. The default stands: install them in Markdown Actions if you want separate keys, delete the files otherwise.
-- **Keeping the backup (question 8).** The usage join needed it again, because the tables in section 3 do not record UUIDs and the backup is the only map from a UUID to a row. The default stands, with more reason: copy the folder somewhere durable outside the repo before the cleanup, and keep it until a fresh export has been taken afterwards.
-- **Groups with no logged run that stay.** Archived is the parking place. Day One Actions stays because Morning Pages queues "DayOne"; both log at level 1, so the missing runs mean nothing. Cabin23's two ITJ actions have no logged run, but File As: Cabin23 ran on 2026-11-24, so the work goes on; keep them. Keyboard-Tools logs at level 1 throughout and was modified on 2026-11-19.
+- **Making the next count meaningful.** Record Attendance has 69 logged runs, all "failed". Morning Pages has none, yet Send To-do’s to things, which Morning Pages queues, has 27. Both are set to log level 1, which seems to keep only failures. Setting them to log every run in Drafts would let a later probe count them properly, and the same goes for any level 0 or 1 action you want measured.
+- **Eval Draft must stay installed under that name**, whichever group it is in. It is the most-run action (620 runs, last 2026-12-06), and testing inside Drafts depends on it (`drafts-runtime.md`). It sits in Beta Scripts, a group that otherwise looks retired.
+- **Copy the backup somewhere durable.** The export in `~/Downloads/2026-12-03-16-41-30/` is the only map from action UUID to action: this page lists names, and the usage data lists UUIDs. It holds an email address and Notion identifiers, so it belongs outside the repo. A fresh export after any cleanup would show what changed.
 
 **For a coding session, not the owner.** Several actions log many failures or cancels: Record Attendance (69 of 69 failed), Link tools (24 of 24 failed, the last on 2024-09-22), Record Game Score (108 of 268 failed, at full logging), Create Practice Plan (12 of 43 failed), Get URL of Published Post (29 of 35 cancelled), and My Scripts' Content Pipeline (51 cancelled and 18 failed of 131). Send To: Ulysses failed on its only run, on 2026-11-25, the day its file was first committed. A script that ends with `context.cancel` or `context.fail` by design, or hands off to another action, may log this way, so these are not evidence of bugs on their own. The probe kept only totals, so it cannot say whether the failures are old or recent. Reading the `log` text of a few entries for each would show which.
 
