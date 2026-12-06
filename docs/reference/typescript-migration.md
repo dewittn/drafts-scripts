@@ -335,11 +335,15 @@ flow's reply are right. The numbers above are kept so they match the session rep
 
 **Left after 2026-12-06's builds** (nothing else in this plan is open):
 
-- **One decision for the owner.** Update Status of Current Draft, and Update Selected Content
-  from Welcome, on a draft with a record but no destination tag: it shows "Destination not
-  found!", saves a recent entry with a blank destination, sends NocoDB no destination and still
-  says "Success". Default: the same prompt Convert Draft now uses (NocoDB's destination picked,
-  the owner confirms).
+- **Answered 2026-12-06, not built yet.** Update Status of Current Draft, and Update Selected
+  Content from Welcome, on a draft with a record but no destination tag: it shows "Destination
+  not found!", saves a recent entry with a blank destination, sends NocoDB no destination and
+  still says "Success". The owner: "a draft with no destination should get a prompt", so the
+  same prompt Convert Draft uses (NocoDB's destination picked, he confirms; cancel changes
+  nothing).
+- **Main is held for Submit Game Report** (commit `18a7aec`). The owner cannot run it before the
+  game on Friday 2026-12-11; he tests it then or on Saturday 2026-12-12. Do not promote main past
+  it until he says it works.
 - **For the owner in Drafts** (simulator-tested, appearance not checked): the "Game Already
   Submitted" prompt with three check boxes; the "destination is missing" prompt in Convert
   Draft; one real conversion to Ulysses, then the recent list shows one entry; Add Sheet to
@@ -348,6 +352,9 @@ flow's reply are right. The numbers above are kept so they match the session rep
   `Library/Tests/fixtures/` become `.ts`, the 81 test files stay `.js` (renamed, they share one
   global scope: 396 redeclaration errors and no references from production into tests). The
   language server cannot see test callers that go through a fixture today; it can after.
+- **Drafts names corrected by the owner on 2026-12-06:** Attendance Dry Run, the separator
+  Attendance Actions, Generate Query Letter, titleCase, Website Questionnaire and the group Other
+  Services. No code or setting named any of them; `actions-audit.md` now uses the new names.
 - **Spelling sweep** under the new rule in `drafts-change-workflow`: `scrubedTitle`,
   `piplineLinks`, `darftsCallbackData`, "Chose destination:", "Incorret or missing value!" and
   whatever else turns up, with a table of the Drafts names only the owner can rename.

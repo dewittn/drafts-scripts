@@ -38,7 +38,7 @@ Which Drafts actions the owner does not really run, so the owner can review thos
 | Markdown Actions | 26 | 2 | 0 | 11 | 8 | 0 | 5 | 2020-02-28 | 2026-11-24 | 1536 |
 | My Scripts | 28 | 8 | 0 | 3 | 12 | 0 | 5 | 2020-10-02 | 2026-12-03 | 1696 |
 | NextCloud Actions | 4 | 0 | 2 | 0 | 2 | 0 | 0 | 2024-09-11 | 2025-08-25 | 1536 |
-| Other Servies | 28 | 1 | 0 | 3 | 24 | 0 | 0 | 2018-06-01 | 2026-11-16 | 1696 |
+| Other Services | 28 | 1 | 0 | 3 | 24 | 0 | 0 | 2018-06-01 | 2026-11-16 | 1696 |
 | Personal | 3 | 0 | 1 | 0 | 2 | 0 | 0 | 2024-09-11 | 2024-11-04 | 2016 |
 | Query Actions | 3 | 1 | 0 | 1 | 1 | 0 | 0 | 2026-10-17 | 2026-10-31 | 2016 |
 | Send To Actions | 7 | 3 | 1 | 1 | 2 | 0 | 0 | 2024-09-11 | 2026-11-25 | 1536 |
@@ -64,7 +64,7 @@ Of the 81 class-a actions, 76 require one file each under `src/Actions` (76 of t
 - **Seven repo action files have no Drafts action.** Five are the CriticMarkup toggles added on 2026-11-19 (`addition`, `comment`, `delete`, `highlight`, `substitution`), never installed. `bvr/edit-season.js` is bypassed: the Edit Season action carries its two lines inline. `nr/insert-template-application.js` is the code the broken Online Application should run. No file under `src/Actions` was created after the backup.
 - **Favorites repeats four Markdown Actions by name, with different scripts, and both "Markdown Emphasis (_)" actions are bound to `Cmd-I`.** Favorites' Bold and Emphasis require `nr/bold.js` and `nr/italic.js`; the Markdown Actions copies are the older inline versions.
 - **Several groups look retired, and the logs mostly agree, with one exception.** Action Scripting, Archived and Beta Scripts have group visibility 0, where every other group is non-zero, and Action Scripting and Beta Scripts were last modified in September 2024. Examples: Mustache has not changed since it was installed on 2025-04-21. Social Media (Twitter steps, last modified 2024-09-11) and NextCloud Actions (2025-08-25, two of four broken) look unused too. Day One Actions is as old, but Morning Pages queues its "DayOne" action by name. The logs show no run at all in Action Scripting, Archived, Examples: Mustache, NextCloud Actions, Day One Actions, Cabin23 or Keyboard-Tools, and Social Media's last run was on 2022-05-20. The exception is Beta Scripts: it holds Eval Draft, the most-run action of all (620 runs, the last on 2026-12-06), which coding sessions use to test inside Drafts (`drafts-runtime.md`). Visibility 0 does not stop an action from running. The silence of Keyboard-Tools (all 17 actions) and most of Action Scripting (17 of 24) means little, because those actions log at level 1.
-- **No hard-coded credentials were found.** One action holds personal data: Archived's "Dentist Postcard" has an email address in its script and URL step. "Add To Notion" (Other Servies) has Notion page and database IDs in commented-out lines, and the Ulysses actions in Beta Scripts have Ulysses group IDs. Those are identifiers, not credentials.
+- **No hard-coded credentials were found.** One action holds personal data: Archived's "Dentist Postcard" has an email address in its script and URL step. "Add To Notion" (Other Services) has Notion page and database IDs in commented-out lines, and the Ulysses actions in Beta Scripts have Ulysses group IDs. Those are identifiers, not credentials.
 
 ## Candidates to remove
 
@@ -99,10 +99,10 @@ The actions that run are named, so you can see what removing the group would los
 | Group | Actions | What runs | The rest |
 |---|---|---|---|
 | Beta Scripts | 24 | Eval Draft: 620 runs, last 2026-12-06. It must stay installed under that name (section 8) | 23 with no run: 21 at level 2, 2 at level 0 or 1. Broken: META Data, openContent, Auible Scrapper |
-| Other Servies | 28 | Pushover Message: 2 runs, last 2026-11-30 | 27 with no run, all at level 2. 13 of them send to Dropbox, Evernote, OneDrive, Google Drive, Box or Notion |
+| Other Services | 28 | Pushover Message: 2 runs, last 2026-11-30 | 27 with no run, all at level 2. 13 of them send to Dropbox, Evernote, OneDrive, Google Drive, Box or Notion |
 | Bear Actions | 7 | Bear: New & File: 1 run, 2026-11-15 | 6 with no run, all at level 2. Bear: Spark Note is used by other code (Send To Actions' Add to Spark Notes includes it). The group is the menu that Send To Actions' Bear opens |
 | Template Actions | 9 | Three have run, none since 2025-07-15: Online Application (4 runs, last 2025-07-15, broken since 2025-10-11), Book Review (1, 2022-11-03), Thoughts for... (1, 2022-04-28, broken) | 6 with no run: 4 at level 2, 2 at level 0 or 1. Broken: Things Project Template, New Script. Used by other code: Author Update, Beyond The Book and Book Review (included by Content Pipeline's ~Author Update, ~Beyond The Book and ~Book Review) and Thoughts for... (included by Personal's ~Thoughts for...). The group is the menu that My Scripts' Insert Template opens, and Insert Template is likely broken |
-| Coto.Studio | 2 | Website Questionare: 3 runs, last 2026-10-31 | ~Send to..., an include of My Scripts' Send to..., with no run |
+| Coto.Studio | 2 | Website Questionnaire: 3 runs, last 2026-10-31 | ~Send to..., an include of My Scripts' Send to..., with no run |
 | Keyboard - Cursor | 12 | End of draft: 1 run, 2026-11-13 | 11 with no run: 7 at level 2, 4 at level 1 |
 | Link Actions | 6 | ~Get URL of Published Post: 3 runs, last 2026-12-04 | 5 with no run, all at level 1. Markdown Link and Insert Website Title are used by other code (Get URL of Published Post and Link tools queue them). The group is the menu that Favorites' Link tools opens |
 | Markdown Actions | 21 | Select Around: 1 run, 2026-11-24 | 20 with no run: 2 at level 2 (Copy as HTML, Copy as Rich Text), 18 at level 0 or 1. 13 are used by other code, through the menus of List tools (Markdown List, Markdown Numbered, Markdown Task), Insert MD Characters (Markdown Table, Markdown Horizontal, Inline Code (\`), Code Block (\`\`\`), CriticMarkup) and Preview Text (Standard Preview, Preview (with MathJax Support), Swiss Preview, Foghorn Preview, Dark-Light Preview) |
@@ -238,7 +238,7 @@ In the same groups as c. Actions in the groups of a and b are covered there.
 | Add Draft to Pipeline (in "Actions") | Content Pipeline | 15 | 2023-10-24 | 1 | used by other code (queued by name by the Author Update and Beyond The Book templates) |
 | Add Sheet to Pipeline | Content Pipeline | 2 | 2024-01-25 | 1 |  |
 | Destinations Tests | Content Pipeline | 2 | 2023-10-20 | 2 |  |
-| tittleCase | Content Pipeline | 6 | 2024-01-10 | 2 | broken: require missing |
+| titleCase | Content Pipeline | 6 | 2024-01-10 | 2 | broken: require missing |
 | Convert drafts to sheet | Content Pipeline | 2 | 2024-01-09 | 2 | broken: require missing |
 | Add Draft to Pipeline (in "Other") | Content Pipeline | 85 | 2023-10-25 | 2 | broken: require missing |
 | Save Recent Docs | Content Pipeline | 28 | 2023-12-24 | 2 | broken: require missing |
@@ -346,7 +346,7 @@ Created 2023-11-08, modified 2026-11-16, visibility 0.
 
 ### BVR Actions
 
-Created 2021-09-15, modified 2026-12-01, visibility 1696. Separators: "Attendace Actions", "Game Day Actions", "Practice Plan Actions", "Email Actions", "Season Actions", "Other", "Tests".
+Created 2021-09-15, modified 2026-12-01, visibility 1696. Separators: "Attendance Actions", "Game Day Actions", "Practice Plan Actions", "Email Actions", "Season Actions", "Other", "Tests".
 
 | # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
 |---|---|---|---|---|---|---|---|---|
@@ -382,7 +382,7 @@ Created 2021-09-15, modified 2026-12-01, visibility 1696. Separators: "Attendace
 | 30 | Load workspace | script | b | `bvr/tests/load-workspace-test.js`: missing, never in git |  |  | 0 |  |
 | 31 | Mustache Template Test | script | b | `bvr/tests/mustache-template-test.js`: missing, never in git |  |  | 0 |  |
 | 32 | Get Season Data | script | b | `bvr/tests/current-season-test.js`: missing, never in git |  |  | 0 |  |
-| 33 | Addendance Dry Run | script | a | `../Actions/bvr/record-attendance-dry-run.js` |  |  | 23 | 2026-12-04 |
+| 33 | Attendance Dry Run | script | a | `../Actions/bvr/record-attendance-dry-run.js` |  |  | 23 | 2026-12-04 |
 | 34 | Clean Up Coaching Document | script | a | `../Actions/bvr/clean-up-coaching-document.js` |  |  | 1 | 2026-11-20 |
 | 35 | Test: Create Practice Plan | script | a | `../Actions/bvr/practice-plan-create-test.js` |  |  | 10 | 2026-12-01 |
 
@@ -470,7 +470,7 @@ Created 2023-10-10, modified 2026-11-25, visibility 1696. Separators: "Actions",
 | 22 | Ulysses Document Lifcycle | script | a | `../Tests/integration/cp/ulysses-document-lifecycle-test.js` |  |  | 0 |  |
 | 23 | NocoDB Connection Test | script | b | `cp/tests/nocodb-connect.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 24 (1 failed, 17 cancelled) | 2025-09-26 |
 | 24 | Migrate Current Season | script | b | `bvr/actions/migrate-current-season.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the action file was deleted 2026-10-19 (`e9f142b`) |  |  | 0 |  |
-| 25 | tittleCase | script | b | `cp/tests/titleCase.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 6 (1 failed) | 2024-01-10 |
+| 25 | titleCase | script | b | `cp/tests/titleCase.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 6 (1 failed) | 2024-01-10 |
 | 26 | Convert drafts to sheet | script | b | `cp/tests/convert-draft-to-sheet.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 2 (1 failed) | 2024-01-09 |
 | 27 | Ulysses Doc | script | b | `cp/tests/ulysses-doc.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
 | 28 | In Pipeline | script | b | `cp/tests/in-pipeline.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
@@ -490,7 +490,7 @@ Created 2024-09-11, modified 2026-10-31, visibility 2016.
 | # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
 |---|---|---|---|---|---|---|---|---|
 | 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  | 0 |  |
-| 2 | Website Questionare | prompt, insertText | d |  |  |  | 3 | 2026-10-31 |
+| 2 | Website Questionnaire | prompt, insertText | d |  |  |  | 3 | 2026-10-31 |
 
 ### Day One Actions
 
@@ -716,7 +716,7 @@ Created 2024-09-11, modified 2025-08-25, visibility 1536.
 | 3 | NextCloud: Derek | script, webDAV | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 31 lines in all, most of them inline | 0 |  |
 | 4 | NextCloud: John | webDAV | d |  |  |  | 0 |  |
 
-### Other Servies
+### Other Services
 
 Created 2018-06-01, modified 2026-11-16, visibility 1696.
 
@@ -767,7 +767,7 @@ Created 2026-10-17, modified 2026-10-31, visibility 2016.
 
 | # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Genreate Query Letter | script | a | `../Actions/nr/query-letter.js` |  |  | 17 | 2026-12-05 |
+| 1 | Generate Query Letter | script | a | `../Actions/nr/query-letter.js` |  |  | 17 | 2026-12-05 |
 | 2 | ~Send to Fastmail | includeAction | d | includes Email / Send to Fastmail |  |  | 4 | 2026-12-05 |
 | 3 | Copy to Query Manager | script | c |  |  | 18 lines; same description as Copy as Rich Text - V2 | 5 (2 failed) | 2026-11-26 |
 
@@ -855,7 +855,7 @@ No file is required by two Drafts actions directly; files reach more than one ac
 | `bvr/practice-plan-create.js` | BVR Actions / Create Practice Plan |  | yes | 2024-05-27 | 2024-05-27 | 4 |
 | `bvr/practice-plan-delete.js` | BVR Actions / Delete Practice Plan |  |  | 2024-06-11 | 2026-11-15 | 4 |
 | `bvr/practice-plan-load.js` | BVR Actions / Load Practice Plan | queued by Record Attendance | yes | 2024-05-27 | 2024-05-27 | 4 |
-| `bvr/record-attendance-dry-run.js` | BVR Actions / Addendance Dry Run |  |  | 2026-10-10 | 2026-12-03 | 32 |
+| `bvr/record-attendance-dry-run.js` | BVR Actions / Attendance Dry Run |  |  | 2026-10-10 | 2026-12-03 | 32 |
 | `bvr/record-attendance.js` | BVR Actions / Record Attendance |  | yes | 2024-05-27 | 2026-11-22 | 10 |
 | `bvr/record-score.js` | BVR Actions / Record Game Score |  | yes | 2024-05-27 | 2024-11-09 | 4 |
 | `bvr/start-new-season.js` | BVR Actions / Start New Season |  | yes | 2024-06-11 | 2026-10-19 | 4 |
@@ -901,8 +901,8 @@ No file is required by two Drafts actions directly; files reach more than one ac
 | `nr/move-lines-down.js` | Favorites / Move Lines Down |  |  | 2026-11-13 | 2026-11-13 | 3 |
 | `nr/move-lines-up.js` | Favorites / Move Lines Up |  |  | 2026-11-13 | 2026-11-13 | 3 |
 | `nr/new-email.js` | Email / New Email |  |  | 2026-10-31 | 2026-10-31 | 6 |
-| `nr/pushover-message.js` | Other Servies / Pushover Message |  |  | 2024-05-27 | 2025-10-02 | 6 |
-| `nr/query-letter.js` | Query Actions / Genreate Query Letter |  |  | 2026-10-06 | 2026-10-12 | 7 |
+| `nr/pushover-message.js` | Other Services / Pushover Message |  |  | 2024-05-27 | 2025-10-02 | 6 |
+| `nr/query-letter.js` | Query Actions / Generate Query Letter |  |  | 2026-10-06 | 2026-10-12 | 7 |
 | `nr/select-around.js` | Markdown Actions / Select Around |  |  | 2026-11-24 | 2026-11-24 | 3 |
 | `nr/send-to-bear.js` | Send To Actions / Bear |  |  | 2024-09-22 | 2024-09-22 | 4 |
 | `nr/send-to-fastmail.js` | Email / Send to Fastmail | Query Actions / ~Send to Fastmail (include) | yes | 2026-10-12 | 2026-11-25 | 10 |
@@ -944,12 +944,12 @@ Same name in more than one place:
 | Name | Where | Same steps? |
 |---|---|---|
 | Markdown Header (#), Markdown Bold (\*\*), Markdown Emphasis (\_), Markdown Quotation (>) | Favorites and Markdown Actions | No. Favorites' Bold and Emphasis require `nr/bold.js` and `nr/italic.js`; the other six are inline variants. Both Emphasis actions are bound to `Cmd-I` |
-| Save to Files as... | Action Scripting and Other Servies | Same script, different export settings |
-| Copy as HTML | Markdown Actions and Other Servies | Yes |
-| Share | My Scripts and Other Servies | Yes |
-| Copy | Favorites (script) and Other Servies (clipboard step) | No |
+| Save to Files as... | Action Scripting and Other Services | Same script, different export settings |
+| Copy as HTML | Markdown Actions and Other Services | Yes |
+| Share | My Scripts and Other Services | Yes |
+| Copy | Favorites (script) and Other Services (clipboard step) | No |
 | WFID | File As Actions (tag and archive) and My Scripts (file step) | No, different jobs |
-| Task in Things | Other Servies, twice | No |
+| Task in Things | Other Services, twice | No |
 | Welcome | Content Pipeline, twice | No: `cp/welcome.js` and `cp/test-pipeline.js` |
 | Add Draft to Pipeline | Content Pipeline, twice | No: one works, one requires a removed path |
 | ~Send to... | BVR Actions, Content Pipeline, Coto.Studio, Personal | Yes, by design: each includes My Scripts' Send to... |
@@ -975,7 +975,7 @@ Inline scripts that do what a repo file already does:
 
 | Cause | When | Actions |
 |---|---|---|
-| Old wrapper files under `Library/Scripts/{bvr,cp,nr}/{actions,tests}/` removed in "Prepare repository for release" (`3635a69`) | 2025-10-11 | Content Pipeline "Other": NocoDB Connection Test, Migrate Current Season, tittleCase, Convert drafts to sheet, Ulysses Doc, In Pipeline, Add Draft to Pipeline, AirTable Extend ATRecord, AirTable Connect, Save Recent Docs, New Document (Ulysses), New Document (Drafts), Open Document. Template Actions: Online Application. Personal: Meat Reminders (its replacement was also deleted, on 2026-10-28) |
+| Old wrapper files under `Library/Scripts/{bvr,cp,nr}/{actions,tests}/` removed in "Prepare repository for release" (`3635a69`) | 2025-10-11 | Content Pipeline "Other": NocoDB Connection Test, Migrate Current Season, titleCase, Convert drafts to sheet, Ulysses Doc, In Pipeline, Add Draft to Pipeline, AirTable Extend ATRecord, AirTable Connect, Save Recent Docs, New Document (Ulysses), New Document (Drafts), Open Document. Template Actions: Online Application. Personal: Meat Reminders (its replacement was also deleted, on 2026-10-28) |
 | `nr.js` moved to `vendor/nr.js` (`3709f34`) | 2025-10-02 | Template Actions: Thoughts for..., Things Project Template, New Script. NextCloud Actions: NextCloud: New Note, NextCloud: Derek. Beta Scripts: META Data. Archived: Paprika Recipe |
 | `audibleScrapper.js` moved to `vendor/` (`3709f34`), then deleted (`2606013`) | 2025-10-02 | Beta Scripts: Auible Scrapper |
 | `add-to-my-notebook.js` renamed `bear-new-and-file.js` (`dc6c940`) | 2026-10-27 | Send To Actions: My Notebook |
@@ -990,9 +990,9 @@ Test-audit rounds 2 and 3 landed later the same day (`dd77579`, `384d5d5`) and a
 - **Include Action steps whose target is not in the backup.** Action Scripting's ⸁ Smart Code, ⸁ Time/Date… and ⸁ Clipboard…, and Day One's DayOne: Inspirasion (includes "DayOne: New Entry"). Each fails when run.
 - **The My Scripts "Content Pipeline" action** loads the Content Pipeline workspace through a Configure step. Its disabled Script step still requires `cp/actions/welcome.js`, removed in 2025.
 - **Disabled steps** sit in 12 actions, among them Move Lines Up and Down (an old inline version kept off beside the repo require), Bold List Items, Send To-do’s to things and Record Frisbee Score.
-- **Service steps that may no longer work:** Tweet (`twitter` step) and Tweet with Twitter app (Social Media), iPhone only (`medium` step, Beta Scripts), and the Evernote, Dropbox, OneDrive, Google Drive and Box steps in Other Servies and Beta Scripts. Whether Drafts still runs them, and whether the accounts exist, was not checked.
+- **Service steps that may no longer work:** Tweet (`twitter` step) and Tweet with Twitter app (Social Media), iPhone only (`medium` step, Beta Scripts), and the Evernote, Dropbox, OneDrive, Google Drive and Box steps in Other Services and Beta Scripts. Whether Drafts still runs them, and whether the accounts exist, was not checked.
 - **Test and probe actions mixed into working groups.** BVR Actions' "Tests" section and Content Pipeline's "Tests" and "Other" sections hold 29 actions, 19 of them broken.
-- **Group names with typos** that code does not depend on: "Other Servies", "Archived " (trailing space). Renaming them is safe; renaming a group in the table in section 4 is not.
+- **Names corrected by the owner on 2026-12-06**, after the export this audit was made from: Other Services (was "Other Servies"), Attendance Dry Run (was "Addendance Dry Run"), the separator Attendance Actions (was "Attendace Actions"), Generate Query Letter (was "Genreate Query Letter"), titleCase (was "tittleCase") and Website Questionnaire (was "Website Questionare"). This audit uses the new names; the raw usage data keeps the old ones. Still with a typo: "Archived " (trailing space). Renaming them is safe; renaming a group in the table in section 4 is not.
 
 ## 7. What "in use" could mean
 
@@ -1092,7 +1092,7 @@ The test "Welcome" has entries from 2023-12-21, but `cp/test-pipeline.js` was fi
 | Markdown Actions | 21 | 1 | 19 | 1 | 2026-11-24 |
 | My Scripts | 23 | 11 | 6 | 254 | 2026-12-05 |
 | NextCloud Actions | 4 | 0 | 0 | 0 | none |
-| Other Servies | 28 | 1 | 0 | 2 | 2026-11-30 |
+| Other Services | 28 | 1 | 0 | 2 | 2026-11-30 |
 | Personal | 3 | 1 | 1 | 5 | 2023-09-12 |
 | Query Actions | 3 | 3 | 0 | 26 | 2026-12-05 |
 | Send To Actions | 7 | 3 | 2 | 5 | 2026-11-25 |
