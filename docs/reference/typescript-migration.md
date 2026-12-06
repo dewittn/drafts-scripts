@@ -317,11 +317,12 @@ pushed.
    simulator's `Shortcut` is marked unverified. Default: leave the call; next game day, say
    whether the shortcut ran as expected so the simulator can be marked verified.
 
-13. **Small findings from the last test round** (`bug-backlog.md`): typos in the attendance
-   prompts, a missing template file giving a draft titled "undefined", Welcome Letter saying
-   nothing when the level has none, and Items to Pack's "Modify first" saving the list without
-   opening it. Default: fix the typos, make the missing template an error naming the file, add
-   the two messages, and move Items to Pack's logic into a module with its date helper shared.
+13. **Small findings from the last test round: answered 2026-12-06, not built yet.** Fix the
+   typos in the attendance prompts (and the flow's answers with them); make a missing template
+   file an error naming the file; say so when Welcome Letter finds the level has none; move
+   Items to Pack's logic into a module with no change in behaviour. Items to Pack's "Modify
+   first" opens the new packing list in the editor. That last one is now a project rule in
+   `drafts-change-workflow` section 3: an action that makes a new draft opens it.
 
 Answered and closed: question 8, whether Ulysses answers `new-sheet` with the sheet. It does
 (probe on 2026-12-06, recorded in `ulysses-runtime.md`), so the code and the Convert Draft
