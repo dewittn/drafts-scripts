@@ -2,34 +2,27 @@ if (typeof MockUI == "undefined") require("../Tests/fixtures/mocks.js");
 if (typeof CloudFS == "undefined") require("modules/cp/filesystems/CloudFS.js");
 if (typeof TextUtilities == "undefined") require("modules/cp/utils/TextUtilities.js");
 
-/** @typedef {NewDraftDoc & ConvertedDoc} FakePipelineDoc */
+type FakePipelineDoc = NewDraftDoc & ConvertedDoc;
 
-/**
- * @typedef {object} ManagerMembers
- * @property {ManagerUI} [ui]
- * @property {ManagerSettings} [settings]
- * @property {ManagerDatabase} [database]
- * @property {ManagerStatuses} [statuses]
- * @property {ManagerDestinations} [destinations]
- * @property {ManagerRecentRecords} [recentRecords]
- * @property {ManagerDocumentFactory} [documentFactory]
- * @property {ActiveDoc} [activeDoc]
- */
+type ManagerMembers = {
+  ui?: ManagerUI;
+  settings?: ManagerSettings;
+  database?: ManagerDatabase | MockDatabase;
+  statuses?: ManagerStatuses;
+  destinations?: ManagerDestinations;
+  recentRecords?: ManagerRecentRecords;
+  documentFactory?: ManagerDocumentFactory;
+  activeDoc?: ActiveDoc;
+};
 
-/** @returns {ManagerSettings} */
-function cpUISettings() {
+function cpUISettings(): ManagerSettings {
   return typeof loadRepoYAML != "undefined"
     ? loadRepoYAML("cp/ui.yaml")
     : FileManager.createCloud().readJSON("/Library/Data/cp/ui.json");
 }
 
-/**
- * @param {Partial<FakePipelineDoc>} [fields]
- * @returns {FakePipelineDoc}
- */
-function pipelineDocWith(fields = {}) {
-  /** @type {FakePipelineDoc} */
-  const doc = {
+function pipelineDocWith(fields: Partial<FakePipelineDoc> = {}): FakePipelineDoc {
+  const doc: FakePipelineDoc = {
     title: "",
     docID: "",
     docIDType: "DraftsID",
@@ -60,10 +53,6 @@ function pipelineDocWith(fields = {}) {
   return Object.defineProperties(doc, Object.getOwnPropertyDescriptors(fields));
 }
 
-/**
- * @param {ManagerMembers} [members]
- * @returns {ManagerContext}
- */
 function managerContextWith({
   ui = createMockUI(),
   settings = cpUISettings(),
@@ -73,17 +62,17 @@ function managerContextWith({
   recentRecords = { records: [], save: () => true, delete: () => true, selectByIndex: () => undefined },
   documentFactory = { load: () => undefined, create: () => pipelineDocWith() },
   activeDoc,
-} = {}) {
+}: ManagerMembers = {}): ManagerContext {
   let current = activeDoc;
   return {
     dependencyProvider: { ui, settings, fileSystem: new CloudFS("/Library/Data/cp/"), textUtilities: new TextUtilities() },
     get activeDoc() {
       return current;
     },
-    setActiveDoc(doc) {
+    setActiveDoc(doc: ActiveDoc) {
       current = doc;
     },
-    database,
+    database: database as ManagerDatabase,
     statuses,
     destinations,
     recentRecords,

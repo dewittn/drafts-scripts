@@ -14,7 +14,7 @@ import type { EventListener } from "../simulator/event-log";
 export class DraftsCLIError extends Error {}
 
 export const fixturesDir = join(repoRoot, "Library", "Tests", "fixtures");
-const builderFile = /^(\w+)-sim\.js$/;
+const builderFile = /^(\w+)-sim\.ts$/;
 
 export type WorldOverrides = {
   answers?: Answers;
@@ -32,7 +32,7 @@ export const worldNames = (): string[] =>
     .filter((name): name is string => name != undefined)
     .sort();
 
-export const builderPath = (world: string) => join(fixturesDir, `${world}-sim.js`);
+export const builderPath = (world: string) => join(fixturesDir, `${world}-sim.ts`);
 
 function worldSimulation(overrides: WorldOverrides) {
   return class extends Simulation {

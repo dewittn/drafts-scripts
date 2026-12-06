@@ -1,8 +1,11 @@
 class TestAssertions {
-  /**
-   * @param {string} testName
-   */
-  constructor(testName) {
+  declare testName: string;
+  declare passed: number;
+  declare failed: number;
+  declare errors: string[];
+  declare startTime: number;
+
+  constructor(testName: string) {
     this.testName = testName;
     this.passed = 0;
     this.failed = 0;
@@ -14,11 +17,7 @@ class TestAssertions {
     console.log('='.repeat(60));
   }
 
-  /**
-   * @param {boolean} condition
-   * @param {string} message
-   */
-  assert(condition, message) {
+  assert(condition: boolean, message: string) {
     if (condition) {
       console.log(`✅ ${message}`);
       this.passed++;
@@ -30,12 +29,7 @@ class TestAssertions {
     }
   }
 
-  /**
-   * @param {*} actual
-   * @param {*} expected
-   * @param {string} message
-   */
-  assertEqual(actual, expected, message) {
+  assertEqual(actual: unknown, expected: unknown, message: string) {
     const condition = actual === expected;
     if (!condition) {
       message += ` (expected: ${JSON.stringify(expected)}, got: ${JSON.stringify(actual)})`;
@@ -43,12 +37,7 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {*} actual
-   * @param {*} expected
-   * @param {string} message
-   */
-  assertDeepEqual(actual, expected, message) {
+  assertDeepEqual(actual: unknown, expected: unknown, message: string) {
     const actualJson = JSON.stringify(actual);
     const expectedJson = JSON.stringify(expected);
     const condition = actualJson === expectedJson;
@@ -58,12 +47,7 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {string[]} actual
-   * @param {string[]} expected
-   * @param {string} message
-   */
-  assertLines(actual, expected, message) {
+  assertLines(actual: string[], expected: string[], message: string) {
     const condition = JSON.stringify(actual) === JSON.stringify(expected);
     if (!condition) {
       message += `\n  Lines differ (- expected, + got):\n${TestAssertions.lineDiff(expected, actual).join('\n')}`;
@@ -71,12 +55,7 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {string[]} expected
-   * @param {string[]} actual
-   * @returns {string[]}
-   */
-  static lineDiff(expected, actual) {
+  static lineDiff(expected: string[], actual: string[]): string[] {
     const common = Array.from({ length: expected.length + 1 }, () => new Array(actual.length + 1).fill(0));
     for (let i = expected.length - 1; i >= 0; i--) {
       for (let j = actual.length - 1; j >= 0; j--) {
@@ -84,7 +63,7 @@ class TestAssertions {
       }
     }
 
-    const lines = [];
+    const lines: string[] = [];
     let i = 0;
     let j = 0;
     while (i < expected.length || j < actual.length) {
@@ -103,75 +82,45 @@ class TestAssertions {
     return lines;
   }
 
-  /**
-   * @param {*} value
-   * @param {string} message
-   */
-  assertTruthy(value, message) {
+  assertTruthy(value: unknown, message: string) {
     this.assert(!!value, message);
   }
 
-  /**
-   * @param {*} value
-   * @param {string} message
-   */
-  assertFalsy(value, message) {
+  assertFalsy(value: unknown, message: string) {
     this.assert(!value, message);
   }
 
-  /**
-   * @param {Function} fn
-   * @param {string} message
-   * @param {string} [expectedError]
-   */
-  assertThrows(fn, message, expectedError = null) {
+  assertThrows(fn: () => unknown, message: string, expectedError: string | null = null) {
     try {
       fn();
       this.assert(false, message + ' (no error thrown)');
     } catch (e) {
-      if (expectedError && !e.message.includes(expectedError)) {
-        this.assert(false, message + ` (expected error containing "${expectedError}", got: "${e.message}")`);
+      if (expectedError && !(e as Error).message.includes(expectedError)) {
+        this.assert(false, message + ` (expected error containing "${expectedError}", got: "${(e as Error).message}")`);
       } else {
         this.assert(true, message);
       }
     }
   }
 
-  /**
-   * @param {Function} fn
-   * @param {string} message
-   */
-  assertDoesNotThrow(fn, message) {
+  assertDoesNotThrow(fn: () => unknown, message: string) {
     try {
       fn();
       this.assert(true, message);
     } catch (e) {
-      this.assert(false, message + ` (unexpected error: ${e.message})`);
+      this.assert(false, message + ` (unexpected error: ${(e as Error).message})`);
     }
   }
 
-  /**
-   * @param {*} value
-   * @param {string} message
-   */
-  assertNullish(value, message) {
+  assertNullish(value: unknown, message: string) {
     this.assert(value === null || value === undefined, message);
   }
 
-  /**
-   * @param {*} value
-   * @param {string} message
-   */
-  assertNotNullish(value, message) {
+  assertNotNullish(value: unknown, message: string) {
     this.assert(value !== null && value !== undefined, message);
   }
 
-  /**
-   * @param {Array} array
-   * @param {*} value
-   * @param {string} message
-   */
-  assertIncludes(array, value, message) {
+  assertIncludes(array: readonly unknown[], value: unknown, message: string) {
     const condition = Array.isArray(array) && array.includes(value);
     if (!condition) {
       message += ` (array does not include ${JSON.stringify(value)})`;
@@ -179,21 +128,11 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {Array} array
-   * @param {*} value
-   * @param {string} message
-   */
-  assertContains(array, value, message) {
+  assertContains(array: readonly unknown[], value: unknown, message: string) {
     this.assertIncludes(array, value, message);
   }
 
-  /**
-   * @param {Array} array
-   * @param {number} expectedLength
-   * @param {string} message
-   */
-  assertArrayLength(array, expectedLength, message) {
+  assertArrayLength(array: readonly unknown[], expectedLength: number, message: string) {
     const condition = Array.isArray(array) && array.length === expectedLength;
     if (!condition) {
       const actualLength = Array.isArray(array) ? array.length : 'not an array';
@@ -202,12 +141,7 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {Object} obj
-   * @param {string} property
-   * @param {string} message
-   */
-  assertHasProperty(obj, property, message) {
+  assertHasProperty(obj: object, property: string, message: string) {
     const condition = obj && Object.prototype.hasOwnProperty.call(obj, property);
     if (!condition) {
       message += ` (object missing property "${property}")`;
@@ -215,12 +149,7 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {*} value
-   * @param {string} type
-   * @param {string} message
-   */
-  assertType(value, type, message) {
+  assertType(value: unknown, type: string, message: string) {
     const actualType = typeof value === 'object' && value !== null
       ? value.constructor.name
       : typeof value;
@@ -231,17 +160,11 @@ class TestAssertions {
     this.assert(condition, message);
   }
 
-  /**
-   * @param {string} sectionName
-   */
-  section(sectionName) {
+  section(sectionName: string) {
     console.log(`\n--- ${sectionName} ---`);
   }
 
-  /**
-   * @param {string} message
-   */
-  info(message) {
+  info(message: string) {
     console.log(`ℹ️  ${message}`);
   }
 

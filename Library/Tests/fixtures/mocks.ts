@@ -1,83 +1,70 @@
 if (typeof UIUtilities == "undefined") require("shared/libraries/UIUtilities.js");
 
-/**
- * @typedef {object} MockPromptAnswer
- * @property {boolean} [shown]
- * @property {string} [button]
- * @property {Record<string, any>} [fieldValues]
- */
+type MockPromptAnswer = {
+  shown?: boolean;
+  button?: string;
+  fieldValues?: Record<string, any>;
+};
 
-/**
- * @typedef {object} MockUIOptions
- * @property {MockPromptAnswer[]} [answers]
- * @property {Record<string, MockPromptAnswer>} [answersByTitle]
- * @property {Record<string, any>} [settings]
- */
+type MockUIOptions = {
+  answers?: MockPromptAnswer[];
+  answersByTitle?: Record<string, MockPromptAnswer>;
+  settings?: Record<string, any>;
+};
 
-/** @implements {UIService} */
-class MockUI {
-  #answers;
-  #answersByTitle;
-  #settings;
+class MockUI implements UIService {
+  #answers: MockPromptAnswer[];
+  #answersByTitle: Record<string, MockPromptAnswer>;
+  #settings: Record<string, any>;
+  declare debug: boolean;
+  declare utilities: UIUtilities;
+  declare menus: MenuPrompt[];
+  declare yesNos: YesNoSettings[];
+  declare pages: PromptText[];
+  declare inserted: string[];
+  declare allMessages: [AppMessageType, string][];
+  declare cancels: number;
 
-  /** @param {MockUIOptions} [options] */
-  constructor({ answers = [], answersByTitle = {}, settings = {} } = {}) {
+  constructor({ answers = [], answersByTitle = {}, settings = {} }: MockUIOptions = {}) {
     this.#answers = [...answers];
     this.#answersByTitle = answersByTitle;
     this.#settings = JSON.parse(JSON.stringify(settings));
     this.debug = false;
     this.utilities = new UIUtilities();
-    /** @type {MenuPrompt[]} */
     this.menus = [];
-    /** @type {YesNoSettings[]} */
     this.yesNos = [];
-    /** @type {PromptText[]} */
     this.pages = [];
-    /** @type {string[]} */
     this.inserted = [];
-    /** @type {[AppMessageType, string][]} */
     this.allMessages = [];
     this.cancels = 0;
   }
 
-  get draftLogUUID() {
+  get draftLogUUID(): string | undefined {
     return undefined;
   }
 
-  /** @param {AppMessageType} type */
-  messages(type) {
+  messages(type: AppMessageType): string[] {
     return this.allMessages.filter(([shownType]) => shownType == type).map(([, message]) => message);
   }
 
-  /** @param {string} fnName */
-  settings(fnName) {
+  settings(fnName: string): any {
     return this.#settings[fnName];
   }
 
-  /** @param {string} fnName */
-  settingsCopy(fnName) {
+  settingsCopy(fnName: string): any {
     return JSON.parse(JSON.stringify(this.settings(fnName)));
   }
 
-  /**
-   * @param {MenuPrompt} menuSettings
-   * @returns {Prompt}
-   */
-  buildMenu(menuSettings) {
+  buildMenu(menuSettings: MenuPrompt): Prompt {
     this.menus.push(menuSettings);
     const { shown = true, button, fieldValues = {} } = this.#answerFor(menuSettings.menuTitle) ?? { shown: false };
-    return /** @type {Prompt} */ (/** @type {unknown} */ ({ show: () => shown, buttonPressed: button, fieldValues }));
+    return { show: () => shown, buttonPressed: button, fieldValues } as unknown as Prompt;
   }
 
-  /**
-   * @param {YesNoSettings | undefined} menuSettings
-   * @returns {YesNoAnswer}
-   */
-  yesNoPrompt(menuSettings) {
+  yesNoPrompt(menuSettings: YesNoSettings | undefined): YesNoAnswer {
     if (menuSettings == undefined) return this.displayErrorMessage("Menu settings passed to yesNoPrompt() are undefined!");
 
-    /** @type {MenuItem[]} */
-    const menuItems = [
+    const menuItems: MenuItem[] = [
       { type: "button", data: { name: "Yes", value: "yes" } },
       { type: "button", data: { name: "No", value: "no" } },
     ];
@@ -85,131 +72,133 @@ class MockUI {
     return this.#answerFor(menuSettings.menuTitle)?.button ?? "no";
   }
 
-  /** @param {PromptText[]} pages */
-  showPages(pages) {
+  showPages(pages: PromptText[]): void {
     this.pages.push(...pages);
   }
 
-  /** @param {string} text */
-  insertAtCursor(text) {
+  insertAtCursor(text: string): void {
     this.inserted.push(text);
   }
 
-  /** @returns {string} */
-  currentLine() {
+  currentLine(): string {
     throw new Error("MockUI has no editor: currentLine() is not faked");
   }
 
-  /** @param {string} text */
-  insertAtLineEnd(text) {
+  insertAtLineEnd(text: string): void {
     throw new Error(`MockUI has no editor: insertAtLineEnd("${text}") is not faked`);
   }
 
-  /**
-   * @param {string} errorMessage
-   * @returns {false}
-   */
-  displayErrorMessage(errorMessage) {
+  displayErrorMessage(errorMessage: string): false {
     this.allMessages.push(["error", errorMessage]);
     this.cancels++;
     return false;
   }
 
-  /** @param {string} warningMessage */
-  displayWarningMessage(warningMessage) {
+  displayWarningMessage(warningMessage: string): void {
     this.allMessages.push(["warning", warningMessage]);
   }
 
-  /** @param {string} infoMessage */
-  displayInfoMessage(infoMessage) {
+  displayInfoMessage(infoMessage: string): void {
     this.allMessages.push(["info", infoMessage]);
   }
 
-  /** @param {string} successMessage */
-  displaySuccessMessage(successMessage) {
+  displaySuccessMessage(successMessage: string): void {
     this.allMessages.push(["success", successMessage]);
   }
 
-  /**
-   * @param {AppMessageType} type
-   * @param {string} message
-   * @returns {undefined}
-   */
-  displayAppMessage(type, message) {
+  displayAppMessage(type: AppMessageType, message: string): undefined {
     this.allMessages.push([type, message]);
     return undefined;
   }
 
-  debugLog() {}
+  debugLog(): void {}
 
-  logError() {}
+  logError(): void {}
 
-  displayDebugMessage() {}
+  displayDebugMessage(): void {}
 
-  /** @param {string | undefined} title */
-  #answerFor(title) {
-    return this.#answersByTitle[title] ?? this.#answers.shift();
+  #answerFor(title: string | undefined): MockPromptAnswer | undefined {
+    return this.#answersByTitle[title as string] ?? this.#answers.shift();
   }
 }
 
-class RecordingTemplate {
-  static basePath = "/Library/Templates";
-  /** @type {RecordingTemplate[]} */
-  static made = [];
-  /** @type {string | undefined} */
-  static text = "template text";
+type RecordingTemplateDraft = { uuid: string; content: string };
 
-  static load() {
+class RecordingTemplate implements Pick<Template, "draftID" | "displayTitle" | "templateMissing"> {
+  static basePath = "/Library/Templates";
+  static made: RecordingTemplate[] = [];
+  static text: string | undefined = "template text";
+  declare settings: CPTemplateSettings;
+  declare draftID: string;
+  declare draft: RecordingTemplateDraft | undefined;
+  declare displayTitle: string;
+  declare steps: string[];
+  declare flaggedWith: string | undefined;
+
+  static load(): string | undefined {
     return RecordingTemplate.text;
   }
 
-  static available() {
+  static available(): boolean {
     return RecordingTemplate.text != undefined;
   }
 
-  /** @param {CPTemplateSettings} settings */
-  constructor(settings) {
+  constructor(settings: CPTemplateSettings) {
     this.settings = settings;
     this.draftID = `NEW-${RecordingTemplate.made.length + 1}`;
-    /** @type {{ uuid: string, content: string } | undefined} */
     this.draft = { uuid: this.draftID, content: "" };
     this.displayTitle = `New draft ${this.draftID}`;
-    /** @type {string[]} */
     this.steps = [];
-    /** @type {string | undefined} */
     this.flaggedWith = undefined;
     RecordingTemplate.made.push(this);
   }
 
-  get templateMissing() {
+  get templateMissing(): boolean {
     return this.draft == undefined;
   }
 
-  archive() {
+  archive(): this {
     this.steps.push("archive");
     return this;
   }
 
-  /** @param {string} color */
-  flag(color) {
+  flag(color: string): this {
     this.flaggedWith = color;
     this.steps.push("flag");
     return this;
   }
 
-  save() {
+  save(): this {
     this.steps.push("save");
     return this;
   }
 
-  activate() {
+  activate(): this {
     this.steps.push("activate");
     return this;
   }
 }
 
-class MockDatabase {
-  constructor(testRecords = [], options = {}) {
+type MockRecord = { docID?: string; id?: RecordID; [field: string]: unknown };
+
+type MockDatabaseOptions = { debug?: boolean; shouldFail?: boolean };
+
+type MockQuery =
+  | { type: "delete" | "getByDocID" | "update"; doc: DocLocator }
+  | { type: "getByField" | "getAllByField"; field: string; value: unknown }
+  | { type: "getById"; id: RecordID }
+  | { type: "create"; fields: MockRecord };
+
+class MockDatabase implements Pick<ManagerDatabase, "databaseError" | "stackTrace" | "currentRecord" | "deleteUsingDoc"> {
+  declare records: Map<string | undefined, MockRecord>;
+  declare queries: MockQuery[];
+  declare debug: boolean;
+  declare shouldFail: boolean;
+  declare databaseError: boolean;
+  declare stackTrace: ErrorDetails;
+  declare currentRecord: ContentRecord | undefined;
+
+  constructor(testRecords: MockRecord[] = [], options: MockDatabaseOptions = {}) {
     this.records = new Map(testRecords.map(r => [r.docID, r]));
     this.queries = [];
     this.debug = options.debug || false;
@@ -219,7 +208,7 @@ class MockDatabase {
     this.currentRecord = undefined;
   }
 
-  deleteUsingDoc(doc) {
+  deleteUsingDoc(doc: DocLocator): boolean {
     this.queries.push({ type: 'delete', doc });
     if (this.shouldFail) {
       this.databaseError = true;
@@ -231,7 +220,7 @@ class MockDatabase {
     return true;
   }
 
-  retrieveRecordByDocID(doc) {
+  retrieveRecordByDocID(doc: DocLocator): MockRecord | null {
     this.queries.push({ type: 'getByDocID', doc });
     if (this.debug) {
       console.log('[MockDatabase] Query: getByDocID', doc.docID);
@@ -246,7 +235,7 @@ class MockDatabase {
     return record || null;
   }
 
-  retrieveRecordByField(field, value) {
+  retrieveRecordByField(field: string, value: unknown): MockRecord | null {
     this.queries.push({ type: 'getByField', field, value });
     if (this.debug) {
       console.log('[MockDatabase] Query: getByField', field, value);
@@ -265,7 +254,7 @@ class MockDatabase {
     return null;
   }
 
-  retrieveRecordsByField(field, value) {
+  retrieveRecordsByField(field: string, value: unknown): MockRecord[] | undefined {
     this.queries.push({ type: 'getAllByField', field, value });
     if (this.shouldFail) {
       this.databaseError = true;
@@ -275,7 +264,7 @@ class MockDatabase {
     return [...this.records.values()].filter((record) => record[field] === value);
   }
 
-  retrieveRecordById(id) {
+  retrieveRecordById(id: RecordID): MockRecord | null {
     this.queries.push({ type: 'getById', id });
     if (this.debug) {
       console.log('[MockDatabase] Query: getById', id);
@@ -294,7 +283,7 @@ class MockDatabase {
     return null;
   }
 
-  updateUsingDoc(doc) {
+  updateUsingDoc(doc: DocLocator): MockRecord | null {
     this.queries.push({ type: 'update', doc });
     if (this.debug) {
       console.log('[MockDatabase] Update:', doc.docID);
@@ -308,7 +297,7 @@ class MockDatabase {
     return this.records.get(doc.docID) || null;
   }
 
-  createRecord(fields) {
+  createRecord(fields: MockRecord): MockRecord | null {
     this.queries.push({ type: 'create', fields });
     if (this.debug) {
       console.log('[MockDatabase] Create:', fields);
@@ -324,23 +313,23 @@ class MockDatabase {
     return newRecord;
   }
 
-  getQueries() {
+  getQueries(): MockQuery[] {
     return this.queries;
   }
 
-  getQueriesByType(type) {
+  getQueriesByType(type: MockQuery["type"]): MockQuery[] {
     return this.queries.filter(q => q.type === type);
   }
 
-  clearQueries() {
+  clearQueries(): void {
     this.queries = [];
   }
 
-  resetError() {
+  resetError(): void {
     this.databaseError = false;
   }
 
-  setShouldFail(shouldFail) {
+  setShouldFail(shouldFail: boolean): void {
     this.shouldFail = shouldFail;
     if (!shouldFail) {
       this.databaseError = false;
@@ -348,20 +337,11 @@ class MockDatabase {
   }
 }
 
-/**
- * @param {MockUIOptions} [options]
- * @returns {MockUI}
- */
-function createMockUI(options) {
+function createMockUI(options?: MockUIOptions): MockUI {
   return new MockUI(options);
 }
 
-/**
- * @param {Array} testRecords
- * @param {Object} options
- * @returns {MockDatabase}
- */
-function createMockDatabase(testRecords = [], options = {}) {
+function createMockDatabase(testRecords: MockRecord[] = [], options: MockDatabaseOptions = {}): MockDatabase {
   return new MockDatabase(testRecords, options);
 }
 

@@ -1,16 +1,16 @@
 const bvrSimFixtureDir = "Library/Tests/fixtures/bvr/sim";
 const bvrSimNow = new Date(2026, 9, 14, 15, 0);
 
-function bvrSimFixture(name) {
+function bvrSimFixture(name: string): string | undefined {
   return FileManager.createCloud().readString(`${bvrSimFixtureDir}/${name}`);
 }
 
-function bvrSimTemplate(name) {
+function bvrSimTemplate(name: string): string | undefined {
   return FileManager.createCloud().readString(`Library/Templates/bvr/${name}`);
 }
 
-function bvrSimFiles() {
-  const json = (name) => JSON.parse(bvrSimFixture(name));
+function bvrSimFiles(): Record<string, unknown> {
+  const json = (name: string) => JSON.parse(bvrSimFixture(name) as string);
   return {
     "/Library/Data/bvr/settings.json": json("settings.json"),
     "/Library/Data/bvr/teams.json": json("teams.json"),
@@ -34,17 +34,13 @@ function bvrSimFiles() {
   };
 }
 
-/**
- * @param {Record<string, unknown>} seasonFields
- * @returns {Record<string, unknown>}
- */
-function bvrSimTeamFileWith(seasonFields) {
-  const teamFile = JSON.parse(bvrSimFixture("fixture-us.json"));
+function bvrSimTeamFileWith(seasonFields: Record<string, unknown>): Record<string, unknown> {
+  const teamFile = JSON.parse(bvrSimFixture("fixture-us.json") as string);
   Object.assign(teamFile.seasons[teamFile.currentSeason], seasonFields);
   return { "/Library/Data/bvr/teams/fixture-us.json": teamFile };
 }
 
-function bvrSimDrafts() {
+function bvrSimDrafts(): SimDraftSeed[] {
   return [
     { uuid: "SIM-ATTENDANCE-FU", content: bvrSimFixture("attendance.md"), tags: ["bvr/fixture/us"] },
     { uuid: "SIM-PLAN-FU-W6", content: bvrSimFixture("practice-plan.md"), tags: ["bvr/fixture/us"], isFlagged: true, flagType: 3 },
@@ -54,12 +50,16 @@ function bvrSimDrafts() {
   ];
 }
 
-/**
- * @param {Record<string, any>} [answers]
- * @param {{ now?: Date, files?: Record<string, unknown>, withoutFiles?: string[], drafts?: SimDraftSeed[], replies?: SimReplies, actions?: Record<string, { file: string }> }} [extra]
- * @returns {DraftsSimulator}
- */
-function bvrSimulation(answers = {}, { now = bvrSimNow, files = {}, withoutFiles = [], drafts = [], replies, actions } = {}) {
+type BVRSimulationExtras = {
+  now?: Date;
+  files?: Record<string, unknown>;
+  withoutFiles?: string[];
+  drafts?: SimDraftSeed[];
+  replies?: SimReplies;
+  actions?: Record<string, { file: string }>;
+};
+
+function bvrSimulation(answers: Record<string, any> = {}, { now = bvrSimNow, files = {}, withoutFiles = [], drafts = [], replies, actions }: BVRSimulationExtras = {}): DraftsSimulator {
   const simFiles = { ...bvrSimFiles(), ...files };
   withoutFiles.forEach((path) => delete simFiles[path]);
   return new DraftsSimulator({
@@ -68,7 +68,7 @@ function bvrSimulation(answers = {}, { now = bvrSimNow, files = {}, withoutFiles
     files: simFiles,
     drafts: [...bvrSimDrafts(), ...drafts],
     workspaces: ["BVR"],
-    calendars: JSON.parse(bvrSimFixture("calendar.json")),
+    calendars: JSON.parse(bvrSimFixture("calendar.json") as string),
     answers,
     replies,
   });

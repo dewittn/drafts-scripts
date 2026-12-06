@@ -50,7 +50,7 @@ const listed = (title: string, lines: string[]) => [`    ${title}:${lines.length
 function worldLines(world: string): string[] {
   const sim = loadWorld(world);
   return [
-    `  ${world} (Library/Tests/fixtures/${world}-sim.js)`,
+    `  ${world} (Library/Tests/fixtures/${world}-sim.ts)`,
     `    workspaces: ${sim.workspaces.join(", ") || "none"}`,
     ...listed("drafts it seeds (--draft <uuid>)", sim.drafts.map(draftLine)),
     ...listed("Markdown for --draft", fixtureFiles(world, "", ".md")),

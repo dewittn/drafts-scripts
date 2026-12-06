@@ -133,9 +133,7 @@ The Drafts MCP server's `drafts_run_action` only returns "Ran action", never out
 3. Read the draft back. Eval Draft appends `//-//` and the value of the script's **last expression**. It overwrites any `draft.content = ...` you set yourself, so make the report string the final expression.
 4. Trash the scratch draft.
 
-To run a unit test file this way, capture `console.log` into an array, `require("../Tests/unit/...-test.js")` inside try/catch, restore `console.log`, and end with the joined output. Run one test file per Eval run: test files declare a top-level `const test`, so a second file in the same context throws a redeclaration error.
-
-`Library/Tests/fixtures/bvr-stubs.js` reads `Library/Data/bvr/ui.yaml` through the test runner's loader. Under Eval Draft that loader is missing, so it reads the built `ui.json` instead.
+Unit tests no longer run this way. Their fixtures in `Library/Tests/fixtures/` are TypeScript, and sync copies `Library/Tests` without building it, so a test's `require("../Tests/fixtures/<name>.js")` finds nothing in Drafts. Run them with `bun run test`.
 
 Avoid actions that call `alert()` (such as "Singleton Simple") when driving Drafts through the MCP server. An alert blocks until someone dismisses it.
 

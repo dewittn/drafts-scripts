@@ -1,110 +1,99 @@
 if (typeof setDraftsGlobals == "undefined") require("../Tests/fixtures/drafts-globals.js");
 
-/** @implements {TJSProject} */
-class FakeThingsProject {
-  /** @type {string} */ title;
-  /** @type {string} */ notes;
-  /** @type {string} */ when;
-  /** @type {string} */ deadline;
-  /** @type {string} */ areaID;
-  /** @type {string} */ area;
-  /** @type {boolean} */ completed;
-  /** @type {boolean} */ canceled;
-  /** @type {string[]} */ tags;
-  /** @type {FakeThingsTodo[]} */ todos = [];
-  /** @type {FakeThingsHeading[]} */ headings = [];
+class FakeThingsProject implements TJSProject {
+  title!: string;
+  notes!: string;
+  when!: string;
+  deadline!: string;
+  areaID!: string;
+  area!: string;
+  completed!: boolean;
+  canceled!: boolean;
+  tags!: string[];
+  todos: FakeThingsTodo[] = [];
+  headings: FakeThingsHeading[] = [];
 
-  static create() {
+  static create(): FakeThingsProject {
     return new FakeThingsProject();
   }
 
-  /** @param {string} tag */
-  addTag(tag) {
+  addTag(tag: string): void {
     this.tags = [...(this.tags ?? []), tag];
   }
 
-  /** @param {FakeThingsTodo} todo */
-  addTodo(todo) {
+  addTodo(todo: FakeThingsTodo): void {
     this.todos.push(todo);
   }
 
-  /** @param {FakeThingsHeading} heading */
-  addHeading(heading) {
+  addHeading(heading: FakeThingsHeading): void {
     this.headings.push(heading);
   }
 }
 
-/** @implements {TJSHeading} */
-class FakeThingsHeading {
-  /** @type {string} */ title;
-  /** @type {boolean} */ archived;
+class FakeThingsHeading implements TJSHeading {
+  title!: string;
+  archived!: boolean;
 
-  static create() {
+  static create(): FakeThingsHeading {
     return new FakeThingsHeading();
   }
 }
 
-/** @implements {TJSTodo} */
-class FakeThingsTodo {
-  /** @type {string} */ title;
-  /** @type {string} */ notes;
-  /** @type {string} */ when;
-  /** @type {string} */ deadline;
-  /** @type {string} */ listID;
-  /** @type {string} */ list;
-  /** @type {string[]} */ tags;
-  /** @type {string} */ heading;
-  /** @type {boolean} */ completed;
-  /** @type {boolean} */ canceled;
-  /** @type {FakeThingsChecklistItem[]} */ checklist = [];
+class FakeThingsTodo implements TJSTodo {
+  title!: string;
+  notes!: string;
+  when!: string;
+  deadline!: string;
+  listID!: string;
+  list!: string;
+  tags!: string[];
+  heading!: string;
+  completed!: boolean;
+  canceled!: boolean;
+  checklist: FakeThingsChecklistItem[] = [];
 
-  static create() {
+  static create(): FakeThingsTodo {
     return new FakeThingsTodo();
   }
 
-  /** @param {FakeThingsChecklistItem} item */
-  addChecklistItem(item) {
+  addChecklistItem(item: FakeThingsChecklistItem): void {
     this.checklist.push(item);
   }
 
-  /** @param {string} tag */
-  addTag(tag) {
+  addTag(tag: string): void {
     this.tags = [...(this.tags ?? []), tag];
   }
 }
 
-/** @implements {TJSChecklistItem} */
-class FakeThingsChecklistItem {
-  /** @type {string} */ title;
-  /** @type {boolean} */ completed;
-  /** @type {boolean} */ canceled;
+class FakeThingsChecklistItem implements TJSChecklistItem {
+  title!: string;
+  completed!: boolean;
+  canceled!: boolean;
 
-  static create() {
+  static create(): FakeThingsChecklistItem {
     return new FakeThingsChecklistItem();
   }
 }
 
-/** @implements {TJSContainer} */
-class FakeThingsContainer {
-  /** @type {FakeThingsContainer[]} */
-  static made = [];
+class FakeThingsContainer implements TJSContainer {
+  static made: FakeThingsContainer[] = [];
 
-  /** @param {ThingsItem[]} items */
-  static create(items) {
+  static create(items: ThingsItem[]): FakeThingsContainer {
     const container = new FakeThingsContainer(items);
     FakeThingsContainer.made.push(container);
     return container;
   }
 
-  /** @param {ThingsItem[]} items */
-  constructor(items) {
+  declare items: ThingsItem[];
+  declare url: string;
+
+  constructor(items: ThingsItem[]) {
     this.items = items;
     this.url = `things:///json?count=${items.length}`;
   }
 }
 
-/** @type {Record<string, (date: Date) => string>} */
-const strftimeParts = {
+const strftimeParts: Record<string, (date: Date) => string> = {
   Y: (date) => `${date.getFullYear()}`,
   m: (date) => `${date.getMonth() + 1}`.padStart(2, "0"),
   d: (date) => `${date.getDate()}`.padStart(2, "0"),
@@ -112,12 +101,11 @@ const strftimeParts = {
   M: (date) => `${date.getMinutes()}`.padStart(2, "0"),
 };
 
-/** @type {typeof strftime} */
-function fakeStrftime(date, format) {
+function fakeStrftime(date: Date, format: string): string {
   return format.replace(/%([YmdHM])/g, (_, part) => strftimeParts[part](date));
 }
 
-function useThingsFakes() {
+function useThingsFakes(): void {
   FakeThingsContainer.made = [];
   setDraftsGlobals({
     TJSProject: FakeThingsProject,
@@ -129,27 +117,18 @@ function useThingsFakes() {
   });
 }
 
-/** @param {ThingsItem} item */
-function thingsKind(item) {
+function thingsKind(item: ThingsItem): string {
   if (item instanceof FakeThingsProject) return "project";
   if (item instanceof FakeThingsTodo) return "todo";
   return "not a Things fake";
 }
 
-/**
- * @param {ThingsItem} item
- * @returns {FakeThingsProject}
- */
-function thingsProject(item) {
+function thingsProject(item: ThingsItem): FakeThingsProject {
   if (item instanceof FakeThingsProject) return item;
   throw new Error(`Expected a Things project, got: ${thingsKind(item)}`);
 }
 
-/**
- * @param {ThingsItem} item
- * @returns {FakeThingsTodo}
- */
-function thingsTodo(item) {
+function thingsTodo(item: ThingsItem): FakeThingsTodo {
   if (item instanceof FakeThingsTodo) return item;
   throw new Error(`Expected a Things to-do, got: ${thingsKind(item)}`);
 }

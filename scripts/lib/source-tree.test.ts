@@ -173,8 +173,10 @@ describe("resolveDraftsRequire", () => {
 
   test("finds the .ts source of a required .js, and never the build output", () => {
     const typed = write("src/Scripts/modules/Team.ts", "");
+    const typedFixture = write("Library/Tests/fixtures/mocks.ts", "");
     write("Library/Scripts/modules/Built.js", "");
     expect(resolveDraftsRequire("modules/Team.js", repo)).toBe(typed);
+    expect(resolveDraftsRequire("../Tests/fixtures/mocks.js", repo)).toBe(typedFixture);
     expect(resolveDraftsRequire("modules/Team.ts", repo)).toBeUndefined();
     expect(resolveDraftsRequire("modules/Built.js", repo)).toBeUndefined();
   });

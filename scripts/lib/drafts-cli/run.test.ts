@@ -102,6 +102,7 @@ describe("bun run drafts", () => {
     const run = cli(["--list"]);
     expect(run.code).toBe(0);
     expect(run.out).toContain("Record Attendance (bvr/record-attendance.js)");
+    expect(run.out).toContain("  bvr (Library/Tests/fixtures/bvr-sim.ts)");
     expect(run.out).toContain("SIM-ATTENDANCE-FU  Attendance: FU 2026 Fall  [tags: bvr/fixture/us]");
     expect(run.out).toContain("Library/Tests/fixtures/cp/sim/replies/add-draft.json");
   });
