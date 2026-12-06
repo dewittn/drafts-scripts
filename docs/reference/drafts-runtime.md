@@ -81,7 +81,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## iCloud files
 
-- A half-synced iCloud copy of a JSON file reads as empty or null. Code that reads runtime JSON (team files, `formLinks.json`) throws on a file that exists but is not usable, so it is never overwritten or replaced by a fallback. `DataFile.loadValidated()` and `DataFile.saveValidated()` in `modules/cp/filesystems/CloudFS.ts` do this, called from `TeamFileStore.load()`, `FormLinkStore.load()` and `TestGameStore.load()`. A missing file is different. A missing `formLinks.json` starts empty and is created, with its folder, on first save. A missing team file is treated as a new, empty one that only Start New Season saves (`TeamFileStore.create()`).
+- A half-synced iCloud copy of a JSON file reads as empty or null. Code that reads runtime JSON (team files, `formLinks.json`) throws on a file that exists but is not usable, so it is never overwritten or replaced by a fallback. `DataFile.loadValidated()` and `DataFile.saveValidated()` in `modules/cp/filesystems/CloudFS.ts` do this, called from `TeamFileStore.load()`, `FormLinkStore.load()` and `TestGameStore.load()`. A missing file is different. A missing `formLinks.json` or test game file starts empty and is created, with its folder, on first save. A missing team file is treated as a new, empty one that only Start New Season saves (`TeamFileStore.create()`).
 
 ## Dates and calendars
 

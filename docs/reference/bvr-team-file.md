@@ -175,11 +175,12 @@ Season first." Nothing writes the empty file until Start New Season saves it.
 
 A team file with no current season (`currentSeason: null`) stops every action
 that works on the season (Record Game Score, Submit Game Report, Edit Game,
-the practice plan actions, Email Team, Edit Season, Update Roster) once the
-team is chosen and before any other prompt, with a message to run Start New
-Season. `Season.ensureCurrentSeason()`
-makes the check and gives this message and the no-team-file one. The season
-template tags render empty.
+the practice plan actions, Email Team, Edit Season, Update Roster, Welcome
+Letter, Submit Game Report Test) once the team is chosen and before any other
+prompt, with a message to run Start New Season. Weekly Email and Cancel Game
+stop the same way, after asking for the week or the game.
+`Season.ensureCurrentSeason()` makes the check and gives this message and the
+no-team-file one. The season template tags render empty.
 
 Start New Season shows one prompt: the season ID, then the same fields as
 Edit Season, with the same labels in the same order (the shared `seasonForm`
@@ -190,8 +191,8 @@ when it has no leading year or when a list names initials that are not in
 
 - **Name** is blank, meaning the label derived from the ID. A typed name is
   saved as the season's `label`.
-- **First Day** is the coming Monday. **Has a last day** is off, and the last
-  day is saved only when it is on.
+- **First Day** is the coming Monday, or today when run on a Monday. **Has a
+  last day** is off, and the last day is saved only when it is on.
 - **Form links.** One field per score form the team submits (from its level or
   `forms` in `teams.yaml`), filled with the link the suggested season's term
   already shares. A link that differs from the term's is saved for the term,
@@ -201,9 +202,10 @@ when it has no leading year or when a list names initials that are not in
   message says so.
 - **Who gets messages, coaches, CC on team emails** are carried forward from
   the current season, else the team default, marked "(team default)" as in
-  Edit Season. A blank list means the default. Only a list that differs from
-  the default (in any order) is saved in `recipients` or `coaches`; otherwise
-  they stay null.
+  Edit Season. A blank recipient or coach field means the team default, and
+  a blank CC copies no one. A recipient list that differs from the default
+  in any order is saved in `recipients`, and coaches that differ from the
+  team's (assistants in order) in `coaches`; otherwise they stay null.
 - **Roster draft.** The line names the team's roster draft in use (the
   current season's, else `teams.yaml`'s). With "Start a new roster draft"
   off, the new season keeps it; on, or when the team has none, a new one is
@@ -226,7 +228,9 @@ instead of counting weeks.
 
 Start New Season Dry Run (`start-new-season-dry-run.js`) shows the same
 prompt and checks, then one page listing what would be saved, and saves,
-creates and opens nothing.
+creates and opens nothing. For a season that already exists, the page says
+only that Start New Season would make it current and fill in what is
+missing.
 
 A kept roster still carries last season's title. Update Roster, run any time
 after Start New Season, retitles it for the current season and moves every
@@ -401,7 +405,7 @@ Update Roster, the first practice plan) finds it.
   ask (`alwaysAsk` in the `Team` constructor).
 - Two or more are offered in the Select Team prompt.
 - None in season offers every team.
-- Start New Season always offers every team.
+- Start New Season and its Dry Run always offer every team.
 
 A team past its last day is reached by running the action from one of its
 tagged drafts, such as its roster draft. A team file that cannot be read
