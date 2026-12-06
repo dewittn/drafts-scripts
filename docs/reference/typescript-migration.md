@@ -253,10 +253,13 @@ pushed.
    classes with `#private` fields, so no fake can match it. Default: a types-only change in
    `cp.d.ts` that declares `ManagerContext` over what the managers read, so tests pass a
    checked fake. The other way is one cast in a fixture.
-2. **Slugs** (`bug-backlog.md`, found in round 2). `convertTitleToSlug` keeps curly apostrophes
-   and quotes, turns spaces at either end into hyphens, and gives `title---subtitle` for
-   "Title - Subtitle". Default: fix those three, also drop `!`, `&`, `/`, `.`, dashes, tabs
-   and newlines, keep accented letters, each with a test. Only new slugs change.
+2. **Slugs: answered 2026-12-06, not built yet.** The slug is meant to mirror how Ghost makes
+   one from a title. The owner wrote the converter by hand without reading Ghost's code, so the
+   differences are bugs, not taste. Ghost's steps and a table of 55 titles run through its real
+   package are in `ghost-slugs.md`: make `convertTitleToSlug` match and use the table as its
+   tests. Only new slugs change. **Still open:** Ghost turns Unicode into ASCII with the
+   `unidecode` package. Default: vendor its tables so every character matches; the other way is
+   a short table of our own that covers accents, curly quotes, dashes and common symbols.
 3. **`scrubTitle` and `titleCase`** (same list). The scrub text is read as a regex and matches
    anywhere in the title; an accented first letter is skipped. Default: match the scrub text
    literally at the start only, and capitalize accented letters, each with a test.
