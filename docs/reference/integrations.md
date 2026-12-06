@@ -138,4 +138,4 @@ BVR fills in school forms (`bvr/forms.yaml`; see [BVR Settings](bvr-settings.md#
 
 ## Known issues
 
-See [bug-backlog.md](bug-backlog.md).
+See [bug-backlog.md](../plans/bug-backlog.md).

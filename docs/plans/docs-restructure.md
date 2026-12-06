@@ -87,7 +87,7 @@ Each step is one commit. The moves are `git mv`, so history follows.
 
 1. [x] Re-list `docs/` and correct the table above for anything added since 2026-12-06.
 2. [x] Create `docs/reports/`, move the actions audit and its data, add the date and the "obsolete when" line.
-3. [ ] Move `bug-backlog.md` to `docs/plans/`. Fix every pointer.
+3. [x] Move `bug-backlog.md` to `docs/plans/`. Fix every pointer.
 4. [ ] Harvest and remove the two finished audits (`test-audit.md`, `comment-drift-audit.md`).
 5. [ ] Harvest and remove the two plans in `docs/explanation/`; remove the folder.
 6. [ ] Harvest `typescript-migration.md` by the five kinds above. Remove it, or leave a short plan if work remains.

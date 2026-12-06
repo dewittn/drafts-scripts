@@ -162,4 +162,4 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 
 ## Known issues
 
-See [bug-backlog.md](bug-backlog.md).
+See [bug-backlog.md](../plans/bug-backlog.md).

@@ -2,7 +2,7 @@
 
 Known bugs to fix later. Each was found while reading the code, not reported from use, so none has been reproduced in Drafts yet. Fix one as an ordinary change through the `drafts-change-workflow` skill, test it in Drafts, and delete its entry in the same commit.
 
-Found by the comment drift audit and the docs validation on 2026-12-01 (see [comment-drift-audit.md](comment-drift-audit.md)).
+Found by the comment drift audit and the docs validation on 2026-12-01 (see [comment-drift-audit.md](../reference/comment-drift-audit.md)).
 
 ## Could lose work or data
 

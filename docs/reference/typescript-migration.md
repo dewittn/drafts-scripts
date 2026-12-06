@@ -188,7 +188,7 @@ Three limits to keep in view:
    `UlyssesDoc`) returns at once and shows as `sleep: 1s` in a recording. On them stand the
    Submit Game Report flow (`flows/bvr/submit-game-report-flow-test.js`) and the Ulysses-ID
    flows (`flows/cp/update-status-ulysses-flow-test.js`: Update Status, Sync Status, Add Sheet
-   to Pipeline). What the flows found is in `bug-backlog.md`. The rest of section 4
+   to Pipeline). What the flows found is in `../plans/bug-backlog.md`. The rest of section 4
    followed the same day: runs for attendance not marked as taken and for Create Practice Plan
    when the plan exists or the season has no start date, flows for Welcome Letter, Clean Up
    Coaching Document and Items to Pack, a unit test for Archive Notes, and a table of what
@@ -203,7 +203,7 @@ Three limits to keep in view:
    plan held back until the baseline shrank can be reconsidered now: 26 errors are left. The
    `ManagerContext` builder waits on the owner: the type names concrete classes with
    `#private` fields, so a fake needs either a types-only change to `cp.d.ts` or one cast.
-   Round 2 also found slug and title behaviour that looks wrong; it is in `bug-backlog.md`. The owner still removes the Drafts test actions for the three deleted integration
+   Round 2 also found slug and title behaviour that looks wrong; it is in `../plans/bug-backlog.md`. The owner still removes the Drafts test actions for the three deleted integration
    files and Statuses Test by hand (or all nine after round 3). Use a fresh builder
    for each round: on 2026-12-05 a builder ran out of context in its fifth round and left a
    half-edited tree.

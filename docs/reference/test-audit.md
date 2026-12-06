@@ -268,7 +268,7 @@ points at the name lookup; both are tested now. The dead code also included the
 `capitalizeTags` line in `TextService` and `DestinationInfo.draftAction`. And a fresh clone does
 not pass `bun run test --all` until round 3, because `ulysses-document-lifecycle-test.js` still
 reads rendered test data. The slug tests cover only behaviour that is right today; what looks
-wrong is in `bug-backlog.md`.
+wrong is in `../plans/bug-backlog.md`.
 
 **Round 3 is done (2026-12-05).** `unit/cp/ulysses-document-test.js` replaces the Ulysses lifecycle
 test and builds `UlyssesDoc` the way `ContentPipeline` does, over the `ulyssesWith` fake, now in
