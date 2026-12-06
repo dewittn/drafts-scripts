@@ -502,6 +502,7 @@ weeklySchedule:
     noPractice: "**No Practice**"
     noPracticeWithReason: "**No Practice** ({reason})"
     emptyDay: "{--nothing on the calendar--}"
+    dayRange: "{first} through {last}"
     lastWeekGame: "{day}, {result} vs {opponent}, {score}"
     noGamesLastWeek: No games
 teamEmail:

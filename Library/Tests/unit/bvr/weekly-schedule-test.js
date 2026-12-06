@@ -11,6 +11,7 @@ const wording = {
   noPractice: "**No Practice**",
   noPracticeWithReason: "**No Practice** ({reason})",
   emptyDay: "{--nothing on the calendar--}",
+  dayRange: "{first} through {last}",
   lastWeekGame: "{day}, {result} vs {opponent}, {score}",
   noGamesLastWeek: "No games",
   practiceTime: "2:35 - 3:35",
@@ -94,8 +95,55 @@ test.assertDeepEqual(
   "one line per school day, a flag for a day with nothing, no empty weekend days",
 );
 
-const weekend = WeeklySchedule.buildDays([event("Tournament", [2026, 12, 5], { isAllDay: true })], monday, wording);
-test.assertDeepEqual(weekend[5], { day: "Saturday", description: "Tournament" }, "a weekend day with an event is listed");
+const weekend = WeeklySchedule.buildDays([event("Tournament", [2026, 12, 5], { start: "9:00", end: "15:00" })], monday, wording);
+test.assertDeepEqual(
+  weekend.find((line) => line.day == "Saturday"),
+  { day: "Saturday", description: "Tournament, 9:00 - 3:00" },
+  "a weekend day with an event is listed",
+);
+
+const usualWeek = [
+  event("Practice", [2026, 11, 30]),
+  event("Practice", [2026, 12, 1]),
+  event("Practice", [2026, 12, 2]),
+  event("Practice", [2026, 12, 3]),
+  event("Game: Home vs Milton (B)", [2026, 12, 4], { notes: "@ Soule, 3:30 pm" }),
+];
+test.assertDeepEqual(
+  WeeklySchedule.buildDays(usualWeek, monday, wording),
+  [
+    { day: "Monday through Thursday", description: "practice, 2:35 - 3:35" },
+    { day: "Friday", description: "game, Home vs. Milton (B) @ Soule, 3:30 pm" },
+  ],
+  "days in a row with the same line are grouped",
+);
+
+const withNotes = WeeklySchedule.buildDays(
+  [
+    ...usualWeek,
+    event("Bring water bottles", [2026, 11, 30], { isAllDay: true }),
+    event("Half day", [2026, 12, 2], { isAllDay: true, notes: "dismissal at noon" }),
+  ],
+  monday,
+  wording,
+);
+test.assertEqual(withNotes[0].description, "practice, 2:35 - 3:35", "all-day notes are left out of the email");
+test.assertEqual(withNotes[0].day, "Monday through Thursday", "so they don't break up a group");
+
+const allDaySchedule = WeeklySchedule.buildDays(
+  [
+    event("No Practice", [2026, 11, 30], { isAllDay: true }),
+    event("Game: Away vs Winsor (B)", [2026, 12, 1], { isAllDay: true, notes: "@ Winsor, 4 pm" }),
+    event("Practice", [2026, 12, 2], { isAllDay: true }),
+  ],
+  monday,
+  wording,
+);
+test.assertDeepEqual(
+  allDaySchedule.slice(0, 3).map((line) => line.description),
+  ["**No Practice**", "game, Away vs. Winsor (B) @ Winsor, 4 pm", "practice, 2:35 - 3:35"],
+  "all-day practices, days off and games stay in",
+);
 
 const doubleDay = WeeklySchedule.buildDays(
   [event("Game: Away vs Thayer (B)", [2026, 11, 30], { start: "16:00", notes: "@ Thayer, 4 pm" }), event("Practice", [2026, 11, 30])],

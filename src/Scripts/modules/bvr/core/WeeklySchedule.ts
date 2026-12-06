@@ -73,18 +73,42 @@ class WeeklySchedule {
   }
 
   static buildDays(events: ScheduleEvent[], monday: Date, wording: ScheduleWording): ScheduleDay[] {
-    return WeeklySchedule.dayNames
-      .map((day, index) => {
-        const dayEvents = WeeklySchedule.eventsOn(events, WeeklySchedule.addDays(monday, index));
+    const listed = events.filter(WeeklySchedule.isForParents);
+    const days = WeeklySchedule.dayNames.map((day, index) => ({
+      day,
+      description: WeeklySchedule.describeDay(listed, WeeklySchedule.addDays(monday, index), index, wording),
+    }));
+    return WeeklySchedule.groupDays(days, wording);
+  }
 
-        if (dayEvents.length == 0) {
-          return index < WeeklySchedule.schoolDays ? { day, description: wording.emptyDay } : undefined;
-        }
+  static describeDay(events: ScheduleEvent[], date: Date, index: number, wording: ScheduleWording): string | undefined {
+    const dayEvents = WeeklySchedule.eventsOn(events, date);
+    if (dayEvents.length > 0) return dayEvents.map((event) => WeeklySchedule.describeEvent(event, wording)).join("; ");
+    return index < WeeklySchedule.schoolDays ? wording.emptyDay : undefined;
+  }
 
-        const description = dayEvents.map((event) => WeeklySchedule.describeEvent(event, wording)).join("; ");
-        return { day, description };
-      })
-      .filter((line) => line != undefined);
+  static isForParents(event: ScheduleEvent): boolean {
+    if (!event.isAllDay) return true;
+    return PracticePlan.isPractice(event) || PracticePlan.isHighlighted(`${event.title || ""}`.trim());
+  }
+
+  static groupDays(days: { day: string; description: string | undefined }[], wording: ScheduleWording): ScheduleDay[] {
+    const runs: { first: string; last: string; description: string | undefined }[] = [];
+    days.forEach(({ day, description }) => {
+      const run = runs[runs.length - 1];
+      if (run != undefined && run.description == description) {
+        run.last = day;
+        return;
+      }
+      runs.push({ first: day, last: day, description });
+    });
+
+    return runs
+      .filter((run) => run.description != undefined)
+      .map(({ first, last, description }) => ({
+        day: first == last ? first : BVRUtilities.fill(wording.dayRange, { first, last }),
+        description: description ?? "",
+      }));
   }
 
   static eventsOn(events: ScheduleEvent[], date: Date): ScheduleEvent[] {
