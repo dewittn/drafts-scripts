@@ -110,7 +110,7 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - Type declarations for project code live beside it as `.d.ts` files in `src/` (`shared/core/services.d.ts` for the service container and the shared services, `modules/cp/cp.d.ts` for the Content Pipeline, `modules/bvr/bvr.d.ts` for BVR's settings, teams, UI sections, season and game records and the `{ bvr, team, tmplSettings }` dependencies, and `modules/nr/nr.d.ts` for the `nr-settings.yaml` sections and the shapes the nr classes pass around). The build skips them, every program loads them, and the require check ignores them, because a type name has no runtime effect.
 - Library files are checked in one program, and each action or test in its own program with only what it transitively requires.
 - Require check: "Cannot find name" errors (TS2304, TS2552) in library files within an action's program are reported once per file and position, naming the first action by path. The action is not part of the baseline key. Load order is not checked.
-- Vendor files are excluded from checking but still loaded, so the globals they define (`CryptoJS`, ...) resolve.
+- Third-party files in `src/Scripts/vendor/` are excluded from checking but still loaded, so the globals they define (`CryptoJS`, ...) resolve. `vendor/nr.js` is the owner's own code: `tsconfig.json` lists it in `files`, which overrides the `vendor` exclude, so it is checked like any library file. A vendor `.js` file not in the config's file list counts as third-party.
 - A baseline entry matches on file, error code, message and the trimmed source line. Edits elsewhere in a file keep it valid; editing the offending line does not.
 - The Bun tooling under `scripts/` uses its own strict `scripts/tsconfig.json` and is never baselined.
 
@@ -133,6 +133,7 @@ The settings the scripts load at run time are JSON built from tracked sources, s
 - The baseline is ESLint's bulk suppressions file, `eslint-suppressions.json`. It counts violations per file and rule, not per line, so it holds no source text and survives edits anywhere in the file.
 - A baselined violation that no longer occurs fails the run, unlike typecheck, which only prints a note. `bun run lint --prune-suppressions` updates the file.
 - `scripts/lint-hook.ts` is the `PostToolUse` hook in `.claude/settings.json`. It lints the one edited file through ESLint's Node API with `applySuppressions`, in about 50 ms, and ignores stale suppressions.
+- `ignoredFiles` in `scripts/lib/lint-config.ts` skips the third-party files in `src/Scripts/vendor/` but not `vendor/nr.js`, the owner's own helpers. The pattern is `src/Scripts/vendor/*` with `!src/Scripts/vendor/nr.js`: ESLint cannot un-ignore a file inside an ignored folder, so `vendor/` itself or `vendor/**` would hide `nr.js` too. The hook leaves the choice to that list.
 - The lint scripts are tooling, so `bun run typecheck` checks them with `scripts/tsconfig.json`.
 - `.ts` files are parsed by `@typescript-eslint/parser` as scripts (`sourceType: "script"`), and every project rule applies to them as to `.js`. A rule's `allowedIn` file keeps its exemption when it is renamed to `.ts`. `scripts/lib/lint-rules.test.ts` proves both. The hook lints `.ts` edits too.
 

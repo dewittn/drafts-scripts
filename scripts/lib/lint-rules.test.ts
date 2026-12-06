@@ -224,8 +224,13 @@ describe("lint scope", () => {
     expect(await ruleIdsFor(code, "Library/Tests/unit/nr/sample-test.js")).toEqual(["drafts/require-path"]);
   });
 
-  test("vendor files are not linted", async () => {
-    expect(await eslint.isPathIgnored(join(root, "src/Scripts/vendor/nr.js"))).toBe(true);
+  test("third-party vendor files are not linted", async () => {
+    expect(await eslint.isPathIgnored(join(root, "src/Scripts/vendor/crypto-js.js"))).toBe(true);
+    expect(await eslint.isPathIgnored(join(root, "src/Scripts/vendor/birchoutline.js"))).toBe(true);
+  });
+
+  test("vendor/nr.js, the owner's own helpers, is linted", async () => {
+    expect(await eslint.isPathIgnored(join(root, "src/Scripts/vendor/nr.js"))).toBe(false);
   });
 
   test("build output is not linted", async () => {

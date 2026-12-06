@@ -12,6 +12,7 @@
     "strict": false,
     "skipLibCheck": false
   },
+  "files": ["src/Scripts/vendor/nr.js"],
   "include": ["src/Scripts", "src/Actions", "Library/Tests", "types"],
   "exclude": ["src/Scripts/vendor", "node_modules"]
 }

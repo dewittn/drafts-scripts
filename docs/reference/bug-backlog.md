@@ -13,10 +13,11 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 
 | Where | What goes wrong |
 |---|---|
+| `Draft.prototype.insertTemplate` in `vendor/nr.js` | Passes `readString()`'s result straight to `processTemplate`, so a missing template file inserts `undefined`'s output instead of stopping with a message naming the file, as `Template` now does. Read, not run. Found 2026-12-06 when nr.js came under the typecheck. |
+| `Draft.prototype.activate` in `vendor/nr.js` | Hands `ActionGroup.find(actionGroup)` to `app.loadActionBarGroup` without checking it, so an action group name that does not exist fails without a message. Read, not run. Found 2026-12-06. |
 
 ## Minor
 
 | Where | What |
 |---|---|
-| `vendor/nr.js` | Skipped by both lint and typecheck because it sits in `vendor/`, though it is the owner's own code. Three of the 2026-12-06 bugs lived there unseen. Taking it out of the ignore lists would surface about 4 `no-comments` lint lines. |
 

@@ -1,7 +1,6 @@
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
-//------------
-// Extend Draft Object
 
+/** @type {Draft["insertTemplate"]} */
 Draft.prototype.insertTemplate = function (templateName) {
   if (templateName == undefined) return;
 
@@ -13,6 +12,7 @@ Draft.prototype.insertTemplate = function (templateName) {
   this.update();
 };
 
+/** @type {Draft["activate"]} */
 Draft.prototype.activate = function (actionGroup, workspaceName = "default") {
   editor.load(this);
   editor.activate();
@@ -25,19 +25,24 @@ Draft.prototype.activate = function (actionGroup, workspaceName = "default") {
   }
 };
 
+/** @type {Draft["archive"]} */
 Draft.prototype.archive = function () {
   this.isArchived = true;
   this.update();
 };
 
+/** @type {Draft["trash"]} */
 Draft.prototype.trash = function () {
   this.isTrashed = true;
   this.update();
 };
 
-//---------//
-// Global Functions
-
+/**
+ * @param {string[]} draftTags
+ * @param {string} [template]
+ * @param {Record<string, string>} [templateTags]
+ * @returns {Draft}
+ */
 function newDraft(draftTags, template, templateTags) {
   const d = Draft.create();
   draftTags.forEach((tag) => d.addTag(tag));
@@ -53,6 +58,10 @@ function newDraft(draftTags, template, templateTags) {
   return d;
 }
 
+/**
+ * @param {string} [templateName]
+ * @returns {string | undefined}
+ */
 function fetchTemplate(templateName) {
   var template;
   if (templateName) {
@@ -65,6 +74,11 @@ function fetchTemplate(templateName) {
   return template;
 }
 
+/**
+ * @param {string} str
+ * @param {boolean} [lower]
+ * @returns {string}
+ */
 function capitalize(str, lower = false) {
   if (lower) {
     return str.toLowerCase();
@@ -73,6 +87,7 @@ function capitalize(str, lower = false) {
   }
 }
 
+/** @returns {void} */
 function appendTags() {
   var appendText = "\n";
   var tags = draft.tags;
@@ -90,6 +105,10 @@ function appendTags() {
   }
 }
 
+/**
+ * @param {string} [spaceReplaceChar]
+ * @returns {void}
+ */
 function hashTags(spaceReplaceChar = "/") {
   var appendText = "\n";
   var tags = draft.tags;
@@ -104,6 +123,10 @@ function hashTags(spaceReplaceChar = "/") {
   }
 }
 
+/**
+ * @param {string[]} actions
+ * @returns {void}
+ */
 function actionMenu(actions) {
   const actionName = draft.getTemplateTag("draft_action") || chooseAction(actions);
   if (actionName == undefined) return;
@@ -111,6 +134,10 @@ function actionMenu(actions) {
   DraftsRuntime.queueAction(actionName, draft);
 }
 
+/**
+ * @param {string[]} actions
+ * @returns {string | undefined}
+ */
 function chooseAction(actions) {
   let p = Prompt.create();
   p.title = "Choose Next Action";
@@ -121,6 +148,14 @@ function chooseAction(actions) {
   return actions.filter((action) => p.buttonPressed == action)[0];
 }
 
+/**
+ * @param {string} baseURL
+ * @param {Record<string, string>} [params]
+ * @param {boolean} [waitForResponse]
+ * @param {string} [message]
+ * @param {string} [failMessage]
+ * @returns {{ [x: string]: any } | undefined}
+ */
 function openCallback(
   baseURL,
   params = {},
@@ -138,22 +173,32 @@ function openCallback(
 
   if (cb.open() == false) {
     console.log(cb.status);
-    return DraftsRuntime.fail(failMessage);
+    DraftsRuntime.fail(failMessage);
+    return undefined;
   }
 
   console.log(message);
   return cb.callbackResponse;
 }
 
+/**
+ * @param {string} title
+ * @param {string} message
+ * @returns {boolean}
+ */
 function displayMessage(title, message) {
   const p = Prompt.create();
   p.title = title;
   p.message = message;
-  p.addButton("OK", true);
+  p.addButton("OK");
   p.isCancellable = false;
   return p.show();
 }
 
+/**
+ * @param {Draft} d
+ * @returns {void}
+ */
 function setCursorLocation(d) {
   let loc = d.content.indexOf("<|>");
   if (loc != -1) {
@@ -162,11 +207,17 @@ function setCursorLocation(d) {
   }
 }
 
+/**
+ * @param {string} file
+ * @param {string} [filesPath]
+ * @returns {any}
+ */
 function parseJSONFromiCloudFile(file, filesPath = "/Library/Data/") {
   let fmCloud = FileManager.createCloud();
   return fmCloud.readJSON(filesPath + file);
 }
 
+/** @returns {string} */
 function getWorkingTitle() {
   let p = Prompt.create();
   p.title = "Working title?";
@@ -180,6 +231,10 @@ function getWorkingTitle() {
   return p.fieldValues["workingTitle"];
 }
 
+/**
+ * @param {string} file
+ * @returns {any}
+ */
 function loadSettings(file) {
   const fmCloud = FileManager.createCloud();
   if (file.endsWith(".yaml")) {

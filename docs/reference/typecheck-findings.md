@@ -420,6 +420,18 @@ arithmetic errors in `record-attendance.js` and `record-attendance-dry-run.js` c
 line was rewritten to rename `oneSecond` to `tenSeconds`, which compares `Date.now()` with
 `draft.createdAt.getTime()`.
 
+Updated 2026-12-06 (`vendor/nr.js` checked, `dev`): 19 errors, unchanged. `vendor/nr.js` is the
+owner's own helpers, not third-party code, so `tsconfig.json` now lists it in `files`, which
+overrides the `vendor` exclude, and `scripts/typecheck.ts` treats only the other vendor files as
+third-party. Its global functions have `@param` and `@returns` tags, and its four
+`Draft.prototype` methods take their types from the `Draft` interface in
+`types/drafts-extensions.d.ts` through `@type {Draft["archive"]}`, so that interface stays the
+one declaration. Checking it found 2 errors, both fixed, none baselined: `displayMessage()` passed
+`true` as the OK button's value (`addButton("OK")` now, which keeps the button as it was), and
+`openCallback()` returned what `DraftsRuntime.fail()` returns (`undefined`, now returned
+explicitly). The callers (`BearSender`, `ShortLinks`, `ThingsProjects`, Morning Pages and
+`nr-helpers-test.js`) already matched the new types.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
@@ -642,4 +654,5 @@ Noticed while reading code. These are outside the checked files.
 
 - `src/Scripts/vendor/nr.js:36` sets `this.isAchived`, a misspelling of
   `isArchived`. `draft.archive()` from `nr.js` therefore does not archive. The vendor
-  folder is excluded from checking. Fixed in the bug fix round of 2026-12-06.
+  folder was excluded from checking. Fixed in the bug fix round of 2026-12-06, and
+  `nr.js` has been checked since the same day.

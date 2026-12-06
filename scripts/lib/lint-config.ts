@@ -12,7 +12,7 @@ const draftsGlobal = "/^(draft|editor|app|context|device|action|console)$/";
 export const lintedFiles = ["src/Scripts/**/*.js", "src/Actions/**/*.js", "src/Scripts/**/*.ts", "src/Actions/**/*.ts"];
 export const testFiles = ["Library/Tests/**/*.js", "Library/Tests/**/*.ts"];
 export const typeScriptFiles = ["**/*.ts"];
-export const ignoredFiles = ["src/Scripts/vendor/", "Library/Scripts/", "Library/Actions/"];
+export const ignoredFiles = ["src/Scripts/vendor/*", "!src/Scripts/vendor/nr.js", "Library/Scripts/", "Library/Actions/"];
 
 export const restrictions: Record<string, Restriction> = {
   "queue-action": {

@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { repoRoot as root } from "./lib/drafts-paths";
 
-const lintedPaths = [/^src\/Scripts\/(?!vendor\/).+\.[jt]s$/, /^src\/Actions\/.+\.[jt]s$/, /^Library\/Tests\/.+\.[jt]s$/];
+const lintedPaths = [/^src\/Scripts\/.+\.[jt]s$/, /^src\/Actions\/.+\.[jt]s$/, /^Library\/Tests\/.+\.[jt]s$/];
 const buildOutput = /^Library\/(Scripts|Actions)\//;
 
 function editedFile(input: string): unknown {

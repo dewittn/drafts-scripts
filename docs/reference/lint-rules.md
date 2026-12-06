@@ -4,7 +4,7 @@ The full story of each project lint rule: what it catches, the bug or reason beh
 
 ## How the lint runs
 
-`bun run lint` runs ESLint on the `.js` files in `src/Scripts` and `src/Actions`, skipping `src/Scripts/vendor/` (third-party code). The build output in `Library/Scripts` and `Library/Actions` is ignored. `.ts` files are not linted yet: ESLint needs a TypeScript parser for them, which the first `.ts` conversion adds. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there.
+`bun run lint` runs ESLint on the `.js` and `.ts` files in `src/Scripts` and `src/Actions`, skipping the third-party files in `src/Scripts/vendor/`. `vendor/nr.js` is the owner's own helpers and is linted like any other script. The build output in `Library/Scripts` and `Library/Actions` is ignored. `.ts` files are parsed with `@typescript-eslint/parser`. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there.
 
 There is no recommended rule set and no `no-undef`. `bun run typecheck` already catches undefined names. Only the rules below run, so every message is about Drafts or this repo's conventions.
 
@@ -47,7 +47,7 @@ Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundActi
 
 **Baselined:** nothing. The seven callers baselined when the rule landed (`Attendance.js`, `Team.js`, `Template.js`, `ActionMenu.js`, `items-to-pack.js`, `link-tools.js`, `cp/get-url.js`) moved to `DraftsRuntime` on 2026-12-03.
 
-**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it. `vendor/` is not linted, and `actionMenu()` in `vendor/nr.js` still calls `app.queueAction()` directly. Nothing in the repo calls it, but the List tools action does, from its Script step in Drafts (found in an action backup, 2026-12-03).
+**Limits:** Only the direct `app.queueAction` call is seen. Aliasing `app` or calling through `app["queueAction"]` gets past it. The third-party files in `src/Scripts/vendor/` are not linted.
 
 ### `drafts/cancel-or-fail`
 
@@ -68,10 +68,10 @@ The first line is flagged; the second is the fix. A file that calls `DraftsRunti
 
 **Limits:**
 
-- `src/Scripts/vendor/` is not linted. `vendor/nr.js` uses the wrapper, but a new direct call there would pass.
+- The third-party files in `src/Scripts/vendor/` are not linted. `vendor/nr.js` is.
 - Only the global named `context` is seen. Aliasing it or reading `context["cancel"]` gets past the rule.
 - The flag stops only queues made after the cancel. An action queued before it still runs, and nothing can recall it. The Drafts simulator logs a `warning` event when a run queues an action and then cancels or fails. The fix is to queue after the work that can fail.
-- The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it. The only one left is `actionMenu()` in the unlinted `vendor/nr.js`.
+- The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it, and `drafts/queue-action` reports one anywhere but `DraftsRuntime`.
 - Nothing checks that a file calling `DraftsRuntime` requires it. A missing require is a `ReferenceError` that only shows up in Drafts, or in a test that loads the file on its own.
 
 ### `drafts/no-structured-clone`

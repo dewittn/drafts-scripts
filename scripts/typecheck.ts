@@ -42,7 +42,9 @@ const isEntry = (file: string) => file.startsWith(`${actionsDir}/`) || isTest(fi
 const entries = sourceFiles.filter(isEntry);
 const libraries = sourceFiles.filter((file) => !isEntry(file));
 
-const vendorFiles = [...new Bun.Glob("**/*.js").scanSync({ cwd: vendorDir, absolute: true })];
+const thirdPartyFiles = [...new Bun.Glob("**/*.js").scanSync({ cwd: vendorDir, absolute: true })].filter(
+  (file) => !sourceFiles.includes(file),
+);
 
 const rewrite = (text: string) =>
   text.replace(/\brequire(\s*\()/g, "Require$1").replace(/\bmodule\.exports\b/g, "module.Exports");
@@ -114,7 +116,7 @@ const fileDiagnostics = (program: ts.Program, file: string) => {
 
 const diagnostics: ts.Diagnostic[] = [...ts.getConfigFileParsingDiagnostics(config)];
 
-const libraryRoots = [...typeFiles, ...vendorFiles, ...libraries];
+const libraryRoots = [...typeFiles, ...thirdPartyFiles, ...libraries];
 const libraryProgram = ts.createProgram(libraryRoots, options, host);
 diagnostics.push(...libraryProgram.getOptionsDiagnostics(), ...libraryProgram.getGlobalDiagnostics());
 for (const file of [...typeFiles, ...libraries].filter((file) => !isStrict(file))) {
@@ -145,7 +147,7 @@ for (const check of settingsChecks) {
 const nameNotFound = new Set([2304, 2552]);
 const isAction = (file: string) => file.startsWith(`${actionsDir}/`) && !isTest(file);
 const isLibraryFile = (file: string) =>
-  file.startsWith(`${scriptsDir}/`) && !file.startsWith(`${vendorDir}/`) && !file.endsWith(".d.ts");
+  file.startsWith(`${scriptsDir}/`) && !thirdPartyFiles.includes(file) && !file.endsWith(".d.ts");
 
 const positionOf = (diagnostic: ts.Diagnostic) => `${diagnostic.file!.fileName}:${diagnostic.start}`;
 const seenNotFound = new Set(diagnostics.filter((d) => d.file && nameNotFound.has(d.code)).map(positionOf));
