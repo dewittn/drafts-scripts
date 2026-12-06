@@ -9,7 +9,7 @@ prompt: Name of Opponent
     fields: opponent (textField)
     buttons: Ok
 prompt: Location of Game
-    message: Please where you played
+    message: Where did you play?
     buttons: Home, Away
 prompt: What was the score?
     message: Remember: Your team score is always first!

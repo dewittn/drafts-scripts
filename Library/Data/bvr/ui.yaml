@@ -34,7 +34,7 @@ attendanceIsReady:
 recordScore:
   pickerData:
     name: score
-    label: Game Score
+    label: Score (your team first)
   menuSettings:
     menuTitle: What was the score?
     menuMessage: "Remember: Your team score is always first!"
@@ -295,7 +295,7 @@ recordOpponent:
 getLocationFromPrompt:
   menuSettings:
     menuTitle: Location of Game
-    menuMessage: Please where you played
+    menuMessage: Where did you play?
     isCancellable: false
     menuItems:
       - type: button
