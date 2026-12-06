@@ -283,11 +283,12 @@ pushed.
    references check in item 5 below still has not run: the session of 2026-12-05 had no `LSP`
    tool.
 
-7. **A `null` override in `teams.yaml`** now keeps the level's default (`TeamConfig.merge`, its
-   own commit on 2026-12-05). The audit said that was already the behaviour when you chose it;
-   in fact a `null` used to clear the default. No team has a `null` override today. Default:
-   keep the change. Revert that one commit if you want `null` to clear.
-
+7. **A blank override in `teams.yaml`: answered 2026-12-06.** The change stays: a blank keeps
+   the level's default. The owner used blanks for convenience, so a team with no welcome letter
+   or practice plan would not break, and now that settings are type checked a blank should not
+   override. In YAML a blank and `null` are the same value, so neither can mean "off". If a
+   team ever needs a level default switched off, add an explicit value for it (`false`) to the
+   settings types then; nothing needs it today, so it is not built.
 9. **Convert Draft findings: answered 2026-12-06, not built yet.** Recent records must never
    hold two entries for one record, so converting replaces the draft's entry with the sheet's;
    the owner believes the duplicate is a bug introduced along the way, so look for where it came
