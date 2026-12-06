@@ -166,7 +166,9 @@ What the user finds when they try it lands as its own commit:
 
 Don't squash, amend or rewrite pushed commits. History is not a concern in this repo.
 
-If a round changes a production workflow the user won't run before it settles in 3 days (a seasonal script, a game-day action between games), say so in the report and hold main for it ("When to hold main" in the checkpoints reference).
+If a round changes a workflow the user runs often but won't run before it settles in 3 days (a game-day action between games), say so in the report and hold main for it ("When to hold main" in the checkpoints reference). Don't hold main for an action run rarely and not for months, such as Start New Season: it settles like any other round, and if it breaks when it next runs, it gets fixed then.
+
+<!-- 2026-12-06, user: "I don't think we need to hold main for an action that is run infrequently months from now. If it breaks we fix it then." -->
 
 <!-- dev-insights: 2026-12-03, drafts-scripts, user: "the testing phase is becoming more about taste, rather than trying to assess 'does the code work?'"; holding commits until tested "was more useful with the older code base" -->
 
