@@ -19,3 +19,5 @@ staff.yaml
 
 # Build manifest for the inject skip (scripts/build.ts)
 .build/
+
+.pi/
