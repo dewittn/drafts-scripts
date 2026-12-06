@@ -353,7 +353,7 @@ cases in `document-failures-test.js` and "Convert Draft, sheet not saved" in
 `load-failure-test.js`. The `NocoRecord` candidate is left on purpose. No flow recording moved.
 
 Updated 2026-12-05 (test audit round 1, `dev`): 215 errors in 198 entries. Round 1 of
-`test-audit.md` deleted five test files and the sections that repeat a flow, which removed 106
+the test audit deleted five test files and the sections that repeat a flow, which removed 106
 test errors and added none: `drafts-document-lifecycle-test.js` (52),
 `convert-draft-to-sheet-test.js` (27), `pipeline-workflow-test.js` (23),
 `gmail-sender-test.js` (8 to 5) and `fastmail-sender-test.js` (15 to 14). Source errors are

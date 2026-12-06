@@ -102,6 +102,8 @@ Check here, and in the tests beside yours, before writing a new fake.
 
 The fakes are `.ts` and the tests stay `.js`: as TypeScript scripts the fakes share one global scope with the tests, so the language server sees their types and finds the tests that call production code, while tests renamed to `.ts` would collide in that scope. Require a fake by its `.js` name, like any `.ts` source.
 
+`FakeHTTP` and `FakeCallbacks` are kept apart from the simulator's reply fakes in `scripts/lib/simulator/services.ts` on purpose. The simulator matches a reply to its request by URL. A unit test queues replies in order and asserts on whole requests.
+
 | File | Gives | Use it for |
 |---|---|---|
 | `assertions.ts` | `TestAssertions` | Every test |
@@ -136,10 +138,10 @@ After the recording, assert what matters beyond it: what was saved, sent or open
 
 ## Rules for a new test
 
-The [test audit](test-audit.md) judged every test by four questions. Write new tests so each answer is right.
+The test audit of 2026-12-05 judged every test by the first four of these, and deleted or rewrote what failed. Write new tests so each one holds.
 
 1. **A flow does not already cover it.** Read the recordings of the flows that run the code. Do not assert again what a recording shows. Test what it does not reach, or extend the flow when the behavior is an action's main path.
 2. **It tests the code, not a fake.** Assert on what the real code produced, not on what a fake was told or what a fixture already holds. A fake that does part of the code's job, such as handing over keys already in lowercase, hides the bug it should expose. Never define the logic under test inside the test.
-3. **It can fail for a real reason.** It fails when the behavior breaks, and only then. Do not copy values from the owner's settings (form IDs, recipients, area lists): editing them would fail the test with no code broken. Do not use `assert(true)`, assertions behind an `if` that skips silently, or cases that cannot tell two outcomes apart, such as a tally with as many losses as draws.
+3. **It can fail for a real reason.** It fails when the behavior breaks, and only then. Do not copy values from the owner's settings (form IDs, recipients, area lists): editing them would fail the test with no code broken. When the code needs a setting to have a certain shape, declare it as a type the settings check enforces, as `ThingsDateMenu` in `nr.d.ts` is, instead of asserting it in a test. Do not use `assert(true)`, assertions behind an `if` that skips silently, or cases that cannot tell two outcomes apart, such as a tally with as many losses as draws.
 4. **It runs.** It passes under `bun run test` in a fresh clone: no "needs Drafts", no rendered settings.
 5. **Prove it can fail.** Break the source line the test guards (flip a comparison, drop a `.toLowerCase()`), run `bun run test <filter>`, and watch the test fail. Then undo the change. If nothing fails, the test does not guard that line. For a bug fix, run the new test before the fix: it should fail.

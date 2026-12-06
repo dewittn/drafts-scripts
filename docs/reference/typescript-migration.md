@@ -10,7 +10,7 @@ into `dev` (2026-12-05, PR #20), so every file under `src/Scripts/` outside `ven
 The BVR message types, the fixes for the last 28 scripts and the decision to keep the actions as
 `.js` are merged into `dev` (2026-12-05, PR #21). Phase 6 is done. Of the two small real-bug
 candidates left in `typecheck-findings.md`, `UlyssesDoc.save()` was fixed on 2026-12-05 and the
-`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (`test-audit.md`), its rounds 1 to 6 are done on `dev` and its round 7, the coverage gaps, is next (see
+`NocoRecord` default is left on purpose. Phase 7 has started: the test audit is done (2026-12-05; the file was removed after harvest, see git history), its rounds 1 to 6 are done on `dev` and its round 7, the coverage gaps, is next (see
 "Next steps", items 4 to 6, for everything left open). Decisions are under "Decided on 2026-12-04" and "Decided on 2026-12-05".
 Date: 2026-03-06
 Last verified: 2026-09-08 against Bun 1.4.2
@@ -162,7 +162,7 @@ Three limits to keep in view:
      `nr-settings.yaml` (`601bc2b`), so that setting is now used. It stays optional, because
      `Template`, where it goes, treats it so.
    - [x] **The actions** (`src/Actions/`, 83 files): they stay `.js` (2026-12-05, see Phase 6).
-4. **Phase 7, from `test-audit.md` section 5.** Round 1 is done (2026-12-05): 5 test files,
+4. **Phase 7, from the test audit's section 5.** Round 1 is done (2026-12-05): 5 test files,
    `TestFS.ts` and 19 sections deleted, about 1,650 lines, test errors 294 to 188. Round 2 is done
    too (2026-12-05): the Content Pipeline tests run under Bun from tracked YAML and fixtures, and
    `TestDoc` and the other test-only production code are deleted (about 830 lines, test errors
@@ -1321,7 +1321,7 @@ left as it was, since its behaviour is the same.
 Purely additive — doesn't touch production scripts.
 
 - [x] **Audit the tests first** (user, 2026-12-05), before converting any. Done the same day:
-  `test-audit.md` has the verdict for each of the 81 files, the shared fakes to consolidate, the
+  the test audit (removed after harvest, in git history) had the verdict for each of the 81 files, the shared fakes to consolidate, the
   gaps, and seven rounds of work. The owner took the default on its four questions. **Start
   with its round 1.** The original ask: The flow suite now
   covers what many unit tests were written for, and agents write tests that add no value. For
