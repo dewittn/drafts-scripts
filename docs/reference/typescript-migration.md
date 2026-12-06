@@ -287,8 +287,11 @@ pushed.
    the level's default. The owner used blanks for convenience, so a team with no welcome letter
    or practice plan would not break, and now that settings are type checked a blank should not
    override. In YAML a blank and `null` are the same value, so neither can mean "off". If a
-   team ever needs a level default switched off, add an explicit value for it (`false`) to the
-   settings types then; nothing needs it today, so it is not built.
+   team needs a level default switched off, it writes `false`. The owner asked for this to be
+   built now (not built yet): `false` is allowed in the settings types wherever a team may
+   switch a level default off, and the settings check rejects it anywhere else. An empty string
+   was considered and turned down, because it has the same type as a real value, so the check
+   could not tell "off" from a value someone forgot to fill in.
 9. **Convert Draft findings: answered 2026-12-06, not built yet.** Recent records must never
    hold two entries for one record, so converting replaces the draft's entry with the sheet's;
    the owner believes the duplicate is a bug introduced along the way, so look for where it came
@@ -306,11 +309,10 @@ pushed.
    does only the steps that are left, with no prompt. On a fully submitted game, the
    "resubmit?" question becomes one prompt with three check boxes (message, form, shortcut),
    none ticked by default, and only the ticked ones run.
-11. **The Ulysses status findings** (`bug-backlog.md`): an empty `remove-keywords` and a
-   one-second wait when a sheet has no status or destination yet (Ulysses accepts it and
-   removes nothing, verified 2026-12-06, so this is waste, not an error), a misleading second error when
-   Ulysses cannot find a sheet, and two prompt wordings. Default: skip the empty removal, show
-   only the Ulysses error, fix the wording.
+11. **The Ulysses status findings: answered 2026-12-06, not built yet.** Fix all three: skip
+   the empty `remove-keywords` and its one-second wait when a sheet has no status or destination
+   yet; when Ulysses cannot find a sheet, show only Ulysses's error; reword the two prompts
+   ("The current Draft is not in the Pipeline" about a sheet, and "for for:").
 12. **The `Complete Game Day Tasks` shortcut** gets no input text from the script, and the
    simulator's `Shortcut` is marked unverified. Default: leave the call; next game day, say
    whether the shortcut ran as expected so the simulator can be marked verified.
