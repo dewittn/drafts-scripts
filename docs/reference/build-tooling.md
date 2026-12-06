@@ -42,7 +42,11 @@ The build runs on Bun (`scripts/build.ts`). `package.json` lists the `bun run` s
 4. **push** builds `src/` into `Library/`, then sends `Library/` to iCloud.
 5. **clean** deletes the rendered `.yaml` files.
 
+`sync` always runs every step, even when only a script changed. An earlier attempt cut it to the push alone to save time; Drafts then had missing JSON files and failed at run time. Reliability over speed.
+
 The order matters. `data` pulls `.json` from iCloud, so it runs before yaml2json, and generated files win over pulled copies. `clean` runs last, so the rendered `.yaml` exists for yaml2json but not afterwards. It runs even when an earlier step fails, so rendered secrets never stay on disk after a failed sync.
+
+The point of clean is keeping the phone numbers and email addresses rendered from 1Password out of Claude Code's reach, not disk hygiene for its own sake. The rendered `.json` under `Library/Data/` holds the same details and has to stay, because push sends it and Drafts reads it. `.claude/settings.json` denies `Read` on the rendered `.yaml` names, on every `.json` under `Library/Data/`, and on the Drafts iCloud `Library/Data` folder. A `Read` deny does not stop `cat` in Bash, so deleting the `.yaml` is the stronger guard for it, and the deny rules guard the `.json`. Keeping contact details in `staff.yaml.tpl` alone keeps that exposure to one rendered file.
 
 Commands run without a shell, so glob characters in rsync arguments (`--exclude=*`) stay literal and need no quoting.
 
@@ -57,6 +61,8 @@ The rendered `.yaml` exists only between inject and clean, so inject cannot comp
 ### yaml2json
 
 It writes two-space JSON with no trailing newline, the same as the old Gulp build. The conversion itself is in `scripts/lib/yaml-data.ts`.
+
+js-yaml 4 follows the YAML 1.2 core schema, where only `true` and `false` are booleans. So the bare `yes` and `no` values in `bvr/ui.yaml` are the strings the code expects. They need no quotes; only a YAML 1.1 parser, such as js-yaml 3, would read them as booleans.
 
 A file that fails to convert stops the sync before push, so Drafts never gets new code with stale settings. Every other file still converts, and the error lists each failed file with the reason and line. It leaves out js-yaml's code snippet, because a rendered `.yaml` holds secrets. The failed file keeps its previous `.json`. In `watch`, the same failure skips that rebuild's push and the watcher keeps running.
 
@@ -86,6 +92,8 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 
 `bun run watch` runs `sync` once, then rebuilds on changes under `src/` and `Library/`.
 
+The watcher is the build script's own long-running `fs.watch`, because Bun's watch modes do not fit (checked on Bun 1.4.2): `Bun.build()` ignores its `watch` option, `bun build --no-bundle --watch` never rebuilds, and `bun --watch run` restarts the whole script, sync included, on every save.
+
 - It skips dotfiles, `Library/Scripts` and `Library/Actions` (the build writes them, so watching them would retrigger it), and under `Data/` every `.json` and every `.yaml` rendered from a `.yaml.tpl`, because rebuilds write and delete those themselves.
 - A changed file under `src/` builds its one output and copies it. A removed file or folder, or a new folder, runs the whole build and then the full push, whose `--delete` removes what went. When the build changes nothing (an editor's temp file, a save with the same bytes) nothing is pushed.
 - `fs.watch` reports several events per save, so the watcher acts once a path has been quiet for 100 ms.
@@ -113,6 +121,8 @@ push never sends `*.tpl`, `*.yaml`, `.DS_Store`, `Library/Data/bvr/teams/` or `L
 - Third-party files in `src/Scripts/vendor/` are excluded from checking but still loaded, so the globals they define (`CryptoJS`, ...) resolve. `vendor/nr.js` is the owner's own code: `tsconfig.json` lists it in `files`, which overrides the `vendor` exclude, so it is checked like any library file. A vendor `.js` file not in the config's file list counts as third-party.
 - A baseline entry matches on file, error code, message and the trimmed source line. Edits elsewhere in a file keep it valid; editing the offending line does not.
 - The Bun tooling under `scripts/` uses its own strict `scripts/tsconfig.json` and is never baselined.
+
+The actions in `src/Actions/` stay `.js` (decided 2026-12-05); write a new action as `.js` too. Every tool handles a `.ts` action, but typing them buys little: `bun run typecheck` already checks the `.js` actions against the typed classes, and `strict` on all of them found only implicit `any` on local helpers. The language server decides it. Renamed to `.ts`, the actions become scripts in one global scope, so the top-level names they share (`const team`) clash, and a `const draft` in one action retypes the global `draft` for every file. Kept `.js`, an action that calls `require()` is a module to the server, so nothing clashes and its calls still show up in references. A type-only `export type {};` line in each `.ts` action would avoid the clashes, but it tells the checker an action is a module when Drafts runs it as a classic script, and a new action without the line would bring the clashes back. The tests stay `.js` for the same reason ([Testing](testing.md)).
 
 ### Settings sources
 
@@ -161,7 +171,7 @@ In `bun run test:scripts`, loading `TeamFileStore.ts` needs `CloudFS.ts` loaded 
 
 ### Drafts simulator
 
-Phase 3b of the [TypeScript migration](typescript-migration.md). It runs real action files from `src/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Two stages are done: Core, which covers what the Record Attendance flow needs, and Runtime rules, which adds the draft write-back, prompt field values and workspaces. The third, the Flow suite, is under way (below).
+The simulator runs real action files from `src/Actions/` under `bun run test`, standing in for the Drafts globals, and records what Drafts would show in an event log. It does not render anything. Its job, in the owner's words of 2026-12-03, is to make sure nothing obvious breaks when code changes, above all shared code, by showing which workflows a change reaches. It is not meant to catch everything: some Drafts quirks only show up in real runs.
 
 It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run inside a vm context with no file or vm access, and every action run needs a fresh context of its own, so the simulator has to sit on the Bun side. The test runner passes it into each test as the global `DraftsSimulator`, and `bun run drafts` (Interactive mode, below) imports it directly. Its own behavior is tested by the `*.test.ts` files beside it in `bun run test:scripts`, which share scratch actions through `test-kit.ts`.
 

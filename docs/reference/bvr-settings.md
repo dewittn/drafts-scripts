@@ -90,6 +90,8 @@ Tags and template files follow from `id` and `defaultTag`. Each can be overridde
 
 A blank or `null` value in `teams.yaml` keeps the level's default. To switch a default off for one team, write `false`. Only the three templates a team can do without take `false`: `welcomeLetter`, `thingsProject` and `practicePlan`. The team then has none, as if its level named none: Welcome Letter says the team has no welcome letter, Game Day Tasks says it found none, and Create Practice Plan says the team has no practice plan. The settings check (`bun run typecheck`) rejects `false` anywhere else, and in a level file.
 
+Why `false` (owner, 2026-12-06): blanks were only ever a convenience, so that a team with no welcome letter or practice plan would not break, and now that settings are type checked a blank should not override. In YAML a blank and `null` are the same value, so neither can mean "off". An empty string was turned down because it has the same type as a real value, so the check could not tell "off" from a value someone forgot to fill in.
+
 | What | Default | Override |
 |---|---|---|
 | Game report | `bvr/game-report.md` | `templates.gameReport` |

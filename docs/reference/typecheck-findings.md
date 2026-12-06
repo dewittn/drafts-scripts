@@ -1,12 +1,8 @@
 # Type Check Findings
 
-Status: Baseline recorded 2026-10-16, Phase 1 of the TypeScript migration
-Checker: `bun run typecheck` (`scripts/typecheck.ts`), TypeScript 5.9.3, `strict: false` for `.js`, `strict: true` for `.ts`
+The ledger for `scripts/typecheck-baseline.json`. `bun run typecheck` (`scripts/typecheck.ts`) fails only on errors that are not in the baseline, and every entry in the baseline is explained here, grouped by what it most likely means. Update this file in the same change as the baseline: when a fix clears an entry and `bun run typecheck --update-baseline` drops it, remove or reword its row here. How the checker works is in [Build and Tooling](build-tooling.md#type-check).
 
-This is what the first type check of the existing JavaScript found. No source file was
-changed to make the check pass. Every remaining error is recorded in
-`scripts/typecheck-baseline.json` and explained below, grouped by what it most likely
-means. The check fails only on errors that are not in the baseline.
+The checker reads `.js` files with `strict: false` and `.ts` files with `strict: true`. The baseline was first recorded on 2026-10-16, when checking began, and no `// @ts-ignore` comment has been added since. "Error counts" below is the history of how the baseline has shrunk since then.
 
 ## Error counts
 

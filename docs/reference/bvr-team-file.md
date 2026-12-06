@@ -1,8 +1,5 @@
 # BVR Team File
 
-Status: introduced 2026-10-18 on `feature/season-architecture`, step 2 of
-[the season architecture plan](../explanation/season-architecture-plan.md).
-
 Each BVR team has one runtime file holding all of its seasons. It replaced
 `records.json` and `practicePlans.json`, which the Drafts scripts stopped reading
 on 2026-12-05; only the `bvr:migrate` commands below still use them. Drafts
@@ -15,6 +12,19 @@ writes the team file, it lives in iCloud, and it is never in git.
 The folder name comes from `teamFilesDir` in `Library/Data/bvr/settings.yaml.tpl`.
 The Drafts scripts read it through `BVR.teamFilePath()`, and `bvr:migrate`
 reads the same key from the template.
+
+## Why a JSON file per team
+
+Drafts has no database API: `FileManager` reads and writes strings and JSON,
+nothing more. NocoDB was the other option and was turned down, because these
+actions run on the sideline, on the bus and in gyms with bad reception, and a
+second write path would have to be kept consistent. It is worth revisiting
+only for reporting across seasons.
+
+The file is per team, not per season, so starting a season never creates a
+file. A team adds roughly 17 KB a season. If a file ever grows awkward,
+retired seasons can move to an archive file without changing the current
+file's shape.
 
 ## Schema (version 1)
 
@@ -298,7 +308,7 @@ arrays.
   dropped.
 - It refuses an `--out` that is a live data folder, comparing with symlinks
   resolved and case folded, against both the `DRAFTS_DEST` folder and the
-  real iCloud one. To hand data back to
+  real iCloud one, because the migration never rewrites its own inputs. To hand data back to
 `main`, back up, then copy the two files from `--out` into
 `<Drafts>/Library/Data/bvr/`.
 

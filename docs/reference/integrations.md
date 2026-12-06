@@ -76,6 +76,8 @@ NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.ts`, `module
 
 - Unknown fields make NocoDB answer HTTP 422. Before saving, `NocoController` removes fields that are not in the table's `defaultFields`.
 - The v3 API takes a list of `{ id }` objects for delete, but Drafts' `HTTP` sends an array body that NocoDB rejects with 400. `delete()` sends one request per record.
+- When a draft has a NocoDB record but no destination tag, NocoDB is taken as right: `BaseManager.restoreMissingDestination()` asks with the destination picker set to the record's destination, and cancelling changes neither the draft nor NocoDB. The owner's reason (2026-12-06): a tag is easier to lose from a draft than a NocoDB entry is to change.
+- Recent Records never hold two entries for one document. Converting a draft replaces its entry with the new sheet's.
 - Recent Records entries are matched by document ID, not record ID. A document opened from a menu has no database record ID, and older entries keep the ID in `fields.DraftsID` or `fields.UlyssesID` instead of `fields.docID`.
 
 ## Kutt
