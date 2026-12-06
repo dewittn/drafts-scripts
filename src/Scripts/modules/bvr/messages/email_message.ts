@@ -38,6 +38,15 @@ class EmailMessage {
     return this.msgConfig.msgTemplateTag;
   }
 
+  get contactField(): MessageContactField {
+    return "email";
+  }
+
+  addressedTo(recipient: string): EmailMessage {
+    const { ccRecipients: _ccRecipients, ...config } = this.msgConfig;
+    return new EmailMessage({ ...config, recipients: [recipient] });
+  }
+
   compose(names: string[] = []): void {
     const { bodyText, subjectLine } = this.#processTemplateText();
     this.messageText = `${bodyText}${this.#flattenNames(names)}`;

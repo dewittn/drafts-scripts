@@ -457,6 +457,18 @@ practicePlanMarks:
     flag: red
     tags: [test]
     message: Test plan created. It is not in the season record; trash it when done.
+gameReportTest:
+  game:
+    opponent: TEST - do not submit
+    location: Home
+    score: ["2", "1"]
+  mark:
+    flag: red
+    tags: [test]
+  messages:
+    created: Test game made. Its report is not in the season record, and texts and emails go only to you. Trash the report to start a fresh test.
+    noHeadCoach: "{team} has no head coach, so the test sent nothing. Set one in Edit Season or teams.yaml."
+    noContact: "The head coach ({initials}) has no {field} in staff.yaml.tpl, so the test sent nothing."
 weeklySchedule:
   weekMenu:
     menuTitle: Weekly Email

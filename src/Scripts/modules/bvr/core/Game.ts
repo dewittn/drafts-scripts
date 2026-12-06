@@ -530,9 +530,9 @@ class Game {
     this.updateSeasonRecord();
   }
 
-  submitReport(): void {
+  submitReport(target?: GameReportTarget): void {
     if (typeof GameReportSubmission == "undefined") require("modules/bvr/core/GameReportSubmission.js");
-    return new GameReportSubmission(this).submit();
+    return new GameReportSubmission(this, target).submit();
   }
 
   resolveGoogleForms(): GoogleFormSubmission[] {

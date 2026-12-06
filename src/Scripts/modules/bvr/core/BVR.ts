@@ -112,6 +112,10 @@ class BVR {
     return `${this.dirPrefix}${file}`;
   }
 
+  get gameReportTestFile(): string {
+    return `${this.dirPrefix}${this.settings.gameReportTestFile}`;
+  }
+
   teamFilePath(teamID: string): string {
     return `${this.teamFilesDir}${teamID}.json`;
   }

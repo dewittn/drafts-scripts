@@ -1,9 +1,16 @@
 class GameReportSubmission {
   static shortcutName = "Complete Game Day Tasks";
+  static seasonRecord: GameReportTarget = {
+    messages: (game) => game.gameReportMessages(),
+    forms: (game) => game.resolveGoogleForms(),
+    save: (game) => game.updateSeasonRecord(),
+  };
   #game: Game;
+  #target: GameReportTarget;
 
-  constructor(game: Game) {
+  constructor(game: Game, target: GameReportTarget = GameReportSubmission.seasonRecord) {
     this.#game = game;
+    this.#target = target;
   }
 
   get #ui(): UIService<BVRUISections> {
@@ -56,10 +63,10 @@ class GameReportSubmission {
   }
 
   #prepare(steps: GameReportStep[]): { step: GameReportStep; run: () => boolean }[] | undefined {
-    const messages = steps.includes("message") ? this.#game.gameReportMessages() : [];
+    const messages = steps.includes("message") ? this.#target.messages(this.#game) : [];
     if (messages == undefined) return undefined;
 
-    const forms = steps.includes("form") ? this.#game.resolveGoogleForms() : [];
+    const forms = steps.includes("form") ? this.#target.forms(this.#game) : [];
     const everyFormHasLink = forms.length == this.#formCount;
     const runs: Record<GameReportStep, () => boolean> = {
       message: () => Game.sendAll(messages),
@@ -80,6 +87,6 @@ class GameReportSubmission {
 
   #runStep(step: GameReportStep, run: () => boolean): void {
     if (run()) this.#game.finishStep(step);
-    this.#game.updateSeasonRecord();
+    this.#target.save(this.#game);
   }
 }

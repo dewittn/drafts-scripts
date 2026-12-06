@@ -177,6 +177,7 @@ async function push() {
     "--exclude=*.tpl", "--exclude=*.yaml", "--exclude=.DS_Store",
     "--exclude=/Library/Data/bvr/teams/***",
     "--exclude=/Library/Data/bvr/formLinks.json",
+    "--exclude=/Library/Data/bvr/tests/***",
     "--progress", "--delete",
     "Library", destDir,
   ]);

@@ -21,6 +21,7 @@ People are named everywhere by initials from `staff.yaml.tpl`. That is the only 
 | `languageModel` | The model that writes generated text, such as the weekly email's opening. Options are in [External Services](integrations.md#language-models). Remove it to skip generated text |
 | `teamFilesDir` | Folder of the per-team files. `bvr:migrate` reads the same key |
 | `formLinksFile` | The shared per-term form links file (`formLinks.json`) |
+| `gameReportTestFile` | Submit Game Report Test's scratch file of test games, one per team, kept apart from the team files (see [Submit Game Report Test](bvr-team-file.md#submit-game-report-test)) |
 | `coachingDraftID` | The BVR Coaching draft, which holds links to the practice plans. Clean Up Coaching Document and the practice plan actions update it |
 
 ## staff.yaml.tpl
@@ -148,6 +149,7 @@ Prompt text and menus. Most of it reads for itself. These sections carry behavio
 | `deletePracticePlan` | The plan picker (one button per plan is added) and the confirmation, which gets the plan's title added below the message |
 | `practicePlanWeek` | Create Practice Plan's week picker. The first `weekMenu` button is the coming week; any other opens `datePrompt` |
 | `practicePlanMarks` | How a new plan draft is marked. A real plan gets `plan`; Create Practice Plan (Test) gets `test`, so the test draft stands apart from the week's real plan, and shows its message |
+| `gameReportTest` | Submit Game Report Test: `game` is the test game's opponent, location and score (the result is worked out from it), `mark` how its report draft is marked, and `messages` the message shown when a test game is made and the errors for a season with no head coach or a head coach with no cell or email (`{team}`, `{initials}`, `{field}`) |
 | `weeklySchedule.wording` | `{name}` placeholders are filled per event. `{time}` is the practice time (`weeklySchedule.practiceTime` from the level or team, else the calendar's). A game's `{details}` and a No Practice `{reason}` come from the event's notes. `lastWeekGame` words each of last week's recorded games |
 | `weeklySchedule.lastWeekPage` | The pop-up of last week's games, shown after a summary is written |
 | `teamEmail.messages` | Email Team and Clean Team Emails. `{title}`, `{addresses}`, `{initials}` and `{count}` are filled in when the message is shown |

@@ -12,6 +12,7 @@ export const actionRegistry: ActionRegistry = {
   "Game Canceled": { file: "bvr/cancel-game.js" },
   "Record Game Score": { file: "bvr/record-score.js" },
   "Submit Game Report": { file: "bvr/submit-game-report.js" },
+  "Submit Game Report Test": { file: "bvr/submit-game-report-test.js" },
   "Weekly Email": { file: "bvr/create-weekly-schedule.js" },
   "Welcome Letter": { file: "bvr/create-welcome-letter.js" },
   "Clean Up Coaching Document": { file: "bvr/clean-up-coaching-document.js" },

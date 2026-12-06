@@ -1,0 +1,22 @@
+run: Submit Game Report Test
+workspace: BVR
+draft: update Game Report: FU vs TEST - do not submit (10-14-2026)
+file: write /Library/Data/bvr/tests/game-report-test.json
+editor: load Game Report: FU vs TEST - do not submit (10-14-2026)
+editor: activate
+message(info): Test game made. Its report is not in the season record, and texts and emails go only to you. Trash the report to start a fresh test.
+text message: to 555-0100 (sent)
+    body: Fixture US recorded a win at home against TEST - do not submit, with a score of 2 - 1 on 10-14-2026.
+mail: to coach@example.com (sent)
+    subject: FU game report
+    body: Fixture US recorded a win at home against TEST - do not submit, with a score of 2 - 1 on 10-14-2026.
+file: write /Library/Data/bvr/tests/game-report-test.json
+url: https://docs.google.com/forms/d/e/SIM-SCORE-FORM/viewform?usp=pp_url&entry.1004=TEST%20-%20do%20not%20submit&entry.1006=2%20-%201
+prompt: Google Form Submitted
+    message: Has google form has been submitted?
+    buttons: Yes, No
+file: write /Library/Data/bvr/tests/game-report-test.json
+shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return)
+    input: (no text)
+file: write /Library/Data/bvr/tests/game-report-test.json
+script end: Submit Game Report Test

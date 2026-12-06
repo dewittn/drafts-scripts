@@ -295,7 +295,8 @@ class Team {
     game.generateReport();
   }
 
-  submitGameReport(): void {
+  submitGameReport({ test = false }: GameReportOptions = {}): void {
+    if (test) return this.#submitTestGameReport();
     const game = new Game(this.dependencies);
     game.submitReport();
   }
@@ -421,6 +422,11 @@ class Team {
     const roster = rosterID == undefined ? undefined : DraftsRuntime.findDraft(rosterID);
     if (roster == undefined) this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
     return roster;
+  }
+
+  #submitTestGameReport(): void {
+    if (typeof GameReportTest == "undefined") require("modules/bvr/core/GameReportTest.js");
+    new GameReportTest(this.dependencies).submit();
   }
 
   #queueThingsProject(tmplSettings: ConstructorParameters<typeof Template>[0]): boolean {

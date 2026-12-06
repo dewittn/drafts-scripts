@@ -20,6 +20,14 @@ class TextMessage {
     return Object.entries(this.#msgConfig.templateTags);
   }
 
+  get contactField(): MessageContactField {
+    return "cell";
+  }
+
+  addressedTo(recipient: string): TextMessage {
+    return new TextMessage({ ...this.#msgConfig, recipients: [recipient] });
+  }
+
   compose(names?: string[]): void {
     this.messageText = `${this.#processBodyText()}${this.#processNames(names)}`;
   }

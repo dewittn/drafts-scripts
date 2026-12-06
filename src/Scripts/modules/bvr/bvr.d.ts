@@ -13,6 +13,7 @@ interface BVRSettings {
   teamSettingsFile: string;
   teamFilesDir?: string;
   formLinksFile?: string;
+  gameReportTestFile: string;
   staffFile: string;
   formsFile: string;
   levelsDir: string;
@@ -62,6 +63,8 @@ type EmailMessageConfig = EmailMessageSettings & MessageContext;
 type BVRMessage = TextMessage | EmailMessage;
 
 type BuiltMessage = { message: BVRMessage } | { problem: string };
+
+type MessageContactField = Extract<StaffContactField, "cell" | "email">;
 
 interface TeamData {
   id: string;
@@ -308,9 +311,12 @@ interface WeekPrompts {
   datePrompt: MenuPrompt;
 }
 
-interface PracticePlanMark {
+interface DraftMark {
   flag: string;
   tags?: string[];
+}
+
+interface PracticePlanMark extends DraftMark {
   message?: string;
 }
 
@@ -391,6 +397,11 @@ interface BVRUISections {
   practicePlanWeek: WeekPrompts;
   practicePlanTodos: { dialog: MenuPrompt };
   practicePlanMarks: { plan: PracticePlanMark; test: PracticePlanMark & { message: string } };
+  gameReportTest: {
+    game: Required<Pick<GameRecord, "opponent" | "location" | "score">>;
+    mark: DraftMark;
+    messages: Record<"created" | "noHeadCoach" | "noContact", string>;
+  };
   weeklySchedule: WeekPrompts & {
     lastWeekPage: { menuTitle: string };
     wording: Record<string, string>;
@@ -479,6 +490,21 @@ interface GameRecord {
 type GameReportStep = "message" | "form" | "shortcut";
 
 type GameReportSteps = Record<GameReportStep, boolean>;
+
+interface GameReportTarget {
+  messages(game: Game): BVRMessage[] | undefined;
+  forms(game: Game): GoogleFormSubmission[];
+  save(game: Game): void;
+}
+
+type GameReportOptions = { test?: boolean };
+
+interface TestGameFileData {
+  schemaVersion: number;
+  games: Record<string, GameRecord>;
+}
+
+type TestGameFile = DataFile & TestGameFileData;
 
 interface GameData extends Omit<GameRecord, "date"> {
   date: Date;

@@ -115,6 +115,16 @@ Edit Game offers to re-send the texts only when the message step has finished, a
 reopen the forms only when the form step has. An unfinished step goes out with the new
 score on the next Submit Game Report.
 
+## Submit Game Report Test
+
+Submit Game Report Test (`submit-game-report-test.js`) runs the real Submit Game Report steps on a test game, so a change can be tried in Drafts without a real game. `GameReportSubmission` takes a `GameReportTarget` that says where the messages go, which forms open and where the game is saved. Submit Game Report uses `GameReportSubmission.seasonRecord` (the season's recipients, the team file and the season record draft). The test uses `GameReportTest`, which changes three things:
+
+- The game lives in its own file, `gameReportTestFile` in `settings.yaml.tpl` (`<Drafts>/Library/Data/bvr/tests/game-report-test.json`), keyed by team ID and read and written through `DataFile` like a team file. It is never written to the team file, the season record or the season record draft. push leaves `Library/Data/bvr/tests/` alone, as it does the team files.
+- Every message is built as usual, then sent only to the season's head coach: a text to the coach's cell, an email to the coach's email, with no CC. A head coach without the cell or email a message needs, or a season with no head coach, stops the run with one error before anything is sent.
+- Forms open prefilled for review, never submitted directly, even for a form with `postData: true`. The opponent reads "TEST - do not submit".
+
+The shortcut runs as usual. A run reuses the team's test game while its report draft exists and is not in the trash, so its steps carry over between runs like a real game's. Otherwise it makes a new one: today's game, recorded, with the opponent, location and score in `ui.yaml` (`gameReportTest.game`) and no step finished. Its report comes from the team's game report template, is flagged and tagged as test data (`gameReportTest.mark`), archived and opened, and one message says that trashing the report starts a fresh test.
+
 ## Season IDs
 
 A season ID is an explicit string, decoupled from the calendar year.
