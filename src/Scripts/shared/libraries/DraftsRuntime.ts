@@ -2,8 +2,12 @@ class DraftsRuntime {
   static #stoppedBy: string | undefined;
 
   static findDraft(uuid: string): Draft {
-    if (typeof draft != "undefined" && draft.uuid == uuid) return draft;
+    if (DraftsRuntime.isOpenDraft(uuid)) return draft;
     return Draft.find(uuid);
+  }
+
+  static isOpenDraft(uuid: string | undefined): boolean {
+    return typeof draft != "undefined" && uuid != undefined && draft.uuid == uuid;
   }
 
   static loadWorkspace(name: string, shownAs: string = name): boolean {

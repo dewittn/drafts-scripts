@@ -32,9 +32,9 @@ const target = DraftsRuntime.findDraft(targetID); // draft when draft.uuid == ta
 
 Found on the Record Attendance action (PR #5, 2026-10-10).
 
-The same applies wherever a script changes the draft it was run on: Record Attendance, Clean Up Coaching Document, Send To-do's to things, QueryLetter when the agent list is the open draft, the season record draft in `Season` (Record Score, Edit Game), the game report in `GameEditor`, Delete Practice Plan and the unflagging of last week's plan in `PracticePlan`, and `DraftsDocument` in the Content Pipeline. When the draft is also loaded in the editor (Record Attendance pins it), keep the editor buffer and the draft object in agreement.
+The same applies wherever a script changes the draft it was run on: Record Attendance, Clean Up Coaching Document, Send To-do's to things, QueryLetter when the agent list is the open draft, the season record draft in `Season` (Record Score, Edit Game), the game report in `GameEditor`, Submit Game Report Test trashing its report when run from it, Delete Practice Plan and the unflagging of last week's plan in `PracticePlan`, and `DraftsDocument` in the Content Pipeline. When the draft is also loaded in the editor (Record Attendance pins it), keep the editor buffer and the draft object in agreement.
 
-A draft that a script opens in the editor gets the same treatment. Create Practice Plan flags, tags and saves the new draft before it opens it. If the draft were marked after opening, the editor would write its unmarked copy back over the flag.
+A draft that a script opens in the editor gets the same treatment. Create Practice Plan flags, tags and saves the new draft before it opens it. If the draft were marked after opening, the editor would write its unmarked copy back over the flag. Submit Game Report Test likewise trashes a new test report before it opens it.
 
 ## Drafts API return values
 

@@ -2,9 +2,6 @@ run: Submit Game Report Test
 workspace: BVR
 draft: update Game Report: FU vs TEST - do not submit (10-14-2026)
 file: write /Library/Data/bvr/tests/game-report-test.json
-editor: load Game Report: FU vs TEST - do not submit (10-14-2026)
-editor: activate
-message(info): Test game made. Its report is not in the season record, and texts and emails go only to you. Trash the report to start a fresh test.
 text message: to 555-0100 (sent)
     body: Fixture US recorded a win at home against TEST - do not submit, with a score of 2 - 1 on 10-14-2026.
 mail: to coach@example.com (sent)
@@ -19,4 +16,14 @@ file: write /Library/Data/bvr/tests/game-report-test.json
 shortcut: Complete Game Day Tasks (success; the script waits for Shortcuts to return)
     input: (no text)
 file: write /Library/Data/bvr/tests/game-report-test.json
+draft: update Game Report: FU vs TEST - do not submit (10-14-2026)
+editor: load Game Report: FU vs TEST - do not submit (10-14-2026)
+editor: activate
+prompt: Game Report Test
+    message: New test game. It is not in the season record, and texts and emails go only to you.
+             Messages: sent
+             Google Form: answered Yes
+             Complete Game Day Tasks: ran
+             The report is now in the trash. Run the test again from it to continue, or from any other draft to start over.
+    buttons: Done
 script end: Submit Game Report Test

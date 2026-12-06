@@ -14,7 +14,7 @@ The owner cannot run it before the game on Friday 2026-12-11. He tests it at tha
 - When he confirms it works, promote main and remove this section.
 - If he reports a bug, fix it as a 🐛 commit and keep the hold.
 
-He can run the checklist any time with **Submit Game Report Test** (added 2026-12-06), which runs the same steps on a test game kept outside the team file, with messages going only to the head coach. If it passes, main can be promoted without waiting for the game; the game is then the first real run.
+He can run the checklist any time with **Submit Game Report Test** (added 2026-12-06), which runs the same steps on a test game kept outside the team file, with messages going only to the head coach. Each run ends with a summary and its test report in the trash and open; "run the action again" below means again from that trashed report, and a run from any other draft starts a fresh test game. If it passes, main can be promoted without waiting for the game; the game is then the first real run.
 
 His checklist, on a recorded game's report (or the test game):
 

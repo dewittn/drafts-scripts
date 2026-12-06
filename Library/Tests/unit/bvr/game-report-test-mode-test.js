@@ -25,12 +25,13 @@ class TaggingTemplate extends RecordingTemplate {
   }
 }
 
-function testSetup({ headCoach = "HC", people = { HC: coach }, saved = {}, drafts = {} } = {}) {
+function testSetup({ headCoach = "HC", people = { HC: coach }, saved = {}, drafts = {}, openDraft = fakeDraft("OPEN-DRAFT", "") } = {}) {
   RecordingTemplate.made = [];
   /** @type {any} */ (globalThis).Template = TaggingTemplate;
   const ui = mockBVRUI();
   const team = bvrTeam("fixture-us", {
     ui,
+    openDraft,
     bvr: { settings: { headCoach }, staff: new Staff(people), formatDateMDY: () => "10-14-2026", gameReportTestFile: "unused" },
   });
   const file = savable({ schemaVersion: 1, games: saved });
@@ -89,35 +90,40 @@ test.assertEqual(setup.file.saves, 1, "the test file is saved");
 test.assertDeepEqual(setup.file.games["fixture-us"]?.submittedSteps, { message: true, form: false, shortcut: false }, "with the game's steps, under the team");
 test.assertEqual(setup.team.season.store.season?.games.length, 0, "the season record gets nothing");
 
-test.section("the test game is reused while its report is kept");
+test.section("which test game a run uses");
 
-const savedGame = { opponent: "TEST - do not submit", date: "2026-10-13T00:00:00.000Z", draftID: "KEPT", recorded: true, submittedSteps: { message: true, form: false, shortcut: true } };
+const stepsOf = (message, form, shortcut) => ({ message, form, shortcut });
+const savedGame = { opponent: "TEST - do not submit", date: "2026-10-13T00:00:00.000Z", draftID: "KEPT", recorded: true, submittedSteps: stepsOf(true, false, true) };
+const reportDraft = () => fakeDraft("KEPT", "# Game Report", ["test"]);
+
+setup = testSetup({ saved: { "fixture-us": savedGame }, openDraft: Object.assign(reportDraft(), { isTrashed: true }) });
+let found = setup.gameTest.continuedGame();
+test.assertDeepEqual([found?.draftID, found?.submittedSteps.form, RecordingTemplate.made.length], ["KEPT", false, 0], "a run from the trashed test report continues its game and its steps, and makes nothing");
+
+setup = testSetup({ saved: { "fixture-us": savedGame }, openDraft: Object.assign(reportDraft(), { isTrashed: false }) });
+test.assertEqual(setup.gameTest.continuedGame()?.draftID, "KEPT", "and so does a run from the report before it is trashed");
 
 setup = testSetup({ saved: { "fixture-us": savedGame }, drafts: { KEPT: { isTrashed: false } } });
-let found = setup.gameTest.findOrCreateGame();
-test.assertDeepEqual([found?.draftID, found?.submittedSteps.form, RecordingTemplate.made.length], ["KEPT", false, 0], "a kept report reuses its game and its steps, and makes nothing");
+test.assertEqual(setup.gameTest.continuedGame(), undefined, "a run from any other draft does not continue it, even while the report is kept");
 
-setup = testSetup({ saved: { "fixture-us": savedGame } });
-found = setup.gameTest.findOrCreateGame();
-test.assertEqual(found?.draftID, "NEW-1", "a report that is gone (emptied from the trash) makes a fresh game");
-
-setup = testSetup({ saved: { "other-team": savedGame }, drafts: { KEPT: { isTrashed: false } } });
-found = setup.gameTest.findOrCreateGame();
-test.assertEqual(found?.draftID, "NEW-1", "another team's test game is not used");
-test.assertDeepEqual(Object.keys(setup.file.games), ["other-team", "fixture-us"], "and is kept beside the new one");
+setup = testSetup({ saved: { "other-team": savedGame }, openDraft: reportDraft() });
+test.assertEqual(setup.gameTest.continuedGame(), undefined, "nor does another team's test game");
 
 test.section("a fresh test game");
 
+setup = testSetup({ saved: { "fixture-us": savedGame, "other-team": savedGame } });
+found = setup.gameTest.createGame();
 const made = RecordingTemplate.made[0];
 test.assertDeepEqual(
-  [found?.opponent, found?.location, found?.score, found?.result, found?.recorded, found?.submitted, found?.formattedDate],
-  ["TEST - do not submit", "Home", ["2", "1"], "Win", true, false, "10-14-2026"],
+  [found?.opponent, found?.location, found?.score, found?.result, found?.recorded, found?.submitted, found?.formattedDate, found?.draftID],
+  ["TEST - do not submit", "Home", ["2", "1"], "Win", true, false, "10-14-2026", "NEW-1"],
   "is today's recorded game against the test opponent, with no step finished",
 );
 test.assertEqual(made.settings.templateFile, "bvr/game-report.md", "its report comes from the team's game report template");
 test.assertDeepEqual([/** @type {any} */ (made.draft)?.tags, made.flaggedWith], [["test"], "red"], "marked as test data");
-test.assertDeepEqual(made.steps, ["flag", "archive", "save", "activate"], "and marked and saved before it is opened");
-test.assertDeepEqual(setup.ui.allMessages, [["info", wording.created]], "with the one message saying how to reset it");
+test.assertDeepEqual(made.steps, ["flag", "archive", "save"], "marked and saved, and not opened until the run has trashed it");
+test.assertDeepEqual([setup.file.games["fixture-us"]?.draftID, setup.file.games["other-team"]?.draftID], ["NEW-1", "KEPT"], "it replaces the team's saved test game, and leaves another team's");
+test.assertDeepEqual(setup.ui.allMessages, [], "with nothing shown");
 
 /** @type {any} */ (globalThis).Template = class extends TaggingTemplate {
   constructor(settings) {
@@ -126,7 +132,45 @@ test.assertDeepEqual(setup.ui.allMessages, [["info", wording.created]], "with th
   }
 };
 setup.gameTest.store = new TestGameStore(savable({ schemaVersion: 1, games: {} }));
-test.assertEqual(setup.gameTest.findOrCreateGame(), undefined, "a missing report template makes no game");
+test.assertEqual(setup.gameTest.createGame(), undefined, "a missing report template makes no game");
+
+test.section("the summary");
+
+const summaryWording = loadRepoYAML("bvr/ui.yaml").gameReportTest.summary;
+const summaryOf = (run) => GameReportTest.summary(summaryWording, { isNew: false, stepRan: true, ...run }).split("\n");
+const none = stepsOf(false, false, false);
+const all = stepsOf(true, true, true);
+
+test.assertDeepEqual(
+  summaryOf({ isNew: true, before: none, after: all }),
+  [summaryWording.newGame, "Messages: sent", "Google Form: answered Yes", "Complete Game Day Tasks: ran", summaryWording.next],
+  "a fresh game that runs every step lists each outcome",
+);
+test.assertDeepEqual(
+  summaryOf({ isNew: true, before: none, after: none }),
+  [summaryWording.newGame, "Messages: not sent", "Google Form: answered No or not opened", "Complete Game Day Tasks: did not run", summaryWording.next],
+  "and says which did not finish",
+);
+test.assertDeepEqual(
+  summaryOf({ before: stepsOf(false, true, true), after: all }),
+  [summaryWording.continuedGame, "Done before this run: Google Form, Complete Game Day Tasks.", "Messages: sent", summaryWording.next],
+  "a continued game names the steps done before and lists only the steps this run did",
+);
+test.assertDeepEqual(
+  summaryOf({ before: all, after: all }),
+  [summaryWording.continuedGame, "Done before this run: messages, Google Form, Complete Game Day Tasks.", summaryWording.repeated, summaryWording.next],
+  "a fully submitted game says only the checked steps ran again",
+);
+test.assertDeepEqual(
+  summaryOf({ before: all, after: all, stepRan: false }),
+  [summaryWording.continuedGame, "Done before this run: messages, Google Form, Complete Game Day Tasks.", summaryWording.stopped, summaryWording.next],
+  "a cancelled Game Already Submitted prompt says nothing ran",
+);
+test.assertDeepEqual(
+  summaryOf({ isNew: true, before: none, after: none, stepRan: false }),
+  [summaryWording.newGame, summaryWording.stopped, summaryWording.next],
+  "and so does a run stopped by an error, without repeating it",
+);
 
 test.section("the test file");
 

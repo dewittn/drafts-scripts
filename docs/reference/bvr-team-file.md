@@ -123,7 +123,16 @@ Submit Game Report Test (`submit-game-report-test.js`) runs the real Submit Game
 - Every message is built as usual, then sent only to the season's head coach: a text to the coach's cell, an email to the coach's email, with no CC. A head coach without the cell or email a message needs, or a season with no head coach, stops the run with one error before anything is sent.
 - Forms open prefilled for review, never submitted directly, even for a form with `postData: true`. The opponent reads "TEST - do not submit".
 
-The shortcut runs as usual. A run reuses the team's test game while its report draft exists and is not in the trash, so its steps carry over between runs like a real game's. Otherwise it makes a new one: today's game, recorded, with the opponent, location and score in `ui.yaml` (`gameReportTest.game`) and no step finished. Its report comes from the team's game report template, is flagged and tagged as test data (`gameReportTest.mark`), archived and opened, and one message says that trashing the report starts a fresh test.
+The shortcut runs as usual.
+
+Which test game a run uses depends on the draft it is run from. Run from the team's saved test report, in the trash or not, it continues that game, so its steps carry over like a real game's. Run from any other draft, it makes a new one and replaces the team's saved test game: today's game, recorded, with the opponent, location and score in `ui.yaml` (`gameReportTest.game`) and no step finished. Its report comes from the team's game report template, and is flagged and tagged as test data (`gameReportTest.mark`), archived and saved, but not opened yet.
+
+Every run that gets as far as a test game ends the same way, even when it stopped before any step ran:
+
+1. The report goes to the trash, then opens in the editor. When the run started from the report, it is the global `draft`, so it is trashed through that object and is already open. A new report is trashed before it is opened, never after, so the editor has no untrashed copy to write back (see [Drafts Runtime Behavior](drafts-runtime.md)).
+2. One dialog (`gameReportTest.summary`) sums up the run. It says whether the game is new or continued, names the steps done before this run, and gives the outcome of each step this run did, read from the game's steps before and after: messages sent or not, the form answered Yes or not, the shortcut ran or not. A fully submitted game only says the checked steps ran again, because a finished step stays finished. A run that stopped before any step ran (a cancelled prompt, or an error already shown) says so. The dialog ends by saying the report is in the trash: run the test again from it to continue, or from any other draft to start over.
+
+`GameReportTest` knows a step ran because `GameReportSubmission` calls the target's `save()` after each one. Nothing in the production path changed for the summary.
 
 ## Season IDs
 

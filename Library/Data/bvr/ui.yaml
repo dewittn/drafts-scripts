@@ -465,8 +465,28 @@ gameReportTest:
   mark:
     flag: red
     tags: [test]
+  summary:
+    menuTitle: Game Report Test
+    newGame: New test game. It is not in the season record, and texts and emails go only to you.
+    continuedGame: Continued the test game from its report.
+    doneBefore: "Done before this run: {steps}."
+    stopped: Stopped before any step ran. A prompt was cancelled or an error was shown.
+    repeated: Every step was already done, so only the steps you checked ran again.
+    next: The report is now in the trash. Run the test again from it to continue, or from any other draft to start over.
+    steps:
+      message:
+        name: messages
+        done: "Messages: sent"
+        notDone: "Messages: not sent"
+      form:
+        name: Google Form
+        done: "Google Form: answered Yes"
+        notDone: "Google Form: answered No or not opened"
+      shortcut:
+        name: Complete Game Day Tasks
+        done: "Complete Game Day Tasks: ran"
+        notDone: "Complete Game Day Tasks: did not run"
   messages:
-    created: Test game made. Its report is not in the season record, and texts and emails go only to you. Trash the report to start a fresh test.
     noHeadCoach: "{team} has no head coach, so the test sent nothing. Set one in Edit Season or teams.yaml."
     noContact: "The head coach ({initials}) has no {field} in staff.yaml.tpl, so the test sent nothing."
 weeklySchedule:

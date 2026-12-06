@@ -4,6 +4,7 @@ if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.
 class GameReportTest implements GameReportTarget {
   #dependencies: BVRDependencies;
   #store: TestGameStore | undefined;
+  #stepRan = false;
 
   constructor(dependencies: BVRDependencies) {
     this.#dependencies = dependencies;
@@ -37,17 +38,42 @@ class GameReportTest implements GameReportTarget {
   submit(): void {
     if (!this.#team.season.ensureCurrentSeason()) return;
 
-    const game = this.findOrCreateGame();
+    const continued = this.continuedGame();
+    const game = continued ?? this.createGame();
     if (game == undefined) return;
+
+    const before = game.submittedSteps;
     game.submitReport(this);
+    this.#trashAndOpenReport(game.draftID);
+
+    const run = { isNew: continued == undefined, before, after: game.submittedSteps, stepRan: this.#stepRan };
+    const { summary } = this.#wording;
+    this.#ui.showPages([{ menuTitle: summary.menuTitle, menuMessage: GameReportTest.summary(summary, run) }]);
   }
 
-  findOrCreateGame(): Game | undefined {
+  continuedGame(): Game | undefined {
     const saved = this.store.game(this.#team.id);
-    if (saved != undefined && GameReportTest.#reportIsKept(saved.draftID)) {
-      return Game.fromJSON(this.#dependencies, saved);
-    }
-    return this.#createGame();
+    if (saved == undefined || !DraftsRuntime.isOpenDraft(saved.draftID)) return undefined;
+    return Game.fromJSON(this.#dependencies, saved);
+  }
+
+  createGame(): Game | undefined {
+    const { game: setup, mark } = this.#wording;
+    const today = new Date();
+    const game = Game.fromJSON(this.#dependencies, {
+      ...setup,
+      date: today,
+      formattedDate: this.#bvr.formatDateMDY(today),
+      result: Game.winLoseOrDraw(setup.score),
+      recorded: true,
+    });
+
+    const report = this.#markedReport(game, mark);
+    if (report == undefined) return undefined;
+
+    game.draftID = report.draftID;
+    this.#saveGame(game);
+    return game;
   }
 
   messages(game: Game): BVRMessage[] | undefined {
@@ -66,33 +92,42 @@ class GameReportTest implements GameReportTarget {
   }
 
   save(game: Game): void {
+    this.#stepRan = true;
+    this.#saveGame(game);
+  }
+
+  static summary(wording: GameReportTestSummary, run: GameReportTestRun): string {
+    const doneBefore = Game.reportSteps.filter((step) => run.before[step]);
+    const doneLine = BVRUtilities.fill(wording.doneBefore, { steps: doneBefore.map((step) => wording.steps[step].name).join(", ") });
+    return [
+      run.isNew ? wording.newGame : wording.continuedGame,
+      ...(doneBefore.length == 0 ? [] : [doneLine]),
+      ...GameReportTest.#outcomes(wording, run),
+      wording.next,
+    ].join("\n");
+  }
+
+  static #outcomes(wording: GameReportTestSummary, { before, after, stepRan }: GameReportTestRun): string[] {
+    if (!stepRan) return [wording.stopped];
+
+    const ranNow = Game.reportSteps.filter((step) => !before[step]);
+    if (ranNow.length == 0) return [wording.repeated];
+    return ranNow.map((step) => wording.steps[step][after[step] ? "done" : "notDone"]);
+  }
+
+  #saveGame(game: Game): void {
     this.store.saveGame(this.#team.id, game.toJSON());
   }
 
-  static #reportIsKept(draftID: string | undefined): boolean {
-    const report = draftID == undefined ? undefined : Draft.find(draftID);
-    return report != undefined && !report.isTrashed;
-  }
+  #trashAndOpenReport(draftID: string | undefined): void {
+    const report = draftID == undefined ? undefined : DraftsRuntime.findDraft(draftID);
+    if (report == undefined) return;
 
-  #createGame(): Game | undefined {
-    const { game: setup, mark, messages } = this.#wording;
-    const today = new Date();
-    const game = Game.fromJSON(this.#dependencies, {
-      ...setup,
-      date: today,
-      formattedDate: this.#bvr.formatDateMDY(today),
-      result: Game.winLoseOrDraw(setup.score),
-      recorded: true,
-    });
-
-    const report = this.#markedReport(game, mark);
-    if (report == undefined) return undefined;
-
-    game.draftID = report.draftID;
-    this.save(game);
-    report.activate();
-    this.#ui.displayAppMessage("info", messages.created);
-    return game;
+    report.isTrashed = true;
+    report.update();
+    if (DraftsRuntime.isOpenDraft(draftID)) return;
+    editor.load(report);
+    editor.activate();
   }
 
   #markedReport(game: Game, { flag, tags = [] }: DraftMark): Template | undefined {

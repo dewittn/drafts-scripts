@@ -400,7 +400,8 @@ interface BVRUISections {
   gameReportTest: {
     game: Required<Pick<GameRecord, "opponent" | "location" | "score">>;
     mark: DraftMark;
-    messages: Record<"created" | "noHeadCoach" | "noContact", string>;
+    summary: GameReportTestSummary;
+    messages: Record<"noHeadCoach" | "noContact", string>;
   };
   weeklySchedule: WeekPrompts & {
     lastWeekPage: { menuTitle: string };
@@ -498,6 +499,17 @@ interface GameReportTarget {
 }
 
 type GameReportOptions = { test?: boolean };
+
+type GameReportTestSummary = Record<"menuTitle" | "newGame" | "continuedGame" | "doneBefore" | "stopped" | "repeated" | "next", string> & {
+  steps: Record<GameReportStep, Record<"name" | "done" | "notDone", string>>;
+};
+
+interface GameReportTestRun {
+  isNew: boolean;
+  before: GameReportSteps;
+  after: GameReportSteps;
+  stepRan: boolean;
+}
 
 interface TestGameFileData {
   schemaVersion: number;
