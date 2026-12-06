@@ -354,9 +354,8 @@ flow's reply are right. The numbers above are kept so they match the session rep
   built. The fixtures in `Library/Tests/fixtures/` are `.ts` and the test files stay `.js`
   (renamed, they share one global scope: 396 redeclaration errors and no references from
   production into tests). The spelling sweep ran under the new rule in `drafts-change-workflow`.
-  The owner renamed six misspelled Drafts names; seven more are his to rename or delete
-  (Journal Choser, Convert Makdown, Archived Scrpits, DayOne: Inspirasion, Ulysses Document
-  Lifcycle, Auible Scrapper, Pensives), none named in code. The Phase 7 boxes about a
+  The owner renamed the misspelled Drafts names the sweep and the audit listed and removed the
+  already broken ones, all on 2026-12-06; none was named in code. The Phase 7 boxes about a
   Drafts-side test runner, the Drafts MCP server and mock interfaces are overtaken: no test
   needs Drafts, the Eval Draft probe covers runtime checks, and the typed fakes exist.
 - **Next:** `docs/plans/docs-restructure.md`, which harvests this file and removes it.
