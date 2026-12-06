@@ -277,11 +277,14 @@ pushed.
    in fact a `null` used to clear the default. No team has a `null` override today. Default:
    keep the change. Revert that one commit if you want `null` to clear.
 
-9. **Two Convert Draft findings** (`bug-backlog.md`, found by the flow): the old entry stays in
-   recent records after a conversion, and a draft with a record but no destination tag gets a
-   message with the destination blank. Default: fix both, each with a test; the second becomes
-   an error naming the document.
-
+9. **Convert Draft findings: answered 2026-12-06, not built yet.** Recent records must never
+   hold two entries for one record, so converting replaces the draft's entry with the sheet's;
+   the owner believes the duplicate is a bug introduced along the way, so look for where it came
+   in. When a draft has a NocoDB record but no destination tag, NocoDB is assumed right, and the
+   owner is asked: a prompt saying the destination is missing, with a picker pre-set to the
+   record's destination. Confirming carries on with the conversion. Cancelling stops it and
+   changes neither the draft nor NocoDB. The reason: a tag is easier to lose from a draft than a
+   NocoDB entry is to change.
 10. **Submit Game Report: answered 2026-12-06, not built yet.** Submitting is three steps, each
    with its own state: the message, the form and the shortcut. The game remembers which have
    finished and counts as submitted only when all three have. A cancelled message, or No to

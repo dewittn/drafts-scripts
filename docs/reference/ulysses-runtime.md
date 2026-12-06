@@ -2,7 +2,7 @@
 
 How Ulysses answers the x-callback-url calls these scripts make. The first section holds what was verified in the app. The second is a reference to the API, written from an archived copy of Ulysses' own documentation.
 
-Ulysses no longer supports the x-callback-url API officially. It still works (2026-12-06), but the documentation is gone from the Ulysses website. An archive is at <https://github.com/softwarehistorysociety/UlyssesX-Callback-URL> (`x-callback.md`, last changed 2022-10-14, written for Ulysses 2.8 and later). Read it there for the original wording; it is not copied here because it is Ulysses' text and this repo is public.
+Ulysses no longer supports the x-callback-url API officially. It still works (2026-12-06), but the documentation is gone from the Ulysses website. An archive is at <https://github.com/softwarehistorysociety/UlyssesX-Callback-URL> (`x-callback.md`, last changed 2022-10-14, written for Ulysses 2.8 and later). Read it there for the original wording; it is not copied here because it is Ulysses' text and this repo is public. The owner keeps a clone beside this repo, at `../UlyssesX-Callback-URL`, in case the archive goes too (cloned 2026-12-06).
 
 All calls go through `src/Scripts/shared/libraries/ulysses-v2.ts`.
 
