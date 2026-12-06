@@ -238,10 +238,11 @@ Three limits to keep in view:
 None of these blocks test audit round 7. Each has a default; the owner can say "defaults" to take
 them all.
 
-**To the session that resumes this work:** do not stop to ask these first. Carry on with round 7,
-and when you finish or run out of work that needs no input, end your report with this list,
-each question in one line with its default, plus any new ones the work raised. Add new questions
-here as they come up, and remove each one once the owner has answered and the answer is acted on.
+**To the session that resumes this work:** do not stop to ask these first. Carry on with work
+that needs no input, and when you finish or run out of it, go through what is open with the
+`review-decisions` skill: say how many decisions are waiting and take them one at a time. Do
+not end a report with the list. Add new questions here as they come up, and replace each with
+its answer once the owner has given one, until it is built.
 Also check `git status -sb` at the start: commits from 2026-12-05 may still be waiting to be
 pushed.
 
@@ -267,9 +268,12 @@ pushed.
    per destination for the slug, and whether the shown title keeps it becomes its own optional
    setting. Assumed, not asked: the Title saved in NocoDB follows the shown title, as it does
    today.
-4. **The actions audit's eight questions** (`actions-audit.md`, section 8), each with its own
-   default. The one that unlocks the rest is question 7: build the read-only action-log probe,
-   since the export holds no usage data.
+4. **The actions audit** (`actions-audit.md`, section 8). The action-log probe ran on 2026-12-06
+   and its counts are joined to the audit (section 9, raw data in
+   `actions-usage-2026-12-06.json`). Six items are settled by the data and wait only to be done
+   in Drafts, by the owner or with them. Four still need the owner's choice, listed in the
+   audit's section 8(b): Beta Scripts, Action Scripting, the cloud-service actions in Other
+   Servies, and the log level of Record Attendance and Morning Pages.
 7. **A blank override in `teams.yaml`: answered 2026-12-06.** The change stays: a blank keeps
    the level's default. The owner used blanks for convenience, so a team with no welcome letter
    or practice plan would not break, and now that settings are type checked a blank should not

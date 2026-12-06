@@ -101,6 +101,17 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 
 Menu actions such as the BVR Action Menu and Insert MD Characters read `actionList`, the action names in menu order. It is not in the repo: it is defined in the action's Script step in Drafts, before the `require` line. `ActionMenu` leaves out a name with no matching action and warns, so one renamed action does not break the menu. List tools works the same way with older code: its Script step lists `Markdown List`, `Markdown Numbered`, `Markdown Task` and `Sort List`, then calls `actionMenu()` in `vendor/nr.js`, which nothing in the repo calls.
 
+## Action logs
+
+Verified 2026-12-06 on the Mac with Eval Draft probes over every draft (131 kept, 140 in the trash, 2,233 log entries).
+
+- `draft.actionLogs` holds one entry for each action run on that draft, with the action, the outcome (`completed`, `failed`, `cancelled`), the day and the device. An entry whose action has been deleted has `action` undefined.
+- Logs sync between devices. Runs made on the iPhone and iPad appear on the Mac.
+- A log goes when its draft is emptied from the trash, so counts from the logs are a floor. A run in the log shows an action is used; none does not show it is unused.
+- Reading entries is slow enough to plan for. With each entry's `log` text read, ten busy drafts (620 entries) took 21 seconds. Without it, all 2,233 entries took 14 seconds. `Draft.query()` over every draft took half a second.
+- `Action.recent()` returned nine actions.
+- While a long Eval Draft run is going, the Drafts MCP server can answer "Draft not found" for a draft that exists, and a second Eval Draft waits behind the first. Wait for the first to finish before reading or running anything else.
+
 ## Shortcuts
 
 Verified 2026-12-06 on the Mac with an Eval Draft probe that ran the owner's "Complete Game Day Tasks" shortcut twice.

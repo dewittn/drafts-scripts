@@ -1,10 +1,10 @@
 # Actions Audit
 
-Which Drafts actions exist, which run code from this repo, which are broken, and what evidence there is of use. It is written for the owner, who decides what gets deleted or archived. Nothing in the repo or in Drafts was changed to make it; this page is the only file it adds.
+Which Drafts actions exist, which run code from this repo, which are broken, and what evidence there is of use. It is written for the owner, who decides what gets deleted or archived. Nothing in the repo or in Drafts was changed to make it. It adds this page and the run counts in `actions-usage-2026-12-06.json` beside it; the probe that produced them ran in a scratch draft that was trashed afterwards.
 
-**What it ran against.** The Drafts action backup in `~/Downloads/2026-12-03-16-41-30/`: 27 `.draftsActionGroup` files (188K), one per action group, exported from Drafts on 2026-12-03 at 16:41. The repo at `55e54dc` (2026-12-05). That commit is test-audit round 1, which landed during this audit and deleted four test files that Drafts actions still require (section 6). **The backup sits in Downloads and is not durable.** This page is the lasting record of what it held. To repeat the audit, export the action groups from Drafts again.
+**What it ran against.** The Drafts action backup in `~/Downloads/2026-12-03-16-41-30/`: 27 `.draftsActionGroup` files (188K), one per action group, exported from Drafts on 2026-12-03 at 16:41. The repo at `55e54dc` (2026-12-05). That commit is test-audit round 1, which landed during this audit and deleted four test files that Drafts actions still require (section 6). **The backup sits in Downloads and is not durable.** This page is the lasting record of what it held. To repeat the audit, export the action groups from Drafts again. Run counts come from Drafts' action logs, read on 2026-12-06 (section 9).
 
-**How it was done.** Each `.draftsActionGroup` file is zlib-compressed JSON. Throwaway Bun scripts inflated the files, listed every action and its steps, pulled each `require()` out of the Script steps, resolved it against `Library/Scripts/` the way Drafts does (`../Actions/x.js` maps to `src/Actions/x.js`, anything else to `src/Scripts/`, `.js` falling back to the `.ts` source), and checked the result against `git ls-tree HEAD`. Git history was followed through renames for each missing path. Scripts were scanned for credentials, email addresses and phone numbers, and the hits were read with their values masked. No Drafts action was run and Drafts' own data store was not read.
+**How it was done.** Each `.draftsActionGroup` file is zlib-compressed JSON. Throwaway Bun scripts inflated the files, listed every action and its steps, pulled each `require()` out of the Script steps, resolved it against `Library/Scripts/` the way Drafts does (`../Actions/x.js` maps to `src/Actions/x.js`, anything else to `src/Scripts/`, `.js` falling back to the `.ts` source), and checked the result against `git ls-tree HEAD`. Git history was followed through renames for each missing path. Scripts were scanned for credentials, email addresses and phone numbers, and the hits were read with their values masked. No Drafts action was run and Drafts' own data store was not read. The usage figures came later, from one read-only script run through Eval Draft (section 9).
 
 **Classes.** Every action that is not a separator gets one:
 
@@ -55,13 +55,14 @@ Of the 81 class-a actions, 76 require one file each under `src/Actions` (76 of t
 **Headline findings.**
 
 - **341 actions in 27 groups, plus 34 separators.** 81 run repo code, 105 carry their own script (about 2,950 non-blank lines), 118 have no script step, 4 mix the two, and 33 require a path that no longer exists.
-- **The export holds no usage data.** No action has a created, modified or last-run date, a run count or a log. Only groups carry dates. What can be shown today is indirect: 20 keyboard shortcuts, membership in menus and Include Action wrappers, names that code queues, flows that run the code, and git history. Drafts' scripting API does have per-draft action logs (`draft.actionLogs`, with `executedAt`, the action, device and status) and `Action.recent()`, so a one-off probe could count runs per action (section 7).
-- **Broken actions sit in menus the owner opens.** Send to... lists "My Notebook", whose file was renamed `nr/bear-new-and-file.js` on 2026-10-27 (Bear: New & File replaced it). Template Actions, the group Insert Template shows, has four broken actions: Thoughts for..., Things Project Template and New Script still require `nr.js`, moved to `vendor/nr.js` on 2025-10-02, and Online Application requires a wrapper path removed on 2025-10-11 although its code is still in the repo as `nr/insert-template-application.js`. Personal's "Meat Reminders" points at a file deleted as unused on 2026-10-28. NextCloud's two script actions require `nr.js`. Content Pipeline's "Reapply Default Notes" requires `cp/contentpipline.js`, which was never in git.
-- **Three menu launchers probably do not parse.** The Script steps of Insert Template (My Scripts), and of Bear and NextCloud (Send To Actions), begin with `# Action Group: ...` where their siblings use `//`. JavaScriptCore rejects a line that starts with `#` ("Invalid character: '#'", checked with Bun's runtime, which is also JavaScriptCore). Not checked in the app. If they fail, the whole Template Actions group is unreachable through Insert Template, which would also explain why its broken actions went unnoticed.
-- **Content Pipeline is half broken: 18 of its 36 actions.** 13 in its "Other" section require `cp/tests/` and other wrapper paths removed on 2025-10-11. Four test actions require files that test-audit round 1 deleted (expected; that audit's open question 2). The group also has two actions named "Welcome" and two named "Add Draft to Pipeline". The second "Add Draft to Pipeline" is broken, and the Author Update and Beyond the Book templates queue that name through `Action.find`, which returns the first match.
+- **The export holds no usage data, so run counts come from Drafts' action logs (section 9).** No action in the export has a date, a run count or a log. A read-only probe on 2026-12-06 read the action log of every draft, kept and trashed. 97 of the 341 actions have at least one logged run (71 of them since 2026-10-01) and 244 have none. The counts are a floor: a log goes when its draft is emptied from the trash, and the owner uses Drafts as a notepad. A logged run proves use; no run does not prove disuse. 106 of the 244 are set to log level 0 or 1, which appear to keep few or no entries, so for them no run says almost nothing.
+- **The most-run actions are Eval Draft (620 runs), Record Game Score (268), Content Pipeline (131, the My Scripts action that opens the workspace), Game Day Tasks (81), Record Attendance (69, every entry "failed") and the two Content Pipeline "Welcome" actions (60 and 48).** BVR Actions is the busiest group: 30 of its 35 actions have a run. Kutt Actions (4 of 4), Query Actions (3 of 3) and Things (6 of 7) have runs on nearly every action, almost all of them since November 2026.
+- **Broken actions sit in menus the owner opens, but none has run since it broke.** Send to... lists "My Notebook", whose file was renamed `nr/bear-new-and-file.js` on 2026-10-27 (Bear: New & File replaced it); its last logged run is 2026-03-06. Template Actions, the group Insert Template shows, has four broken actions: Thoughts for..., Things Project Template and New Script still require `nr.js`, moved to `vendor/nr.js` on 2025-10-02, and Online Application requires a wrapper path removed on 2025-10-11 although its code is still in the repo as `nr/insert-template-application.js`. Online Application last ran on 2025-07-15 and Thoughts for... on 2022-04-28; the other two have no logged run. Personal's "Meat Reminders" points at a file deleted as unused on 2026-10-28 and last ran on 2023-09-12. NextCloud's two script actions require `nr.js` and have no logged run. Content Pipeline's "Reapply Default Notes" requires `cp/contentpipline.js`, which was never in git, and has no logged run.
+- **Three menu launchers probably do not parse.** The Script steps of Insert Template (My Scripts), and of Bear and NextCloud (Send To Actions), begin with `# Action Group: ...` where their siblings use `//`. JavaScriptCore rejects a line that starts with `#` ("Invalid character: '#'", checked with Bun's runtime, which is also JavaScriptCore). Not checked in the app. If they fail, the whole Template Actions group is unreachable through Insert Template, which would also explain why its broken actions went unnoticed. The logs do not fit this for Send To: Bear, which has two completed runs, the last on 2026-11-15. Either its Script step changed after that run or Drafts accepts the line. Insert Template (log level 0) and Send To: NextCloud (log level 1) have no logged run.
+- **Content Pipeline is half broken: 18 of its 36 actions.** 13 in its "Other" section require `cp/tests/` and other wrapper paths removed on 2025-10-11. Four test actions require files that test-audit round 1 deleted (expected; that audit's open question 2). No action in "Other" or "Tests" has a logged run after 2025-09-26. The group also has two actions named "Welcome" and two named "Add Draft to Pipeline". The second "Add Draft to Pipeline" is broken, and the Author Update and Beyond the Book templates queue that name through `Action.find`, which returns the first match. Neither "Add Draft to Pipeline" has a logged run after October 2023. Both "Welcome" actions ran as recently as 2026-12-05, including the one that runs the test script `cp/test-pipeline.js`.
 - **Seven repo action files have no Drafts action.** Five are the CriticMarkup toggles added on 2026-11-19 (`addition`, `comment`, `delete`, `highlight`, `substitution`), never installed. `bvr/edit-season.js` is bypassed: the Edit Season action carries its two lines inline. `nr/insert-template-application.js` is the code the broken Online Application should run. No file under `src/Actions` was created after the backup.
 - **Favorites repeats four Markdown Actions by name, with different scripts, and both "Markdown Emphasis (_)" actions are bound to `Cmd-I`.** Favorites' Bold and Emphasis require `nr/bold.js` and `nr/italic.js`; the Markdown Actions copies are the older inline versions.
-- **Several groups look retired.** Action Scripting, Archived and Beta Scripts have group visibility 0, where every other group is non-zero, and Action Scripting and Beta Scripts were last modified in September 2024. Examples: Mustache has not changed since it was installed on 2025-04-21. Social Media (Twitter steps, last modified 2024-09-11) and NextCloud Actions (2025-08-25, two of four broken) look unused too. Day One Actions is as old, but Morning Pages queues its "DayOne" action by name.
+- **Several groups look retired, and the logs mostly agree, with one exception.** Action Scripting, Archived and Beta Scripts have group visibility 0, where every other group is non-zero, and Action Scripting and Beta Scripts were last modified in September 2024. Examples: Mustache has not changed since it was installed on 2025-04-21. Social Media (Twitter steps, last modified 2024-09-11) and NextCloud Actions (2025-08-25, two of four broken) look unused too. Day One Actions is as old, but Morning Pages queues its "DayOne" action by name. The logs show no run at all in Action Scripting, Archived, Examples: Mustache, NextCloud Actions, Day One Actions, Cabin23 or Keyboard-Tools, and Social Media's last run was on 2022-05-20. The exception is Beta Scripts: it holds Eval Draft, the most-run action of all (620 runs, the last on 2026-12-06), which coding sessions use to test inside Drafts (`drafts-runtime.md`). Visibility 0 does not stop an action from running. The silence of Keyboard-Tools (all 17 actions) and most of Action Scripting (17 of 24) means little, because those actions log at level 1.
 - **No hard-coded credentials were found.** One action holds personal data: Archived's "Dentist Postcard" has an email address in its script and URL step. "Add To Notion" (Other Servies) has Notion page and database IDs in commented-out lines, and the Ulysses actions in Beta Scripts have Ulysses group IDs. Those are identifiers, not credentials.
 
 ## 2. What the export holds
@@ -75,547 +76,549 @@ Of the 81 class-a actions, 76 require one file each under `src/Actions` (76 of t
 | `visibility` | group, action | An integer: 0, 480, 1536, 1696, 1856 or 2016. They look like bit masks for where the group or action shows (action list, action bar, devices), but the export does not label the bits. 331 of the 341 actions are 2016 |
 | `disposition`, `groupDisposition` | action, group | After Success, 0 to 3. The Archive action is 1 and Trash is 2; 0 and 3 are not labeled |
 | `keyCommand` | action | Keyboard shortcut: modifier flags, key and menu title. 20 actions have a key |
-| `logLevel` | action | 0, 1 or 2 (20, 93 and 228 actions). Not labeled. If one level turns logging off, the probe in section 7 cannot see those actions |
+| `logLevel` | action | 0, 1 or 2 (20, 93 and 228 actions). Not labeled. In the logs, 1 of the 20 level-0 actions and 6 of the 93 level-1 actions have entries, against 90 of the 228 at level 2, and most level-1 entries are failures. That fits level 0 logging nothing and level 1 logging only failures (section 9), but it is not confirmed |
 | `backingPlatforms`, step `platforms` | action, step | 3 wherever set (presumably iOS and Mac) |
 | `actionDescription`, `icon`, `tintColor`, `shortName`, `assignTags`, `shouldConfirm`, `notificationType`, `keyUseIcon` | action | Description and options. 184 actions have a description |
 | `backingIsSeparator`, `backingActionType` | action | Separator flags. Older separators use the first, newer ones the second (`"separator"`) |
 | `steps[]` | action | Type, `isEnabled`, and `data`: the script text, templates, URLs, include targets, service settings |
 
-**Not in the export:** when an action was created or last edited, when it last ran, how often, on which device, whether it succeeded, any action log, or a readable "shown in action list / action bar" setting. Nothing in it measures use.
+**Not in the export:** when an action was created or last edited, when it last ran, how often, on which device, whether it succeeded, any action log, or a readable "shown in action list / action bar" setting. Nothing in it measures use. Section 9 takes run data from the action logs instead.
 
 ## 3. Actions by group
 
 The Steps column uses Drafts' internal step names: `script`, `includeAction` (Include Action), `insertText`, `defineTemplateTag`, `callbackUrl`, `url`, `htmlpreview`, `runShortcut`, `createDraft`, `file`, `export`, `clipboard`, `mail`, `prompt`, `configure` (Configure Drafts), and service steps such as `evernote`, `dropbox`, `webDAV` and `ghost`. "(off)" marks a disabled step. Require paths are as written in the action, relative to `Library/Scripts/`; `(.ts)` means the source is TypeScript. "Lines" for class c counts non-blank lines in the enabled Script steps. Visibility is shown only where it is not 2016. Credits name what the description or header comment says about where an inline script came from; an inline script with no credit may still be a Drafts default or directory action, which the export cannot tell apart from the owner's own.
 
+"Runs seen" and "Last seen" come from the action logs read on 2026-12-06 (section 9), joined to each row by action UUID. "Runs seen" counts the log entries for the action, with failed and cancelled runs in brackets, and "0" means no entry survives. ", log 0" or ", log 1" marks an action whose `logLevel` is not 2; those levels appear to keep few or no entries, so a 0 there says almost nothing. Every count is a floor, and "Last seen" is the day of the latest entry.
+
 ### Action Scripting
 
 Created 2020-02-28, modified 2024-09-11, visibility 0. Separators: a dashed line.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | New Code Draft | script | c |  |  | 8 lines |
-| 2 | Go to Line | script | c |  |  | 19 lines |
-| 3 | ⸁ Smart Braces | includeAction | d | includes Keyboard-Tools / Smart Braces |  |  |
-| 4 | ⸁ Smart Code | includeAction | d | includes "Smart Code": not in the backup |  |  |
-| 5 | ⸁ Smart Brackets | includeAction | d | includes Keyboard-Tools / Smart Brackets |  |  |
-| 6 | ⸁ Smart Parentheses | includeAction | d | includes Keyboard-Tools / Smart Parentheses |  |  |
-| 7 | if | insertText | d |  |  |  |
-| 8 | else | insertText | d |  |  |  |
-| 9 | prompt | insertText | d |  |  |  |
-| 10 | ⸁ Indent | includeAction | d | includes Favorites / Indent |  |  |
-| 11 | ⸁ Outdent | includeAction | d | includes Favorites / Outdent |  |  |
-| 12 | Comment | script | c |  | `Cmd-/` | 27 lines |
-| 13 | ⸁ Time/Date… | includeAction | d | includes "Time/Date…": not in the backup |  |  |
-| 14 | Encode/Decode | script | c |  |  | 20 lines |
-| 15 | ⸁ Clipboard… | includeAction | d | includes "Clipboard…": not in the backup |  |  |
-| 16 | Save to Files as... | script, export | c |  |  | 13 lines |
-| 17 | Save All Scripts | script | c |  |  | 12 lines |
-| 18 | Action Directory | url | d |  |  |  |
-| 19 | Drafts Documentation | url | d |  |  |  |
-| 20 | Drafts Scripting Wiki | url | d |  |  |  |
-| 21 | Text View and Switch Prompt | script | c |  |  | 17 lines |
-| 22 | Select Prompt | script | c |  |  | 17 lines |
-| 23 | Date Prompt | script | c |  |  | 24 lines |
-| 24 | Drafts 5 JavaScript API list | script | c |  |  | 52 lines |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | New Code Draft | script | c |  |  | 8 lines | 0 |  |
+| 2 | Go to Line | script | c |  |  | 19 lines | 0, log 1 |  |
+| 3 | ⸁ Smart Braces | includeAction | d | includes Keyboard-Tools / Smart Braces |  |  | 0, log 1 |  |
+| 4 | ⸁ Smart Code | includeAction | d | includes "Smart Code": not in the backup |  |  | 0, log 1 |  |
+| 5 | ⸁ Smart Brackets | includeAction | d | includes Keyboard-Tools / Smart Brackets |  |  | 0, log 1 |  |
+| 6 | ⸁ Smart Parentheses | includeAction | d | includes Keyboard-Tools / Smart Parentheses |  |  | 0, log 1 |  |
+| 7 | if | insertText | d |  |  |  | 0, log 1 |  |
+| 8 | else | insertText | d |  |  |  | 0, log 1 |  |
+| 9 | prompt | insertText | d |  |  |  | 0, log 1 |  |
+| 10 | ⸁ Indent | includeAction | d | includes Favorites / Indent |  |  | 0, log 1 |  |
+| 11 | ⸁ Outdent | includeAction | d | includes Favorites / Outdent |  |  | 0, log 1 |  |
+| 12 | Comment | script | c |  | `Cmd-/` | 27 lines | 0, log 1 |  |
+| 13 | ⸁ Time/Date… | includeAction | d | includes "Time/Date…": not in the backup |  |  | 0, log 1 |  |
+| 14 | Encode/Decode | script | c |  |  | 20 lines | 0, log 1 |  |
+| 15 | ⸁ Clipboard… | includeAction | d | includes "Clipboard…": not in the backup |  |  | 0, log 1 |  |
+| 16 | Save to Files as... | script, export | c |  |  | 13 lines | 0 |  |
+| 17 | Save All Scripts | script | c |  |  | 12 lines | 0 |  |
+| 18 | Action Directory | url | d |  |  |  | 0, log 1 |  |
+| 19 | Drafts Documentation | url | d |  |  |  | 0, log 1 |  |
+| 20 | Drafts Scripting Wiki | url | d |  |  |  | 0, log 1 |  |
+| 21 | Text View and Switch Prompt | script | c |  |  | 17 lines | 0 |  |
+| 22 | Select Prompt | script | c |  |  | 17 lines | 0 |  |
+| 23 | Date Prompt | script | c |  |  | 24 lines | 0 |  |
+| 24 | Drafts 5 JavaScript API list | script | c |  |  | 52 lines | 0 |  |
 
 ### Archived
 
 Created 2023-11-08, modified 2026-11-16, visibility 0.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Cold Brew | callbackUrl | d |  |  |  |
-| 2 | Dentist Postcard | script, mail (off), defineTemplateTag, url | c |  |  | 28 lines; has disabled steps |
-| 3 | Note Card | insertText | d |  |  |  |
-| 4 | Footnote 2 | script | c |  |  | 23 lines |
-| 5 | Paprika Recipe | script, insertText | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 45 lines in all, most of them inline; links Paprika's help page |
-| 6 | IP Lookup | runShortcut, insertText | d |  |  |  |
-| 7 | Pay A Bill | script | c |  |  | 44 lines; versioned (v1.0) |
-| 8 | Send to Gmail | defineTemplateTag, defineTemplateTag, url, url | d |  |  | visibility 480 |
-| 9 | Daily Attestation | script | c |  |  | 35 lines |
-| 10 | Things Parser (old) | script, script, script | e | `vendor/birchoutline.js` (variable path) |  | Inline Things Parser 3 (credits a blog post). The library path is built from a variable; the file exists. The repo's `nr/things-parser.js` replaced it; 297 lines in all, most of them inline |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Cold Brew | callbackUrl | d |  |  |  | 0, log 0 |  |
+| 2 | Dentist Postcard | script, mail (off), defineTemplateTag, url | c |  |  | 28 lines; has disabled steps | 0 |  |
+| 3 | Note Card | insertText | d |  |  |  | 0 |  |
+| 4 | Footnote 2 | script | c |  |  | 23 lines | 0, log 0 |  |
+| 5 | Paprika Recipe | script, insertText | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 45 lines in all, most of them inline; links Paprika's help page | 0, log 0 |  |
+| 6 | IP Lookup | runShortcut, insertText | d |  |  |  | 0 |  |
+| 7 | Pay A Bill | script | c |  |  | 44 lines; versioned (v1.0) | 0, log 1 |  |
+| 8 | Send to Gmail | defineTemplateTag, defineTemplateTag, url, url | d |  |  | visibility 480 | 0, log 1 |  |
+| 9 | Daily Attestation | script | c |  |  | 35 lines | 0, log 1 |  |
+| 10 | Things Parser (old) | script, script, script | e | `vendor/birchoutline.js` (variable path) |  | Inline Things Parser 3 (credits a blog post). The library path is built from a variable; the file exists. The repo's `nr/things-parser.js` replaced it; 297 lines in all, most of them inline | 0 |  |
 
 ### BVR Actions
 
 Created 2021-09-15, modified 2026-12-01, visibility 1696. Separators: "Attendace Actions", "Game Day Actions", "Practice Plan Actions", "Email Actions", "Season Actions", "Other", "Tests".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  |
-| 2 | BVR | script | a | `../Actions/bvr/bvr-action-menu.js` |  | visibility 1696 |
-| 3 | Record Attendance | script | a | `../Actions/bvr/record-attendance.js` |  |  |
-| 4 | Copy Player Name | script | a | `../Actions/bvr/copy-player-names.js` |  |  |
-| 5 | Bus Home | script | a | `../Actions/bvr/bus-ride-home.js` |  |  |
-| 6 | Shortcut: Attendance Taken | runShortcut | d |  |  |  |
-| 7 | Clear Attendance | script | a | `../Actions/bvr/clear-attendance.js` |  |  |
-| 8 | Game Day Tasks | script | a | `../Actions/bvr/create-game-day-tasks.js` |  |  |
-| 9 | Record Game Score | script | a | `../Actions/bvr/record-score.js` |  |  |
-| 10 | Edit Game Score | script | a | `../Actions/bvr/edit-game.js` |  |  |
-| 11 | Insert Player Name | script | a | `../Actions/bvr/insert-player-name.js` |  |  |
-| 12 | Submit Game Report | script | a | `../Actions/bvr/submit-game-report.js` |  |  |
-| 13 | Load Practice Plan | script | a | `../Actions/bvr/practice-plan-load.js` |  |  |
-| 14 | Create Practice Plan | script | a | `../Actions/bvr/practice-plan-create.js` |  |  |
-| 15 | Delete Practice Plan | script | a | `../Actions/bvr/practice-plan-delete.js` |  |  |
-| 16 | Email Team | script | a | `../Actions/bvr/email-team.js` |  |  |
-| 17 | Game Canceled | script | a | `../Actions/bvr/cancel-game.js` |  |  |
-| 18 | Weekly Email | script | a | `../Actions/bvr/create-weekly-schedule.js` |  |  |
-| 19 | Welcome Letter | script | a | `../Actions/bvr/create-welcome-letter.js` |  |  |
-| 20 | Clean Emails | script | a | `../Actions/bvr/clean-team-emails.js` |  |  |
-| 21 | ~Draft in Gmail | includeAction | d | includes Email / Draft in Gmail |  |  |
-| 22 | Start New Season | script | a | `../Actions/bvr/start-new-season.js` |  |  |
-| 23 | Edit Season | script | e | `modules/bvr/core/BVR.js` (`.ts`) |  | Then carries the two lines of `bvr/edit-season.js` inline, so that file is not used |
-| 24 | Archive Notes | script | a | `../Actions/bvr/archive-notes.js` |  |  |
-| 25 | Update Roster | script | a | `../Actions/bvr/update-roster.js` |  |  |
-| 26 | End of Season Items | script | a | `../Actions/bvr/create-end-of-season-tasks.js` |  |  |
-| 27 | What's for lunch? | script | a | `../Actions/nr/whats-for-lunch.js` |  |  |
-| 28 | Lunch Reminders | script | a | `../Actions/nr/lunch-reminders.js` |  |  |
-| 29 | YouTube Links | script | c |  |  | 33 lines |
-| 30 | Load workspace | script | b | `bvr/tests/load-workspace-test.js`: missing, never in git |  |  |
-| 31 | Mustache Template Test | script | b | `bvr/tests/mustache-template-test.js`: missing, never in git |  |  |
-| 32 | Get Season Data | script | b | `bvr/tests/current-season-test.js`: missing, never in git |  |  |
-| 33 | Addendance Dry Run | script | a | `../Actions/bvr/record-attendance-dry-run.js` |  |  |
-| 34 | Clean Up Coaching Document | script | a | `../Actions/bvr/clean-up-coaching-document.js` |  |  |
-| 35 | Test: Create Practice Plan | script | a | `../Actions/bvr/practice-plan-create-test.js` |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  | 4 | 2026-11-25 |
+| 2 | BVR | script | a | `../Actions/bvr/bvr-action-menu.js` |  | visibility 1696 | 8 (3 failed) | 2026-11-22 |
+| 3 | Record Attendance | script | a | `../Actions/bvr/record-attendance.js` |  |  | 69 (all failed), log 1 | 2026-11-12 |
+| 4 | Copy Player Name | script | a | `../Actions/bvr/copy-player-names.js` |  |  | 5 | 2026-12-01 |
+| 5 | Bus Home | script | a | `../Actions/bvr/bus-ride-home.js` |  |  | 3 | 2026-11-22 |
+| 6 | Shortcut: Attendance Taken | runShortcut | d |  |  |  | 6 | 2026-11-16 |
+| 7 | Clear Attendance | script | a | `../Actions/bvr/clear-attendance.js` |  |  | 5 | 2026-12-04 |
+| 8 | Game Day Tasks | script | a | `../Actions/bvr/create-game-day-tasks.js` |  |  | 81 (1 failed) | 2026-11-04 |
+| 9 | Record Game Score | script | a | `../Actions/bvr/record-score.js` |  |  | 268 (108 failed) | 2026-12-02 |
+| 10 | Edit Game Score | script | a | `../Actions/bvr/edit-game.js` |  |  | 0 |  |
+| 11 | Insert Player Name | script | a | `../Actions/bvr/insert-player-name.js` |  |  | 5 | 2026-12-04 |
+| 12 | Submit Game Report | script | a | `../Actions/bvr/submit-game-report.js` |  |  | 1 | 2026-09-23 |
+| 13 | Load Practice Plan | script | a | `../Actions/bvr/practice-plan-load.js` |  |  | 34 (4 failed) | 2026-12-01 |
+| 14 | Create Practice Plan | script | a | `../Actions/bvr/practice-plan-create.js` |  |  | 43 (12 failed) | 2026-12-04 |
+| 15 | Delete Practice Plan | script | a | `../Actions/bvr/practice-plan-delete.js` |  |  | 3 | 2026-11-15 |
+| 16 | Email Team | script | a | `../Actions/bvr/email-team.js` |  |  | 2 | 2026-12-01 |
+| 17 | Game Canceled | script | a | `../Actions/bvr/cancel-game.js` |  |  | 4 | 2026-12-01 |
+| 18 | Weekly Email | script | a | `../Actions/bvr/create-weekly-schedule.js` |  |  | 13 | 2026-12-01 |
+| 19 | Welcome Letter | script | a | `../Actions/bvr/create-welcome-letter.js` |  |  | 14 (2 failed) | 2026-11-24 |
+| 20 | Clean Emails | script | a | `../Actions/bvr/clean-team-emails.js` |  |  | 5 | 2026-12-03 |
+| 21 | ~Draft in Gmail | includeAction | d | includes Email / Draft in Gmail |  |  | 2 (1 failed) | 2026-12-01 |
+| 22 | Start New Season | script | a | `../Actions/bvr/start-new-season.js` |  |  | 6 | 2026-10-18 |
+| 23 | Edit Season | script | e | `modules/bvr/core/BVR.js` (`.ts`) |  | Then carries the two lines of `bvr/edit-season.js` inline, so that file is not used | 18 | 2026-12-01 |
+| 24 | Archive Notes | script | a | `../Actions/bvr/archive-notes.js` |  |  | 5 | 2026-11-15 |
+| 25 | Update Roster | script | a | `../Actions/bvr/update-roster.js` |  |  | 28 (6 failed) | 2026-11-05 |
+| 26 | End of Season Items | script | a | `../Actions/bvr/create-end-of-season-tasks.js` |  |  | 1 | 2026-10-20 |
+| 27 | What's for lunch? | script | a | `../Actions/nr/whats-for-lunch.js` |  |  | 1 | 2026-12-01 |
+| 28 | Lunch Reminders | script | a | `../Actions/nr/lunch-reminders.js` |  |  | 2 | 2026-11-16 |
+| 29 | YouTube Links | script | c |  |  | 33 lines | 0 |  |
+| 30 | Load workspace | script | b | `bvr/tests/load-workspace-test.js`: missing, never in git |  |  | 0 |  |
+| 31 | Mustache Template Test | script | b | `bvr/tests/mustache-template-test.js`: missing, never in git |  |  | 0 |  |
+| 32 | Get Season Data | script | b | `bvr/tests/current-season-test.js`: missing, never in git |  |  | 0 |  |
+| 33 | Addendance Dry Run | script | a | `../Actions/bvr/record-attendance-dry-run.js` |  |  | 23 | 2026-12-04 |
+| 34 | Clean Up Coaching Document | script | a | `../Actions/bvr/clean-up-coaching-document.js` |  |  | 1 | 2026-11-20 |
+| 35 | Test: Create Practice Plan | script | a | `../Actions/bvr/practice-plan-create-test.js` |  |  | 10 | 2026-12-01 |
 
 ### Bear Actions
 
 Created 2024-09-11, modified 2026-10-27, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Bear: Compost | prompt, defineTemplateTag, callbackUrl | d |  |  |  |
-| 2 | Bear: Spark Note | script | a | `../Actions/nr/bear-spark-note.js` |  |  |
-| 3 | Bear: Docker Log | defineTemplateTag, defineTemplateTag, defineTemplateTag, callbackUrl | d |  |  |  |
-| 4 | Bear: Linux Log | defineTemplateTag, defineTemplateTag, defineTemplateTag, callbackUrl | d |  |  |  |
-| 5 | Bear: New & File | script | a | `../Actions/nr/bear-new-and-file.js` |  |  |
-| 6 | Bear: New & Return | script | a | `../Actions/nr/bear-new-and-return.js` |  |  |
-| 7 | Bear: Quote | defineTemplateTag, callbackUrl | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Bear: Compost | prompt, defineTemplateTag, callbackUrl | d |  |  |  | 0 |  |
+| 2 | Bear: Spark Note | script | a | `../Actions/nr/bear-spark-note.js` |  |  | 0 |  |
+| 3 | Bear: Docker Log | defineTemplateTag, defineTemplateTag, defineTemplateTag, callbackUrl | d |  |  |  | 0 |  |
+| 4 | Bear: Linux Log | defineTemplateTag, defineTemplateTag, defineTemplateTag, callbackUrl | d |  |  |  | 0 |  |
+| 5 | Bear: New & File | script | a | `../Actions/nr/bear-new-and-file.js` |  |  | 1 | 2026-11-15 |
+| 6 | Bear: New & Return | script | a | `../Actions/nr/bear-new-and-return.js` |  |  | 0 |  |
+| 7 | Bear: Quote | defineTemplateTag, callbackUrl | d |  |  |  | 0 |  |
 
 ### Beta Scripts
 
 Created 2020-02-27, modified 2024-09-18, visibility 0. Separators: "Archived Scrpits".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Respond to Email | script (off), prompt, insertText, export, file | d |  |  | has disabled steps |
-| 2 | iPhone only | script, medium | c |  |  | 11 lines |
-| 3 | Post Meta | export | d |  |  |  |
-| 4 | View as HTML | htmlpreview | d |  |  |  |
-| 5 | Journal Choser | script | c |  |  | 18 lines |
-| 6 | Dentist Bill | script | c |  |  | 26 lines |
-| 7 | Convert Makdown | script | c |  |  | 5 lines |
-| 8 | Add Documentation Comment | insertText | d |  |  |  |
-| 9 | Eval Draft | script | c |  |  | 11 lines; Agile Tortoise example |
-| 10 | Evernote: Spark Note | evernote | d |  |  |  |
-| 11 | Evernote: New Note | evernote | d |  |  |  |
-| 12 | Ulysses: With Tags | script, callbackUrl, callbackUrl | c |  |  | 18 lines |
-| 13 | Ulysses: Without Tags | script, callbackUrl, callbackUrl (off) | c |  |  | 18 lines; has disabled steps |
-| 14 | Ulysses: Newsletter | script, includeAction | c | includes Send To Actions / Ulysses |  | 7 lines |
-| 15 | Global script check | script | c |  |  | 88 lines |
-| 16 | Prompt 1 | defineTemplateTag, script, script, prompt | c |  |  | 25 lines |
-| 17 | Prompt 2 | script, script | c |  |  | 14 lines |
-| 18 | META Data | script, insertText | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  |  |
-| 19 | Derek's Script | insertText | d |  |  |  |
-| 20 | Airtable API | script | c |  |  | 409 lines; install instructions from the Drafts directory |
-| 21 | openContent | script | b | `contentpipline.js`: missing, never in git |  |  |
-| 22 | HTML > Markdown | htmlpreview, script | c |  |  | 20 lines; uses Turndown (GitHub link) |
-| 23 | Auible Scrapper | script | b | `audibleScrapper.js`: missing, moved to `vendor/` on 2025-10-02, deleted 2026-12-04 (`2606013`) |  |  |
-| 24 | Fastmail Test | runShortcut | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Respond to Email | script (off), prompt, insertText, export, file | d |  |  | has disabled steps | 0 |  |
+| 2 | iPhone only | script, medium | c |  |  | 11 lines | 0 |  |
+| 3 | Post Meta | export | d |  |  |  | 0 |  |
+| 4 | View as HTML | htmlpreview | d |  |  |  | 0 |  |
+| 5 | Journal Choser | script | c |  |  | 18 lines | 0, log 1 |  |
+| 6 | Dentist Bill | script | c |  |  | 26 lines | 0 |  |
+| 7 | Convert Makdown | script | c |  |  | 5 lines | 0 |  |
+| 8 | Add Documentation Comment | insertText | d |  |  |  | 0, log 0 |  |
+| 9 | Eval Draft | script | c |  |  | 11 lines; Agile Tortoise example | 620 (159 failed, 2 cancelled) | 2026-12-06 |
+| 10 | Evernote: Spark Note | evernote | d |  |  |  | 0 |  |
+| 11 | Evernote: New Note | evernote | d |  |  |  | 0 |  |
+| 12 | Ulysses: With Tags | script, callbackUrl, callbackUrl | c |  |  | 18 lines | 0 |  |
+| 13 | Ulysses: Without Tags | script, callbackUrl, callbackUrl (off) | c |  |  | 18 lines; has disabled steps | 0 |  |
+| 14 | Ulysses: Newsletter | script, includeAction | c | includes Send To Actions / Ulysses |  | 7 lines | 0 |  |
+| 15 | Global script check | script | c |  |  | 88 lines | 0 |  |
+| 16 | Prompt 1 | defineTemplateTag, script, script, prompt | c |  |  | 25 lines | 0 |  |
+| 17 | Prompt 2 | script, script | c |  |  | 14 lines | 0 |  |
+| 18 | META Data | script, insertText | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  |  | 0 |  |
+| 19 | Derek's Script | insertText | d |  |  |  | 0 |  |
+| 20 | Airtable API | script | c |  |  | 409 lines; install instructions from the Drafts directory | 0 |  |
+| 21 | openContent | script | b | `contentpipline.js`: missing, never in git |  |  | 0 |  |
+| 22 | HTML > Markdown | htmlpreview, script | c |  |  | 20 lines; uses Turndown (GitHub link) | 0 |  |
+| 23 | Auible Scrapper | script | b | `audibleScrapper.js`: missing, moved to `vendor/` on 2025-10-02, deleted 2026-12-04 (`2606013`) |  |  | 0 |  |
+| 24 | Fastmail Test | runShortcut | d |  |  |  | 0 |  |
 
 ### Cabin23
 
 Created 2024-09-11, modified 2025-10-05, visibility 2016.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | ITJ Update Show URLs | script | c |  |  | 67 lines |
-| 2 | ITJ Create Episode Dict | script | a | `../Actions/cabin23/itj-generate-show-links.js` |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ITJ Update Show URLs | script | c |  |  | 67 lines | 0 |  |
+| 2 | ITJ Create Episode Dict | script | a | `../Actions/cabin23/itj-generate-show-links.js` |  |  | 0 |  |
 
 ### Content Pipeline
 
 Created 2023-10-10, modified 2026-11-25, visibility 1696. Separators: "Actions", "Templates", "Tests", "Unit", "Integration", "Other".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  |
-| 2 | Welcome | script | a | `../Actions/cp/welcome.js` |  |  |
-| 3 | Add Draft to Pipeline | script | a | `../Actions/cp/add-draft-to-pipeline.js` |  |  |
-| 4 | Add Sheet to Pipeline | script | a | `../Actions/cp/add-sheet-to-pipeline.js` |  |  |
-| 5 | Update Status of Current Draft | script | a | `../Actions/cp/update-status-of-draft.js` |  |  |
-| 6 | Get URL of Published Post | script | a | `../Actions/cp/get-url.js` |  |  |
-| 7 | Reapply Default Notes | script | b | `cp/contentpipline.js`: missing, never in git |  |  |
-| 8 | updateStatusWithUlyssesID | script | a | `../Actions/cp/update-status-with-ulysses-id-v2.js` |  |  |
-| 9 | syncStatusWithUlyssesID | script | a | `../Actions/cp/sync-status-with-ulysses-id.js` |  |  |
-| 10 | ~Author Update | includeAction | d | includes Template Actions / Author Update |  |  |
-| 11 | ~Beyond The Book | includeAction | d | includes Template Actions / Beyond The Book |  |  |
-| 12 | ~Book Review | includeAction | d | includes Template Actions / Book Review |  |  |
-| 13 | Welcome | script | a | `../Actions/cp/test-pipeline.js` |  |  |
-| 14 | Destinations Tests | script | a | `../Tests/unit/cp/destinations-test.js` |  |  |
-| 15 | Statuses Test | script | b | `../Tests/unit/cp/statuses-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  |
-| 16 | Text Utilities | script | a | `../Tests/unit/cp/text-utilities-test.js` |  |  |
-| 17 | Document Factory | script | a | `../Tests/unit/cp/document-factory-test.js` |  |  |
-| 18 | Drafts Document Lifecycle | script | b | `../Tests/integration/cp/drafts-document-lifecycle-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  |
-| 19 | Convert Draft To Sheet | script | b | `../Tests/integration/cp/convert-draft-to-sheet-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  |
-| 20 | Pipeline Workflow | script | b | `../Tests/integration/cp/pipeline-workflow-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  |
-| 21 | Recent Records | script | a | `../Tests/integration/cp/recent-records-test.js` |  |  |
-| 22 | Ulysses Document Lifcycle | script | a | `../Tests/integration/cp/ulysses-document-lifecycle-test.js` |  |  |
-| 23 | NocoDB Connection Test | script | b | `cp/tests/nocodb-connect.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 24 | Migrate Current Season | script | b | `bvr/actions/migrate-current-season.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the action file was deleted 2026-10-19 (`e9f142b`) |  |  |
-| 25 | tittleCase | script | b | `cp/tests/titleCase.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 26 | Convert drafts to sheet | script | b | `cp/tests/convert-draft-to-sheet.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 27 | Ulysses Doc | script | b | `cp/tests/ulysses-doc.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 28 | In Pipeline | script | b | `cp/tests/in-pipeline.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 29 | Add Draft to Pipeline | script | b | `cp/tests/add-draft-to-pipeline.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 30 | AirTable Extend ATRecord | script | b | `cp/tests/airtable-extend-ATRecord.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 31 | AirTable Connect | script | b | `cp/tests/airtable-connect.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 32 | Show Alert | script | c |  |  | 3 lines |
-| 33 | Save Recent Docs | script | b | `cp/tests/save-recent-documents.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 34 | New Document (Ulysses) | script | b | `cp/tests/new-document-ulysses.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 35 | New Document (Drafts) | script | b | `cp/tests/new-document-drafts.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
-| 36 | Open Document | script | b | `cp/tests/open-documents.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  | 1 | 2026-11-25 |
+| 2 | Welcome | script | a | `../Actions/cp/welcome.js` |  |  | 48 (15 failed, 12 cancelled) | 2026-12-05 |
+| 3 | Add Draft to Pipeline | script | a | `../Actions/cp/add-draft-to-pipeline.js` |  |  | 15 (all failed), log 1 | 2023-10-24 |
+| 4 | Add Sheet to Pipeline | script | a | `../Actions/cp/add-sheet-to-pipeline.js` |  |  | 2 (all failed), log 1 | 2024-01-25 |
+| 5 | Update Status of Current Draft | script | a | `../Actions/cp/update-status-of-draft.js` |  |  | 0, log 1 |  |
+| 6 | Get URL of Published Post | script | a | `../Actions/cp/get-url.js` |  |  | 35 (29 cancelled, 2 failed) | 2026-12-02 |
+| 7 | Reapply Default Notes | script | b | `cp/contentpipline.js`: missing, never in git |  |  | 0 |  |
+| 8 | updateStatusWithUlyssesID | script | a | `../Actions/cp/update-status-with-ulysses-id-v2.js` |  |  | 0 |  |
+| 9 | syncStatusWithUlyssesID | script | a | `../Actions/cp/sync-status-with-ulysses-id.js` |  |  | 0 |  |
+| 10 | ~Author Update | includeAction | d | includes Template Actions / Author Update |  |  | 0, log 1 |  |
+| 11 | ~Beyond The Book | includeAction | d | includes Template Actions / Beyond The Book |  |  | 0 |  |
+| 12 | ~Book Review | includeAction | d | includes Template Actions / Book Review |  |  | 0 |  |
+| 13 | Welcome | script | a | `../Actions/cp/test-pipeline.js` |  |  | 60 (9 failed, 26 cancelled) | 2026-12-05 |
+| 14 | Destinations Tests | script | a | `../Tests/unit/cp/destinations-test.js` |  |  | 2 | 2023-10-20 |
+| 15 | Statuses Test | script | b | `../Tests/unit/cp/statuses-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  | 0 |  |
+| 16 | Text Utilities | script | a | `../Tests/unit/cp/text-utilities-test.js` |  |  | 0 |  |
+| 17 | Document Factory | script | a | `../Tests/unit/cp/document-factory-test.js` |  |  | 0 |  |
+| 18 | Drafts Document Lifecycle | script | b | `../Tests/integration/cp/drafts-document-lifecycle-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  | 0 |  |
+| 19 | Convert Draft To Sheet | script | b | `../Tests/integration/cp/convert-draft-to-sheet-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  | 0 |  |
+| 20 | Pipeline Workflow | script | b | `../Tests/integration/cp/pipeline-workflow-test.js`: missing, deleted 2026-12-05 by test-audit round 1 (`55e54dc`) |  |  | 0 |  |
+| 21 | Recent Records | script | a | `../Tests/integration/cp/recent-records-test.js` |  |  | 0 |  |
+| 22 | Ulysses Document Lifcycle | script | a | `../Tests/integration/cp/ulysses-document-lifecycle-test.js` |  |  | 0 |  |
+| 23 | NocoDB Connection Test | script | b | `cp/tests/nocodb-connect.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 24 (1 failed, 17 cancelled) | 2025-09-26 |
+| 24 | Migrate Current Season | script | b | `bvr/actions/migrate-current-season.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the action file was deleted 2026-10-19 (`e9f142b`) |  |  | 0 |  |
+| 25 | tittleCase | script | b | `cp/tests/titleCase.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 6 (1 failed) | 2024-01-10 |
+| 26 | Convert drafts to sheet | script | b | `cp/tests/convert-draft-to-sheet.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 2 (1 failed) | 2024-01-09 |
+| 27 | Ulysses Doc | script | b | `cp/tests/ulysses-doc.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
+| 28 | In Pipeline | script | b | `cp/tests/in-pipeline.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
+| 29 | Add Draft to Pipeline | script | b | `cp/tests/add-draft-to-pipeline.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 85 (28 failed, 9 cancelled) | 2023-10-25 |
+| 30 | AirTable Extend ATRecord | script | b | `cp/tests/airtable-extend-ATRecord.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
+| 31 | AirTable Connect | script | b | `cp/tests/airtable-connect.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
+| 32 | Show Alert | script | c |  |  | 3 lines | 0 |  |
+| 33 | Save Recent Docs | script | b | `cp/tests/save-recent-documents.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 28 (19 failed, 8 cancelled) | 2023-12-24 |
+| 34 | New Document (Ulysses) | script | b | `cp/tests/new-document-ulysses.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 0 |  |
+| 35 | New Document (Drafts) | script | b | `cp/tests/new-document-drafts.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 15 (2 failed) | 2024-08-20 |
+| 36 | Open Document | script | b | `cp/tests/open-documents.js`: missing, wrapper removed 2025-10-11 (`3635a69`) |  |  | 3 (2 failed) | 2023-10-29 |
 
 ### Coto.Studio
 
 Created 2024-09-11, modified 2026-10-31, visibility 2016.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  |
-| 2 | Website Questionare | prompt, insertText | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  | 0 |  |
+| 2 | Website Questionare | prompt, insertText | d |  |  |  | 3 | 2026-10-31 |
 
 ### Day One Actions
 
 Created 2024-09-11, modified 2024-09-22, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | DayOne | script, url | c |  |  | 20 lines |
-| 2 | DayOne: Inspirasion | defineTemplateTag, includeAction | d | includes "DayOne: New Entry": not in the backup |  |  |
-| 3 | Append to DayOne | runShortcut | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | DayOne | script, url | c |  |  | 20 lines | 0, log 1 |  |
+| 2 | DayOne: Inspirasion | defineTemplateTag, includeAction | d | includes "DayOne: New Entry": not in the backup |  |  | 0 |  |
+| 3 | Append to DayOne | runShortcut | d |  |  |  | 0 |  |
 
 ### Email
 
 Created 2024-09-11, modified 2026-10-31, visibility 1696.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | New Email | script | a | `../Actions/nr/new-email.js` |  |  |
-| 2 | Draft in Gmail | script | a | `../Actions/nr/send-to-gmail.js` |  |  |
-| 3 | Send to Fastmail | script | a | `../Actions/nr/send-to-fastmail.js` |  |  |
-| 4 | Mail | mail | d |  |  |  |
-| 5 | Markdown Mail | mail | d |  |  |  |
-| 6 | Markdown Mail (w/ Mail Assistant) | defineTemplateTag, mail, callbackUrl | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | New Email | script | a | `../Actions/nr/new-email.js` |  |  | 2 | 2026-12-01 |
+| 2 | Draft in Gmail | script | a | `../Actions/nr/send-to-gmail.js` |  |  | 4 (2 cancelled) | 2026-11-29 |
+| 3 | Send to Fastmail | script | a | `../Actions/nr/send-to-fastmail.js` |  |  | 13 (1 failed) | 2026-11-27 |
+| 4 | Mail | mail | d |  |  |  | 0 |  |
+| 5 | Markdown Mail | mail | d |  |  |  | 0 |  |
+| 6 | Markdown Mail (w/ Mail Assistant) | defineTemplateTag, mail, callbackUrl | d |  |  |  | 0 |  |
 
 ### Examples: Mustache
 
 Created 2025-04-21, modified 2025-04-21, visibility 480. Separators: "Formatting", "Debugging".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Workspace Table of Contents | defineTemplateTag, htmlpreview | d |  |  | visibility 480 |
-| 2 | DEMO: Pass Data to Mustache | script | c |  |  | 22 lines; visibility 480 |
-| 3 | DEMO: Layout Example | defineTemplateTag, defineTemplateTag, script | c |  |  | 7 lines; visibility 480 |
-| 4 | Mustache: Formatting | insertText | d |  |  | visibility 480 |
-| 5 | Mustache: Misc Tags | insertText | d |  |  | visibility 480 |
-| 6 | Debug: Current Draft as Template | script | c |  |  | 15 lines; visibility 480 |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Workspace Table of Contents | defineTemplateTag, htmlpreview | d |  |  | visibility 480 | 0 |  |
+| 2 | DEMO: Pass Data to Mustache | script | c |  |  | 22 lines; visibility 480 | 0, log 0 |  |
+| 3 | DEMO: Layout Example | defineTemplateTag, defineTemplateTag, script | c |  |  | 7 lines; visibility 480 | 0 |  |
+| 4 | Mustache: Formatting | insertText | d |  |  | visibility 480 | 0 |  |
+| 5 | Mustache: Misc Tags | insertText | d |  |  | visibility 480 | 0 |  |
+| 6 | Debug: Current Draft as Template | script | c |  |  | 15 lines; visibility 480 | 0, log 0 |  |
 
 ### Favorites
 
 Created 2018-06-02, modified 2026-11-23, visibility 1856. Separators: "Markdown", "Insert", "Modify Text", "Export".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Markdown Header (#) | script | c |  | `Ctrl-Opt-Shift-Cmd-3` | 10 lines |
-| 2 | Markdown Bold (**) | script | a | `../Actions/nr/bold.js` | `Cmd-B` |  |
-| 3 | Markdown Emphasis (_) | script | a | `../Actions/nr/italic.js` | `Cmd-I` |  |
-| 4 | Markdown Quotation (>) | script | c |  |  | 43 lines |
-| 5 | List tools | script | e | `vendor/nr.js` | `Opt-Shift-Cmd-L` | Requires `vendor/nr.js` and calls its `actionMenu()` with four action names (all exist); 8 lines in all, most of them inline |
-| 6 | Link tools | script | a | `../Actions/nr/link-tools.js` | `Cmd-K` |  |
-| 7 | Insert MD Characters | script | a | `../Actions/nr/insert-md-characters.js` |  |  |
-| 8 | Colon | insertText | d |  |  |  |
-| 9 | Date | insertText | d |  |  |  |
-| 10 | Insert dictation | script | c |  |  | 10 lines |
-| 11 | Undo | script | c |  |  | 2 lines |
-| 12 | Redo | script | c |  |  | 2 lines |
-| 13 | Indent | script | c |  | `Cmd-]` | 26 lines |
-| 14 | Outdent | script | c |  | `Cmd-[` | 32 lines |
-| 15 | Move Lines Up | script (off), script | a | `../Actions/nr/move-lines-up.js` | `Opt-Cmd-UP` | has disabled steps |
-| 16 | Move Lines Down | script (off), script | a | `../Actions/nr/move-lines-down.js` | `Opt-Cmd-DOWN` | has disabled steps |
-| 17 | Delete Line | script | c |  |  | 2 lines |
-| 18 | New from selection | script | c |  |  | 8 lines |
-| 19 | Split Text | script | c |  | `Shift-Cmd-B` | 12 lines |
-| 20 | Copy | script | c |  |  | 3 lines |
-| 21 | Copy as Rich Text - V2 | script | c |  |  | 17 lines; "Changes from original" |
-| 22 | Stats | script, script, script, htmlpreview | c |  |  | 239 lines; author credit and GitHub link |
-| 23 | Preview Text | script | e | `shared/libraries/ActionMenu.js` (`.ts`) |  | Requires `shared/libraries/ActionMenu.js` (`.ts`) and builds a menu of five preview actions inline (all exist); 10 lines in all, most of them inline |
-| 24 | Paste | script | c |  |  | 3 lines |
-| 25 | Toggle Focus Mode | script, script (off) | c |  |  | 5 lines; has disabled steps |
-| 26 | Toggle Theme | script | c |  |  | 7 lines |
-| 27 | Word-count of selection | script | c |  | `Ctrl-Opt-Shift-Cmd-W` | 12 lines |
-| 28 | Duplicate Line | script | c |  | `Opt-Shift-DOWN` | 7 lines; visibility 480 |
-| 29 | Open Marked Streaming Preview | url, prompt | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Markdown Header (#) | script | c |  | `Ctrl-Opt-Shift-Cmd-3` | 10 lines | 0, log 1 |  |
+| 2 | Markdown Bold (**) | script | a | `../Actions/nr/bold.js` | `Cmd-B` |  | 0, log 1 |  |
+| 3 | Markdown Emphasis (_) | script | a | `../Actions/nr/italic.js` | `Cmd-I` |  | 0, log 1 |  |
+| 4 | Markdown Quotation (>) | script | c |  |  | 43 lines | 0, log 1 |  |
+| 5 | List tools | script | e | `vendor/nr.js` | `Opt-Shift-Cmd-L` | Requires `vendor/nr.js` and calls its `actionMenu()` with four action names (all exist); 8 lines in all, most of them inline | 0, log 1 |  |
+| 6 | Link tools | script | a | `../Actions/nr/link-tools.js` | `Cmd-K` |  | 24 (all failed), log 1 | 2024-09-22 |
+| 7 | Insert MD Characters | script | a | `../Actions/nr/insert-md-characters.js` |  |  | 0, log 0 |  |
+| 8 | Colon | insertText | d |  |  |  | 0, log 0 |  |
+| 9 | Date | insertText | d |  |  |  | 0 |  |
+| 10 | Insert dictation | script | c |  |  | 10 lines | 0, log 1 |  |
+| 11 | Undo | script | c |  |  | 2 lines | 0, log 1 |  |
+| 12 | Redo | script | c |  |  | 2 lines | 0, log 1 |  |
+| 13 | Indent | script | c |  | `Cmd-]` | 26 lines | 0, log 1 |  |
+| 14 | Outdent | script | c |  | `Cmd-[` | 32 lines | 0, log 1 |  |
+| 15 | Move Lines Up | script (off), script | a | `../Actions/nr/move-lines-up.js` | `Opt-Cmd-UP` | has disabled steps | 0, log 1 |  |
+| 16 | Move Lines Down | script (off), script | a | `../Actions/nr/move-lines-down.js` | `Opt-Cmd-DOWN` | has disabled steps | 0, log 1 |  |
+| 17 | Delete Line | script | c |  |  | 2 lines | 3 | 2024-06-02 |
+| 18 | New from selection | script | c |  |  | 8 lines | 3 | 2026-11-22 |
+| 19 | Split Text | script | c |  | `Shift-Cmd-B` | 12 lines | 2 | 2025-09-30 |
+| 20 | Copy | script | c |  |  | 3 lines | 0, log 1 |  |
+| 21 | Copy as Rich Text - V2 | script | c |  |  | 17 lines; "Changes from original" | 1 | 2026-10-17 |
+| 22 | Stats | script, script, script, htmlpreview | c |  |  | 239 lines; author credit and GitHub link | 0, log 1 |  |
+| 23 | Preview Text | script | e | `shared/libraries/ActionMenu.js` (`.ts`) |  | Requires `shared/libraries/ActionMenu.js` (`.ts`) and builds a menu of five preview actions inline (all exist); 10 lines in all, most of them inline | 0, log 0 |  |
+| 24 | Paste | script | c |  |  | 3 lines | 0, log 1 |  |
+| 25 | Toggle Focus Mode | script, script (off) | c |  |  | 5 lines; has disabled steps | 0, log 1 |  |
+| 26 | Toggle Theme | script | c |  |  | 7 lines | 0, log 0 |  |
+| 27 | Word-count of selection | script | c |  | `Ctrl-Opt-Shift-Cmd-W` | 12 lines | 0, log 0 |  |
+| 28 | Duplicate Line | script | c |  | `Opt-Shift-DOWN` | 7 lines; visibility 480 | 0, log 1 |  |
+| 29 | Open Marked Streaming Preview | url, prompt | d |  |  |  | 0, log 0 |  |
 
 ### File As Actions
 
 Created 2024-09-22, modified 2026-05-21, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | US Ultimate | none | d |  |  |  |
-| 2 | MSGS | none | d |  |  |  |
-| 3 | MS Ultimate | none | d |  |  |  |
-| 4 | WFID | none | d |  |  |  |
-| 5 | Authoring | none | d |  |  |  |
-| 6 | Cabin23 | none | d |  |  |  |
-| 7 | Coto.Studio | none | d |  |  |  |
-| 8 | Personal | none | d |  |  |  |
-| 9 | E-Mail | none | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | US Ultimate | none | d |  |  |  | 0 |  |
+| 2 | MSGS | none | d |  |  |  | 0 |  |
+| 3 | MS Ultimate | none | d |  |  |  | 0 |  |
+| 4 | WFID | none | d |  |  |  | 7 | 2025-11-14 |
+| 5 | Authoring | none | d |  |  |  | 1 | 2026-09-23 |
+| 6 | Cabin23 | none | d |  |  |  | 4 | 2026-11-24 |
+| 7 | Coto.Studio | none | d |  |  |  | 5 | 2026-11-21 |
+| 8 | Personal | none | d |  |  |  | 0 |  |
+| 9 | E-Mail | none | d |  |  |  | 1 | 2026-10-28 |
 
 ### Keyboard - Cursor
 
 Created 2020-10-26, modified 2024-09-11, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Up | script | c |  |  | 13 lines |
-| 2 | Down | script | c |  |  | 15 lines |
-| 3 | Left | script | c |  |  | 5 lines |
-| 4 | Right | script | c |  |  | 3 lines |
-| 5 | Previous word | script | c |  |  | 26 lines |
-| 6 | Next word | script | c |  |  | 26 lines |
-| 7 | Beginning of line | script | c |  |  | 3 lines |
-| 8 | End of line | script | c |  |  | 3 lines |
-| 9 | toggle begin / end of line | script | c |  |  | 5 lines |
-| 10 | Beginning of draft | script | c |  |  | 2 lines |
-| 11 | End of draft | script | c |  |  | 2 lines |
-| 12 | Toggle beginning and end of draft | script | c |  |  | 4 lines |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Up | script | c |  |  | 13 lines | 0 |  |
+| 2 | Down | script | c |  |  | 15 lines | 0 |  |
+| 3 | Left | script | c |  |  | 5 lines | 0, log 1 |  |
+| 4 | Right | script | c |  |  | 3 lines | 0, log 1 |  |
+| 5 | Previous word | script | c |  |  | 26 lines | 0 |  |
+| 6 | Next word | script | c |  |  | 26 lines | 0 |  |
+| 7 | Beginning of line | script | c |  |  | 3 lines | 0, log 1 |  |
+| 8 | End of line | script | c |  |  | 3 lines | 0, log 1 |  |
+| 9 | toggle begin / end of line | script | c |  |  | 5 lines | 0 |  |
+| 10 | Beginning of draft | script | c |  |  | 2 lines | 0 |  |
+| 11 | End of draft | script | c |  |  | 2 lines | 1 | 2026-11-13 |
+| 12 | Toggle beginning and end of draft | script | c |  |  | 4 lines | 0 |  |
 
 ### Keyboard-Tools
 
 Created 2018-06-01, modified 2026-11-19, visibility 1856. Separators: "Processing", "Formatting", "Insert".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Find | script | c |  |  | 2 lines |
-| 2 | Inbox | script | c |  |  | 3 lines |
-| 3 | Archive | none | d |  |  |  |
-| 4 | Update tags... | script | c |  |  | 30 lines |
-| 5 | Flag | script | c |  |  | 3 lines |
-| 6 | Unflag | script | c |  |  | 3 lines |
-| 7 | Trash | none | d |  |  |  |
-| 8 | UPPER | script | c |  |  | 3 lines |
-| 9 | lower | script | c |  |  | 3 lines |
-| 10 | Title | script | c |  |  | 23 lines; "Adapted from sample" |
-| 11 | Sort List | script | c |  |  | 5 lines |
-| 12 | Strip Line Feed | script | c |  |  | 6 lines |
-| 13 | Smart Parentheses | script | c |  |  | 29 lines |
-| 14 | Smart Brackets | script | c |  |  | 27 lines |
-| 15 | Smart Braces | script | c |  |  | 27 lines |
-| 16 | Dictate new draft | script | c |  |  | 9 lines |
-| 17 | Draft Modifier… | script | c |  |  | 45 lines |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Find | script | c |  |  | 2 lines | 0, log 1 |  |
+| 2 | Inbox | script | c |  |  | 3 lines | 0, log 1 |  |
+| 3 | Archive | none | d |  |  |  | 0, log 1 |  |
+| 4 | Update tags... | script | c |  |  | 30 lines | 0, log 1 |  |
+| 5 | Flag | script | c |  |  | 3 lines | 0, log 1 |  |
+| 6 | Unflag | script | c |  |  | 3 lines | 0, log 1 |  |
+| 7 | Trash | none | d |  |  |  | 0, log 1 |  |
+| 8 | UPPER | script | c |  |  | 3 lines | 0, log 1 |  |
+| 9 | lower | script | c |  |  | 3 lines | 0, log 1 |  |
+| 10 | Title | script | c |  |  | 23 lines; "Adapted from sample" | 0, log 1 |  |
+| 11 | Sort List | script | c |  |  | 5 lines | 0, log 1 |  |
+| 12 | Strip Line Feed | script | c |  |  | 6 lines | 0, log 1 |  |
+| 13 | Smart Parentheses | script | c |  |  | 29 lines | 0, log 1 |  |
+| 14 | Smart Brackets | script | c |  |  | 27 lines | 0, log 1 |  |
+| 15 | Smart Braces | script | c |  |  | 27 lines | 0, log 1 |  |
+| 16 | Dictate new draft | script | c |  |  | 9 lines | 0, log 1 |  |
+| 17 | Draft Modifier… | script | c |  |  | 45 lines | 0, log 1 |  |
 
 ### Kutt Actions
 
 Created 2026-11-15, modified 2026-11-15, visibility 2016.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Shorten Link | script | a | `../Actions/nr/kutt-shorten-link.js` |  |  |
-| 2 | Search Link | script | a | `../Actions/nr/kutt-find-link.js` |  |  |
-| 3 | Edit Link | script | a | `../Actions/nr/kutt-edit-link.js` |  |  |
-| 4 | Sync Kutt Links | script | a | `../Actions/nr/kutt-sync.js` |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Shorten Link | script | a | `../Actions/nr/kutt-shorten-link.js` |  |  | 13 (2 cancelled, 1 failed) | 2026-12-04 |
+| 2 | Search Link | script | a | `../Actions/nr/kutt-find-link.js` |  |  | 13 (6 cancelled) | 2026-12-05 |
+| 3 | Edit Link | script | a | `../Actions/nr/kutt-edit-link.js` |  |  | 7 (2 cancelled) | 2026-12-04 |
+| 4 | Sync Kutt Links | script | a | `../Actions/nr/kutt-sync.js` |  |  | 8 (1 failed) | 2026-11-30 |
 
 ### Link Actions
 
 Created 2024-04-23, modified 2025-07-14, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Markdown Link | script | c |  |  | 35 lines |
-| 2 | Insert Website Title | script | c |  |  | 39 lines |
-| 3 | Markdown Image | script | c |  |  | 30 lines |
-| 4 | Markdown Footnote | script | c |  | `Opt-Shift-Cmd-K` | 54 lines |
-| 5 | Wiki Wrapper | script | c |  | `Opt-Cmd-[` | 29 lines; "Based on AgileTortoise's Smart Brackets" |
-| 6 | ~Get URL of Published Post | includeAction | d | includes Content Pipeline / Get URL of Published Post |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Markdown Link | script | c |  |  | 35 lines | 0, log 1 |  |
+| 2 | Insert Website Title | script | c |  |  | 39 lines | 0, log 1 |  |
+| 3 | Markdown Image | script | c |  |  | 30 lines | 0, log 1 |  |
+| 4 | Markdown Footnote | script | c |  | `Opt-Shift-Cmd-K` | 54 lines | 0, log 1 |  |
+| 5 | Wiki Wrapper | script | c |  | `Opt-Cmd-[` | 29 lines; "Based on AgileTortoise's Smart Brackets" | 0, log 1 |  |
+| 6 | ~Get URL of Published Post | includeAction | d | includes Content Pipeline / Get URL of Published Post |  |  | 3 (2 cancelled) | 2026-12-04 |
 
 ### Markdown Actions
 
 Created 2020-02-28, modified 2026-11-24, visibility 1536. Separators: "Basic Formatting", "Lists", "Extra Formatting", "Preview", "Export".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Markdown Header (#) | script | c |  | `Ctrl-Cmd-H` | 10 lines |
-| 2 | Markdown Bold (**) | script | c |  |  | 12 lines |
-| 3 | Markdown Emphasis (_) | script | c |  | `Cmd-I` | 12 lines |
-| 4 | Markdown Quotation (>) | script | c |  |  | 39 lines |
-| 5 | Markdown List | script | c |  |  | 92 lines |
-| 6 | Markdown Numbered | insertText | d |  |  |  |
-| 7 | Markdown Task | script | c |  |  | 92 lines |
-| 8 | Select Around | script | a | `../Actions/nr/select-around.js` | `Shift-Cmd-S` |  |
-| 9 | CriticMarkup | script | a | `../Actions/nr/critic-markup.js` | `Shift-Cmd-M` |  |
-| 10 | Inline Code (`) | script | c |  |  | 13 lines |
-| 11 | Code Block (```) | script | c |  |  | 22 lines |
-| 12 | Markdown Code | insertText | d |  |  |  |
-| 13 | Markdown Table | script | c |  |  | 36 lines |
-| 14 | Markdown Horizontal | insertText | d |  |  |  |
-| 15 | Standard Preview | htmlpreview | d |  | `Opt-Cmd-P` |  |
-| 16 | Preview (with MathJax Support) | htmlpreview | d |  |  |  |
-| 17 | Swiss Preview | htmlpreview | d |  |  |  |
-| 18 | Foghorn Preview | htmlpreview | d |  |  |  |
-| 19 | Dark-Light Preview | script, htmlpreview | c |  |  | 9 lines |
-| 20 | Copy as HTML | clipboard | d |  |  |  |
-| 21 | Copy as Rich Text | script | c |  |  | 15 lines |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Markdown Header (#) | script | c |  | `Ctrl-Cmd-H` | 10 lines | 0, log 1 |  |
+| 2 | Markdown Bold (**) | script | c |  |  | 12 lines | 0, log 1 |  |
+| 3 | Markdown Emphasis (_) | script | c |  | `Cmd-I` | 12 lines | 0, log 1 |  |
+| 4 | Markdown Quotation (>) | script | c |  |  | 39 lines | 0, log 1 |  |
+| 5 | Markdown List | script | c |  |  | 92 lines | 0, log 1 |  |
+| 6 | Markdown Numbered | insertText | d |  |  |  | 0, log 0 |  |
+| 7 | Markdown Task | script | c |  |  | 92 lines | 0, log 1 |  |
+| 8 | Select Around | script | a | `../Actions/nr/select-around.js` | `Shift-Cmd-S` |  | 1, log 0 | 2026-11-24 |
+| 9 | CriticMarkup | script | a | `../Actions/nr/critic-markup.js` | `Shift-Cmd-M` |  | 0, log 0 |  |
+| 10 | Inline Code (`) | script | c |  |  | 13 lines | 0, log 1 |  |
+| 11 | Code Block (```) | script | c |  |  | 22 lines | 0, log 1 |  |
+| 12 | Markdown Code | insertText | d |  |  |  | 0, log 0 |  |
+| 13 | Markdown Table | script | c |  |  | 36 lines | 0, log 0 |  |
+| 14 | Markdown Horizontal | insertText | d |  |  |  | 0, log 1 |  |
+| 15 | Standard Preview | htmlpreview | d |  | `Opt-Cmd-P` |  | 0, log 1 |  |
+| 16 | Preview (with MathJax Support) | htmlpreview | d |  |  |  | 0, log 1 |  |
+| 17 | Swiss Preview | htmlpreview | d |  |  |  | 0, log 1 |  |
+| 18 | Foghorn Preview | htmlpreview | d |  |  |  | 0, log 1 |  |
+| 19 | Dark-Light Preview | script, htmlpreview | c |  |  | 9 lines | 0, log 1 |  |
+| 20 | Copy as HTML | clipboard | d |  |  |  | 0 |  |
+| 21 | Copy as Rich Text | script | c |  |  | 15 lines | 0 |  |
 
 ### My Scripts
 
 Created 2020-10-02, modified 2026-12-03, visibility 1696. Separators: "Send to", "Pensives", "Scripts", "BETA Scripts", "Other".
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Send to... | script | a | `../Actions/nr/send-to.js` |  |  |
-| 2 | File As... | script | a | `../Actions/nr/file-as.js` |  |  |
-| 3 | Insert Template | script | a | `../Actions/nr/insert-template.js` |  | first line starts with `#`, a syntax error in JavaScriptCore |
-| 4 | Content Pipeline | script (off), configure | d |  |  | disabled step requires `cp/actions/welcome.js` (missing) |
-| 5 | Share | share | d |  |  |  |
-| 6 | Project Manager | file | d |  |  |  |
-| 7 | WFID | file | d |  |  |  |
-| 8 | LLM Essay | file | d |  |  |  |
-| 9 | Feature Plan | file | d |  |  |  |
-| 10 | El Archivo | file | d |  |  |  |
-| 11 | Morning Pages | script | a | `../Actions/nr/morning-pages.js` |  |  |
-| 12 | Review Spark Notes | script | a | `../Actions/nr/bear-review-spark-notes.js` |  |  |
-| 13 | Record Frisbee Score | script, prompt, prompt, prompt (off), script, prompt (off), prompt (off), insertText | c |  |  | 32 lines; has disabled steps |
-| 14 | Send To-do’s to things | script, script (off) | a | `../Actions/nr/send-todos-to-things.js` |  | has disabled steps |
-| 15 | I need to pack! | script | a | `../Actions/nr/items-to-pack.js` |  |  |
-| 16 | Update Good Night Message | file | d |  |  |  |
-| 17 | NR.com (Los Testigos) | ghost | d |  |  |  |
-| 18 | Publish on NR.com | ghost | d |  |  |  |
-| 19 | Bold List Items | script (off), script | a | `../Actions/nr/bold-list-items.js` |  | has disabled steps |
-| 20 | Edit Markdown Table | script, script | c |  |  | 139 lines; Table Magic demo (GitHub link) |
-| 21 | ~What's for lunch? | includeAction | d | includes BVR Actions / What's for lunch? |  |  |
-| 22 | Clear Clipboard | clipboard | d |  |  |  |
-| 23 | Write Good | script, htmlpreview | c |  |  | 77 lines; write-good by Brian Ford (GitHub link) |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Send to... | script | a | `../Actions/nr/send-to.js` |  |  | 40 (6 cancelled, 1 failed) | 2026-12-05 |
+| 2 | File As... | script | a | `../Actions/nr/file-as.js` |  |  | 25 (1 failed) | 2026-11-30 |
+| 3 | Insert Template | script | a | `../Actions/nr/insert-template.js` |  | first line starts with `#`, a syntax error in JavaScriptCore | 0, log 0 |  |
+| 4 | Content Pipeline | script (off), configure | d |  |  | disabled step requires `cp/actions/welcome.js` (missing) | 131 (51 cancelled, 18 failed) | 2026-12-05 |
+| 5 | Share | share | d |  |  |  | 0 |  |
+| 6 | Project Manager | file | d |  |  |  | 0 |  |
+| 7 | WFID | file | d |  |  |  | 0 |  |
+| 8 | LLM Essay | file | d |  |  |  | 0 |  |
+| 9 | Feature Plan | file | d |  |  |  | 0 |  |
+| 10 | El Archivo | file | d |  |  |  | 0 |  |
+| 11 | Morning Pages | script | a | `../Actions/nr/morning-pages.js` |  |  | 0, log 1 |  |
+| 12 | Review Spark Notes | script | a | `../Actions/nr/bear-review-spark-notes.js` |  |  | 1 | 2026-04-11 |
+| 13 | Record Frisbee Score | script, prompt, prompt, prompt (off), script, prompt (off), prompt (off), insertText | c |  |  | 32 lines; has disabled steps | 1 (all cancelled) | 2025-04-28 |
+| 14 | Send To-do’s to things | script, script (off) | a | `../Actions/nr/send-todos-to-things.js` |  | has disabled steps | 27 | 2026-12-05 |
+| 15 | I need to pack! | script | a | `../Actions/nr/items-to-pack.js` |  |  | 0, log 0 |  |
+| 16 | Update Good Night Message | file | d |  |  |  | 11 | 2026-12-01 |
+| 17 | NR.com (Los Testigos) | ghost | d |  |  |  | 2 | 2026-12-04 |
+| 18 | Publish on NR.com | ghost | d |  |  |  | 0 |  |
+| 19 | Bold List Items | script (off), script | a | `../Actions/nr/bold-list-items.js` |  | has disabled steps | 4 (1 failed), log 1 | 2021-08-06 |
+| 20 | Edit Markdown Table | script, script | c |  |  | 139 lines; Table Magic demo (GitHub link) | 0, log 1 |  |
+| 21 | ~What's for lunch? | includeAction | d | includes BVR Actions / What's for lunch? |  |  | 3 | 2026-12-03 |
+| 22 | Clear Clipboard | clipboard | d |  |  |  | 9 | 2026-12-04 |
+| 23 | Write Good | script, htmlpreview | c |  |  | 77 lines; write-good by Brian Ford (GitHub link) | 0, log 1 |  |
 
 ### NextCloud Actions
 
 Created 2024-09-11, modified 2025-08-25, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | NextCloud: Spark Note | webDAV | d |  |  |  |
-| 2 | NextCloud: New Note | script, webDAV | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  |  |
-| 3 | NextCloud: Derek | script, webDAV | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 31 lines in all, most of them inline |
-| 4 | NextCloud: John | webDAV | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | NextCloud: Spark Note | webDAV | d |  |  |  | 0 |  |
+| 2 | NextCloud: New Note | script, webDAV | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  |  | 0 |  |
+| 3 | NextCloud: Derek | script, webDAV | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 31 lines in all, most of them inline | 0 |  |
+| 4 | NextCloud: John | webDAV | d |  |  |  | 0 |  |
 
 ### Other Servies
 
 Created 2018-06-01, modified 2026-11-16, visibility 1696.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Share | share | d |  |  |  |
-| 2 | Copy | clipboard | d |  |  |  |
-| 3 | Copy as HTML | clipboard | d |  |  |  |
-| 4 | Message | message | d |  |  |  |
-| 5 | Google Search | url | d |  |  |  |
-| 6 | List in Reminders | reminderList | d |  |  |  |
-| 7 | Reminder | reminder | d |  |  |  |
-| 8 | Save to Files | export | d |  |  |  |
-| 9 | Save to Files as... | script, export | c |  |  | 13 lines |
-| 10 | Append to iCloud Journal | file | d |  |  |  |
-| 11 | Save to Dropbox | dropbox | d |  |  |  |
-| 12 | Append to Dropbox Journal | dropbox | d |  |  |  |
-| 13 | New Note in Evernote | callbackUrl | d |  |  |  |
-| 14 | Append to Evernote Journal | evernote | d |  |  |  |
-| 15 | Evernote as Todos | script, evernote | c |  |  | 8 lines |
-| 16 | Save to OneDrive | onedrive | d |  |  |  |
-| 17 | Append to OneDrive Journal | onedrive | d |  |  |  |
-| 18 | Save to Google Drive | googleDrive | d |  |  |  |
-| 19 | Append to Google Drive Journal | googleDrive | d |  |  |  |
-| 20 | Save to Box | box | d |  |  |  |
-| 21 | Append to Box Journal | box | d |  |  |  |
-| 22 | Print | print | d |  |  |  |
-| 23 | Task in Things | callbackUrl | d |  |  |  |
-| 24 | Task in Things | callbackUrl | d |  |  |  |
-| 25 | Sheet in Ulysses | callbackUrl | d |  |  |  |
-| 26 | Copy to Notion | clipboard, url | d |  |  |  |
-| 27 | Add To Notion | script, script | c |  |  | 134 lines; directory-style description |
-| 28 | Pushover Message | script | a | `../Actions/nr/pushover-message.js` |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Share | share | d |  |  |  | 0 |  |
+| 2 | Copy | clipboard | d |  |  |  | 0 |  |
+| 3 | Copy as HTML | clipboard | d |  |  |  | 0 |  |
+| 4 | Message | message | d |  |  |  | 0 |  |
+| 5 | Google Search | url | d |  |  |  | 0 |  |
+| 6 | List in Reminders | reminderList | d |  |  |  | 0 |  |
+| 7 | Reminder | reminder | d |  |  |  | 0 |  |
+| 8 | Save to Files | export | d |  |  |  | 0 |  |
+| 9 | Save to Files as... | script, export | c |  |  | 13 lines | 0 |  |
+| 10 | Append to iCloud Journal | file | d |  |  |  | 0 |  |
+| 11 | Save to Dropbox | dropbox | d |  |  |  | 0 |  |
+| 12 | Append to Dropbox Journal | dropbox | d |  |  |  | 0 |  |
+| 13 | New Note in Evernote | callbackUrl | d |  |  |  | 0 |  |
+| 14 | Append to Evernote Journal | evernote | d |  |  |  | 0 |  |
+| 15 | Evernote as Todos | script, evernote | c |  |  | 8 lines | 0 |  |
+| 16 | Save to OneDrive | onedrive | d |  |  |  | 0 |  |
+| 17 | Append to OneDrive Journal | onedrive | d |  |  |  | 0 |  |
+| 18 | Save to Google Drive | googleDrive | d |  |  |  | 0 |  |
+| 19 | Append to Google Drive Journal | googleDrive | d |  |  |  | 0 |  |
+| 20 | Save to Box | box | d |  |  |  | 0 |  |
+| 21 | Append to Box Journal | box | d |  |  |  | 0 |  |
+| 22 | Print | print | d |  |  |  | 0 |  |
+| 23 | Task in Things | callbackUrl | d |  |  |  | 0 |  |
+| 24 | Task in Things | callbackUrl | d |  |  |  | 0 |  |
+| 25 | Sheet in Ulysses | callbackUrl | d |  |  |  | 0 |  |
+| 26 | Copy to Notion | clipboard, url | d |  |  |  | 0 |  |
+| 27 | Add To Notion | script, script | c |  |  | 134 lines; directory-style description | 0 |  |
+| 28 | Pushover Message | script | a | `../Actions/nr/pushover-message.js` |  |  | 2 | 2026-11-30 |
 
 ### Personal
 
 Created 2024-09-11, modified 2024-11-04, visibility 2016.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  |
-| 2 | ~Thoughts for... | includeAction | d | includes Template Actions / Thoughts for... |  |  |
-| 3 | Meat Reminders | script | b | `nr/actions/meat-remiders.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the action was deleted as unused 2026-10-28 (`9434618`) |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ~Send to... | includeAction | d | includes My Scripts / Send to... |  |  | 0 |  |
+| 2 | ~Thoughts for... | includeAction | d | includes Template Actions / Thoughts for... |  |  | 0 |  |
+| 3 | Meat Reminders | script | b | `nr/actions/meat-remiders.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the action was deleted as unused 2026-10-28 (`9434618`) |  |  | 5 (4 failed), log 1 | 2023-09-12 |
 
 ### Query Actions
 
 Created 2026-10-17, modified 2026-10-31, visibility 2016.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Genreate Query Letter | script | a | `../Actions/nr/query-letter.js` |  |  |
-| 2 | ~Send to Fastmail | includeAction | d | includes Email / Send to Fastmail |  |  |
-| 3 | Copy to Query Manager | script | c |  |  | 18 lines; same description as Copy as Rich Text - V2 |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Genreate Query Letter | script | a | `../Actions/nr/query-letter.js` |  |  | 17 | 2026-12-05 |
+| 2 | ~Send to Fastmail | includeAction | d | includes Email / Send to Fastmail |  |  | 4 | 2026-12-05 |
+| 3 | Copy to Query Manager | script | c |  |  | 18 lines; same description as Copy as Rich Text - V2 | 5 (2 failed) | 2026-11-26 |
 
 ### Send To Actions
 
 Created 2024-09-11, modified 2026-11-25, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | ~Morning Pages | includeAction | d | includes My Scripts / Morning Pages |  |  |
-| 2 | Add to Spark Notes | includeAction | d | includes Bear Actions / Bear: Spark Note |  |  |
-| 3 | My Notebook | script | b | `../Actions/nr/add-to-my-notebook.js`: missing, renamed `nr/bear-new-and-file.js` on 2026-10-27 (`dc6c940`) |  |  |
-| 4 | Ulysses | script | a | `../Actions/cp/send-to-ulysses.js` |  |  |
-| 5 | Bear | script | a | `../Actions/nr/send-to-bear.js` |  | first line starts with `#`, a syntax error in JavaScriptCore |
-| 6 | NextCloud | script | a | `../Actions/nr/send-to-nextcloud.js` |  | first line starts with `#`, a syntax error in JavaScriptCore |
-| 7 | iMessage | script | c |  |  | 5 lines |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ~Morning Pages | includeAction | d | includes My Scripts / Morning Pages |  |  | 0, log 1 |  |
+| 2 | Add to Spark Notes | includeAction | d | includes Bear Actions / Bear: Spark Note |  |  | 0 |  |
+| 3 | My Notebook | script | b | `../Actions/nr/add-to-my-notebook.js`: missing, renamed `nr/bear-new-and-file.js` on 2026-10-27 (`dc6c940`) |  |  | 2 | 2026-03-06 |
+| 4 | Ulysses | script | a | `../Actions/cp/send-to-ulysses.js` |  |  | 1 (all failed) | 2026-11-25 |
+| 5 | Bear | script | a | `../Actions/nr/send-to-bear.js` |  | first line starts with `#`, a syntax error in JavaScriptCore | 2 | 2026-11-15 |
+| 6 | NextCloud | script | a | `../Actions/nr/send-to-nextcloud.js` |  | first line starts with `#`, a syntax error in JavaScriptCore | 0, log 1 |  |
+| 7 | iMessage | script | c |  |  | 5 lines | 0 |  |
 
 ### Social Media
 
 Created 2024-09-11, modified 2024-09-11, visibility 2016.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Twitter Splitter | script | c |  |  | 30 lines |
-| 2 | Hashtags | script, url | c |  |  | 20 lines |
-| 3 | Tweet | twitter | d |  |  |  |
-| 4 | Tweet with Twitter app | url | d |  |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Twitter Splitter | script | c |  |  | 30 lines | 1 | 2022-05-20 |
+| 2 | Hashtags | script, url | c |  |  | 20 lines | 2 | 2018-08-27 |
+| 3 | Tweet | twitter | d |  |  |  | 0 |  |
+| 4 | Tweet with Twitter app | url | d |  |  |  | 0 |  |
 
 ### Template Actions
 
 Created 2024-09-22, modified 2025-10-04, visibility 1536.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Author Update | script | a | `../Actions/nr/author-update.js` |  |  |
-| 2 | Beyond The Book | script | a | `../Actions/cp/beyond-the-book.js` |  |  |
-| 3 | Docker Log | createDraft | d |  |  |  |
-| 4 | Book Review | createDraft, insertText (off) | d |  |  | has disabled steps |
-| 5 | Thoughts for... | script, script | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 83 lines in all, most of them inline |
-| 6 | Things Project Template | script | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  |  |
-| 7 | New Script | script | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 7 lines in all, most of them inline |
-| 8 | Family Finances | createDraft | d |  |  |  |
-| 9 | Online Application | script | b | `nr/actions/insert-template-application.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the code is now `src/Actions/nr/insert-template-application.js` |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Author Update | script | a | `../Actions/nr/author-update.js` |  |  | 0, log 1 |  |
+| 2 | Beyond The Book | script | a | `../Actions/cp/beyond-the-book.js` |  |  | 0 |  |
+| 3 | Docker Log | createDraft | d |  |  |  | 0 |  |
+| 4 | Book Review | createDraft, insertText (off) | d |  |  | has disabled steps | 1 | 2022-11-03 |
+| 5 | Thoughts for... | script, script | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 83 lines in all, most of them inline | 1 | 2022-04-28 |
+| 6 | Things Project Template | script | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  |  | 0 |  |
+| 7 | New Script | script | b | `nr.js`: missing, moved to `vendor/nr.js` on 2025-10-02 (`3709f34`) |  | 7 lines in all, most of them inline | 0, log 0 |  |
+| 8 | Family Finances | createDraft | d |  |  |  | 0 |  |
+| 9 | Online Application | script | b | `nr/actions/insert-template-application.js`: missing, wrapper removed 2025-10-11 (`3635a69`); the code is now `src/Actions/nr/insert-template-application.js` |  |  | 4 | 2025-07-15 |
 
 ### Things
 
 Created 2026-10-28, modified 2026-11-22, visibility 1856.
 
-| # | Action | Steps | Class | Script, file or target | Key | Notes |
-|---|---|---|---|---|---|---|
-| 1 | @date | script | a | `../Actions/nr/things-insert-date.js` |  | visibility 1856 |
-| 2 | @area | script | a | `../Actions/nr/things-insert-area.js` |  |  |
-| 3 | @project | script | a | `../Actions/nr/things-insert-project.js` |  |  |
-| 4 | @tags | insertText (off), script | a | `../Actions/nr/things-insert-tags.js` |  | has disabled steps |
-| 5 | @note | script | a | `../Actions/nr/add-note.js` |  |  |
-| 6 | Things Format Helper | script | a | `../Actions/nr/things-format-help.js` |  |  |
-| 7 | Things Parser | script | a | `../Actions/nr/things-parser.js` |  |  |
+| # | Action | Steps | Class | Script, file or target | Key | Notes | Runs seen | Last seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | @date | script | a | `../Actions/nr/things-insert-date.js` |  | visibility 1856 | 14 (2 cancelled) | 2026-12-05 |
+| 2 | @area | script | a | `../Actions/nr/things-insert-area.js` |  |  | 14 (1 cancelled) | 2026-12-03 |
+| 3 | @project | script | a | `../Actions/nr/things-insert-project.js` |  |  | 4 | 2026-12-05 |
+| 4 | @tags | insertText (off), script | a | `../Actions/nr/things-insert-tags.js` |  | has disabled steps | 15 (2 cancelled) | 2026-12-05 |
+| 5 | @note | script | a | `../Actions/nr/add-note.js` |  |  | 0 |  |
+| 6 | Things Format Helper | script | a | `../Actions/nr/things-format-help.js` |  |  | 2 | 2026-11-22 |
+| 7 | Things Parser | script | a | `../Actions/nr/things-parser.js` |  |  | 14 (6 failed) | 2026-10-27 |
 
 
 ## 4. Repo action files
@@ -796,24 +799,119 @@ Test-audit rounds 2 and 3 landed later the same day (`dd77579`, `384d5d5`) and a
 | Tested | Flows under `Library/Tests/flows/` | 19 Drafts actions have a flow (BVR 9, Content Pipeline 4, the rest 6) | Shows the code works in the simulator, not that anyone runs it |
 | Maintained | Git history of the required file | Last own change per file (section 4) | Action files are thin wrappers, and bulk sweeps touch everything. A recent commit means someone worked on it, often an agent |
 | Group activity | Group `modifiedAt` | 15 groups changed since 2026-10-01; 6 not since 2024 | What counts as a modification is not documented; it is not run data |
-| Ran, and how often | Drafts' action log, through the scripting API | Not measured | Needs the probe below |
+| Ran, and how often | Drafts' action logs, read once on 2026-12-06 (section 9) | 97 of 341 actions have at least one logged run; 2,100 entries name an installed action and 133 a deleted one | A floor: a log goes when its draft is emptied from the trash. Actions at log level 0 or 1 appear to leave few or no entries. Outcomes and devices are recorded; what the action did is not |
 
-**A probe that could measure runs.** `types/drafts.d.ts` has no last-run or run-count property on `Action`, but it exposes two things a script can read. `Action.recent()` returns recently used actions, newest first. Each draft's `actionLogs` returns `ActionLog` entries with `executedAt`, `action` (undefined if the action was deleted), `status` (completed, failed, cancelled and so on) and `executedDevice`. A read-only script run once through Eval Draft (`drafts-runtime.md`, "Testing inside Drafts") could:
-
-1. Query drafts with `Draft.query("", "all", [])` and again with `"trash"`.
-2. For each log entry, tally by `action.uuid`: name, run count, first and last `executedAt`, counts by status and by device.
-3. Add the order from `Action.recent()`.
-4. End with the tally as text (or write it to one new draft), with no draft content in it.
-
-The result joins to this audit by action UUID. It cannot see runs whose draft was deleted and emptied from the trash, runs of actions whose log level turns logging off (if one of the three `logLevel` values does), or entries Drafts has pruned, if it prunes. Whether action logs sync between devices is not in the types, so run it on the Mac and the iPhone and compare `executedDevice`. Each draft's logs are read in memory, with no iCloud file access, so it should be quick, but it has not been tried.
+**How runs were measured.** `types/drafts.d.ts` has no last-run or run-count property on `Action`, but each draft's `actionLogs` returns `ActionLog` entries with `executedAt`, `action` (undefined if the action was deleted), `status` and `executedDevice`. On 2026-12-06 a read-only script, run once on the Mac through Eval Draft (`drafts-runtime.md`, "Testing inside Drafts"), queried every kept draft and every draft in the trash, tallied each log entry by `action.uuid`, and returned the tally with no draft content in it. The tally was joined to this audit by UUID. It cannot see runs whose draft was emptied from the trash, and actions at log level 0 or 1 appear to leave few or no entries. Logs sync between devices, so one run on the Mac also counted the iPhone and iPad. `Action.recent()` returned only nine actions and adds nothing. Section 9 has the method in full and the results.
 
 ## 8. Open questions for the owner
 
-1. **The broken actions in menus you open.** My Notebook (Send to...), Thoughts for..., Things Project Template, New Script and Online Application (Insert Template), Meat Reminders (Personal), NextCloud: New Note and NextCloud: Derek. Default: delete My Notebook and Meat Reminders, whose code was removed on purpose. Repoint Online Application at `../Actions/nr/insert-template-application.js`. For the five `nr.js` actions, change `require("nr.js")` to `require("vendor/nr.js")` only for those you still use, and delete the rest.
-2. **The three Script steps that start with `#`.** Default: change `#` to `//` in Insert Template, Send To: Bear and Send To: NextCloud, then run Insert Template once to confirm it opens.
-3. **Content Pipeline's "Other" section and broken test actions.** Default: delete the 13 broken "Other" actions and Show Alert, and the four test actions whose files are gone. Delete Reapply Default Notes as well; if you want that feature, ask for it as new work. Delete the remaining Unit and Integration actions as test-audit rounds 2 and 3 remove their files. Rename the test "Welcome" to "Welcome (Test)" so the group has no duplicate names.
-4. **Groups that look retired:** Beta Scripts, Action Scripting, Examples: Mustache, Social Media, NextCloud Actions, and the service actions in Other Servies. Default: run the probe (question 7) first. Then export each group you do not use to a file outside the repo and delete it from Drafts. Keep Archived as the parking place, and move single actions there rather than deleting them when unsure.
-5. **Favorites against Markdown Actions.** Default: point Markdown Actions' Bold and Emphasis at `nr/bold.js` and `nr/italic.js` (or include the Favorites ones), and drop `Cmd-I` from the Markdown Actions copy so only Favorites' Emphasis has it.
-6. **The seven repo files with no action.** Default: point Edit Season at `../Actions/bvr/edit-season.js` so the file is the one that runs. Install the five CriticMarkup toggles in Markdown Actions if you want them as separate keys, and delete them otherwise (the CriticMarkup action already resolves marks).
-7. **Measure use with the action-log probe.** Default: yes, as a small read-only script added to the repo in a later change, run once on the Mac and once on the iPhone, with its counts joined to this audit before any group is deleted.
-8. **Keeping the backup.** It holds an email address and Notion identifiers, so it should not go into git. Default: copy the folder somewhere durable outside the repo, and take a fresh export after the cleanup to compare.
+The action logs (section 9) answer question 7 and change the defaults of most of the others. The safety rule from the first version of this list still holds for everything below: nothing is deleted from Drafts until its group has been exported to a file outside the repo, and an action you are unsure about is moved to Archived rather than deleted.
+
+The first version had eight questions: broken actions in menus (1), Script steps that start with `#` (2), Content Pipeline's "Other" and test actions (3), groups that look retired (4), Favorites against Markdown Actions (5), repo files with no action (6), measuring use (7) and keeping the backup (8). Each now sits in one of the groups below.
+
+### Answered
+
+**Question 7, measure use.** Done on 2026-12-06, by a read-only probe run once on the Mac (section 9). A second run on the iPhone is not needed: logs sync between devices, and the Mac's result already holds 302 iPhone and 32 iPad entries. The probe ran from a scratch draft; no script was added to the repo.
+
+### (a) Settled by the data, safe to act on
+
+These need no further question. Export the group first, as the safety rule says.
+
+1. **Broken actions that have not run since they broke (question 1).** Delete My Notebook (Send To Actions; last run 2026-03-06, replaced by Bear: New & File on 2026-10-27) and Meat Reminders (Personal; last run 2023-09-12, its code removed on purpose). Move Thoughts for... (last run 2022-04-28), Things Project Template and New Script (Template Actions, no logged run) to Archived; Personal's ~Thoughts for... include still reaches Thoughts for... there. Repoint Online Application at `../Actions/nr/insert-template-application.js`: it ran four times on 2025-07-15, before it broke, and its code is still maintained. NextCloud's two broken actions go with their group in item 4.
+2. **The `#` Script steps (question 2).** Change `#` to `//` in Insert Template (My Scripts) and Send To: Bear, then run each once. The change is harmless either way. Send To: Bear completed twice, the last time on 2026-11-15, so either Drafts accepts the line or the line came later. Send To: NextCloud goes with its group in item 4.
+3. **Content Pipeline's "Other" and test actions (question 3).** No action in either section has a logged run after 2025-09-26, when NocoDB Connection Test last ran. The broken Add Draft to Pipeline in "Other", the busiest of them, stopped on 2023-10-25. Delete the 13 broken "Other" actions, Show Alert, Reapply Default Notes (never in git, no logged run) and every Unit and Integration test action (Destinations Tests last ran 2023-10-20; the rest have no logged run). That also leaves a single Add Draft to Pipeline for the templates to find by name. Keep the test "Welcome" and rename it "Welcome (Test)": it is in use, with 60 runs and the last on 2026-12-05.
+4. **Groups the logs confirm as retired (question 4, part).** Export and delete Examples: Mustache (6 actions, unchanged since it was installed on 2025-04-21, no logged run), NextCloud Actions (4 actions, all logging at full level, no logged run, two broken) together with Send To: NextCloud, the menu that opens it, and Social Media (4 actions with Twitter steps; the last runs were on 2022-05-20 and 2018-08-27).
+5. **Eval Draft stays (question 4, part).** Whatever happens to Beta Scripts, Eval Draft must stay installed under that name. It is the most-run action (620 runs, the last on 2026-12-06), and testing inside Drafts depends on it (`drafts-runtime.md`).
+6. **Edit Season (question 6, part).** It ran 18 times between 2026-10-18 and 2026-12-01, so it is in use. Pointing it at `../Actions/bvr/edit-season.js` swaps two inline lines for the same two lines in the file. Make the change, then run it once.
+
+### (b) Needs the owner's choice
+
+Each item stands alone, in the order to ask.
+
+1. **Beta Scripts.** Apart from Eval Draft, none of its 23 actions has a logged run, and 21 of them log at full level; they include Ulysses: With Tags, Ulysses: Without Tags, Respond to Email and Airtable API. Default: move Eval Draft to My Scripts, export Beta Scripts and delete the group.
+2. **Action Scripting.** Its 24 actions, among them Go to Line, Comment (bound to `Cmd-/`), Encode/Decode and the if, else and prompt snippets, have no logged run, but 17 of them log at level 1, so the logs cannot say whether you use them. Default: export the group and delete it, unless you use `Cmd-/` to comment lines, in which case Comment moves to Keyboard-Tools first.
+3. **Other Servies' cloud-service actions.** Only Pushover Message has a run in this group of 28 (2026-11-30). Thirteen actions send to Dropbox, Evernote, OneDrive, Google Drive, Box or Notion: Save to Dropbox, Append to Dropbox Journal, New Note in Evernote, Append to Evernote Journal, Evernote as Todos, Save to OneDrive, Append to OneDrive Journal, Save to Google Drive, Append to Google Drive Journal, Save to Box, Append to Box Journal, Copy to Notion and Add To Notion. Default: move those 13 to Archived and keep the other 15.
+4. **Log level 1.** Record Attendance has 69 logged runs and every one says "failed", and it is set to log level 1, which seems to keep only failures. Default: in Drafts, set Record Attendance and Morning Pages to log every run, so the next probe can tell how often they run and whether they succeed.
+
+### (c) What the data cannot speak to
+
+These keep their earlier defaults. None depends on how often an action runs.
+
+- **Favorites against Markdown Actions (question 5).** None of the eight duplicate formatting actions has a logged run, and all eight log at level 1, so the logs cannot say which copy you use. The default stands: point Markdown Actions' Bold and Emphasis at `nr/bold.js` and `nr/italic.js`, and drop `Cmd-I` from the Markdown Actions copy.
+- **The five CriticMarkup toggles (question 6, part).** They are not installed, and the CriticMarkup action itself logs at level 0. The default stands: install them in Markdown Actions if you want separate keys, delete the files otherwise.
+- **Keeping the backup (question 8).** The usage join needed it again, because the tables in section 3 do not record UUIDs and the backup is the only map from a UUID to a row. The default stands, with more reason: copy the folder somewhere durable outside the repo before the cleanup, and keep it until a fresh export has been taken afterwards.
+- **Groups with no logged run that stay.** Archived is the parking place. Day One Actions stays because Morning Pages queues "DayOne"; both log at level 1, so the missing runs mean nothing. Cabin23's two ITJ actions have no logged run, but File As: Cabin23 ran on 2026-11-24, so the work goes on; keep them. Keyboard-Tools logs at level 1 throughout and was modified on 2026-11-19.
+
+**For a coding session, not the owner.** Several actions log many failures or cancels: Record Attendance (69 of 69 failed), Link tools (24 of 24 failed, the last on 2024-09-22), Record Game Score (108 of 268 failed, at full logging), Create Practice Plan (12 of 43 failed), Get URL of Published Post (29 of 35 cancelled), and My Scripts' Content Pipeline (51 cancelled and 18 failed of 131). Send To: Ulysses failed on its only run, on 2026-11-25, the day its file was first committed. A script that ends with `context.cancel` or `context.fail` by design, or hands off to another action, may log this way, so these are not evidence of bugs on their own. The probe kept only totals, so it cannot say whether the failures are old or recent. Reading the `log` text of a few entries for each would show which.
+
+## 9. Usage, from the action logs (2026-12-06)
+
+**How it was measured.** A read-only script in a scratch draft was run once through Eval Draft on the Mac on 2026-12-06. It queried every kept draft (131) with `Draft.query("", "all", ...)` and every draft in the trash (140), read each draft's `actionLogs` without the entries' `log` text, and tallied the entries by action UUID: name, runs, drafts it ran on, first and last day, counts by status and counts by device. It read no draft content and kept none. The scratch draft was trashed afterwards. The result is `actions-usage-2026-12-06.json`, beside this page: 2,233 entries in 98 rows, each `[actionUUID, name, runs, draftsItRanOn, firstDay, lastDay, {status: count}, {device: count}]`. The row with UUID `deleted` collects entries whose action no longer exists, and a device of `""` is an entry with no device recorded.
+
+**How it was joined.** By UUID, against the 2026-12-03 backup, which lists every action's UUID; the tables in section 3 do not. Every one of the 97 rows that names an action matches an installed action, so no action in the logs was created after the export. Rows were then placed in section 3 by their position within each group, and every table row's name was checked against the backup's name for that UUID, with no mismatch. The duplicate names (the two "Welcome", the two "Add Draft to Pipeline", "Send to..." and the four "~Send to...") were therefore told apart by UUID, not by name. Nothing was joined by name alone, and no row was left unjoined except `deleted`.
+
+**What the numbers mean.**
+
+- **They are a floor.** A log entry lives on the draft the action ran on and is gone when that draft is emptied from the trash. The owner uses Drafts as a notepad, and most drafts end up somewhere else, so only 271 drafts were left to read. A run in the log proves the action is used; no run does not prove it is unused. Actions that run on long-lived drafts, such as a season record or a roster, are counted well. Actions that run on throwaway drafts, such as Send to..., the keyboard and formatting actions and Morning Pages, are undercounted or missing.
+- **One device is enough.** Logs sync between devices. Of the 2,233 entries, 1,858 are from the Mac, 302 from the iPhone, 32 from the iPad and 41 have no device.
+- **"Failed" and "cancelled" are outcomes, not disuse.** Of all entries, 1,485 completed, 567 failed and 181 were cancelled. An action whose entries are all failures, such as Record Attendance (69 runs, all failed), still shows heavy use. A script that ends with `context.cancel` or `context.fail` by design, or hands off to another action, may log this way. These logs do not say why.
+- **The log level seems to decide what is kept.** The export's `logLevel` is not labeled. Of the 228 actions at level 2, 90 have entries. Of the 93 at level 1, only 6 do, and four of those six have nothing but failures: Record Attendance (69), Link tools (24), the working Add Draft to Pipeline (15) and Add Sheet to Pipeline (2). The other two, Meat Reminders (4 failed, 1 completed) and Bold List Items (1 failed, 3 completed), have only old entries, from 2023 and 2021. Of the 20 at level 0, only Select Around has an entry, one run on 2026-11-24, the day its file was first committed. That fits level 0 keeping nothing and level 1 keeping only failures, with some levels changed after older runs, but it has not been checked in the app. If it holds, a 0 at level 0 or 1 means nothing, and Record Attendance's 69 failures are its failed runs, not all its runs. Morning Pages is at level 1 and shows no run, while Send To-do's to things, which it queues, shows 27 runs on 27 drafts, all from the iPhone.
+- **Deleted actions still show.** 133 entries on 12 drafts belong to actions that no longer exist, from 2018-08-27 to 2026-11-25. The log cannot say which actions they were.
+- **Timing.** Listing every draft took about half a second. Reading all 2,233 entries without their log text took about 14 seconds (12.3 for the kept drafts, 1.6 for the trash). In an earlier sample, reading the log text as well took 21 seconds for ten busy drafts.
+
+**Totals.** Of the 341 installed actions, 97 have at least one logged run and 244 have none. Of the 97, 71 last ran on or after 2026-10-01, 63 on or after 2026-11-06, and 17 not since before 2025. Of the 244 with none, 138 log at level 2, where a run on a kept draft would show, and 106 log at level 0 or 1, where it probably would not. 2,100 entries name an installed action and 133 a deleted one.
+
+**Most runs.**
+
+| Action | Group | Runs | Drafts | Last seen | Outcomes |
+|---|---|---|---|---|---|
+| Eval Draft | Beta Scripts | 620 | 45 | 2026-12-06 | 459 completed, 159 failed, 2 cancelled |
+| Record Game Score | BVR Actions | 268 | 6 | 2026-12-02 | 160 completed, 108 failed |
+| Content Pipeline | My Scripts | 131 | 31 | 2026-12-05 | 62 completed, 51 cancelled, 18 failed |
+| Add Draft to Pipeline (broken, "Other") | Content Pipeline | 85 | 1 | 2023-10-25 | 48 completed, 28 failed, 9 cancelled |
+| Game Day Tasks | BVR Actions | 81 | 3 | 2026-11-04 | 80 completed, 1 failed |
+| Record Attendance | BVR Actions | 69 | 6 | 2026-11-12 | 69 failed (log level 1) |
+| Welcome (test, `cp/test-pipeline.js`) | Content Pipeline | 60 | 5 | 2026-12-05 | 25 completed, 26 cancelled, 9 failed |
+| Welcome (`cp/welcome.js`) | Content Pipeline | 48 | 18 | 2026-12-05 | 21 completed, 12 cancelled, 15 failed |
+| Create Practice Plan | BVR Actions | 43 | 10 | 2026-12-04 | 31 completed, 12 failed |
+| Send to... | My Scripts | 40 | 31 | 2026-12-05 | 33 completed, 6 cancelled, 1 failed |
+| Get URL of Published Post | Content Pipeline | 35 | 6 | 2026-12-02 | 4 completed, 29 cancelled, 2 failed |
+| Load Practice Plan | BVR Actions | 34 | 7 | 2026-12-01 | 30 completed, 4 failed |
+| Save Recent Docs (broken) | Content Pipeline | 28 | 2 | 2023-12-24 | 1 completed, 19 failed, 8 cancelled |
+| Update Roster | BVR Actions | 28 | 4 | 2026-11-05 | 22 completed, 6 failed |
+| Send To-do’s to things | My Scripts | 27 | 27 | 2026-12-05 | 27 completed |
+
+The test "Welcome" has entries from 2023-12-21, but `cp/test-pipeline.js` was first committed on 2026-11-15. A log entry records the action, not the script it ran, so that action ran other code before.
+
+**By group.** "Low log level" counts actions at log level 0 or 1.
+
+| Group | Actions | With a run | Low log level | Runs seen | Most recent run |
+|---|---|---|---|---|---|
+| Action Scripting | 24 | 0 | 17 | 0 | none |
+| Archived | 10 | 0 | 6 | 0 | none |
+| BVR Actions | 35 | 30 | 1 | 670 | 2026-12-04 |
+| Bear Actions | 7 | 1 | 0 | 1 | 2026-11-15 |
+| Beta Scripts | 24 | 1 | 2 | 620 | 2026-12-06 (Eval Draft, the only one) |
+| Cabin23 | 2 | 0 | 0 | 0 | none |
+| Content Pipeline | 36 | 14 | 4 | 326 | 2026-12-05 |
+| Coto.Studio | 2 | 1 | 0 | 3 | 2026-10-31 |
+| Day One Actions | 3 | 0 | 1 | 0 | none |
+| Email | 6 | 3 | 0 | 19 | 2026-12-01 |
+| Examples: Mustache | 6 | 0 | 2 | 0 | none |
+| Favorites | 29 | 5 | 24 | 33 | 2026-11-22 |
+| File As Actions | 9 | 5 | 0 | 18 | 2026-11-24 |
+| Keyboard - Cursor | 12 | 1 | 4 | 1 | 2026-11-13 |
+| Keyboard-Tools | 17 | 0 | 17 | 0 | none |
+| Kutt Actions | 4 | 4 | 0 | 41 | 2026-12-05 |
+| Link Actions | 6 | 1 | 5 | 3 | 2026-12-04 |
+| Markdown Actions | 21 | 1 | 19 | 1 | 2026-11-24 |
+| My Scripts | 23 | 11 | 6 | 254 | 2026-12-05 |
+| NextCloud Actions | 4 | 0 | 0 | 0 | none |
+| Other Servies | 28 | 1 | 0 | 2 | 2026-11-30 |
+| Personal | 3 | 1 | 1 | 5 | 2023-09-12 |
+| Query Actions | 3 | 3 | 0 | 26 | 2026-12-05 |
+| Send To Actions | 7 | 3 | 2 | 5 | 2026-11-25 |
+| Social Media | 4 | 2 | 0 | 3 | 2022-05-20 |
+| Template Actions | 9 | 3 | 2 | 6 | 2025-07-15 |
+| Things | 7 | 6 | 0 | 63 | 2026-12-05 |
+| **Total** | **341** | **97** | **113** | **2,100** | |

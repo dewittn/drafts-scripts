@@ -1,0 +1,1468 @@
+{
+  "step": "trash",
+  "keptDrafts": 131,
+  "keptMs": 12284,
+  "keptEntries": 1981,
+  "trashedDrafts": 140,
+  "trashMs": 1604,
+  "entries": 2233,
+  "rows": [
+    [
+      "79B580F2-D52B-4893-AB3B-02A55EABCE3C",
+      "Eval Draft",
+      620,
+      45,
+      "2021-08-01",
+      "2026-12-06",
+      {
+        "completed": 459,
+        "failed": 159,
+        "cancelled": 2
+      },
+      {
+        "Mac": 607,
+        "iPhone": 3,
+        "iPad": 10
+      }
+    ],
+    [
+      "09406BDD-8BD2-41CA-80D9-37C2BEC2674D",
+      "Record Game Score",
+      268,
+      6,
+      "2024-03-15",
+      "2026-12-02",
+      {
+        "completed": 160,
+        "failed": 108
+      },
+      {
+        "iPhone": 32,
+        "Mac": 236
+      }
+    ],
+    [
+      "deleted",
+      "(deleted action)",
+      133,
+      12,
+      "2018-08-27",
+      "2026-11-25",
+      {
+        "completed": 88,
+        "cancelled": 1,
+        "failed": 44
+      },
+      {
+        "Mac": 67,
+        "iPad": 1,
+        "iPhone": 28,
+        "": 37
+      }
+    ],
+    [
+      "2D604D0F-1AC2-4BF9-B9BE-50ACA7ED049B",
+      "Content Pipeline",
+      131,
+      31,
+      "2021-09-23",
+      "2026-12-05",
+      {
+        "cancelled": 51,
+        "failed": 18,
+        "completed": 62
+      },
+      {
+        "Mac": 121,
+        "iPhone": 4,
+        "iPad": 6
+      }
+    ],
+    [
+      "C002DB3E-4546-409A-911C-CF363F3C1034",
+      "Add Draft to Pipeline",
+      85,
+      1,
+      "2023-10-20",
+      "2023-10-25",
+      {
+        "completed": 48,
+        "failed": 28,
+        "cancelled": 9
+      },
+      {
+        "Mac": 85
+      }
+    ],
+    [
+      "F9F6EB89-8F34-472F-9295-5883A5EA9B88",
+      "Game Day Tasks",
+      81,
+      3,
+      "2024-04-19",
+      "2026-11-04",
+      {
+        "completed": 80,
+        "failed": 1
+      },
+      {
+        "iPhone": 70,
+        "Mac": 11
+      }
+    ],
+    [
+      "C0E40633-07C3-4774-A616-108615D40005",
+      "Record Attendance",
+      69,
+      6,
+      "2023-09-07",
+      "2026-11-12",
+      {
+        "failed": 69
+      },
+      {
+        "Mac": 62,
+        "iPhone": 7
+      }
+    ],
+    [
+      "7451F766-D084-4BC6-A3A7-4185272ACB33",
+      "Welcome",
+      60,
+      5,
+      "2023-12-21",
+      "2026-12-05",
+      {
+        "completed": 25,
+        "failed": 9,
+        "cancelled": 26
+      },
+      {
+        "Mac": 60
+      }
+    ],
+    [
+      "57608AF8-ADAB-43E2-B351-1505B0F2EB43",
+      "Welcome",
+      48,
+      18,
+      "2023-10-18",
+      "2026-12-05",
+      {
+        "failed": 15,
+        "completed": 21,
+        "cancelled": 12
+      },
+      {
+        "Mac": 44,
+        "iPhone": 4
+      }
+    ],
+    [
+      "AA83322E-1D02-4301-972E-EAA7D295DF5A",
+      "Create Practice Plan",
+      43,
+      10,
+      "2024-03-29",
+      "2026-12-04",
+      {
+        "completed": 31,
+        "failed": 12
+      },
+      {
+        "iPhone": 3,
+        "Mac": 40
+      }
+    ],
+    [
+      "D60DCA58-219F-4629-B891-BD719F7F0F83",
+      "Send to...",
+      40,
+      31,
+      "2021-01-03",
+      "2026-12-05",
+      {
+        "completed": 33,
+        "cancelled": 6,
+        "failed": 1
+      },
+      {
+        "Mac": 11,
+        "iPhone": 29
+      }
+    ],
+    [
+      "244781DF-1EB7-4948-B421-ADA0ECF9F916",
+      "Get URL of Published Post",
+      35,
+      6,
+      "2022-08-10",
+      "2026-12-02",
+      {
+        "completed": 4,
+        "cancelled": 29,
+        "failed": 2
+      },
+      {
+        "iPhone": 1,
+        "Mac": 32,
+        "iPad": 2
+      }
+    ],
+    [
+      "3424C9B9-0415-47E9-A5D8-E0F850F78B3B",
+      "Load Practice Plan",
+      34,
+      7,
+      "2024-03-29",
+      "2026-12-01",
+      {
+        "completed": 30,
+        "failed": 4
+      },
+      {
+        "iPhone": 7,
+        "Mac": 27
+      }
+    ],
+    [
+      "E4FA9B34-1092-4818-B747-46B1CF0B46D5",
+      "Save Recent Docs",
+      28,
+      2,
+      "2023-10-19",
+      "2023-12-24",
+      {
+        "failed": 19,
+        "cancelled": 8,
+        "completed": 1
+      },
+      {
+        "Mac": 28
+      }
+    ],
+    [
+      "9141AD2A-1CE7-4BE5-A7A8-F16A52752BED",
+      "Update Roster",
+      28,
+      4,
+      "2025-06-06",
+      "2026-11-05",
+      {
+        "completed": 22,
+        "failed": 6
+      },
+      {
+        "Mac": 25,
+        "iPhone": 3
+      }
+    ],
+    [
+      "54CC62EB-4A41-42CC-94D3-F0C4EF725293",
+      "Send To-do’s to things",
+      27,
+      27,
+      "2026-11-07",
+      "2026-12-05",
+      {
+        "completed": 27
+      },
+      {
+        "iPhone": 27
+      }
+    ],
+    [
+      "F6C4601A-AFC5-4AF1-8CB7-B20E899D6AD6",
+      "File As...",
+      25,
+      20,
+      "2024-09-22",
+      "2026-11-30",
+      {
+        "completed": 24,
+        "failed": 1
+      },
+      {
+        "Mac": 24,
+        "iPhone": 1
+      }
+    ],
+    [
+      "120B6C1D-241D-482A-9349-CD51DA65423C",
+      "NocoDB Connection Test",
+      24,
+      1,
+      "2025-09-24",
+      "2025-09-26",
+      {
+        "completed": 6,
+        "failed": 1,
+        "cancelled": 17
+      },
+      {
+        "Mac": 24
+      }
+    ],
+    [
+      "CE8CF566-87F3-446F-A087-6419EB73A925",
+      "Link tools",
+      24,
+      2,
+      "2024-04-23",
+      "2024-09-22",
+      {
+        "failed": 24
+      },
+      {
+        "Mac": 24
+      }
+    ],
+    [
+      "614CCFDC-E9BF-471A-A2EB-A1EF9979CC50",
+      "Addendance Dry Run",
+      23,
+      6,
+      "2026-10-10",
+      "2026-12-04",
+      {
+        "completed": 23
+      },
+      {
+        "Mac": 16,
+        "iPhone": 2,
+        "iPad": 5
+      }
+    ],
+    [
+      "E301690C-F003-44D6-AEF1-9423ED473841",
+      "Edit Season",
+      18,
+      8,
+      "2026-10-18",
+      "2026-12-01",
+      {
+        "completed": 18
+      },
+      {
+        "iPhone": 1,
+        "Mac": 17
+      }
+    ],
+    [
+      "54A14FC5-CEC3-461F-9B6C-6324F52FFAD2",
+      "Genreate Query Letter",
+      17,
+      11,
+      "2026-10-06",
+      "2026-12-05",
+      {
+        "completed": 17
+      },
+      {
+        "Mac": 17
+      }
+    ],
+    [
+      "76ACAB9E-1AF3-487F-B6F0-0DA18D59ABAE",
+      "Add Draft to Pipeline",
+      15,
+      3,
+      "2021-10-26",
+      "2023-10-24",
+      {
+        "failed": 15
+      },
+      {
+        "Mac": 15
+      }
+    ],
+    [
+      "A1807B05-6D8D-4A9E-AB17-6160C4DBD347",
+      "@tags",
+      15,
+      11,
+      "2026-11-09",
+      "2026-12-05",
+      {
+        "cancelled": 2,
+        "completed": 13
+      },
+      {
+        "iPad": 2,
+        "iPhone": 13
+      }
+    ],
+    [
+      "3DA53DA0-14B7-4D3E-BCC3-89DB3992C70E",
+      "New Document (Drafts)",
+      15,
+      1,
+      "2024-08-20",
+      "2024-08-20",
+      {
+        "completed": 13,
+        "failed": 2
+      },
+      {
+        "Mac": 15
+      }
+    ],
+    [
+      "AD90E586-36B9-4FB8-A1CE-33684B678ED6",
+      "@date",
+      14,
+      9,
+      "2026-11-16",
+      "2026-12-05",
+      {
+        "completed": 12,
+        "cancelled": 2
+      },
+      {
+        "Mac": 4,
+        "iPhone": 10
+      }
+    ],
+    [
+      "32AA28F3-A437-4D8F-AE8D-A4875E0CF04E",
+      "Welcome Letter",
+      14,
+      4,
+      "2025-03-22",
+      "2026-11-24",
+      {
+        "completed": 12,
+        "failed": 2
+      },
+      {
+        "Mac": 14
+      }
+    ],
+    [
+      "F7A2C141-6866-4906-A5FC-751D72F8F168",
+      "@area",
+      14,
+      10,
+      "2026-11-09",
+      "2026-12-03",
+      {
+        "cancelled": 1,
+        "completed": 13
+      },
+      {
+        "Mac": 1,
+        "iPhone": 13
+      }
+    ],
+    [
+      "18E292DB-8633-4516-A090-EB35E3C76FB7",
+      "Things Parser",
+      14,
+      2,
+      "2021-09-07",
+      "2026-10-27",
+      {
+        "completed": 8,
+        "failed": 6
+      },
+      {
+        "Mac": 14
+      }
+    ],
+    [
+      "F2A501F3-711C-4B1E-B63C-828455D82FED",
+      "Search Link",
+      13,
+      4,
+      "2026-11-15",
+      "2026-12-05",
+      {
+        "completed": 7,
+        "cancelled": 6
+      },
+      {
+        "Mac": 13
+      }
+    ],
+    [
+      "4FE7B6F3-EE49-4D88-AC82-464D64F51816",
+      "Weekly Email",
+      13,
+      9,
+      "2026-11-06",
+      "2026-12-01",
+      {
+        "completed": 13
+      },
+      {
+        "Mac": 11,
+        "iPad": 1,
+        "iPhone": 1
+      }
+    ],
+    [
+      "437BCB81-BFEC-4337-B3BF-59F7E0A5B30A",
+      "Send to Fastmail",
+      13,
+      9,
+      "2026-10-15",
+      "2026-11-27",
+      {
+        "completed": 12,
+        "failed": 1
+      },
+      {
+        "Mac": 13
+      }
+    ],
+    [
+      "A059EAE7-0E81-47A4-B17B-439AD204A89C",
+      "Shorten Link",
+      13,
+      4,
+      "2026-11-15",
+      "2026-12-04",
+      {
+        "completed": 10,
+        "cancelled": 2,
+        "failed": 1
+      },
+      {
+        "Mac": 13
+      }
+    ],
+    [
+      "3476CFC6-D7AB-4792-A320-12C200F0FAAD",
+      "Update Good Night Message",
+      11,
+      10,
+      "2026-11-13",
+      "2026-12-01",
+      {
+        "completed": 11
+      },
+      {
+        "iPhone": 11
+      }
+    ],
+    [
+      "EE3C7295-5BDB-4895-9F01-AEC53CA2CFF1",
+      "Test: Create Practice Plan",
+      10,
+      4,
+      "2026-12-01",
+      "2026-12-01",
+      {
+        "completed": 10
+      },
+      {
+        "Mac": 10
+      }
+    ],
+    [
+      "B528FD6E-FB7E-4A79-BF3C-243C706126DC",
+      "Clear Clipboard",
+      9,
+      5,
+      "2025-09-05",
+      "2026-12-04",
+      {
+        "completed": 9
+      },
+      {
+        "Mac": 9
+      }
+    ],
+    [
+      "BDC29A17-8D9C-4C6E-B633-5AE3133BB29C",
+      "BVR",
+      8,
+      5,
+      "2025-04-30",
+      "2026-11-22",
+      {
+        "completed": 5,
+        "failed": 3
+      },
+      {
+        "Mac": 4,
+        "iPhone": 4
+      }
+    ],
+    [
+      "953636F4-9CC1-418E-AB73-93DB6B7F8DE8",
+      "Sync Kutt Links",
+      8,
+      3,
+      "2026-11-15",
+      "2026-11-30",
+      {
+        "completed": 7,
+        "failed": 1
+      },
+      {
+        "Mac": 7,
+        "iPhone": 1
+      }
+    ],
+    [
+      "55927E30-C18D-4778-B8EB-D9BA65343C8C",
+      "Edit Link",
+      7,
+      2,
+      "2026-11-15",
+      "2026-12-04",
+      {
+        "completed": 5,
+        "cancelled": 2
+      },
+      {
+        "Mac": 7
+      }
+    ],
+    [
+      "56DB56FA-FF37-4481-8857-DC240CBCED41",
+      "WFID",
+      7,
+      7,
+      "2024-09-10",
+      "2025-11-14",
+      {
+        "completed": 7
+      },
+      {
+        "Mac": 7
+      }
+    ],
+    [
+      "88506EAF-3EFB-4F54-9CCC-0494AF798E01",
+      "tittleCase",
+      6,
+      1,
+      "2024-01-10",
+      "2024-01-10",
+      {
+        "completed": 5,
+        "failed": 1
+      },
+      {
+        "Mac": 6
+      }
+    ],
+    [
+      "1CC96DEA-342D-4AD0-8CDF-5E03C152320E",
+      "Shortcut: Attendance Taken",
+      6,
+      3,
+      "2024-09-05",
+      "2026-11-16",
+      {
+        "completed": 6
+      },
+      {
+        "Mac": 6
+      }
+    ],
+    [
+      "E625B30C-A837-4458-A855-81100F219FDD",
+      "Start New Season",
+      6,
+      4,
+      "2025-05-08",
+      "2026-10-18",
+      {
+        "completed": 6
+      },
+      {
+        "Mac": 4,
+        "iPhone": 2
+      }
+    ],
+    [
+      "35D20325-D791-43D8-BF62-21CC967A451D",
+      "Clear Attendance",
+      5,
+      1,
+      "2026-11-13",
+      "2026-12-04",
+      {
+        "completed": 5
+      },
+      {
+        "iPhone": 4,
+        "Mac": 1
+      }
+    ],
+    [
+      "CD637E10-408A-4637-B5CD-A4591D0B47E5",
+      "Clean Emails",
+      5,
+      2,
+      "2026-12-01",
+      "2026-12-03",
+      {
+        "completed": 5
+      },
+      {
+        "Mac": 5
+      }
+    ],
+    [
+      "BFD926EA-22D1-4105-B261-4266D138CCBA",
+      "Copy Player Name",
+      5,
+      3,
+      "2026-11-04",
+      "2026-12-01",
+      {
+        "completed": 5
+      },
+      {
+        "iPhone": 2,
+        "Mac": 3
+      }
+    ],
+    [
+      "6C3F5015-C264-442E-A2C7-BBBFE9917E3D",
+      "Insert Player Name",
+      5,
+      4,
+      "2025-04-04",
+      "2026-12-04",
+      {
+        "completed": 5
+      },
+      {
+        "Mac": 4,
+        "iPhone": 1
+      }
+    ],
+    [
+      "6B9A85A0-3B25-47A0-931B-41A763E7466D",
+      "Archive Notes",
+      5,
+      3,
+      "2026-05-22",
+      "2026-11-15",
+      {
+        "completed": 5
+      },
+      {
+        "Mac": 5
+      }
+    ],
+    [
+      "A7C90863-713E-4220-BD40-6499675F7F31",
+      "Copy to Query Manager",
+      5,
+      2,
+      "2026-10-17",
+      "2026-11-26",
+      {
+        "completed": 3,
+        "failed": 2
+      },
+      {
+        "Mac": 5
+      }
+    ],
+    [
+      "34B63BA1-7A87-4E5B-9CCC-145A88EE1F67",
+      "Coto.Studio",
+      5,
+      5,
+      "2024-11-22",
+      "2026-11-21",
+      {
+        "completed": 5
+      },
+      {
+        "Mac": 5
+      }
+    ],
+    [
+      "5AA6A624-4DA9-4EDE-8AEF-BA287126BA69",
+      "Meat Reminders",
+      5,
+      1,
+      "2020-10-26",
+      "2023-09-12",
+      {
+        "failed": 4,
+        "completed": 1
+      },
+      {
+        "Mac": 5
+      }
+    ],
+    [
+      "939E3B7E-537D-422F-9604-CF0C65A3380D",
+      "~Send to Fastmail",
+      4,
+      3,
+      "2026-11-26",
+      "2026-12-05",
+      {
+        "completed": 4
+      },
+      {
+        "Mac": 4
+      }
+    ],
+    [
+      "B51F01BD-D71F-419F-B6B4-47ED6AF1978B",
+      "Game Canceled",
+      4,
+      1,
+      "2026-12-01",
+      "2026-12-01",
+      {
+        "completed": 4
+      },
+      {
+        "Mac": 4
+      }
+    ],
+    [
+      "9B02E108-27FA-41B0-989E-7AB6A1F04AC3",
+      "Cabin23",
+      4,
+      4,
+      "2024-12-06",
+      "2026-11-24",
+      {
+        "completed": 4
+      },
+      {
+        "Mac": 4
+      }
+    ],
+    [
+      "4F12E594-72E6-48CB-9F5B-EF9EA4261BA7",
+      "Bold List Items",
+      4,
+      2,
+      "2021-08-05",
+      "2021-08-06",
+      {
+        "completed": 3,
+        "failed": 1
+      },
+      {
+        "Mac": 2,
+        "iPad": 2
+      }
+    ],
+    [
+      "273AF01B-EB23-40F5-8418-CF6A12CA1FA3",
+      "~Send to...",
+      4,
+      3,
+      "2024-11-11",
+      "2026-11-25",
+      {
+        "completed": 4
+      },
+      {
+        "iPhone": 2,
+        "Mac": 2
+      }
+    ],
+    [
+      "93A88714-B992-44B8-A396-550A2ABF9289",
+      "Online Application",
+      4,
+      1,
+      "2025-07-15",
+      "2025-07-15",
+      {
+        "completed": 4
+      },
+      {
+        "Mac": 4
+      }
+    ],
+    [
+      "B52FDF2C-8FD6-468C-ADA0-9F77DC0812AC",
+      "@project",
+      4,
+      4,
+      "2026-11-11",
+      "2026-12-05",
+      {
+        "completed": 4
+      },
+      {
+        "iPhone": 4
+      }
+    ],
+    [
+      "3EC4BFF7-AB43-447F-8117-E155693AAB72",
+      "Draft in Gmail",
+      4,
+      1,
+      "2026-11-25",
+      "2026-11-29",
+      {
+        "completed": 2,
+        "cancelled": 2
+      },
+      {
+        "Mac": 4
+      }
+    ],
+    [
+      "0DB5D100-93AE-4607-BAA2-F8DDCA199263",
+      "~Get URL of Published Post",
+      3,
+      1,
+      "2026-12-03",
+      "2026-12-04",
+      {
+        "cancelled": 2,
+        "completed": 1
+      },
+      {
+        "Mac": 3
+      }
+    ],
+    [
+      "09D83DAC-D810-4C4C-BDC1-F4DBC406AF07",
+      "Bus Home",
+      3,
+      2,
+      "2026-10-27",
+      "2026-11-22",
+      {
+        "completed": 3
+      },
+      {
+        "Mac": 3
+      }
+    ],
+    [
+      "5AF3224C-0B59-4538-9AAE-40045A3C7CB7",
+      "Delete Line",
+      3,
+      2,
+      "2021-01-16",
+      "2024-06-02",
+      {
+        "completed": 3
+      },
+      {
+        "Mac": 1,
+        "iPhone": 2
+      }
+    ],
+    [
+      "12127E01-1DFF-469E-AF3D-9A61BD362605",
+      "~What's for lunch?",
+      3,
+      3,
+      "2026-11-18",
+      "2026-12-03",
+      {
+        "completed": 3
+      },
+      {
+        "iPhone": 3
+      }
+    ],
+    [
+      "CA7D1874-94D2-40BE-9553-A574E85D0D67",
+      "Website Questionare",
+      3,
+      3,
+      "2024-11-22",
+      "2026-10-31",
+      {
+        "completed": 3
+      },
+      {
+        "iPad": 1,
+        "Mac": 2
+      }
+    ],
+    [
+      "43350256-830D-4013-87CD-DC2488E4D489",
+      "New from selection",
+      3,
+      2,
+      "2019-01-03",
+      "2026-11-22",
+      {
+        "completed": 3
+      },
+      {
+        "": 2,
+        "iPhone": 1
+      }
+    ],
+    [
+      "286CF8D4-B0DF-4945-ADFC-E4C251D695F0",
+      "Open Document",
+      3,
+      2,
+      "2023-10-19",
+      "2023-10-29",
+      {
+        "completed": 1,
+        "failed": 2
+      },
+      {
+        "Mac": 3
+      }
+    ],
+    [
+      "408F3F4D-36D3-485A-9246-15E3574F4FAB",
+      "Delete Practice Plan",
+      3,
+      2,
+      "2026-11-15",
+      "2026-11-15",
+      {
+        "completed": 3
+      },
+      {
+        "Mac": 3
+      }
+    ],
+    [
+      "010AA2EE-158B-4569-837D-1581E9B51807",
+      "Bear",
+      2,
+      2,
+      "2024-09-22",
+      "2026-11-15",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "4CB4DC96-19AF-4FC4-A372-40660E16214B",
+      "Convert drafts to sheet",
+      2,
+      1,
+      "2024-01-09",
+      "2024-01-09",
+      {
+        "completed": 1,
+        "failed": 1
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "ECD0E9C1-AAEC-485F-8359-607B8973543C",
+      "Destinations Tests",
+      2,
+      1,
+      "2023-10-20",
+      "2023-10-20",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "BA5F24BB-9D3A-4268-B506-C0A41BE556D8",
+      "Lunch Reminders",
+      2,
+      2,
+      "2026-11-16",
+      "2026-11-16",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "F693F565-BFBD-48BC-AD59-28181930B271",
+      "~Draft in Gmail",
+      2,
+      1,
+      "2026-12-01",
+      "2026-12-01",
+      {
+        "completed": 1,
+        "failed": 1
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "2B274F5A-5866-4D00-A895-579E2E1688E2",
+      "New Email",
+      2,
+      2,
+      "2026-10-31",
+      "2026-12-01",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "CDDC96FC-8C5B-493B-BE54-6F4F81931AC0",
+      "Email Team",
+      2,
+      2,
+      "2026-12-01",
+      "2026-12-01",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "5FC2AC01-E12D-4BA7-A20C-9C0DF11271F4",
+      "My Notebook",
+      2,
+      2,
+      "2024-06-03",
+      "2026-03-06",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "ACA7BC41-C1D6-469E-9FCE-F07CD3316749",
+      "Split Text",
+      2,
+      1,
+      "2025-09-30",
+      "2025-09-30",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "78AE3BD9-9748-492F-BB94-2A29A687B6B5",
+      "Add Sheet to Pipeline",
+      2,
+      1,
+      "2024-01-25",
+      "2024-01-25",
+      {
+        "failed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "FEC225B7-1405-4D2A-AD37-31107A4015EA",
+      "Hashtags",
+      2,
+      1,
+      "2018-08-27",
+      "2018-08-27",
+      {
+        "completed": 2
+      },
+      {
+        "": 2
+      }
+    ],
+    [
+      "820478AD-1B64-4C0E-AD35-7731806C1EEE",
+      "NR.com (Los Testigos)",
+      2,
+      2,
+      "2026-11-06",
+      "2026-12-04",
+      {
+        "completed": 2
+      },
+      {
+        "Mac": 2
+      }
+    ],
+    [
+      "8BA512C8-733A-4471-BCE4-52620148CBF2",
+      "Pushover Message",
+      2,
+      2,
+      "2026-11-30",
+      "2026-11-30",
+      {
+        "completed": 2
+      },
+      {
+        "iPad": 2
+      }
+    ],
+    [
+      "DFE3C412-A010-4017-AC6E-579DB1C878DE",
+      "Things Format Helper",
+      2,
+      1,
+      "2026-11-22",
+      "2026-11-22",
+      {
+        "completed": 2
+      },
+      {
+        "iPhone": 2
+      }
+    ],
+    [
+      "60DAE438-B299-4E8D-B797-096D8BFBC8EC",
+      "Clean Up Coaching Document",
+      1,
+      1,
+      "2026-11-20",
+      "2026-11-20",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "868AE9D8-75E6-45D9-A1BD-F7A539A072D2",
+      "Submit Game Report",
+      1,
+      1,
+      "2026-09-23",
+      "2026-09-23",
+      {
+        "completed": 1
+      },
+      {
+        "iPhone": 1
+      }
+    ],
+    [
+      "3E93D2C1-5AEC-4388-A437-63E72AF0C7AF",
+      "Review Spark Notes",
+      1,
+      1,
+      "2026-04-11",
+      "2026-04-11",
+      {
+        "completed": 1
+      },
+      {
+        "iPhone": 1
+      }
+    ],
+    [
+      "6A001F7A-6BCA-41DB-9186-ED355BBD2D68",
+      "What's for lunch?",
+      1,
+      1,
+      "2026-12-01",
+      "2026-12-01",
+      {
+        "completed": 1
+      },
+      {
+        "iPhone": 1
+      }
+    ],
+    [
+      "A3ED7934-BFCD-45FB-BFD0-BDBD3F61BF47",
+      "Record Frisbee Score",
+      1,
+      1,
+      "2025-04-28",
+      "2025-04-28",
+      {
+        "cancelled": 1
+      },
+      {
+        "iPhone": 1
+      }
+    ],
+    [
+      "E77DD786-77D4-4F69-9A3D-7DB542B84D15",
+      "E-Mail",
+      1,
+      1,
+      "2026-10-28",
+      "2026-10-28",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "A48C69AF-93DF-4026-A5A2-EFDCE23D95B1",
+      "End of Season Items",
+      1,
+      1,
+      "2026-10-20",
+      "2026-10-20",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "D1ABC2A3-6105-4784-8F0C-DCBBB6C90701",
+      "Authoring",
+      1,
+      1,
+      "2026-09-23",
+      "2026-09-23",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "4C6050AB-0E15-4D68-9EF5-659F92D057B5",
+      "Copy as Rich Text - V2",
+      1,
+      1,
+      "2026-10-17",
+      "2026-10-17",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "A76FCAFF-E084-42DC-A8DE-56039EC99FDB",
+      "Book Review",
+      1,
+      1,
+      "2022-11-03",
+      "2022-11-03",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "1BACD4E8-DBB7-478C-A375-9A34B74D3F47",
+      "Thoughts for...",
+      1,
+      1,
+      "2022-04-28",
+      "2022-04-28",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "901B597A-928C-4D2A-9837-10BD9B0FC594",
+      "Twitter Splitter",
+      1,
+      1,
+      "2022-05-20",
+      "2022-05-20",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "A93CA270-75CC-46AB-944E-7E0DDD304931",
+      "Ulysses",
+      1,
+      1,
+      "2026-11-25",
+      "2026-11-25",
+      {
+        "failed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "9037B095-57A1-44C9-B74E-FFF3D25B03EB",
+      "~Send to...",
+      1,
+      1,
+      "2026-11-25",
+      "2026-11-25",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "CED6907C-B997-4C6E-818C-C2C9CA44E14F",
+      "Select Around",
+      1,
+      1,
+      "2026-11-24",
+      "2026-11-24",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "E97083A5-E3C8-474D-A5D0-18A30DA816F8",
+      "Bear: New & File",
+      1,
+      1,
+      "2026-11-15",
+      "2026-11-15",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ],
+    [
+      "6E590E62-0843-423F-95D1-4897BD799BA7",
+      "End of draft",
+      1,
+      1,
+      "2026-11-13",
+      "2026-11-13",
+      {
+        "completed": 1
+      },
+      {
+        "Mac": 1
+      }
+    ]
+  ]
+}
