@@ -496,6 +496,7 @@ weeklySchedule:
   lastWeekPage:
     menuTitle: Last Week
   wording:
+    subject: "{team_name}: This Week's Schedule ({week_of})"
     practice: "practice, {time}"
     game: "**Game: {location} vs. {opponent} {details}**"
     missingGameDetails: "{--add the field and time to the event notes--}"

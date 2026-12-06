@@ -8,7 +8,6 @@ if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
 
 class WeeklySchedule {
   static dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  static monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   static schoolDays = 5;
 
   #bvr: BVR;
@@ -75,7 +74,7 @@ class WeeklySchedule {
   }
 
   static shortDate(date: Date): string {
-    return `${WeeklySchedule.monthNames[date.getMonth()]} ${date.getDate()}`;
+    return `${date.getMonth() + 1}/${date.getDate()}/${`${date.getFullYear()}`.slice(-2)}`;
   }
 
   static buildDays(events: ScheduleEvent[], monday: Date, wording: ScheduleWording): ScheduleDay[] {
@@ -259,7 +258,7 @@ class WeeklySchedule {
       ...gblTmplSettings.teamTemplateTags,
       ...weekTags,
       ...TeamEmail.addressTags(addresses),
-      week_of: WeeklySchedule.shortDate(monday),
+      subject: BVRUtilities.fill(this.wording.subject, { team_name: this.#team.name, week_of: WeeklySchedule.shortDate(monday) }),
       today: WeeklySchedule.dayName(new Date()),
       summary,
       coach_sign_off: WeeklySchedule.signOff(this.#team.coachNames),

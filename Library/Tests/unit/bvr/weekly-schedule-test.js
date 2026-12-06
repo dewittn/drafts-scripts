@@ -35,7 +35,7 @@ test.assertEqual(ymd(WeeklySchedule.scheduleMonday(new Date(2026, 10, 30, 9))), 
 test.assertEqual(ymd(WeeklySchedule.scheduleMonday(new Date(2026, 11, 3, 9))), "2026-11-30", "a weekday gives its own week");
 test.assertEqual(WeeklySchedule.scheduleMonday(new Date(2026, 10, 15, 9)).getHours(), 0, "the Monday is at midnight");
 test.assertEqual(ymd(WeeklySchedule.addDays(new Date(2026, 10, 30), 7)), "2026-12-7", "addDays crosses months");
-test.assertEqual(WeeklySchedule.shortDate(new Date(2026, 10, 30)), "Nov 30", "shortDate");
+test.assertEqual(WeeklySchedule.shortDate(new Date(2026, 10, 30)), "11/30/26", "shortDate");
 test.assertEqual(WeeklySchedule.dayName(new Date(2026, 10, 6, 9)), "Friday", "dayName for a weekday");
 test.assertEqual(WeeklySchedule.dayName(new Date(2026, 10, 8, 23)), "Sunday", "dayName for a Sunday");
 

@@ -40,8 +40,8 @@ http: POST https://api.anthropic.com/v1/messages
             - Wednesday: **Game: Home Field vs. Sample School Field 2, 4:00**
             - Thursday: {--nothing on the calendar--}
             - Friday: **No Practice** (Teacher conferences)
-draft: update FU Weekly Email: Week of Oct 12
-editor: load FU Weekly Email: Week of Oct 12
+draft: update Fixture US: This Week's Schedule (10/12/26)
+editor: load Fixture US: This Week's Schedule (10/12/26)
 editor: activate
 prompt: Last Week
     message: Last Week:
