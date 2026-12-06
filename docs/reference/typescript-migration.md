@@ -218,7 +218,7 @@ Three limits to keep in view:
      today; tidy it with a test in a Phase 7 round.
    - "Add from Ulysses Sheet ID" in the pipeline menu calls `addDocToPipeline()` with no
      arguments. It predates the migration and is not fixed.
-6. **The Drafts actions audit is written (2026-12-05): `actions-audit.md`.** It covers the
+6. **The Drafts actions audit is written (2026-12-05): `../reports/actions-audit-2026-12-06.md`.** It covers the
    static half: 341 actions in 27 groups, 81 running repo code, 105 with inline script, 33 with a
    broken `require`, and seven repo action files no action uses. The export holds no usage
    data, so "which are used" still needs the action-log probe the audit describes (its
@@ -274,8 +274,8 @@ pushed.
 4. **The actions audit: answered 2026-12-06.** The owner does not want anything in Drafts
    removed, moved or changed for him. The audit's job is to show which actions and groups he
    does not really run, from the action-log counts (probe run 2026-12-06, raw data in
-   `actions-usage-2026-12-06.json`), so he can review those himself and decide what to delete.
-   `actions-audit.md` is being reshaped into that list of candidates. Nothing here waits on him.
+   `../reports/actions-audit-2026-12-06.json`), so he can review those himself and decide what to delete.
+   `../reports/actions-audit-2026-12-06.md` is being reshaped into that list of candidates. Nothing here waits on him.
 7. **A blank override in `teams.yaml`: answered 2026-12-06.** The change stays: a blank keeps
    the level's default. The owner used blanks for convenience, so a team with no welcome letter
    or practice plan would not break, and now that settings are type checked a blank should not
