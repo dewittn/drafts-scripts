@@ -257,9 +257,10 @@ pushed.
    one from a title. The owner wrote the converter by hand without reading Ghost's code, so the
    differences are bugs, not taste. Ghost's steps and a table of 55 titles run through its real
    package are in `ghost-slugs.md`: make `convertTitleToSlug` match and use the table as its
-   tests. Only new slugs change. **Still open:** Ghost turns Unicode into ASCII with the
-   `unidecode` package. Default: vendor its tables so every character matches; the other way is
-   a short table of our own that covers accents, curly quotes, dashes and common symbols.
+   tests. Only new slugs change. Ghost turns Unicode into ASCII with the `unidecode`
+   package; the owner chose a short table of our own (accented Latin letters, curly quotes and
+   apostrophes, dashes, the ellipsis, common symbols) over vendoring it. Titles are in English
+   and Spanish, and the same coverage as Ghost is not needed.
 3. **`scrubTitle` and `titleCase`: answered 2026-12-06, not built yet.** Capitalize accented
    first letters. Match a destination's prefix as plain text, at the start of the title only.
    The slug is always built from the title without the prefix, because Ghost collections give

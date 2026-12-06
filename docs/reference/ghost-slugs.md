@@ -118,6 +118,6 @@ Every row was run through `@tryghost/string` 0.3.9 with `unidecode` 1.1.0. Use t
 
 Three rows are easy to get wrong: tabs and line breaks join words with no hyphen, `£` becomes a hyphen while `€` becomes `eur`, and curly apostrophes vanish like straight ones.
 
-## Open when this was written
+## How far the converter goes
 
-Drafts scripts cannot install packages, so matching Ghost on every character means carrying `unidecode`'s tables in `vendor/`. A converter with only a short table of its own will match Ghost for the characters in that table and differ on the rest. Which to do is the owner's call (see the questions in `typescript-migration.md`).
+Decided 2026-12-06: the converter carries a short table of its own, not `unidecode`'s. It covers accented Latin letters, curly quotes and apostrophes, dashes, the ellipsis and common symbols, which is everything in the table above except the rows in other alphabets (`日本語`, `Привет мир`). The owner's titles are in English and Spanish. A character the table does not know is dropped.
