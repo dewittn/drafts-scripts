@@ -38,7 +38,6 @@ What is being built, what is decided and what is left. A plan is removed when it
 - [Bug backlog](plans/bug-backlog.md) - Known bugs and test gaps, found by reading the code
 - [TypeScript migration leftovers](plans/typescript-migration-leftovers.md) - The owner's checks in Drafts, the hold on main for Submit Game Report, two code follow-ups
 - [BVR season cleanup](plans/bvr-season-cleanup.md) - Old files and settings to retire after the season rebuild
-- [Docs restructure](plans/docs-restructure.md) - The plan that produced this layout
 
 ## Adding a document
 
