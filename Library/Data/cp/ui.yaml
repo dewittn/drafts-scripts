@@ -106,6 +106,7 @@ addDocToPipeline:
   successMessage: Document was added to the Content Pipeline.
   errorMessage: "Error: Document could not be added to the Content Pipeline!"
   docExistsMessage: Document already exists in the Content Pipeline.
+  missingDestination: "The destination is missing from this draft. NocoDB's destination is picked below: press Ok to put it back on the draft, or pick another to change it in NocoDB too."
   infoMessage: Document will not be added to the Content Pipeline
   menuSettings:
     menuTitle: Add to Pipeline
@@ -138,6 +139,7 @@ updateStatusOfDoc:
   errorMessage: "Success! Status has been updated to: "
   errorMessage2: "Error! Title of recent record is missing. "
   successMessage: "Success! Status has been updated to: "
+  missingDestination: "The destination is missing from this draft. NocoDB's destination is picked below: press Ok to keep it and save the new status, or pick another."
   menuSettings:
     menuTitle: Choose New Status
     menuMessage: "The current status of "

@@ -10,7 +10,6 @@ class PipelineManager extends BaseManager {
     const {
       successMessage,
       errorMessage,
-      docExistsMessage,
       infoMessage,
       menuSettings,
     } = this.settings.addDocToPipeline;
@@ -24,7 +23,7 @@ class PipelineManager extends BaseManager {
     if (this.activeDoc == undefined) return DraftsRuntime.cancel();
 
     const existing = this.db.retrieveRecordByDocID(this.activeDoc);
-    if (existing != undefined) return this.#restorePipelineTags(this.activeDoc, existing, docExistsMessage);
+    if (existing != undefined) return this.#restorePipelineTags(this.activeDoc, existing);
 
     if (this.db.databaseError) {
       return this.throwDBError("PipelineManager.addDocument()");
@@ -76,7 +75,7 @@ class PipelineManager extends BaseManager {
   }
 
   convertDraft(uuid: string = draft.uuid): void {
-    const { recentDocsNotSaved } = this.settings.convertDraft;
+    const { recentDocsNotSaved, missingDestination } = this.settings.convertDraft;
 
     if (this.activeDoc == undefined) {
       this.activeDoc = this.documentFactory.load({
@@ -92,7 +91,7 @@ class PipelineManager extends BaseManager {
     }
     if (record == undefined && this.addDocument("DraftsID", uuid) != true) return;
     if (record != undefined) this.activeDoc.record = record;
-    if (record != undefined && this.activeDoc.destinationIsNotSet && !this.#restoreDestination(this.activeDoc, record)) {
+    if (record != undefined && !this.restoreMissingDestination(this.activeDoc, record, missingDestination)) {
       return DraftsRuntime.cancel();
     }
     if (record != undefined && this.activeDoc.statusIsNotSet) this.#restoreStatus(this.activeDoc, record);
@@ -118,32 +117,28 @@ class PipelineManager extends BaseManager {
     );
   }
 
-  #restorePipelineTags(doc: ManagedDoc, record: PipelineRecord, docExistsMessage: string): boolean {
-    if (doc.inPipeline) {
-      this.displayAppMessage("info", docExistsMessage);
-      return true;
-    }
+  #restorePipelineTags(doc: ManagedDoc, record: PipelineRecord): boolean | void {
+    const { docExistsMessage, missingDestination } = this.settings.addDocToPipeline;
+    const alreadyInPipeline = doc.inPipeline;
+    if (!this.restoreMissingDestination(doc, record, missingDestination)) return DraftsRuntime.cancel();
 
     doc.record = record;
-    this.#restoreStatus(doc, record);
+    if (!alreadyInPipeline) this.#restoreStatus(doc, record);
+    if (PipelineManager.#destinationMoved(doc, record) && !this.#updateDatabase()) {
+      return this.throwDBError("PipelineManager.addDocument()");
+    }
+
+    if (alreadyInPipeline) this.displayAppMessage("info", docExistsMessage);
     return true;
+  }
+
+  static #destinationMoved(doc: ManagedDoc, record: PipelineRecord): boolean {
+    return doc.destination.toLowerCase() != record.Destination.toLowerCase();
   }
 
   #restoreStatus(doc: ManagedDoc, record: PipelineRecord): void {
     if (doc.statusIsNotSet) doc.status = record.Status;
     doc.inPipeline = true;
-  }
-
-  #restoreDestination(doc: ManagedDoc, record: PipelineRecord): boolean {
-    const { missingDestination } = this.settings.convertDraft;
-    const destination = this.destinations.select("", {
-      message: missingDestination,
-      selected: record.Destination,
-    });
-    if (destination == undefined) return false;
-
-    doc.destination = destination;
-    return true;
   }
 
   #updateDatabase(): ContentRecord | false {

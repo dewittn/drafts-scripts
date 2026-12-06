@@ -105,4 +105,48 @@ for (const [action, picker, answers] of cancels) {
   test.assertDeepEqual(entriesOf(cancelled, "queue"), [], "and nothing is queued");
 }
 
+test.section("a draft in NocoDB that lost its pipeline and destination tags");
+
+const missingDestination = JSON.parse(cpSimFixture("settings.json")).addDocToPipeline.missingDestination;
+function addUntagged(answers) {
+  const replies = JSON.parse(cpSimFixture("replies/update-status.json"));
+  replies.http[0].body.records[0].fields.Destination = "Storytelling";
+  const run = cpSimulation({
+    drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md") }],
+    replies,
+    answers,
+  });
+  run.run("Add Draft to Pipeline", "SIM-ESSAY");
+  return run;
+}
+const sentDestination = (run) => entriesOf(run, "http", "PATCH").map((entry) => [entry.detail.body.fields.Destination, entry.detail.body.fields.Status]);
+
+const restored = addUntagged({ "Chose destination:": "ok" });
+assertRecordedFlow(test, "cp/add-draft-missing-destination", restored);
+test.assertDeepEqual(
+  entriesOf(restored, "prompt").map((entry) => [entry.text, entry.detail.message]),
+  [["Chose destination:", missingDestination]],
+  "asks only for the destination, saying it is missing from the draft",
+);
+test.assertDeepEqual(restored.findDraft("SIM-ESSAY").tags, ["storytelling", "Pipeline::Drafting"], "Ok puts NocoDB's destination and status back on the draft");
+test.assertEqual(restored.findDraft("SIM-ESSAY").isArchived, true, "and archives it");
+test.assertDeepEqual([...entriesOf(restored, "http", "P"), ...entriesOf(restored, "file", "write")], [], "with nothing sent to NocoDB or saved to the recent records");
+
+const moved = addUntagged({ "Chose destination:": { button: "ok", fields: { destination: [1] } } });
+test.assertDeepEqual(moved.findDraft("SIM-ESSAY").tags, ["nr.com", "Pipeline::Drafting"], "picking another destination tags the draft with it");
+test.assertDeepEqual(sentDestination(moved), [["NR.com", "Drafting"]], "and sends it to NocoDB with the status NocoDB had");
+test.assertDeepEqual(entriesOf(moved, "message(error)"), [], "with no error");
+
+const declined = addUntagged({ "Chose destination:": { cancel: true } });
+test.assert(entriesOf(declined, "context", "cancel").length > 0, "cancelling the destination prompt cancels the run");
+test.assertDeepEqual(
+  [...entriesOf(declined, "message"), ...entriesOf(declined, "http", "P"), ...entriesOf(declined, "file", "write"), ...entriesOf(declined, "draft", "update Sample Essay Title")],
+  [],
+  "with no message and nothing changed in the draft, NocoDB or the recent records",
+);
+test.assertDeepEqual(declined.findDraft("SIM-ESSAY").tags, [], "so the draft keeps no tags");
+test.assertEqual(declined.findDraft("SIM-ESSAY").isArchived, false, "and stays in the inbox");
+
+test.assertDeepEqual([restored, moved, declined].flatMap((run) => run.unverified), [], "the runs rely only on Drafts behavior verified in the app");
+
 test.summary();

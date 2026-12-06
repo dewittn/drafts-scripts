@@ -244,12 +244,13 @@ interface CPSettings {
     successMessage: string;
     errorMessage: string;
     docExistsMessage: string;
+    missingDestination: string;
     infoMessage: string;
     menuSettings: YesNoSettings;
   };
   convertDraft: { recentDocsNotSaved: string; missingDestination: string };
   modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: StepMenuSettings };
-  updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; menuSettings: MenuSettings };
+  updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; missingDestination: string; menuSettings: MenuSettings };
   getPublishedPostURL: PickerMenuSettings;
   selectDocByStatus: StepPickerMenuSettings;
   selectYear: { infoMessage: string; menuSettings: YearMenuSettings };

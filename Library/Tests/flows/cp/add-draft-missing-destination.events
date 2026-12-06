@@ -1,0 +1,12 @@
+run: Add Draft to Pipeline
+workspace: Content Pipeline
+credential: NocoDB
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-ESSAY)&limit=1
+prompt: Chose destination:
+    message: The destination is missing from this draft. NocoDB's destination is picked below: press Ok to put it back on the draft, or pick another to change it in NocoDB too.
+    fields: destination (picker)
+    buttons: Ok
+draft: update Sample Essay Title
+draft: update Sample Essay Title
+draft: update Sample Essay Title
+script end: Add Draft to Pipeline

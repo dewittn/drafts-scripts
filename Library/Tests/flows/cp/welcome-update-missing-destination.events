@@ -1,0 +1,35 @@
+run: Welcome
+workspace: Content Pipeline
+credential: NocoDB
+prompt: Welcome to the Content Pipeline
+    message: What content would you like to work with?
+    fields: recent (picker)
+    buttons: Open Selected Content, Update Selected Content, Delete Selected Content, Use Current Draft, Create or Add Content, Select Other Content
+prompt: Choose Action
+    message: What action would you like to perform on:
+             Sample Essay Title
+    buttons: Update Status of Document, Open Document, << Back, Convert Draft to Other Document
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-ESSAY)&limit=1
+prompt: Choose New Status
+    message: The current status of Sample Essay Title is 'Drafting.'
+    buttons: << Back, Writing, Editing, Polishing, On Deck, Not Publishing
+prompt: Chose destination:
+    message: The destination is missing from this draft. NocoDB's destination is picked below: press Ok to keep it and save the new status, or pick another.
+    fields: destination (picker)
+    buttons: Ok
+draft: update Sample Essay Title
+draft: update Sample Essay Title
+file: write /Library/Data/cp/recentRecords.json
+http: PATCH https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records
+    body:
+      id: 101
+      fields:
+        docID: SIM-ESSAY
+        docIDType: DraftsID
+        Destination: Storytelling
+        Title: Sample Essay Title
+        Slug: sample-essay-title
+        Status: Editing
+draft: update Content Pipeline Log
+message(success): Success! Status has been updated to: Editing
+script end: Welcome

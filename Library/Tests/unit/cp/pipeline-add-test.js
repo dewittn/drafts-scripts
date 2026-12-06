@@ -8,7 +8,7 @@ const settings = loadRepoYAML("cp/ui.yaml");
 
 function runAdd({ tagsInPipeline, status = "" }) {
   const steps = [];
-  const doc = pipelineDocWith({ docID: "doc-1", title: "Test Doc", inPipeline: tagsInPipeline, status });
+  const doc = pipelineDocWith({ docID: "doc-1", title: "Test Doc", inPipeline: tagsInPipeline, status, destination: "blog" });
   const watched = new Proxy(doc, {
     set(target, key, value) {
       steps.push(`${String(key)}=${typeof value == "object" ? "record" : value}`);
@@ -43,7 +43,7 @@ test.assertDeepEqual(run.steps, ["record=record", "inPipeline=true"], "keeps the
 test.section("Tags already agree");
 run = runAdd({ tagsInPipeline: true });
 test.assertEqual(run.result, true, "returns true");
-test.assertDeepEqual(run.steps, [], "changes nothing");
+test.assertDeepEqual(run.steps, ["record=record"], "only links the record, changing no tags");
 test.assertDeepEqual(run.messages, [settings.addDocToPipeline.docExistsMessage], "says it already exists");
 
 test.summary();

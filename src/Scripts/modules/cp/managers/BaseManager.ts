@@ -55,6 +55,16 @@ class BaseManager {
     return this.ui.displayAppMessage(type, message, data);
   }
 
+  restoreMissingDestination(doc: ManagedDoc, record: PipelineRecord, message: string): boolean {
+    if (!doc.destinationIsNotSet) return true;
+
+    const destination = this.destinations.select("", { message, selected: record.Destination });
+    if (destination == undefined) return false;
+
+    doc.destination = destination;
+    return true;
+  }
+
   throwDBError(parentFunction: string): void {
     if (this.db.errorShown) return;
     this.ui.displayAppMessage("error", "Database Error!", { ...this.db.stackTrace, parentFunction });

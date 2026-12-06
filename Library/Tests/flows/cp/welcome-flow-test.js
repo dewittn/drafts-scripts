@@ -156,5 +156,72 @@ test.assertDeepEqual(
   "a step that does not use the picked record does not load it",
 );
 
+test.section("Update Selected Content on a draft in NocoDB that lost its destination tag");
+const essayRecent = { id: 101, fields: { Title: "Sample Essay Title", docID: "SIM-ESSAY", docIDType: "DraftsID", Destination: "storytelling", Status: "Drafting", Updated: "2026-10-10T12:00:00.000Z" } };
+function updateSelectedUntagged(answers, nocoDestination = "Storytelling") {
+  const replies = JSON.parse(cpSimFixture("replies/update-status.json"));
+  const fields = replies.http[0].body.records[0].fields;
+  if (nocoDestination == "") delete fields.Destination;
+  else fields.Destination = nocoDestination;
+  const sim = cpSimulation({
+    drafts: [olderEssay, { ...essay, tags: ["Pipeline::Drafting"], isArchived: true }],
+    actions: welcome,
+    files: { "/Library/Data/cp/recentRecords.json": { Content: [essayRecent] } },
+    replies,
+    answers: {
+      "Welcome to the Content Pipeline": { button: "modifyActiveDoc", fields: { recent: [0] } },
+      "Choose Action": "updateStatusOfDoc",
+      "Choose New Status": "Editing",
+      ...answers,
+    },
+  });
+  sim.run("Welcome");
+  return sim;
+}
+const sentFields = (sim) => entriesOf(sim, "http", "PATCH").map((entry) => [entry.detail.body.fields.Destination, entry.detail.body.fields.Status]);
+const savedRecent = (sim) => JSON.parse(sim.readFile("/Library/Data/cp/recentRecords.json")).Content.map((record) => [record.id, record.fields.Destination, record.fields.Status]);
+const untouched = (sim) => [...entriesOf(sim, "http", "PATCH"), ...entriesOf(sim, "file", "write"), ...entriesOf(sim, "draft", "update Sample Essay Title")];
+
+const selectedConfirmed = updateSelectedUntagged({ "Chose destination:": "ok" });
+assertRecordedFlow(test, "cp/welcome-update-missing-destination", selectedConfirmed);
+test.assertDeepEqual(
+  entriesOf(selectedConfirmed, "prompt").map((entry) => entry.text).slice(-2),
+  ["Choose New Status", "Chose destination:"],
+  "asks for the status, then for the destination",
+);
+test.assertDeepEqual(sentFields(selectedConfirmed), [["Storytelling", "Editing"]], "Ok keeps NocoDB's destination with the new status");
+test.assertDeepEqual(selectedConfirmed.findDraft("SIM-ESSAY").tags, ["storytelling", "Pipeline::Editing"], "and puts the destination tag back on the draft");
+test.assertDeepEqual(savedRecent(selectedConfirmed), [[101, "storytelling", "Editing"]], "the recent record keeps its destination");
+
+const selectedRepicked = updateSelectedUntagged({ "Chose destination:": { button: "ok", fields: { destination: [1] } } });
+test.assertDeepEqual(sentFields(selectedRepicked), [["NR.com", "Editing"]], "picking another destination sends that one to NocoDB");
+test.assertDeepEqual(selectedRepicked.findDraft("SIM-ESSAY").tags, ["nr.com", "Pipeline::Editing"], "and tags the draft with it");
+test.assertDeepEqual(savedRecent(selectedRepicked), [[101, "nr.com", "Editing"]], "and the recent record");
+
+const selectedDeclined = updateSelectedUntagged({ "Chose destination:": { cancel: true } });
+test.assert(entriesOf(selectedDeclined, "context", "cancel").length > 0, "cancelling the destination prompt cancels the run");
+test.assertDeepEqual([...entriesOf(selectedDeclined, "message"), ...untouched(selectedDeclined)], [], "with no message and nothing changed in the draft, NocoDB or the recent records");
+test.assertDeepEqual(selectedDeclined.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its tags");
+
+const statusDeclined = updateSelectedUntagged({ "Choose New Status": { cancel: true } });
+test.assertDeepEqual(entriesOf(statusDeclined, "prompt", "Chose destination:"), [], "cancelling the status picker asks nothing more");
+test.assertDeepEqual(untouched(statusDeclined), [], "and changes nothing");
+test.assertDeepEqual(statusDeclined.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its tags");
+
+const noDestinationAnywhere = updateSelectedUntagged({}, "");
+test.assertDeepEqual(
+  entriesOf(noDestinationAnywhere, "message").map((entry) => entry.text),
+  ['"Sample Essay Title" has no destination in NocoDB. Add it there, then try again.'],
+  "a record with no destination either shows one error naming the document",
+);
+test.assertDeepEqual(entriesOf(noDestinationAnywhere, "prompt").map((entry) => entry.text), ["Welcome to the Content Pipeline", "Choose Action"], "before asking for a status or a destination");
+test.assertDeepEqual(untouched(noDestinationAnywhere), [], "and changes nothing");
+test.assertDeepEqual(noDestinationAnywhere.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "the draft keeps its tags");
+test.assertDeepEqual(
+  [selectedConfirmed, selectedRepicked, selectedDeclined, statusDeclined, noDestinationAnywhere].flatMap((sim) => sim.unverified),
+  [],
+  "the runs rely only on Drafts behavior verified in the app",
+);
+
 
 test.summary();

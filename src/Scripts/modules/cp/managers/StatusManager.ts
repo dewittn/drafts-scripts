@@ -7,7 +7,7 @@ class StatusManager extends BaseManager {
   }
 
   updateStatus(docID?: string, docIDType?: DocIDType): StatusUpdateResult {
-    const { errorMessage, errorMessage2, successMessage, menuSettings } =
+    const { errorMessage, errorMessage2, successMessage, missingDestination, menuSettings } =
       this.settings.updateStatusOfDoc;
 
     if (this.activeDoc == undefined) {
@@ -57,6 +57,9 @@ class StatusManager extends BaseManager {
     const newStatus = menu.buttonPressed;
     if (newStatus == "back") {
       return { action: "back" };
+    }
+    if (record != undefined && !this.restoreMissingDestination(this.activeDoc, record, missingDestination)) {
+      return DraftsRuntime.cancel();
     }
 
     this.activeDoc.status = newStatus;

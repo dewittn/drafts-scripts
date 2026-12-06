@@ -33,23 +33,86 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 
+const entriesOf = (run, type, start = "") => run.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
+const sentFields = (run) => entriesOf(run, "http", "PATCH").map((entry) => [entry.detail.body.fields.Destination, entry.detail.body.fields.Status]);
+const savedRecent = (run) =>
+  JSON.parse(run.readFile("/Library/Data/cp/recentRecords.json")).Content.map((record) => [record.id, record.fields.docID, record.fields.Destination, record.fields.Status]);
+const untouched = (run) => [...entriesOf(run, "http", "PATCH"), ...entriesOf(run, "file", "write"), ...entriesOf(run, "draft", "update Sample Essay Title")];
+
+function updateUntagged(answers, nocoDestination = "Storytelling") {
+  const replies = JSON.parse(cpSimFixture("replies/update-status.json"));
+  const fields = replies.http[0].body.records[0].fields;
+  if (nocoDestination == "") delete fields.Destination;
+  else fields.Destination = nocoDestination;
+  const run = cpSimulation({
+    drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["Pipeline::Drafting"], isArchived: true }],
+    replies,
+    answers: { "Choose New Status": "Editing", ...answers },
+  });
+  run.run("Update Status of Current Draft", "SIM-ESSAY");
+  return run;
+}
+
+test.section("a draft in NocoDB that lost its destination tag");
+
+const missingDestination = JSON.parse(cpSimFixture("settings.json")).updateStatusOfDoc.missingDestination;
+
+const confirmed = updateUntagged({ "Chose destination:": "ok" });
+assertRecordedFlow(test, "cp/update-status-missing-destination", confirmed);
+test.assertDeepEqual(
+  entriesOf(confirmed, "prompt").map((entry) => [entry.text, entry.detail.message]),
+  [
+    ["Choose New Status", "The current status of Sample Essay Title is 'Drafting.'"],
+    ["Chose destination:", missingDestination],
+  ],
+  "asks for the status first, then for the destination, saying it is missing from the draft",
+);
+test.assertDeepEqual(sentFields(confirmed), [["Storytelling", "Editing"]], "the picker starts on NocoDB's destination, so Ok keeps it in NocoDB with the new status");
+test.assertDeepEqual(confirmed.findDraft("SIM-ESSAY").tags, ["storytelling", "Pipeline::Editing"], "the destination tag goes back on the draft beside the new status");
+test.assertDeepEqual(
+  savedRecent(confirmed),
+  [
+    [101, "SIM-ESSAY", "storytelling", "Editing"],
+    [77, "SIM-OLDER", "inbox", "Editing"],
+  ],
+  "and the recent records get the destination, not a blank",
+);
+test.assertDeepEqual(entriesOf(confirmed, "message").map((entry) => entry.text), ["Success! Status has been updated to: Editing"], "with no error on the way");
+
+const repicked = updateUntagged({ "Chose destination:": { button: "ok", fields: { destination: [1] } } });
+test.assertDeepEqual(sentFields(repicked), [["NR.com", "Editing"]], "picking another destination sends that one to NocoDB");
+test.assertDeepEqual(repicked.findDraft("SIM-ESSAY").tags, ["nr.com", "Pipeline::Editing"], "and tags the draft with it");
+test.assertDeepEqual(savedRecent(repicked)[0], [101, "SIM-ESSAY", "nr.com", "Editing"], "and saves it in the recent records");
+
+const declinedDestination = updateUntagged({ "Chose destination:": { cancel: true } });
+test.assert(entriesOf(declinedDestination, "context", "cancel").length > 0, "cancelling the destination prompt cancels the run");
+test.assertDeepEqual(entriesOf(declinedDestination, "message"), [], "with no message");
+test.assertDeepEqual(untouched(declinedDestination), [], "and changes nothing in the draft, NocoDB or the recent records");
+test.assertDeepEqual(declinedDestination.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its old status and still has no destination");
+
+const declinedStatus = updateUntagged({ "Choose New Status": { cancel: true } });
+test.assertDeepEqual(entriesOf(declinedStatus, "prompt", "Chose destination:"), [], "cancelling the status picker asks nothing more");
+test.assert(entriesOf(declinedStatus, "context", "cancel").length > 0, "and cancels the run");
+test.assertDeepEqual(untouched(declinedStatus), [], "changing nothing in the draft, NocoDB or the recent records");
+test.assertDeepEqual(declinedStatus.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its tags");
+
 test.section("a NocoDB record with no destination");
 
-const replies = JSON.parse(cpSimFixture("replies/update-status.json"));
-delete replies.http[0].body.records[0].fields.Destination;
-const incomplete = cpSimulation({
-  drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Drafting"], isArchived: true }],
-  replies,
-  answers: { "Choose New Status": "Editing" },
-});
-incomplete.run("Update Status of Current Draft", "SIM-ESSAY");
+const incomplete = updateUntagged({}, "");
 test.assertDeepEqual(
-  incomplete.entries.filter((entry) => entry.type == "message(error)").map((entry) => entry.text),
+  entriesOf(incomplete, "message").map((entry) => entry.text),
   ['"Sample Essay Title" has no destination in NocoDB. Add it there, then try again.'],
   "shows one error naming the document and what is missing",
 );
-test.assert(incomplete.entries.some((entry) => entry.type == "context" && entry.text.startsWith("cancel")), "then cancels the run");
-test.assertEqual(incomplete.entries.filter((entry) => entry.type == "prompt").length, 0, "before asking for a new status");
-test.assertEqual(incomplete.entries.some((entry) => entry.type == "http" && entry.text.startsWith("PATCH ")), false, "and nothing is saved");
+test.assert(entriesOf(incomplete, "context", "cancel").length > 0, "then cancels the run");
+test.assertDeepEqual(entriesOf(incomplete, "prompt"), [], "before asking for a status or a destination");
+test.assertDeepEqual(untouched(incomplete), [], "and nothing is saved");
+test.assertDeepEqual(incomplete.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "the draft keeps its tags");
+
+test.assertDeepEqual(
+  [confirmed, repicked, declinedDestination, declinedStatus, incomplete].flatMap((run) => run.unverified),
+  [],
+  "the runs rely only on Drafts behavior verified in the app",
+);
 
 test.summary();
