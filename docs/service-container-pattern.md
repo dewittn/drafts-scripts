@@ -2,7 +2,7 @@
 
 ## What is ServiceContainer?
 
-`ServiceContainer` (`Library/Scripts/shared/core/ServiceContainer.js`) is a small registry of lazily created services. You register a factory under a name, and the first `get()` builds the service. Later `get()` calls return the same object.
+`ServiceContainer` (`src/Scripts/shared/core/ServiceContainer.ts`) is a small registry of lazily created services. You register a factory under a name, and the first `get()` builds the service. Later `get()` calls return the same object.
 
 It lives for **one action run only**. Drafts starts every action run in a fresh JavaScript context, so the container, every service in it, and every class static field begin empty each time. Nothing is reused across runs. The container does two jobs:
 
