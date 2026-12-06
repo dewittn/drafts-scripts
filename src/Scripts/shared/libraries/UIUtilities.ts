@@ -15,11 +15,9 @@ class UIUtilities implements UIUtilitiesService {
     return prompt.fieldValues[menuPicker.name][0];
   }
 
-  addRecordColumnsToMenuPicker(menuPicker: MenuPicker, menuSettings: MenuSettings, records: (TitledRecord | null)[] | undefined): void {
-    if (menuPicker["columns"] != undefined) return;
-
-    menuPicker["columns"] = this.createPickerFromRecords(records);
-    menuSettings.menuItems.push({ type: "picker", data: menuPicker });
+  menuWithRecordPicker(menuSettings: MenuPrompt, menuPicker: MenuPicker, records: (TitledRecord | null)[] | undefined): MenuPrompt {
+    const picker: MenuItem = { type: "picker", data: { ...menuPicker, columns: this.createPickerFromRecords(records) } };
+    return { ...menuSettings, menuItems: [...menuSettings.menuItems, picker] };
   }
 
   getTextFieldValueFromMenu(menu: Prompt): string {

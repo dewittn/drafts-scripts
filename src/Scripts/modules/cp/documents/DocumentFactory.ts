@@ -106,16 +106,11 @@ class DocumentFactory {
 
   #promptForDocID(docIDType: DocIDType): string | void {
     const { menuSettings } = this.#settings.promptForDocID;
+    const menuItems = menuSettings.menuItems.map((item) =>
+      item.type == "textField" ? { ...item, data: { ...item.data, label: docIDType, initialText: app.getClipboard() } } : item
+    );
 
-    menuSettings.menuTitle = `${menuSettings.menuTitle} ${docIDType}`;
-    menuSettings.menuItems.forEach((item) => {
-      if (item.type == "textField") {
-        item.data["label"] = docIDType;
-        item.data["initialText"] = app.getClipboard();
-      }
-    });
-
-    const menu = this.#ui.buildMenu(menuSettings);
+    const menu = this.#ui.buildMenu({ ...menuSettings, menuTitle: `${menuSettings.menuTitle} ${docIDType}`, menuItems });
     if (menu.show() == false) return DraftsRuntime.cancel();
 
     return this.#ui.utilities.getTextFieldValueFromMenu(menu);

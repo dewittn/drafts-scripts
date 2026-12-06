@@ -2,6 +2,11 @@ if (typeof BaseManager == "undefined") require("modules/cp/managers/BaseManager.
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class DocumentManager extends BaseManager {
+  static #convertDraftButton: StepButton = {
+    type: "button",
+    data: { name: "Convert Draft to Other Document", value: "convertDraft" },
+  };
+
   constructor(context: ManagerContext) {
     super(context);
   }
@@ -82,21 +87,15 @@ class DocumentManager extends BaseManager {
       });
     }
 
-    if (this.activeDoc.docIDType == "DraftsID") {
-      menuSettings.menuItems.push({
-        type: "button",
-        data: {
-          name: "Convert Draft to Other Document",
-          value: "convertDraft",
-        },
-      });
-    }
+    const menuItems = this.activeDoc.docIDType == "DraftsID"
+      ? [...menuSettings.menuItems, DocumentManager.#convertDraftButton]
+      : menuSettings.menuItems;
 
-    menuSettings.menuMessage = menuSettings.menuMessage.concat(
-      this.activeDoc.title ?? ""
-    );
-
-    const menu = this.ui.buildMenu(menuSettings);
+    const menu = this.ui.buildMenu({
+      ...menuSettings,
+      menuMessage: `${menuSettings.menuMessage}${this.activeDoc.title ?? ""}`,
+      menuItems,
+    });
     if (menu.show() == false) return DraftsRuntime.cancel();
 
     return menu.buttonPressed;

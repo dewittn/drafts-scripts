@@ -51,7 +51,7 @@ documentFactory:
   promptForDocID:
     menuSettings:
       menuTitle: Enter
-      menuMessage: "Enter the unique identifier of the document you wand to add:"
+      menuMessage: "Enter the unique identifier of the document you want to add:"
       menuItems:
         - type: button
           data:

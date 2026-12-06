@@ -76,6 +76,32 @@ test.assertDeepEqual([...stepped.unverified, ...misnamed.unverified], [], "the r
 
 const entriesOf = (sim, type, start = "") => sim.entries.filter((entry) => entry.type.startsWith(type) && entry.text.startsWith(start));
 
+test.section("going back to Select Other Content");
+const editingRecords = {
+  method: "GET",
+  pattern: "/records\\?.*'Status',eq,'Editing'",
+  body: { records: [{ id: 101, fields: { Title: "Sample Essay Title", Status: "Editing", docID: "SIM-ESSAY", docIDType: "DraftsID" } }], next: null },
+  repeat: true,
+};
+const wentBack = cpSimulation({
+  drafts: [olderEssay],
+  actions: welcome,
+  replies: { http: [editingRecords] },
+  answers: {
+    "Welcome to the Content Pipeline": { button: "selectDocByStatus", fields: { recent: [0] } },
+    "Choose Status:": ["Editing", "Editing"],
+    "Select Content": ["selectDocByStatus", { cancel: true }],
+  },
+});
+wentBack.run("Welcome");
+assertRecordedFlow(test, "cp/welcome-select-back", wentBack);
+const shownAgain = (title) => entriesOf(wentBack, "prompt", title).map((entry) => entry.detail);
+const [firstStatus, secondStatus] = shownAgain("Choose Status:");
+const [firstContent, secondContent] = shownAgain("Select Content");
+test.assertDeepEqual(secondStatus, firstStatus, "the status picker shows again as it did the first time");
+test.assertDeepEqual(secondContent, firstContent, "and so does the content menu, with one picker");
+test.assertDeepEqual(wentBack.unverified, [], "the run relies only on Drafts behavior verified in the app");
+
 test.section("cancelling a picker reached from a menu");
 const essay = { uuid: "SIM-ESSAY", content: cpSimFixture("essay.md") };
 /** @type {[string, string, Record<string, unknown>][]} */

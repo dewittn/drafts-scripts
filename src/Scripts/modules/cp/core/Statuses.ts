@@ -21,23 +21,15 @@ class Statuses {
 
   select(title: string = ""): string | undefined {
     const { menuSettings } = this.#settings.selectStatus;
-
-    menuSettings.menuMessage = title == ""
+    const menuMessage = title == ""
       ? `${menuSettings.menuMessage} to work with.`
       : `${menuSettings.menuMessage} for: ${title}`;
-    menuSettings.menuItems = [];
+    const menuItems: MenuItem[] = this.statusList.map((status) => ({
+      type: "button",
+      data: { name: this.#titleCase(status), value: status },
+    }));
 
-    this.statusList.forEach((status) =>
-      menuSettings.menuItems.push({
-        type: "button",
-        data: {
-          name: this.#titleCase(status),
-          value: status,
-        },
-      })
-    );
-
-    const chooseStatus = this.#ui.buildMenu(menuSettings);
+    const chooseStatus = this.#ui.buildMenu({ ...menuSettings, menuMessage, menuItems });
 
     if (chooseStatus.show() == false) return undefined;
 

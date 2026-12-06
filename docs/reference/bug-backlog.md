@@ -13,7 +13,6 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 
 | Where | What goes wrong |
 |---|---|
-| Content Pipeline settings changed in place | `drafts/settings-copy` now follows `this.settings`, and found 12 places that change the settings object the run shares: `Statuses.select` (3), `DocumentFactory.#promptForDocID` (1), `DocumentManager` Modify Active Doc (2), `MenuOrchestrator` (3), `NavigationManager` (3). Baselined in `eslint-suppressions.json` on 2026-12-06. A second prompt in the same run would show doubled items or text. |
 
 ## Minor
 

@@ -140,11 +140,13 @@ export const settingsCopy: Rule.RuleModule = {
     messages: {
       shared:
         "{{name}} comes from ui.settings(), which returns the same object on every call, so this change stays for the " +
-        "rest of the run and a second prompt repeats it. Read the section with ui.settingsCopy() (drafts/settings-copy).",
+        "rest of the run and a second prompt repeats it. Read the section with ui.settingsCopy(), and set any Date on the " +
+        "copy afterwards, since the JSON copy turns a Date into a string (drafts/settings-copy).",
       field:
         "{{name}} comes from this.settings, the settings object every class in the run reads, so this change stays for the " +
         "rest of the run and the next prompt built from it repeats it. Build what the prompt needs as a new object " +
-        "({ ...menuSettings, menuItems }) or from ui.settingsCopy() (drafts/settings-copy).",
+        "({ ...menuSettings, menuItems }) or from ui.settingsCopy(); copy first and set any Date afterwards, since the JSON " +
+        "copy turns a Date into a string (drafts/settings-copy).",
     },
   },
   create(context) {

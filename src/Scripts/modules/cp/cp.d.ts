@@ -180,7 +180,7 @@ interface DestinationChoice {
 }
 
 interface StatusSettings {
-  selectStatus: { menuSettings: MenuSettings };
+  selectStatus: { menuSettings: PromptText };
   statusList: string[];
 }
 
@@ -296,7 +296,7 @@ interface ConvertedDoc extends ManagedDoc {
 }
 
 interface ManagerUI extends Pick<UIService, "buildMenu" | "yesNoPrompt" | "debugLog" | "displayAppMessage"> {
-  readonly utilities: Pick<UIUtilitiesService, "addRecordColumnsToMenuPicker" | "getIndexFromPromptPicker" | "createPickerFromRecords">;
+  readonly utilities: Pick<UIUtilitiesService, "menuWithRecordPicker" | "getIndexFromPromptPicker">;
 }
 
 type ManagerSettings = Pick<
@@ -372,8 +372,7 @@ type ActiveDoc = ManagedDoc | null | undefined;
 
 type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubbedTitle" | "docID" | "docIDType" | "destination" | "status">;
 
-type CPSettingsSource = Omit<CPSettings, "statuses" | "updateStatusOfDoc"> & {
-  statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { menuSettings: PromptText } };
+type CPSettingsSource = Omit<CPSettings, "updateStatusOfDoc"> & {
   updateStatusOfDoc: Omit<CPSettings["updateStatusOfDoc"], "menuSettings"> & { menuSettings: PromptText };
 };
 

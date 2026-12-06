@@ -4,31 +4,6 @@
       "count": 1
     }
   },
-  "src/Scripts/modules/cp/core/Statuses.ts": {
-    "drafts/settings-copy": {
-      "count": 3
-    }
-  },
-  "src/Scripts/modules/cp/documents/DocumentFactory.ts": {
-    "drafts/settings-copy": {
-      "count": 1
-    }
-  },
-  "src/Scripts/modules/cp/managers/DocumentManager.ts": {
-    "drafts/settings-copy": {
-      "count": 2
-    }
-  },
-  "src/Scripts/modules/cp/managers/MenuOrchestrator.ts": {
-    "drafts/settings-copy": {
-      "count": 3
-    }
-  },
-  "src/Scripts/modules/cp/managers/NavigationManager.ts": {
-    "drafts/settings-copy": {
-      "count": 3
-    }
-  },
   "src/Scripts/shared/libraries/kutt.ts": {
     "drafts/write-json": {
       "count": 1

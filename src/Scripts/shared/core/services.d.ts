@@ -64,7 +64,7 @@ interface UIUtilitiesService {
   createPickerFromRecords(records: (TitledRecord | null)[] | undefined): string[][];
   getRecordFromPromptPicker<T>(prompt: Prompt, menuPicker: MenuPicker, records: T[]): T | undefined;
   getIndexFromPromptPicker(prompt: Prompt, menuPicker: MenuPicker): number;
-  addRecordColumnsToMenuPicker(menuPicker: MenuPicker, menuSettings: MenuSettings, records: (TitledRecord | null)[] | undefined): void;
+  menuWithRecordPicker(menuSettings: MenuPrompt, menuPicker: MenuPicker, records: (TitledRecord | null)[] | undefined): MenuPrompt;
   getTextFieldValueFromMenu(menu: Prompt): string;
   getFieldValuesFromPrompt(menu: Prompt, field: string): unknown;
 }

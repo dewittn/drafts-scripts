@@ -12,13 +12,9 @@ class MenuOrchestrator extends BaseManager {
   showWelcome(): string {
     const { menuPicker, menuSettings, errorMessage } = this.settings.welcome;
 
-    this.ui.utilities.addRecordColumnsToMenuPicker(
-      menuPicker,
-      menuSettings,
-      this.recent.records,
+    const welcomeScreen = this.ui.buildMenu(
+      this.ui.utilities.menuWithRecordPicker(menuSettings, menuPicker, this.recent.records),
     );
-
-    const welcomeScreen = this.ui.buildMenu(menuSettings);
     if (welcomeScreen.show() == false) return "canceled";
 
     const nextFunction = welcomeScreen.buttonPressed;
@@ -53,17 +49,12 @@ class MenuOrchestrator extends BaseManager {
     const status = this.statuses.select();
     if (status == undefined) return "canceled";
 
-    menuSettings.menuItems = menuSettings.menuItems.filter((item) => item.type != "picker");
-
     const records = this.db.retrieveRecordsByField("Status", status);
     if (records == undefined || this.db.databaseError) {
       return this.throwDBError("MenuOrchestrator.showDocumentsByStatus()");
     }
 
-    menuPicker["columns"] = this.ui.utilities.createPickerFromRecords(records);
-    menuSettings.menuItems.push({ type: "picker", data: menuPicker });
-
-    const menu = this.ui.buildMenu(menuSettings);
+    const menu = this.ui.buildMenu(this.ui.utilities.menuWithRecordPicker(menuSettings, menuPicker, records));
     if (menu.show() == false) return "canceled";
 
     const index = menu.fieldValues[menuPicker.name];

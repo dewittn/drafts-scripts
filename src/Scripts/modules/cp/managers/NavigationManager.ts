@@ -19,14 +19,7 @@ class NavigationManager extends BaseManager {
     );
     if (records == undefined) return DraftsRuntime.cancel();
 
-    if (menuSettings.menuItems.length > 2) {
-      menuSettings.menuItems.pop();
-    }
-
-    menuPicker["columns"] = this.ui.utilities.createPickerFromRecords(records);
-    menuSettings.menuItems.push({ type: "picker", data: menuPicker });
-
-    const menu = this.ui.buildMenu(menuSettings);
+    const menu = this.ui.buildMenu(this.ui.utilities.menuWithRecordPicker(menuSettings, menuPicker, records));
     if (menu.show() == false) return DraftsRuntime.cancel();
 
     const nextFunction = menu.buttonPressed;
