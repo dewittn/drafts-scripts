@@ -37,7 +37,7 @@ http: POST https://api.anthropic.com/v1/messages
             This week:
             - Monday: practice, 3:30 - 5:00
             - Tuesday: {--nothing on the calendar--}
-            - Wednesday: game, Home Field vs. Sample School Field 2, 4:00
+            - Wednesday: **Game: Home Field vs. Sample School** Field 2, 4:00
             - Thursday: {--nothing on the calendar--}
             - Friday: **No Practice** (Teacher conferences)
 draft: update FU Weekly Email: Week of Oct 12

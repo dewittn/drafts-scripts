@@ -6,7 +6,7 @@ const test = new TestAssertions("WeeklySchedule");
 
 const wording = {
   practice: "practice, {time}",
-  game: "game, {location} vs. {opponent} {details}",
+  game: "**Game: {location} vs. {opponent}** {details}",
   missingGameDetails: "{--add the field and time to the event notes--}",
   noPractice: "**No Practice**",
   noPracticeWithReason: "**No Practice** ({reason})",
@@ -51,12 +51,12 @@ test.assertEqual(
 );
 test.assertEqual(
   describe(event("Game: Home vs Milton (B)", [2026, 11, 18], { notes: "@ Soule, 3:30 pm" })),
-  "game, Home vs. Milton (B) @ Soule, 3:30 pm",
+  "**Game: Home vs. Milton (B)** @ Soule, 3:30 pm",
   "a game reads its field and time from the notes",
 );
 test.assertEqual(
   describe(event("Game: Away vs Winsor (B)", [2026, 11, 18])),
-  "game, Away vs. Winsor (B) {--add the field and time to the event notes--}",
+  "**Game: Away vs. Winsor (B)** {--add the field and time to the event notes--}",
   "a game without notes is flagged",
 );
 test.assertEqual(
@@ -88,7 +88,7 @@ test.assertDeepEqual(
   [
     { day: "Monday", description: "practice, 2:35 - 3:35" },
     { day: "Tuesday", description: "{--nothing on the calendar--}" },
-    { day: "Wednesday", description: "game, Home vs. Milton (B) @ Soule, 3:30 pm" },
+    { day: "Wednesday", description: "**Game: Home vs. Milton (B)** @ Soule, 3:30 pm" },
     { day: "Thursday", description: "practice, 2:35 - 3:35" },
     { day: "Friday", description: "**No Practice** (conferences)" },
   ],
@@ -113,7 +113,7 @@ test.assertDeepEqual(
   WeeklySchedule.buildDays(usualWeek, monday, wording),
   [
     { day: "Monday through Thursday", description: "practice, 2:35 - 3:35" },
-    { day: "Friday", description: "game, Home vs. Milton (B) @ Soule, 3:30 pm" },
+    { day: "Friday", description: "**Game: Home vs. Milton (B)** @ Soule, 3:30 pm" },
   ],
   "days in a row with the same line are grouped",
 );
@@ -141,7 +141,7 @@ const allDaySchedule = WeeklySchedule.buildDays(
 );
 test.assertDeepEqual(
   allDaySchedule.slice(0, 3).map((line) => line.description),
-  ["**No Practice**", "game, Away vs. Winsor (B) @ Winsor, 4 pm", "practice, 2:35 - 3:35"],
+  ["**No Practice**", "**Game: Away vs. Winsor (B)** @ Winsor, 4 pm", "practice, 2:35 - 3:35"],
   "all-day practices, days off and games stay in",
 );
 
@@ -152,7 +152,7 @@ const doubleDay = WeeklySchedule.buildDays(
 );
 test.assertEqual(
   doubleDay[0].description,
-  "practice, 2:35 - 3:35; game, Away vs. Thayer (B) @ Thayer, 4 pm",
+  "practice, 2:35 - 3:35; **Game: Away vs. Thayer (B)** @ Thayer, 4 pm",
   "two events on a day are joined in time order",
 );
 
