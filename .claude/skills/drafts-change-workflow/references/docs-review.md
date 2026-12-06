@@ -23,7 +23,7 @@ Spawn one agent with this brief, filling in the range:
 The reviewer checks docs against code, so it cannot tell that a report or a plan has outlived its use. Check those yourself in the same pass, because a stale one reads as fact to the next session. `docs/README.md` has the rule for each of the four places.
 
 - **`docs/reports/`:** each report says at its top what makes it obsolete. If that has happened, remove the report and its data. Git history is the archive.
-- **`docs/plans/`:** remove an item once the code or the owner has done it. When a plan has nothing left, harvest it, then remove it: move the decisions and their reasons into the reference doc or skill they govern, in the owner's words where the plan quotes him, since his reasons are what a later agent most needs. Drop the research and history. `bug-backlog.md` is the one file that stays.
+- **`docs/plans/`:** remove an item once the code or the owner has done it. When a phase or section of a plan finishes, record what it took with the `plan-estimator` skill before starting the next, and again before a finished plan is removed: transcripts are deleted after 30 days, so a phase measured late cannot be measured. When a plan has nothing left, harvest it, then remove it: move the decisions and their reasons into the reference doc or skill they govern, in the owner's words where the plan quotes him, since his reasons are what a later agent most needs. Drop the research and history. `bug-backlog.md` is the one file that stays.
 - **`docs/reference/`:** if a session left a report or a plan here, move it.
 
 Update the index in `docs/README.md` for anything added, moved or removed.

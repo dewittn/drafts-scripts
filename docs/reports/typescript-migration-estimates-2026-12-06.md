@@ -54,6 +54,39 @@ Work outside the planned phases, in the same period:
 
 **The plan's own time tracking stopped halfway.** "Actual Time Tracking" was filled in for Phases 1, 2, 4 and 5, and for Phase 6 only partway ("~3.5 hrs so far", written at 10:38 on 2026-12-05, before 2 of its 4 pull requests). Guardrails and Phase 7 were never filled in. Where the figures can be checked, they follow wall-clock time more than active time. Phase 6's "~3.5 hrs so far" was written 3.2 hours after the session started; the measured active time to that point is 1.84 hours. Phase 5's "~4 hrs" compares with 1.13 hours measured to the same commit.
 
+## What was added to the plan after it was written
+
+Added the same day, from the `plan-estimator` collector, which compares the plan's headings and checklist items at two points in its git history. The first version (2026-03-06) had 72 headings and items. The last had 134. Over the plan's life 73 entries were added, 11 removed and 6 edited in place.
+
+The 73 are not all new work. The collector matches by text, so an item that was reworded counts as added. Sorted by hand:
+
+| Kind | Entries | What they were |
+|---|---|---|
+| Work nobody knew about when the plan was written | 31 | Listed below |
+| Original items, reworded as the work got specific | 15 | The Phase 4 move, the Phase 5 and 6 conversion lists |
+| Research notes | 11 | The Bun 1.4 verification pass of 2026-09-08 and its findings |
+| Status and bookkeeping | 9 | The resume guide, the two "Decided on" logs, "Where things stand", sync and merge notes |
+| Detail of work already planned | 7 | "Remove Gulp" became a six-step checklist |
+
+So 31 of the 134 entries at the end, 23%, were work unknown at the start. By commits the share is much larger, 66 of 140 (47%), because the new entries were the big ones: one line, "Flow suite", stood for a day of work.
+
+**The 31, by when they appeared:**
+
+| Added | Work | Entries | Where it came from |
+|---|---|---|---|
+| 2026-09-08 | A separate `tsc` type check step | 1 | Verifying Bun: it strips types without checking them |
+| 2026-12-02 | Decide whether a YAML error fails the build | 1 | A sync fix after Phase 2 |
+| 2026-12-02 to 12-06 | The language server (LSP) step: install, gate, what to do with the actions, workflow update | 6 | A tool that became available during the project |
+| 2026-12-03 | Phase 3a, linting: config, messages, baseline, hook, how rules get added | 9 | The owner asking what would stop an agent repeating a bug |
+| 2026-12-03 | Phase 3b, the Drafts simulator: core, runtime rules, flow suite, interactive mode, cancel-aware queue, its use as Phase 4's gate | 8 | The same question, for behaviour a linter cannot see |
+| 2026-12-04 | Fifteen owner questions answered, and type checking the settings sources | 2 | Strict types on the core classes turning up real-bug candidates |
+| 2026-12-05 | BVR message types, default fixes for the last 28 scripts, the evening's questions for the owner | 3 | The same, in Phase 6 |
+| 2026-12-05 | Audit the tests before converting any | 1 | The owner: the flow suite had overtaken many unit tests |
+
+**The pattern.** Three sources account for all of it. A tool or fact that turned up after the plan was written (the type check step, the language server). A question from the owner that opened a new line of work (lint, the simulator, the test audit): 18 of the 31. And the planned work exposing problems that needed his answer (the question rounds): 5 of the 31, but 14 of the 21 commits in Phases 5 and 6. None of the 31 came from the original phases being larger than expected. The typing itself went faster than planned.
+
+**Where the collector's figures differ from the tables above.** It counts every commit and session inside a time window, where this report assigned commits to phases by subject. So its Phase 6 has 34 commits against 31 here, Phase 7 has 23 against 20, and its 2026-12-06 window has 3.06 active hours against 2.08, because it includes the two other sessions running that morning. Active hours for the other nine windows match exactly. The collector's records for this migration are the first rows of the ledger at `~/Programing/dewittn/agentic-docs/planning/estimates-ledger.jsonl`.
+
 ## How it was measured, and the limits
 
 **Sources.** The plan, read through `git show` at `dd7d561` (2026-03-06), `32a9b4f` (2026-09-08), `8131382` (2026-10-12), `5fbaab1` (2026-10-16) and `b94b948` (2026-12-06, the last version); `git log -S` found when each estimate and actual line changed. `git log dev` for commits. The Claude Code transcripts in `~/.claude/projects/-Users-dewittn-Programing-dewittn-Other-drafts-scripts/`, read by scripts that printed only counts and timestamps.
