@@ -497,7 +497,7 @@ weeklySchedule:
     menuTitle: Last Week
   wording:
     practice: "practice, {time}"
-    game: "**Game: {location} vs. {opponent}** {details}"
+    game: "**Game: {location} vs. {opponent} {details}**"
     missingGameDetails: "{--add the field and time to the event notes--}"
     noPractice: "**No Practice**"
     noPracticeWithReason: "**No Practice** ({reason})"
