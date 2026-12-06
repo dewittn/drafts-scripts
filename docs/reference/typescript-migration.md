@@ -313,10 +313,14 @@ pushed.
    the empty `remove-keywords` and its one-second wait when a sheet has no status or destination
    yet; when Ulysses cannot find a sheet, show only Ulysses's error; reword the two prompts
    ("The current Draft is not in the Pipeline" about a sheet, and "for for:").
-12. **The `Complete Game Day Tasks` shortcut** gets no input text from the script, and the
-   simulator's `Shortcut` is marked unverified. Default: leave the call; next game day, say
-   whether the shortcut ran as expected so the simulator can be marked verified.
-
+12. **The `Complete Game Day Tasks` shortcut: answered 2026-12-06, not built yet.** The
+   shortcut reads no input, so pass it an empty text, which clears the baselined type error. A
+   probe showed how Drafts runs a shortcut (`drafts-runtime.md`, "Shortcuts"): mark the
+   simulator's `Shortcut` verified, and give it the `"timeout"` status. In the three-step
+   Submit Game Report (question 10), the shortcut step counts as done only when `run()` returns
+   `true`; a timeout leaves it unfinished. The owner may make the shortcut itself look for game
+   day tasks before asking its two questions, so it does not block on a day with none; that is
+   in Shortcuts, not this repo.
 13. **Small findings from the last test round: answered 2026-12-06, not built yet.** Fix the
    typos in the attendance prompts (and the flow's answers with them); make a missing template
    file an error naming the file; say so when Welcome Letter finds the level has none; move

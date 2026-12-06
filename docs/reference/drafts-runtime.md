@@ -101,6 +101,15 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 
 Menu actions such as the BVR Action Menu and Insert MD Characters read `actionList`, the action names in menu order. It is not in the repo: it is defined in the action's Script step in Drafts, before the `require` line. `ActionMenu` leaves out a name with no matching action and warns, so one renamed action does not break the menu. List tools works the same way with older code: its Script step lists `Markdown List`, `Markdown Numbered`, `Markdown Task` and `Sort List`, then calls `actionMenu()` in `vendor/nr.js`, which nothing in the repo calls.
 
+## Shortcuts
+
+Verified 2026-12-06 on the Mac with an Eval Draft probe that ran the owner's "Complete Game Day Tasks" shortcut twice.
+
+- `Shortcut.create(name)` and `Shortcut.create(name, "")` behave the same. A new shortcut has `waitForResponse` set to `true` and `status` `"created"`.
+- `run()` blocks the script until the shortcut returns. When it does, `run()` returns `true`, `status` is `"success"`, and `response.result` (also `result`) holds the shortcut's output as text, even when the shortcut was not written to return anything: it hands back the output of its last step.
+- If the shortcut has not returned after 120 seconds, `run()` returns `false`, `status` is `"timeout"` and `response` is an empty object. A shortcut that stops to ask a question nobody answers ends this way.
+- "Complete Game Day Tasks" asks two yes/no questions (mark the report score task complete, then mark the project complete) every time, including on a day with no game. So Submit Game Report waits on those answers, and an unanswered one holds the script for two minutes.
+
 ## Testing inside Drafts with the Eval Draft action
 
 The Drafts MCP server's `drafts_run_action` only returns "Ran action", never output. To see results:
