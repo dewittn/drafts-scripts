@@ -14,7 +14,9 @@ The owner cannot run it before the game on Friday 2026-12-11. He tests it at tha
 - When he confirms it works, promote main and remove this section.
 - If he reports a bug, fix it as a 🐛 commit and keep the hold.
 
-His checklist, on a recorded game's report:
+He can run the checklist any time with **Submit Game Report Test** (added 2026-12-06), which runs the same steps on a test game kept outside the team file, with messages going only to the head coach. If it passes, main can be promoted without waiting for the game; the game is then the first real run.
+
+His checklist, on a recorded game's report (or the test game):
 
 1. A normal run, after Record Attendance the same day: the text goes to the message's staff, the score form opens prefilled, "Google Form Submitted" is answered Yes, and the Complete Game Day Tasks shortcut runs. The game counts as submitted.
 2. Cancel the text, then run the action again: only the text comes back, with no prompt first.
