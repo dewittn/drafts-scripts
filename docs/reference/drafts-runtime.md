@@ -63,6 +63,8 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - Show errors through `DraftsUI`, not `app.displayErrorMessage()` (`drafts/display-error`).
 - `alert()` blocks until someone taps OK and hangs MCP-driven runs (`drafts/no-alert`).
 - `DraftsUI.settings(fnName)` returns the same object on every call, and so does a class's `this.settings` for the whole run; change a copy from `settingsCopy()` or build a new object (`drafts/settings-copy`).
+- `Prompt.addPicker()` keeps a reference to its columns array: a row pushed after the picker is added still shows. One `Prompt` can be shown twice, and a message or button changed between showings takes effect. Verified 2026-12-06 on the Mac with an Eval Draft probe, which also showed the shared settings carrying over: the Content Pipeline's status picker, shown twice in one run, read "Please select a status for: Probe A for: Probe B".
+- `settingsCopy()` copies through JSON, which turns a `Date` into an ISO string. Drafts still draws a date picker from the string, but an untouched date field then comes back in `fieldValues` as that string, not a `Date`. Copy first, then set dates on the copy. Verified 2026-12-06 on the Mac with an Eval Draft probe.
 
 ## Workspaces
 
@@ -126,18 +128,11 @@ Verified 2026-12-06 on the Mac with an Eval Draft probe that ran the owner's "Co
 
 ## Testing inside Drafts with the Eval Draft action
 
-The Drafts MCP server's `drafts_run_action` only returns "Ran action", never output. To see results:
+How to write, run and clean up a probe is in the `test-in-drafts` skill (`.claude/skills/test-in-drafts/SKILL.md`). The facts it relies on stay here:
 
-1. Create a scratch draft whose content is JavaScript.
-2. Run the native **Eval Draft** action on it.
-3. Read the draft back. Eval Draft appends `//-//` and the value of the script's **last expression**. It overwrites any `draft.content = ...` you set yourself, so make the report string the final expression.
-4. Trash the scratch draft.
-
-Unit tests no longer run this way. Their fixtures in `Library/Tests/fixtures/` are TypeScript, and sync copies `Library/Tests` without building it, so a test's `require("../Tests/fixtures/<name>.js")` finds nothing in Drafts. Run them with `bun run test`.
-
-Avoid actions that call `alert()` (such as "Singleton Simple") when driving Drafts through the MCP server. An alert blocks until someone dismisses it.
-
-- Each iCloud `FileManager` call is slow: one `listContents` plus two `isDirectory` calls took about 20 seconds on 2026-10-21. A probe run through Eval Draft should not list folders or read many files.
+- `drafts_run_action` only returns "Ran action", never output. Eval Draft appends `//-//` and the value of the script's last expression to the draft, overwriting any `draft.content = ...` the script set.
+- Unit tests no longer run under Eval Draft. Their fixtures in `Library/Tests/fixtures/` are TypeScript, and sync copies `Library/Tests` without building it, so a test's `require("../Tests/fixtures/<name>.js")` finds nothing in Drafts.
+- Each iCloud `FileManager` call is slow: one `listContents` plus two `isDirectory` calls took about 20 seconds on 2026-10-21.
 
 ## Build environment
 
