@@ -274,10 +274,6 @@ pushed.
 4. **The actions audit's eight questions** (`actions-audit.md`, section 8), each with its own
    default. The one that unlocks the rest is question 7: build the read-only action-log probe,
    since the export holds no usage data.
-5. **Stale prompts.** `.claude/prompts/write-integration-tests.md` (440 lines) teaches the test
-   pattern the audit removed, and nothing references it. `standardize-servicecontainer.md` and
-   `implement-singleton-pattern.md` are prompts for a refactor that was reverted. Default:
-   delete all three.
 6. **Live type errors in the editor.** The plan held the LSP's live diagnostics back until the
    baseline shrank. It is at 26. Default: switch them on. Separately, the `BVR.pinDraft`
    references check in item 5 below still has not run: the session of 2026-12-05 had no `LSP`
@@ -327,6 +323,10 @@ pushed.
    Items to Pack's logic into a module with no change in behaviour. Items to Pack's "Modify
    first" opens the new packing list in the editor. That last one is now a project rule in
    `drafts-change-workflow` section 3: an action that makes a new draft opens it.
+
+Answered and closed: question 5. The four files in `.claude/prompts/` were deleted on
+2026-12-06. An earlier agent wrote them in October 2025 as task briefs; Claude Code never
+loaded that folder.
 
 Answered and closed: question 8, whether Ulysses answers `new-sheet` with the sheet. It does
 (probe on 2026-12-06, recorded in `ulysses-runtime.md`), so the code and the Convert Draft
