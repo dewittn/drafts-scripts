@@ -40,25 +40,39 @@ class TeamEmail {
     ui.displayAppMessage("warning", BVRUtilities.fill(messages.cleanedWithInvalid, { count, addresses }));
   }
 
+  static addressTags({ to, cc }: TeamEmailAddresses): { to: string; cc?: string } {
+    return cc.length > 0 ? { to: to.join(", "), cc: cc.join(", ") } : { to: to.join(", ") };
+  }
+
   create({ subject, body }: Partial<TeamEmailMessage> = {}): void {
-    const season = this.#season;
-    const entry = season.ensureCurrentSeason() ? season.currentSeasonData : undefined;
-    if (entry == undefined) return;
-
-    const listDraft = this.#listDraft(entry);
-    if (listDraft == undefined) return this.#startList();
-
-    const recipients = this.#recipientsFrom(listDraft);
-    if (recipients == undefined) return;
-
-    const cc = this.#ccRecipients(entry);
-    if (cc == undefined) return;
+    const addresses = this.addresses();
+    if (addresses == undefined) return;
 
     const emailSubject = subject ?? this.#askSubject();
     if (emailSubject == undefined) return;
 
-    const email = new Template(this.#emailSettings({ subject: emailSubject, body }, recipients, cc));
+    const email = new Template(this.#emailSettings({ subject: emailSubject, body }, addresses));
     email.archive().save().activate();
+  }
+
+  addresses(): TeamEmailAddresses | undefined {
+    const season = this.#season;
+    const entry = season.ensureCurrentSeason() ? season.currentSeasonData : undefined;
+    if (entry == undefined) return undefined;
+
+    const listDraft = this.#listDraft(entry);
+    if (listDraft == undefined) {
+      this.#startList();
+      return undefined;
+    }
+
+    const to = this.#recipientsFrom(listDraft);
+    if (to == undefined) return undefined;
+
+    const cc = this.#ccRecipients(entry);
+    if (cc == undefined) return undefined;
+
+    return { to, cc };
   }
 
   #listDraft(entry: SeasonData): Draft | undefined {
@@ -117,10 +131,9 @@ class TeamEmail {
     return subject;
   }
 
-  #emailSettings({ subject, body }: { subject: string; body: string | undefined }, recipients: string[], cc: string[]): TmplSettings {
-    const tags: Record<string, string> = { subject, to: recipients.join(", ") };
+  #emailSettings({ subject, body }: { subject: string; body: string | undefined }, addresses: TeamEmailAddresses): TmplSettings {
+    const tags: Record<string, string> = { subject, ...TeamEmail.addressTags(addresses) };
     if (body) tags.body = body;
-    if (cc.length > 0) tags.cc = cc.join(", ");
     return this.#templateSettings("teamEmail", tags);
   }
 

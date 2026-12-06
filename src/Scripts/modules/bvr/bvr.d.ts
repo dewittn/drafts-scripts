@@ -428,6 +428,11 @@ interface TeamEmailMessage {
   body: string;
 }
 
+interface TeamEmailAddresses {
+  to: string[];
+  cc: string[];
+}
+
 interface StaffMember {
   name?: string;
   email?: string;

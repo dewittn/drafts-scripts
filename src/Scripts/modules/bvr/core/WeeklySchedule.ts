@@ -4,6 +4,7 @@ if (typeof SeasonRecordTable == "undefined") require("modules/bvr/utils/SeasonRe
 if (typeof PracticePlan == "undefined") require("modules/bvr/core/PracticePlan.js");
 if (typeof BVRUtilities == "undefined") require("modules/bvr/utils/BVRUtilities.js");
 if (typeof Template == "undefined") require("modules/cp/templates/Template.js");
+if (typeof TeamEmail == "undefined") require("modules/bvr/core/TeamEmail.js");
 
 class WeeklySchedule {
   static dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -14,13 +15,15 @@ class WeeklySchedule {
   #team: Team;
   #tmplSettings: TeamTemplateSettings;
   #dependencies: BVRDependencies;
+  #teamEmail: TeamEmail;
 
-  constructor(dependencies: BVRDependencies) {
+  constructor(dependencies: BVRDependencies, teamEmail: TeamEmail = new TeamEmail(dependencies)) {
     const { bvr, team, tmplSettings } = dependencies;
     this.#dependencies = dependencies;
     this.#bvr = bvr;
     this.#team = team;
     this.#tmplSettings = tmplSettings;
+    this.#teamEmail = teamEmail;
   }
 
   get ui(): UIService<BVRUISections> {
@@ -44,10 +47,13 @@ class WeeklySchedule {
       return this.ui.displayAppMessage("error", `There is no calendar named ${this.#team.calendar}.`);
     }
 
+    const addresses = this.#teamEmail.addresses();
+    if (addresses == undefined) return;
+
     const events = calendar.events(monday, WeeklySchedule.addDays(monday, 7));
     const weekTags = this.#weekTags(monday, events);
     const summary = this.#summarize(weekTags);
-    const emailDraft = new Template(this.#templateSettings(monday, weekTags, summary));
+    const emailDraft = new Template(this.#templateSettings(monday, weekTags, summary, addresses));
     emailDraft.archive().save().activate();
 
     const lastWeek = weekTags.last_week;
@@ -247,11 +253,12 @@ class WeeklySchedule {
     };
   }
 
-  #templateSettings(monday: Date, weekTags: WeekTags, summary: string | undefined): TmplSettings {
+  #templateSettings(monday: Date, weekTags: WeekTags, summary: string | undefined, addresses: TeamEmailAddresses): TmplSettings {
     const gblTmplSettings = this.#team.gblTmplSettings;
     const teamTemplateTags = {
       ...gblTmplSettings.teamTemplateTags,
       ...weekTags,
+      ...TeamEmail.addressTags(addresses),
       week_of: WeeklySchedule.shortDate(monday),
       today: WeeklySchedule.dayName(new Date()),
       summary,

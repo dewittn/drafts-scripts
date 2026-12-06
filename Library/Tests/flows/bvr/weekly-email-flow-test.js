@@ -17,6 +17,15 @@ const email = sim.findDraft(sim.editor.uuid);
 const lines = email.content.split("\n");
 const summary = "We opened last week with a strong win over Example Academy.";
 test.assertEqual(lines[0], "# FU Weekly Email: Week of Oct 12", "it is titled for the week");
+test.assertDeepEqual(
+  lines.slice(2, 5),
+  [
+    "To: player.one@example.com, player.two@example.com, parent.one@example.com",
+    "CC: Fixture Coach <coach@example.com>",
+    "Subject: Fixture US This Week's Schedule",
+  ],
+  "it goes to the team email list, with the season's staff on CC",
+);
 test.assert(lines.some((line) => line.startsWith(summary)), "the model's summary opens the email");
 test.assert(!lines.includes("Last Week:"), "so the last-week list is left out of the email");
 test.assert(
