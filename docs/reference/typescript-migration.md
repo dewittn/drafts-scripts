@@ -247,11 +247,13 @@ its answer once the owner has given one, until it is built.
 Also check `git status -sb` at the start: commits from 2026-12-05 may still be waiting to be
 pushed.
 
-1. **The `ManagerContext` test builder** (the 2 test errors left). The type names concrete
+1. **The `ManagerContext` test builder: built 2026-12-06** with the types-only change, taken
+   without asking since nothing about behaviour changes. The tests hold no type errors now. As first written:
+   (the 2 test errors left). The type names concrete
    classes with `#private` fields, so no fake can match it. Default: a types-only change in
    `cp.d.ts` that declares `ManagerContext` over what the managers read, so tests pass a
    checked fake. The other way is one cast in a fixture.
-2. **Slugs: answered 2026-12-06, not built yet.** The slug is meant to mirror how Ghost makes
+2. **Slugs: answered and built 2026-12-06.** The slug is meant to mirror how Ghost makes
    one from a title. The owner wrote the converter by hand without reading Ghost's code, so the
    differences are bugs, not taste. Ghost's steps and a table of 55 titles run through its real
    package are in `ghost-slugs.md`: make `convertTitleToSlug` match and use the table as its
@@ -259,7 +261,7 @@ pushed.
    package; the owner chose a short table of our own (accented Latin letters, curly quotes and
    apostrophes, dashes, the ellipsis, common symbols) over vendoring it. Titles are in English
    and Spanish, and the same coverage as Ghost is not needed.
-3. **`scrubTitle` and `titleCase`: answered 2026-12-06, not built yet.** Capitalize accented
+3. **`scrubTitle` and `titleCase`: answered and built 2026-12-06.** Capitalize accented
    first letters. Match a destination's prefix as plain text, at the start of the title only.
    The slug is always built from the title without the prefix, because Ghost collections give
    each series its own path (`beyond-the-book/<post title>/`, `author-update/<month>-<year>/`)
@@ -279,11 +281,11 @@ pushed.
    or practice plan would not break, and now that settings are type checked a blank should not
    override. In YAML a blank and `null` are the same value, so neither can mean "off". If a
    team needs a level default switched off, it writes `false`. The owner asked for this to be
-   built now (not built yet): `false` is allowed in the settings types wherever a team may
+   built now (built 2026-12-06): `false` is allowed in the settings types wherever a team may
    switch a level default off, and the settings check rejects it anywhere else. An empty string
    was considered and turned down, because it has the same type as a real value, so the check
    could not tell "off" from a value someone forgot to fill in.
-9. **Convert Draft findings: answered 2026-12-06, not built yet.** Recent records must never
+9. **Convert Draft findings: answered and built 2026-12-06.** Recent records must never
    hold two entries for one record, so converting replaces the draft's entry with the sheet's;
    the owner believes the duplicate is a bug introduced along the way, so look for where it came
    in. When a draft has a NocoDB record but no destination tag, NocoDB is assumed right, and the
@@ -291,7 +293,7 @@ pushed.
    record's destination. Confirming carries on with the conversion. Cancelling stops it and
    changes neither the draft nor NocoDB. The reason: a tag is easier to lose from a draft than a
    NocoDB entry is to change.
-10. **Submit Game Report: answered 2026-12-06, not built yet.** Submitting is three steps, each
+10. **Submit Game Report: answered and built 2026-12-06.** Submitting is three steps, each
    with its own state: the message, the form and the shortcut. The game remembers which have
    finished and counts as submitted only when all three have. A cancelled message, or No to
    "Google Form Submitted", leaves that step unfinished and does not stop the other steps (the
@@ -300,11 +302,11 @@ pushed.
    does only the steps that are left, with no prompt. On a fully submitted game, the
    "resubmit?" question becomes one prompt with three check boxes (message, form, shortcut),
    none ticked by default, and only the ticked ones run.
-11. **The Ulysses status findings: answered 2026-12-06, not built yet.** Fix all three: skip
+11. **The Ulysses status findings: answered and built 2026-12-06.** Fix all three: skip
    the empty `remove-keywords` and its one-second wait when a sheet has no status or destination
    yet; when Ulysses cannot find a sheet, show only Ulysses's error; reword the two prompts
    ("The current Draft is not in the Pipeline" about a sheet, and "for for:").
-12. **The `Complete Game Day Tasks` shortcut: answered 2026-12-06, not built yet.** The
+12. **The `Complete Game Day Tasks` shortcut: answered and built 2026-12-06.** The
    shortcut reads no input, so pass it an empty text, which clears the baselined type error. A
    probe showed how Drafts runs a shortcut (`drafts-runtime.md`, "Shortcuts"): mark the
    simulator's `Shortcut` verified, and give it the `"timeout"` status. In the three-step
@@ -312,7 +314,7 @@ pushed.
    `true`; a timeout leaves it unfinished. The owner may make the shortcut itself look for game
    day tasks before asking its two questions, so it does not block on a day with none; that is
    in Shortcuts, not this repo.
-13. **Small findings from the last test round: answered 2026-12-06, not built yet.** Fix the
+13. **Small findings from the last test round: answered and built 2026-12-06.** Fix the
    typos in the attendance prompts (and the flow's answers with them); make a missing template
    file an error naming the file; say so when Welcome Letter finds the level has none; move
    Items to Pack's logic into a module with no change in behaviour. Items to Pack's "Modify
@@ -330,6 +332,33 @@ loaded that folder.
 Answered and closed: question 8, whether Ulysses answers `new-sheet` with the sheet. It does
 (probe on 2026-12-06, recorded in `ulysses-runtime.md`), so the code and the Convert Draft
 flow's reply are right. The numbers above are kept so they match the session reports.
+
+**Left after 2026-12-06's builds** (nothing else in this plan is open):
+
+- **One decision for the owner.** Update Status of Current Draft, and Update Selected Content
+  from Welcome, on a draft with a record but no destination tag: it shows "Destination not
+  found!", saves a recent entry with a blank destination, sends NocoDB no destination and still
+  says "Success". Default: the same prompt Convert Draft now uses (NocoDB's destination picked,
+  the owner confirms).
+- **For the owner in Drafts** (simulator-tested, appearance not checked): the "Game Already
+  Submitted" prompt with three check boxes; the "destination is missing" prompt in Convert
+  Draft; one real conversion to Ulysses, then the recent list shows one entry; Add Sheet to
+  Pipeline on a new sheet; the two reworded prompts.
+- **Fixtures to TypeScript.** Decided 2026-12-06 from a scratch-copy trial: the nine files in
+  `Library/Tests/fixtures/` become `.ts`, the 81 test files stay `.js` (renamed, they share one
+  global scope: 396 redeclaration errors and no references from production into tests). The
+  language server cannot see test callers that go through a fixture today; it can after.
+- **Spelling sweep** under the new rule in `drafts-change-workflow`: `scrubedTitle`,
+  `piplineLinks`, `darftsCallbackData`, "Chose destination:", "Incorret or missing value!" and
+  whatever else turns up, with a table of the Drafts names only the owner can rename.
+- **Smaller:** `BearDoc.#updateTags` leaves the old status tag (the draft documents no longer
+  do); the simulator lacks Date.js (`Date.prototype.format`), so Author Update cannot run in a
+  flow; live LSP diagnostics are noisy for `.js` files ("Cannot find module" on every
+  `require`), which the fixture conversion will not fix for tests and actions; `BaseManager`'s
+  unused `fs` and `text` getters widen `ManagerContext` for nothing.
+- The Phase 7 boxes "Keep `TestAssertions` as Drafts-side smoke test runner", "Integrate Drafts
+  MCP server" and "Add interfaces for mock classes" are overtaken: no test needs Drafts, the
+  Eval Draft probe covers runtime checks, and the typed fakes exist.
 
 By hand, when convenient:
 
