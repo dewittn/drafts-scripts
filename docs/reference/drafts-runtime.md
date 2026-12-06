@@ -61,7 +61,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - The message banner is gone before anyone can read it. `DraftsUI` therefore always logs errors and warnings too, to the action log or the log draft when one is set. Every error shown through `DraftsUI` (`displayErrorMessage`, `displayAppMessage("error")`, or the static `DraftsUI.displayError()` that libraries use) is also copied to the clipboard with its details, so it can be pasted straight into a bug report or a coding session.
 - Show errors through `DraftsUI`, not `app.displayErrorMessage()` (`drafts/display-error`).
 - `alert()` blocks until someone taps OK and hangs MCP-driven runs (`drafts/no-alert`).
-- `DraftsUI.settings(fnName)` returns the same object on every call; change a copy from `settingsCopy()` (`drafts/settings-copy`).
+- `DraftsUI.settings(fnName)` returns the same object on every call, and so does a class's `this.settings` for the whole run; change a copy from `settingsCopy()` or build a new object (`drafts/settings-copy`).
 
 ## Workspaces
 

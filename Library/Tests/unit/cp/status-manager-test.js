@@ -41,4 +41,14 @@ test.assertDeepEqual(onSheet.ui.messages("success"), [`${settings.updateStatusOf
 test.section("a Bear note");
 test.assertEqual(chooseConvertStatus("BearID").result, true, "is not converted either");
 
+test.section("the status menu");
+
+const menuSettings = settings.updateStatusOfDoc.menuSettings;
+const settingsBefore = JSON.stringify(menuSettings);
+const first = chooseConvertStatus("UlyssesID").ui.menus.at(-1);
+const second = chooseConvertStatus("UlyssesID").ui.menus.at(-1);
+test.assertEqual(first?.menuMessage, `${menuSettings.menuMessage}Essay is 'Drafting.'`, "names the document and its status");
+test.assertEqual(second?.menuMessage, first?.menuMessage, "and says it once when the menu is shown again in the same run");
+test.assertEqual(JSON.stringify(menuSettings), settingsBefore, "leaving the run's settings as they were");
+
 test.summary();

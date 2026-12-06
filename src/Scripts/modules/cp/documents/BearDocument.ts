@@ -16,6 +16,7 @@ class BearDoc {
   #currentStatus: string | undefined;
   #currentTitle: string | undefined;
   #loadFailed = false;
+  #errorShown = false;
   declare note: BearNote | undefined;
 
   constructor(dependencyProvider: DependencyProvider, record: DocRecord = {}) {
@@ -41,6 +42,10 @@ class BearDoc {
 
   get stackTrace(): ErrorDetails | undefined {
     return this.#stackTrace;
+  }
+
+  get errorShown(): boolean {
+    return this.#errorShown;
   }
 
   get id(): string | undefined {
@@ -215,6 +220,7 @@ class BearDoc {
         tags: tags,
         error: this.#bear.errorMessage,
       };
+      this.#errorShown = this.#bear.error;
       return false;
     }
 

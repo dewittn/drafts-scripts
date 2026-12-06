@@ -10,7 +10,7 @@ const destinationsFile = {
   Content: {
     "essay site": { groupID: "GROUP-ESSAY", statusWhenToConvert: "writing", convertTo: "sheet" },
     "newsletter.com": { groupID: "GROUP-NEWS", destinationName: "Newsletter.com", statusWhenToConvert: "writing", convertTo: "sheet" },
-    "book notes": { groupID: "GROUP-NOTES", convertTo: "note" },
+    "book notes": { groupID: "GROUP-NOTES", template: "book-notes.md", convertTo: "note" },
     "fixture.studio": { groupID: "GROUP-STUDIO" },
     "series notes": { groupID: "GROUP-SERIES", scrubText: "Series Notes: " },
     "monthly letter": { groupID: "GROUP-MONTHLY", scrubText: "Monthly Letter: ", keepPrefixInTitle: true },
@@ -64,6 +64,12 @@ for (const { destination, expected, label } of names) {
 const missUI = createMockUI();
 test.assertEqual(destinationsWith(missUI).lookupDestinationName("Substack"), undefined, "an unknown destination has no name");
 test.assertDeepEqual(missUI.allMessages, [["error", "Destination not found!"]], "and shows one error");
+
+test.section("Group IDs and templates");
+
+test.assertEqual(destinations.lookupGroupID("Essay Site"), "GROUP-ESSAY", "a capitalized destination, as NocoDB names it, finds its Ulysses group");
+test.assertEqual(destinations.lookupTemplate("Book Notes"), "book-notes.md", "and its template");
+test.assertEqual(destinations.lookupGroupID("substack"), undefined, "an unknown destination has no group");
 
 test.section("Titles and slugs");
 

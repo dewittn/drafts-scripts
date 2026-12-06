@@ -8,23 +8,17 @@ Found by the comment drift audit and the docs validation on 2026-12-01 (see [com
 
 | Where | What goes wrong |
 |---|---|
-| `Draft.prototype.archive` in `vendor/nr.js` | Sets `this.isAchived`, a misspelling, so the helper never archives the draft. |
 
 ## Wrong result
 
 | Where | What goes wrong |
 |---|---|
-| `setCursorLocation()` in `vendor/nr.js` | `String.search("<\|>")` treats its argument as a regex, so it finds the first `<` or `>` anywhere, not the `<\|>` marker. The `replace()` after it is literal. |
-| `actionMenu()` in `vendor/nr.js` | The condition `draftAction == undefined ? draftAction : chooseAction(actions)` looks inverted: it returns the undefined action and prompts only when one was given. |
-| `ItemsToPack.prepare()` (Items to Pack) | "Create" queues Things Parser on the packing list draft without saving it first. Not verified in Drafts whether a queued action can run on an unsaved draft. |
-| `itj-generate-show-links.js` (cabin23) | `.trim()` runs after spaces have become hyphens, so leading and trailing hyphens survive in the slug. |
-| `UlyssesDoc.save()` when Ulysses fails or cancels `new-sheet` | Convert Draft shows Ulysses's error, then a second "Document could not be created!", because `save()` does not set `errorShown` when Ulysses reported the error. Found 2026-12-06. |
-| `Destinations.lookupTemplate()` and `lookupGroupID()` | Use the destination key as given, while the other lookups lowercase it. Today's callers pass lowercase keys. Found 2026-12-06. |
-| `StatusManager.updateStatus()` menu | Appends to `this.settings.updateStatusOfDoc.menuSettings.menuMessage` in place, the shared-settings bug `drafts/settings-copy` catches elsewhere; the rule misses it because it does not go through `ui.settings()`. Found 2026-12-06. |
-| `Ulysses.attachImage()` | Runs the image through `HTML.escape()`, where the Ulysses documentation asks for base64 that is then URL-encoded. Nothing calls it. Found 2026-12-06. |
+| `ItemsToPack.prepare()` (Items to Pack) and `Team.#queueThingsProject()` | Both queue Things Parser on a `Template` draft that was never saved. Neither the Drafts types nor `drafts-runtime.md` say whether a queued action can run on an unsaved draft. Settle it with an Eval Draft probe: `Draft.create()` with some text, no `update()`, `app.queueAction()` a simple action on it, and check that the action ran and saw the text. |
+| Content Pipeline settings changed in place | `drafts/settings-copy` now follows `this.settings`, and found 12 places that change the settings object the run shares: `Statuses.select` (3), `DocumentFactory.#promptForDocID` (1), `DocumentManager` Modify Active Doc (2), `MenuOrchestrator` (3), `NavigationManager` (3). Baselined in `eslint-suppressions.json` on 2026-12-06. A second prompt in the same run would show doubled items or text. |
 
 ## Minor
 
 | Where | What |
 |---|---|
-| `ThingsProjects` and `things-insert-project.js` | `openCallback` already calls `context.fail()` on failure, then the action calls it a second time. |
+| `vendor/nr.js` | Skipped by both lint and typecheck because it sits in `vendor/`, though it is the owner's own code. Three of the 2026-12-06 bugs lived there unseen. Taking it out of the ignore lists would surface about 4 `no-comments` lint lines. |
+

@@ -182,8 +182,30 @@ test.assertDeepEqual(
 test.assertDeepEqual(entriesOf(added, "message(error)"), [], "with no error on the way");
 test.assertEqual(entriesOf(added, "message").at(-1)?.text, "Draft has been converted to a sheet.", "and the draft is converted");
 
+test.section("Ulysses does not make the sheet");
+
+const refusedReplies = JSON.parse(cpSimFixture("replies/convert-draft.json"));
+refusedReplies.callbacks[0] = { url: "ulysses://x-callback-url/new-sheet", status: "error", response: { errorCode: "5", errorMessage: "Group not found" } };
+const refused = cpSimulation({
+  drafts: [{ uuid: "SIM-ESSAY", content: cpSimFixture("essay.md"), tags: ["inbox", "Pipeline::Writing"], isArchived: true }],
+  actions: { Welcome: { file: "cp/welcome.js" } },
+  replies: refusedReplies,
+  answers: {
+    "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
+    "Modify Current Draft": "convertDraft",
+  },
+});
+refused.run("Welcome", "SIM-ESSAY");
 test.assertDeepEqual(
-  [confirmed, repicked, declinedDestination, noStatusTag, noTags, noStatusAnywhere, added].flatMap((run) => run.unverified),
+  entriesOf(refused, "message(error)").map((entry) => entry.text),
+  ["Ulysses Error 5 - Group not found"],
+  "shows only Ulysses's error, not a second one of its own",
+);
+test.assertDeepEqual(entriesOf(refused, "http", "PATCH"), [], "changes nothing in NocoDB");
+test.assertEqual(refused.findDraft("SIM-ESSAY").isTrashed, false, "and keeps the draft");
+
+test.assertDeepEqual(
+  [confirmed, repicked, declinedDestination, noStatusTag, noTags, noStatusAnywhere, added, refused].flatMap((run) => run.unverified),
   [],
   "the runs rely only on Drafts behavior verified in the app",
 );

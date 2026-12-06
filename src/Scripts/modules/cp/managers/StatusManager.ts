@@ -47,12 +47,11 @@ class StatusManager extends BaseManager {
     }
     this.activeDoc.record = record;
 
-    menuSettings["menuItems"] = this.statuses.generateStatusMenuItems(
-      this.activeDoc.status
-    );
-    menuSettings.menuMessage += `${this.activeDoc.title} is '${this.activeDoc.status}.'`;
-
-    const menu = this.ui.buildMenu(menuSettings);
+    const menu = this.ui.buildMenu({
+      ...menuSettings,
+      menuMessage: `${menuSettings.menuMessage}${this.activeDoc.title} is '${this.activeDoc.status}.'`,
+      menuItems: this.statuses.generateStatusMenuItems(this.activeDoc.status),
+    });
     if (menu.show() == false) return DraftsRuntime.cancel();
 
     const newStatus = menu.buttonPressed;

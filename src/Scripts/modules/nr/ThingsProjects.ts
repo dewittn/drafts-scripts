@@ -1,11 +1,17 @@
 if (typeof openCallback == "undefined") require("vendor/nr.js");
+if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
 
 class ThingsProjects {
   static shortcutURL = "shortcuts://x-callback-url/run-shortcut";
 
   static fetch(shortcutName: string): ThingsProject[] | null {
-    const response = openCallback(ThingsProjects.shortcutURL, { name: shortcutName }, true, `Ran ${shortcutName}`) as { result?: string } | undefined;
-    return ThingsProjects.parse(response?.result);
+    const failMessage = `${shortcutName} did not return the projects`;
+    const response = openCallback(ThingsProjects.shortcutURL, { name: shortcutName }, true, `Ran ${shortcutName}`, failMessage) as { result?: string } | undefined;
+    if (response == undefined) return null;
+
+    const projects = ThingsProjects.parse(response.result);
+    if (projects == null) DraftsRuntime.fail(failMessage);
+    return projects;
   }
 
   static parse(output: string | undefined): ThingsProject[] | null {

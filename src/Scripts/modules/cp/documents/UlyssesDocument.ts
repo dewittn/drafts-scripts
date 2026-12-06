@@ -218,6 +218,7 @@ class UlyssesDoc {
         content: this.content,
         groupID: groupID,
       };
+      this.#errorShown = this.#ulysses.error;
       return false;
     }
 

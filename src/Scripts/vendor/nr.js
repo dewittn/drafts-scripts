@@ -26,7 +26,7 @@ Draft.prototype.activate = function (actionGroup, workspaceName = "default") {
 };
 
 Draft.prototype.archive = function () {
-  this.isAchived = true;
+  this.isArchived = true;
   this.update();
 };
 
@@ -105,12 +105,10 @@ function hashTags(spaceReplaceChar = "/") {
 }
 
 function actionMenu(actions) {
-  const draftAction = draft.getTemplateTag("draft_action");
-  const nextAction = Action.find(
-    draftAction == undefined ? draftAction : chooseAction(actions),
-  );
+  const actionName = draft.getTemplateTag("draft_action") || chooseAction(actions);
+  if (actionName == undefined) return;
 
-  app.queueAction(nextAction, draft);
+  DraftsRuntime.queueAction(actionName, draft);
 }
 
 function chooseAction(actions) {
@@ -127,7 +125,8 @@ function openCallback(
   baseURL,
   params = {},
   waitForResponse = true,
-  message = "Sucess!",
+  message = "Success!",
+  failMessage,
 ) {
   const cb = CallbackURL.create();
   cb.waitForResponse = waitForResponse;
@@ -139,7 +138,7 @@ function openCallback(
 
   if (cb.open() == false) {
     console.log(cb.status);
-    return DraftsRuntime.fail();
+    return DraftsRuntime.fail(failMessage);
   }
 
   console.log(message);
@@ -156,7 +155,7 @@ function displayMessage(title, message) {
 }
 
 function setCursorLocation(d) {
-  let loc = d.content.search("<|>");
+  let loc = d.content.indexOf("<|>");
   if (loc != -1) {
     editor.setText(editor.getText().replace("<|>", ""));
     editor.setSelectedRange(loc, 0);

@@ -82,6 +82,7 @@ ruleTester.run("drafts/require-path against src/", requirePath, {
 });
 
 const shared = [{ messageId: "shared" }];
+const field = [{ messageId: "field" }];
 
 ruleTester.run("drafts/settings-copy", settingsCopy, {
   valid: [
@@ -91,8 +92,16 @@ ruleTester.run("drafts/settings-copy", settingsCopy, {
     'const { menuSettings } = ui.settings("updateRoster");\nconst prompt = ui.buildMenu(menuSettings);',
     'const list = getItems();\nlist.push(item);',
     'const names = ui.settings("names").map(clean);\nnames.push("extra");',
+    "class A {\n  run() {\n    const { menuSettings } = this.settings.updateStatusOfDoc;\n    return this.ui.buildMenu({ ...menuSettings, menuMessage: text });\n  }\n}",
+    "class A {\n  run() {\n    const menu = JSON.parse(JSON.stringify(this.settings.welcome));\n    menu.menuItems.push(item);\n  }\n}",
+    "class A {\n  run() {\n    const statuses = this.settings.statusList.map(clean);\n    statuses.push(status);\n  }\n}",
+    "class A {\n  run() {\n    const { menuSettings } = this.team.settings.roster;\n    show(menuSettings);\n  }\n}",
   ],
   invalid: [
+    { code: "class A {\n  run() {\n    const { menuSettings } = this.settings.updateStatusOfDoc;\n    menuSettings.menuMessage += title;\n  }\n}", errors: field },
+    { code: 'class A {\n  run() {\n    const { menuSettings } = this.settings["modifyActiveDoc"];\n    menuSettings.menuItems.push(item);\n  }\n}', errors: field },
+    { code: "class A {\n  #settings;\n  run() {\n    const { menuSettings } = this.#settings.selectStatus;\n    menuSettings.menuItems = [];\n  }\n}", errors: field },
+    { code: "class A {\n  run() {\n    const section = this.settings.welcome;\n    section.menuSettings.menuItems.unshift(item);\n  }\n}", errors: field },
     { code: 'const { menuSettings } = this.bvr.ui.settings("updateRoster");\nmenuSettings.menuItems.push(item);', errors: shared },
     { code: 'const { menuSettings } = ui.settings("notePrompt");\nmenuSettings.menuMessage = text;', errors: shared },
     { code: 'const { pickerData } = ui.settings("insertPlayerName");\npickerData.columns = [names];', errors: shared },

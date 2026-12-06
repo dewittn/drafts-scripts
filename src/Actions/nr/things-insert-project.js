@@ -9,7 +9,7 @@ function insertThingsProject() {
   const ui = new DraftsUI();
 
   const projects = ThingsProjects.fetch(projectsShortcut);
-  if (projects == null) return DraftsRuntime.fail(`${projectsShortcut} did not return the projects`);
+  if (projects == null) return;
   if (projects.length == 0) return ui.displayWarningMessage("No open projects in Things");
 
   const menuItems = ThingsProjects.labels(projects).map((label, index) => ({

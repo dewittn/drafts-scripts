@@ -91,16 +91,16 @@ class Destinations {
   }
 
   lookupTemplate(destination: string): string | undefined {
-    return this.data[destination]?.template;
+    return this.#info(destination)?.template;
   }
 
   lookupGroupID(destination: string): string | undefined {
-    return this.data[destination]?.groupID;
+    return this.#info(destination)?.groupID;
   }
 
   lookupDestinationName(destination: string): string | undefined {
     const errorMessage = "Destination not found!";
-    const destData = this.data[destination.toLowerCase()];
+    const destData = this.#info(destination);
     if (destData == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage, {
         errorMessage: errorMessage,

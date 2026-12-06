@@ -1,5 +1,6 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/things-fakes.js");
+require("../Tests/fixtures/drafts-globals.js");
 require("modules/nr/ThingsTags.js");
 require("modules/nr/ThingsParser.js");
 
@@ -81,17 +82,25 @@ test.assertEqual(twin.listID, "B2", "ThingsParser files a shared-title to-do by 
 
 test.section("running the shortcut");
 
-/** @type {any} */ (globalThis).openCallback = (baseURL, params, wait) => {
-  opened.push({ baseURL, params, wait });
+/** @type {any} */ (globalThis).openCallback = (baseURL, params, wait, message, failMessage) => {
+  opened.push({ baseURL, params, wait, failMessage });
   return { result: output };
 };
 test.assertEqual(ThingsProjects.fetch("Get Things Projects").length, 6, "returns the projects the shortcut outputs");
 test.assertDeepEqual(
   opened[0],
-  { baseURL: "shortcuts://x-callback-url/run-shortcut", params: { name: "Get Things Projects" }, wait: true },
-  "runs the named shortcut and waits for it"
+  { baseURL: "shortcuts://x-callback-url/run-shortcut", params: { name: "Get Things Projects" }, wait: true, failMessage: "Get Things Projects did not return the projects" },
+  "runs the named shortcut, waits for it, and names it in the failure if it does not return"
 );
+
+const runContext = new RecordingContext();
+setDraftsGlobals({ context: runContext });
 /** @type {any} */ (globalThis).openCallback = () => undefined;
 test.assertEqual(ThingsProjects.fetch("Get Things Projects"), null, "returns null when the shortcut fails");
+test.assertDeepEqual(runContext.stops, [], "leaving the failure to openCallback(), so the run fails once");
+
+/** @type {any} */ (globalThis).openCallback = () => ({ result: "not json" });
+test.assertEqual(ThingsProjects.fetch("Get Things Projects"), null, "returns null when the shortcut's output is not the projects");
+test.assertDeepEqual(runContext.stops, [["fail", "Get Things Projects did not return the projects"]], "and fails the run once, naming the shortcut");
 
 test.summary();

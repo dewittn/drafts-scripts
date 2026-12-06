@@ -10,7 +10,7 @@ How the tests are organized, how to run them, and how to write one that earns it
 | Flow | `Library/Tests/flows/<area>/<flow>-flow-test.js`, with its recording `<flow>.events` beside it | `bun run test` | A whole production action run in the Drafts simulator, compared line for line with its recording |
 | Tooling | `scripts/**/*.test.ts` | `bun run test:scripts` | The Bun tooling itself, the simulator included. Written with `bun:test` |
 
-The areas are `bvr`, `cp`, `nr` and `shared`. Shared fakes and simulator worlds live in `Library/Tests/fixtures/`.
+The areas are `bvr`, `cabin23`, `cp`, `nr` and `shared`. Shared fakes and simulator worlds live in `Library/Tests/fixtures/`.
 
 Flows and unit tests do different jobs. A flow shows the main path of an action and every flow a change to shared code reaches. Unit tests catch what a flow does not run: error paths, cancels, odd input, other settings.
 

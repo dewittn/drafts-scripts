@@ -642,4 +642,4 @@ Noticed while reading code. These are outside the checked files.
 
 - `src/Scripts/vendor/nr.js:36` sets `this.isAchived`, a misspelling of
   `isArchived`. `draft.archive()` from `nr.js` therefore does not archive. The vendor
-  folder is excluded from checking.
+  folder is excluded from checking. Fixed in the bug fix round of 2026-12-06.

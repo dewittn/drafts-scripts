@@ -101,6 +101,22 @@ function isSettingsCall(node: Node | null | undefined) {
   return node.callee.property.type == "Identifier" && node.callee.property.name == "settings";
 }
 
+function isSettingsField(node: Node) {
+  return (node.type == "Identifier" || node.type == "PrivateIdentifier") && node.name == "settings";
+}
+
+function readsFieldSettings(node: Node | null | undefined): boolean {
+  if (node?.type != "MemberExpression") return false;
+  if (node.object.type == "ThisExpression") return isSettingsField(node.property);
+  return readsFieldSettings(node.object);
+}
+
+function settingsSource(node: Node | null | undefined) {
+  if (isSettingsCall(node)) return "shared";
+  if (readsFieldSettings(node)) return "field";
+  return undefined;
+}
+
 type ParentedNode = Node & { parent?: ParentedNode | null };
 
 function outermostMember(node: ParentedNode): ParentedNode {
@@ -125,15 +141,20 @@ export const settingsCopy: Rule.RuleModule = {
       shared:
         "{{name}} comes from ui.settings(), which returns the same object on every call, so this change stays for the " +
         "rest of the run and a second prompt repeats it. Read the section with ui.settingsCopy() (drafts/settings-copy).",
+      field:
+        "{{name}} comes from this.settings, the settings object every class in the run reads, so this change stays for the " +
+        "rest of the run and the next prompt built from it repeats it. Build what the prompt needs as a new object " +
+        "({ ...menuSettings, menuItems }) or from ui.settingsCopy() (drafts/settings-copy).",
     },
   },
   create(context) {
     return {
       VariableDeclarator(node) {
-        if (!isSettingsCall(node.init as Node | null)) return;
+        const messageId = settingsSource(node.init as Node | null);
+        if (messageId == undefined) return;
         for (const variable of context.sourceCode.getDeclaredVariables(node)) {
           const changed = variable.references.filter((reference) => changesValue(reference.identifier as ParentedNode));
-          for (const reference of changed) context.report({ node: reference.identifier, messageId: "shared", data: { name: variable.name } });
+          for (const reference of changed) context.report({ node: reference.identifier, messageId, data: { name: variable.name } });
         }
       },
     };

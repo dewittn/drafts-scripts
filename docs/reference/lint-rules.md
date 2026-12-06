@@ -242,9 +242,11 @@ require("modules/cp/utils/TextUtilities.js");
 
 ### `drafts/settings-copy`
 
-**Catches:** a variable declared from a `.settings("...")` call (destructured or not) that the code then changes: an assignment to one of its properties, or `push`, `unshift`, `splice`, `pop`, `shift`, `sort` or `reverse` called on it or on one of its properties. Not run on `Library/Tests`.
+**Catches:** a variable declared from a `.settings("...")` call, or read from a class's own `this.settings` or `this.#settings` field (`this.settings.updateStatusOfDoc`), destructured or not, that the code then changes: an assignment to one of its properties, or `push`, `unshift`, `splice`, `pop`, `shift`, `sort` or `reverse` called on it or on one of its properties. Not run on `Library/Tests`.
 
 **Why:** `DraftsUI.settings(fnName)` returns the same object on every call, so a change made to it lasts for the rest of the run. A prompt that adds its items to it shows them twice the next time it is built in the same run, as a retried prompt or a loop does. `Team.insertPlayerName()`, `Team.updateRoster()`, `Team.#getTeamIDFromPrompt()` and Archive Notes' `#processNote()` all did this until the bug fix round of 2026-12-06. `settingsCopy()` gives a fresh copy to change.
+
+The Content Pipeline classes hold the settings file the run loaded on a field (`this.settings` in the managers, `this.#settings` in `Statuses` and `DocumentFactory`), and every class in the run reads the same object, so changing a section read from it has the same effect. `StatusManager.updateStatus()` appended the document's title and status to `updateStatusOfDoc.menuSettings.menuMessage` this way until the bug fix round of 2026-12-06, so a second status menu in one run showed the first document's line too. It now builds the menu as a new object.
 
 ```javascript
 const { menuSettings } = this.bvr.ui.settings("updateRoster");
@@ -252,11 +254,17 @@ menuSettings.menuItems.push(contentLabel);
 
 const { menuSettings } = this.bvr.ui.settingsCopy("updateRoster");
 menuSettings.menuItems.push(contentLabel);
+
+const { menuSettings } = this.settings.updateStatusOfDoc;
+menuSettings.menuMessage += title;
+
+const { menuSettings } = this.settings.updateStatusOfDoc;
+const menu = this.ui.buildMenu({ ...menuSettings, menuMessage: `${menuSettings.menuMessage}${title}`, menuItems });
 ```
 
-**Baselined:** nothing. `Game.ts` (`recordOpponent`, `recordScore`) and `AuthorUpdate.ts` (`getMonthFromPrompt`) were baselined when the rule was added and moved to `settingsCopy()` in the next round (2026-12-06).
+**Baselined:** the Content Pipeline menus that already changed their section of `this.settings` when the rule learned to follow it (2026-12-06): `Statuses.select()` (3), `DocumentFactory.#promptForDocID()` (1), `DocumentManager` Modify Active Doc (2), `MenuOrchestrator` (3) and `NavigationManager` (3). `Game.ts` (`recordOpponent`, `recordScore`) and `AuthorUpdate.ts` (`getMonthFromPrompt`) were baselined when the rule was added and moved to `settingsCopy()` in the next round (2026-12-06).
 
-**Limits:** Only a value held in a variable is followed. A section stored on a field (`this.#displayMsgs = ui.settings("displayMsgs")`), passed to a function that changes it, or copied into another variable first is not checked. Any method named `settings` counts, whatever its receiver.
+**Limits:** Only a value held in a variable is followed. A section stored on a field (`this.#displayMsgs = ui.settings("displayMsgs")`), passed to a function that changes it, or copied into another variable first is not checked. Any method named `settings` counts, whatever its receiver. A settings field is followed only on `this` itself: `this.bvr.settings.x` is not checked, and neither is a field with another name that holds settings (`this.#config`). A field named `settings` that holds a copy of its own is reported anyway.
 
 ## Adding a rule
 

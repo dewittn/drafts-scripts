@@ -124,12 +124,12 @@ class Ulysses implements UlyssesService {
     return this.#openCallback("remove-note", params, false);
   }
 
-  attachImage(id: string, image: string, imageFormat?: string, filename?: string): UlyssesReply | undefined {
+  attachImage(id: string, base64Image: string, imageFormat?: string, filename?: string): UlyssesReply | undefined {
     if (!this.#typeCheckString(id, "attachImage")) return;
 
     let params: CallbackParams = {
       id: id,
-      image: HTML.escape(image),
+      image: base64Image,
     };
     if (filename != undefined) params["filename"] = filename;
     if (this.#imageFormatCheck(imageFormat)) params["format"] = imageFormat;

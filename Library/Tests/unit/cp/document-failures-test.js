@@ -130,6 +130,13 @@ test.assertDoesNotThrow(() => {
 test.assertEqual(saved, false, "save() reports it failed");
 test.assertEqual(sheet.docID, undefined, "and the document has no sheet ID");
 test.assertDeepEqual(ulysses.calls.map(([name]) => name), ["newSheet"], "and nothing is sent to the missing sheet");
+test.assertEqual(sheet.errorShown, true, "Ulysses showed its error, so the document says one was shown");
+
+ulysses = ulyssesWith();
+sheet = new UlyssesDoc(dependencies({ ui: createMockUI(), ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
+sheet.content = "Text";
+test.assertEqual(sheet.save(), false, "a sheet Ulysses does not return, with no error, is not saved");
+test.assertEqual(sheet.errorShown, false, "and no error was shown, so the caller shows its own");
 
 for (const { label, content, groupID, error } of [
   { label: "no text", content: "", groupID: "GROUP", error: 'The document for "blog" has no text to send to Ulysses.' },
@@ -192,6 +199,18 @@ test.assertDoesNotThrow(() => {
   saved = note.save();
 }, "a note Bear does not create does not throw");
 test.assertEqual(saved, false, "save() reports it failed");
+test.assertEqual(note.errorShown, false, "and, with no error from Bear, says none was shown, so the caller shows its own");
+
+callbacks = new FakeCallbacks({ succeeds: false });
+setDraftsGlobals({ CallbackURL: callbacks });
+const noteUI = createMockUI();
+const bearUI = new RecordingApp();
+setDraftsGlobals({ app: bearUI });
+note = new BearDoc(dependencies({ ui: noteUI }), { Title: "New note" });
+test.assertEqual(note.save(), false, "a note Bear does not confirm is not saved");
+test.assertEqual(bearUI.messages("error").length, 1, "Bear shows its error");
+test.assertEqual(note.errorShown, true, "and the document says it was shown, so the caller adds no second one");
+setDraftsGlobals({ app: new RecordingApp() });
 
 stops.length = 0;
 replyToCallbacks({});
