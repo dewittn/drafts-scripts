@@ -68,7 +68,7 @@ The first line is flagged; the second is the fix. A file that calls `DraftsRunti
 
 **Limits:**
 
-- `src/Scripts/vendor/` is not linted. `vendor/nr.js` and `vendor/audibleScrapper.js` use the wrapper, but a new direct call there would pass.
+- `src/Scripts/vendor/` is not linted. `vendor/nr.js` uses the wrapper, but a new direct call there would pass.
 - Only the global named `context` is seen. Aliasing it or reading `context["cancel"]` gets past the rule.
 - The flag stops only queues made after the cancel. An action queued before it still runs, and nothing can recall it. The Drafts simulator logs a `warning` event when a run queues an action and then cancels or fails. The fix is to queue after the work that can fail.
 - The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it. The only one left is `actionMenu()` in the unlinted `vendor/nr.js`.

@@ -46,7 +46,7 @@ function dependencies({ ui = createMockUI(), ulysses = undefined, select = () =>
       documentFactory: {
         promptForDocID: { menuSettings: { menuTitle: "Enter", menuMessage: "ID?", menuItems: [{ type: "textField", data: { name: "docID", label: "" } }] } },
         draftsDoc: { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "Title?", menuItems: [] } } },
-        ulyssesDoc: { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } },
+        ulyssesDoc: { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } },
       },
     },
   });
@@ -121,7 +121,7 @@ test.section("UlyssesDoc");
 
 let ulysses = ulyssesWith({ error: true });
 ui = createMockUI();
-let sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
+let sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
 sheet.content = "Text";
 let saved;
 test.assertDoesNotThrow(() => {
@@ -133,7 +133,7 @@ test.assertDeepEqual(ulysses.calls.map(([name]) => name), ["newSheet"], "and not
 test.assertEqual(sheet.errorShown, true, "Ulysses showed its error, so the document says one was shown");
 
 ulysses = ulyssesWith();
-sheet = new UlyssesDoc(dependencies({ ui: createMockUI(), ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
+sheet = new UlyssesDoc(dependencies({ ui: createMockUI(), ulysses }), { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
 sheet.content = "Text";
 test.assertEqual(sheet.save(), false, "a sheet Ulysses does not return, with no error, is not saved");
 test.assertEqual(sheet.errorShown, false, "and no error was shown, so the caller shows its own");
@@ -145,7 +145,7 @@ for (const { label, content, groupID, error } of [
   stops.length = 0;
   ulysses = ulyssesWith({ newSheet: { identifier: "SHEET-9" } });
   ui = createMockUI();
-  sheet = new UlyssesDoc(dependencies({ ui, ulysses, groupID }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
+  sheet = new UlyssesDoc(dependencies({ ui, ulysses, groupID }), { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } });
   sheet.destination = "blog";
   sheet.content = content;
   test.assertDoesNotThrow(() => {
@@ -161,7 +161,7 @@ for (const { label, content, groupID, error } of [
 stops.length = 0;
 ulysses = ulyssesWith();
 ui = createMockUI();
-sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
+sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
 test.assertDoesNotThrow(() => {
   sheet.title;
   sheet.status;
@@ -174,7 +174,7 @@ test.assertEqual(sheet.inPipeline, false, "it is not in the pipeline");
 
 ulysses = ulyssesWith({ error: true });
 ui = createMockUI();
-sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-2" });
+sheet = new UlyssesDoc(dependencies({ ui, ulysses }), { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-2" });
 sheet.title;
 sheet.status;
 test.assertDeepEqual(ui.allMessages, [], "when Ulysses reported the error itself, no second error is shown");
@@ -234,7 +234,7 @@ const recent = new RecentRecords(/** @type {any} */ ({
   settings: { recentDocsFile: "cp/recentRecords.json" },
   fileSystem: { read: () => ({ Content: [] }), write: (...args) => written.push(args) > 0 },
 }));
-const noDestination = /** @type {any} */ ({ title: "T", scrubedTitle: "T", recordID: 1, docID: "D", docIDType: "DraftsID", destination: undefined, status: "writing" });
+const noDestination = /** @type {any} */ ({ title: "T", scrubbedTitle: "T", recordID: 1, docID: "D", docIDType: "DraftsID", destination: undefined, status: "writing" });
 let savedRecent;
 test.assertDoesNotThrow(() => {
   savedRecent = recent.save(noDestination);

@@ -32,11 +32,11 @@ const templateTags = { team_name: "Hoops", coach: "", year: 2026, assistants: ["
 const origin = "Hoops's game report message 1";
 const readFromFile = (config) => config;
 const build = (config) => {
-  const built = meesageFactory(config, origin);
+  const built = messageFactory(config, origin);
   return "message" in built ? built.message : undefined;
 };
 const problem = (config) => {
-  const built = meesageFactory(readFromFile(config), origin);
+  const built = messageFactory(readFromFile(config), origin);
   return "problem" in built ? built.problem : undefined;
 };
 

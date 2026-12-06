@@ -27,7 +27,7 @@ interface DocRecord extends DocLocator {
 }
 
 interface DocumentText {
-  scrubedTitle?: string;
+  scrubbedTitle?: string;
   slug?: string;
 }
 
@@ -43,8 +43,8 @@ interface DraftsDocSettings {
 
 interface UlyssesDocSettings {
   excerptText?: string;
-  darftsCallbackData: { baseURL: string; runActionParams: string; uuidParams: string };
-  piplineLinks?: { linkText: string; actionName: string }[];
+  draftsCallbackData: { baseURL: string; runActionParams: string; uuidParams: string };
+  pipelineLinks?: { linkText: string; actionName: string }[];
 }
 
 interface DocumentFactorySettings {
@@ -250,7 +250,7 @@ interface CPSettings {
   };
   convertDraft: { recentDocsNotSaved: string; missingDestination: string };
   modifyActiveDoc: { errorMessage: string; errorMessage2: string; menuSettings: StepMenuSettings };
-  updateStatusOfDoc: { errorMessage: string; errorMessage2: string; successMessage: string; missingDestination: string; menuSettings: MenuSettings };
+  updateStatusOfDoc: { missingDocument: string; errorMessage2: string; successMessage: string; missingDestination: string; menuSettings: MenuSettings };
   getPublishedPostURL: PickerMenuSettings;
   selectDocByStatus: StepPickerMenuSettings;
   selectYear: { infoMessage: string; menuSettings: YearMenuSettings };
@@ -267,7 +267,7 @@ interface ManagedDoc {
   readonly docID: string | undefined;
   readonly docIDType: DocIDType;
   readonly recordID: RecordID | null | undefined;
-  readonly scrubedTitle: string;
+  readonly scrubbedTitle: string;
   readonly slug: string;
   readonly destinationName: string | undefined;
   readonly content: string | undefined;
@@ -296,7 +296,7 @@ interface ConvertedDoc extends ManagedDoc {
 }
 
 interface ManagerUI extends Pick<UIService, "buildMenu" | "yesNoPrompt" | "debugLog" | "displayAppMessage"> {
-  readonly utilities: Pick<UIUtilitiesService, "addRecordColomsToMenuPicker" | "getIndexFromPromptPicker" | "createPickerFromRecords">;
+  readonly utilities: Pick<UIUtilitiesService, "addRecordColumnsToMenuPicker" | "getIndexFromPromptPicker" | "createPickerFromRecords">;
 }
 
 type ManagerSettings = Pick<
@@ -336,7 +336,7 @@ type ManagerDatabase = Pick<
 
 type ManagerStatuses = Pick<Statuses, "select" | "generateStatusMenuItems">;
 
-type ManagerDestinations = Pick<Destinations, "select" | "lookupDocConvertionData">;
+type ManagerDestinations = Pick<Destinations, "select" | "lookupDocConversionData">;
 
 type ManagerRecentRecords = Pick<RecentRecords, "records" | "save" | "delete" | "selectByIndex">;
 
@@ -370,7 +370,7 @@ type Route = { action: string };
 
 type ActiveDoc = ManagedDoc | null | undefined;
 
-type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubedTitle" | "docID" | "docIDType" | "destination" | "status">;
+type RecentDocSource = Pick<PipelineDoc, "title" | "recordID" | "scrubbedTitle" | "docID" | "docIDType" | "destination" | "status">;
 
 type CPSettingsSource = Omit<CPSettings, "statuses" | "updateStatusOfDoc"> & {
   statuses: Omit<StatusSettings, "selectStatus"> & { selectStatus: { menuSettings: PromptText } };

@@ -153,8 +153,8 @@ const added = cpSimulation({
   answers: {
     "Enter UlyssesID": { button: "ok", fields: { docID: sheetID } },
     "Add to Pipeline": "yes",
-    "Chose Status:": "Editing",
-    "Chose destination:": { button: "ok", fields: { destination: [0] } },
+    "Choose Status:": "Editing",
+    "Choose destination:": { button: "ok", fields: { destination: [0] } },
   },
 });
 added.run("Add Sheet to Pipeline");

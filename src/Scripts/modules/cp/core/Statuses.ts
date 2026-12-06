@@ -37,11 +37,11 @@ class Statuses {
       })
     );
 
-    const choseStatus = this.#ui.buildMenu(menuSettings);
+    const chooseStatus = this.#ui.buildMenu(menuSettings);
 
-    if (choseStatus.show() == false) return undefined;
+    if (chooseStatus.show() == false) return undefined;
 
-    return choseStatus.buttonPressed;
+    return chooseStatus.buttonPressed;
   }
 
   generateStatusMenuItems(currentStatus: string): MenuItem[] {

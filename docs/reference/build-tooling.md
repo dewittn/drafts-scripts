@@ -312,8 +312,8 @@ An agent checking Add Draft to Pipeline with no terminal, from the repo root:
 cat > /tmp/add-draft.json <<'JSON'
 {
   "Add to Pipeline": "yes",
-  "Chose Status:": "Drafting",
-  "Chose destination:": { "button": "ok", "fields": { "destination": [0] } }
+  "Choose Status:": "Drafting",
+  "Choose destination:": { "button": "ok", "fields": { "destination": [0] } }
 }
 JSON
 bun run drafts "Add Draft to Pipeline" --draft Library/Tests/fixtures/cp/sim/essay.md \

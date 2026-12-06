@@ -8,7 +8,7 @@ prompt: Welcome to the Content Pipeline
 prompt: Add Document to Pipeline
     message: Select the kind of document would you like to add:
     buttons: Create New Draft, Add from Ulysses Sheet ID
-prompt: Chose destination:
+prompt: Choose destination:
     message: Please select a destination for this post.
     fields: destination (picker)
     buttons: Ok

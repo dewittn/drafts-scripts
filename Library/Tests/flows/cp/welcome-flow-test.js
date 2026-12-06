@@ -28,8 +28,8 @@ const sheetAdded = cpSimulation({
     "Add Document to Pipeline": "addSheetToPipeline",
     "Enter UlyssesID": { button: "ok", fields: { docID: "SIM-SHEET" } },
     "Add to Pipeline": "yes",
-    "Chose Status:": "Editing",
-    "Chose destination:": { button: "ok", fields: { destination: [0] } },
+    "Choose Status:": "Editing",
+    "Choose destination:": { button: "ok", fields: { destination: [0] } },
   },
 });
 sheetAdded.run("Welcome");
@@ -80,15 +80,15 @@ test.section("cancelling a picker reached from a menu");
 const essay = { uuid: "SIM-ESSAY", content: cpSimFixture("essay.md") };
 /** @type {[string, string, Record<string, unknown>][]} */
 const menuCancels = [
-  ["Select Other Content", "Chose Status:", { "Welcome to the Content Pipeline": { button: "selectDocByStatus", fields: { recent: [0] } } }],
+  ["Select Other Content", "Choose Status:", { "Welcome to the Content Pipeline": { button: "selectDocByStatus", fields: { recent: [0] } } }],
   [
     "Create New Draft",
-    "Chose destination:",
+    "Choose destination:",
     { "Welcome to the Content Pipeline": toAddContent, "Add Document to Pipeline": "createNewDoc" },
   ],
   [
     "Convert Draft",
-    "Chose Status:",
+    "Choose Status:",
     { "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } }, "Modify Current Draft": "convertDraft", "Add to Pipeline": "yes" },
   ],
 ];
@@ -182,29 +182,29 @@ const sentFields = (sim) => entriesOf(sim, "http", "PATCH").map((entry) => [entr
 const savedRecent = (sim) => JSON.parse(sim.readFile("/Library/Data/cp/recentRecords.json")).Content.map((record) => [record.id, record.fields.Destination, record.fields.Status]);
 const untouched = (sim) => [...entriesOf(sim, "http", "PATCH"), ...entriesOf(sim, "file", "write"), ...entriesOf(sim, "draft", "update Sample Essay Title")];
 
-const selectedConfirmed = updateSelectedUntagged({ "Chose destination:": "ok" });
+const selectedConfirmed = updateSelectedUntagged({ "Choose destination:": "ok" });
 assertRecordedFlow(test, "cp/welcome-update-missing-destination", selectedConfirmed);
 test.assertDeepEqual(
   entriesOf(selectedConfirmed, "prompt").map((entry) => entry.text).slice(-2),
-  ["Choose New Status", "Chose destination:"],
+  ["Choose New Status", "Choose destination:"],
   "asks for the status, then for the destination",
 );
 test.assertDeepEqual(sentFields(selectedConfirmed), [["Storytelling", "Editing"]], "Ok keeps NocoDB's destination with the new status");
 test.assertDeepEqual(selectedConfirmed.findDraft("SIM-ESSAY").tags, ["storytelling", "Pipeline::Editing"], "and puts the destination tag back on the draft");
 test.assertDeepEqual(savedRecent(selectedConfirmed), [[101, "storytelling", "Editing"]], "the recent record keeps its destination");
 
-const selectedRepicked = updateSelectedUntagged({ "Chose destination:": { button: "ok", fields: { destination: [1] } } });
+const selectedRepicked = updateSelectedUntagged({ "Choose destination:": { button: "ok", fields: { destination: [1] } } });
 test.assertDeepEqual(sentFields(selectedRepicked), [["NR.com", "Editing"]], "picking another destination sends that one to NocoDB");
 test.assertDeepEqual(selectedRepicked.findDraft("SIM-ESSAY").tags, ["nr.com", "Pipeline::Editing"], "and tags the draft with it");
 test.assertDeepEqual(savedRecent(selectedRepicked), [[101, "nr.com", "Editing"]], "and the recent record");
 
-const selectedDeclined = updateSelectedUntagged({ "Chose destination:": { cancel: true } });
+const selectedDeclined = updateSelectedUntagged({ "Choose destination:": { cancel: true } });
 test.assert(entriesOf(selectedDeclined, "context", "cancel").length > 0, "cancelling the destination prompt cancels the run");
 test.assertDeepEqual([...entriesOf(selectedDeclined, "message"), ...untouched(selectedDeclined)], [], "with no message and nothing changed in the draft, NocoDB or the recent records");
 test.assertDeepEqual(selectedDeclined.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its tags");
 
 const statusDeclined = updateSelectedUntagged({ "Choose New Status": { cancel: true } });
-test.assertDeepEqual(entriesOf(statusDeclined, "prompt", "Chose destination:"), [], "cancelling the status picker asks nothing more");
+test.assertDeepEqual(entriesOf(statusDeclined, "prompt", "Choose destination:"), [], "cancelling the status picker asks nothing more");
 test.assertDeepEqual(untouched(statusDeclined), [], "and changes nothing");
 test.assertDeepEqual(statusDeclined.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its tags");
 

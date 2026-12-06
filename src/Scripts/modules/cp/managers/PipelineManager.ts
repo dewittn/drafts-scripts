@@ -96,7 +96,7 @@ class PipelineManager extends BaseManager {
     }
     if (record != undefined && this.activeDoc.statusIsNotSet) this.#restoreStatus(this.activeDoc, record);
 
-    const { newDocType } = this.destinations.lookupDocConvertionData(
+    const { newDocType } = this.destinations.lookupDocConversionData(
       this.activeDoc.destination
     );
     if (newDocType == undefined) {

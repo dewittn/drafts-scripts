@@ -333,39 +333,33 @@ Answered and closed: question 8, whether Ulysses answers `new-sheet` with the sh
 (probe on 2026-12-06, recorded in `ulysses-runtime.md`), so the code and the Convert Draft
 flow's reply are right. The numbers above are kept so they match the session reports.
 
-**Left after 2026-12-06's builds** (nothing else in this plan is open):
+**Left after 2026-12-06** (nothing else in this plan is open; every phase is done):
 
-- **Answered 2026-12-06, not built yet.** Update Status of Current Draft, and Update Selected
-  Content from Welcome, on a draft with a record but no destination tag: it shows "Destination
-  not found!", saves a recent entry with a blank destination, sends NocoDB no destination and
-  still says "Success". The owner: "a draft with no destination should get a prompt", so the
-  same prompt Convert Draft uses (NocoDB's destination picked, he confirms; cancel changes
-  nothing).
 - **Main is held for Submit Game Report** (commit `18a7aec`). The owner cannot run it before the
   game on Friday 2026-12-11; he tests it then or on Saturday 2026-12-12. Do not promote main past
   it until he says it works.
 - **For the owner in Drafts** (simulator-tested, appearance not checked): the "Game Already
   Submitted" prompt with three check boxes; the "destination is missing" prompt in Convert
-  Draft; one real conversion to Ulysses, then the recent list shows one entry; Add Sheet to
-  Pipeline on a new sheet; the two reworded prompts.
-- **Fixtures to TypeScript.** Decided 2026-12-06 from a scratch-copy trial: the nine files in
-  `Library/Tests/fixtures/` become `.ts`, the 81 test files stay `.js` (renamed, they share one
-  global scope: 396 redeclaration errors and no references from production into tests). The
-  language server cannot see test callers that go through a fixture today; it can after.
-- **Drafts names corrected by the owner on 2026-12-06:** Attendance Dry Run, the separator
-  Attendance Actions, Generate Query Letter, titleCase, Website Questionnaire and the group Other
-  Services. No code or setting named any of them; `actions-audit.md` now uses the new names.
-- **Spelling sweep** under the new rule in `drafts-change-workflow`: `scrubedTitle`,
-  `piplineLinks`, `darftsCallbackData`, "Chose destination:", "Incorret or missing value!" and
-  whatever else turns up, with a table of the Drafts names only the owner can rename.
-- **Smaller:** `BearDoc.#updateTags` leaves the old status tag (the draft documents no longer
-  do); the simulator lacks Date.js (`Date.prototype.format`), so Author Update cannot run in a
-  flow; live LSP diagnostics are noisy for `.js` files ("Cannot find module" on every
-  `require`), which the fixture conversion will not fix for tests and actions; `BaseManager`'s
-  unused `fs` and `text` getters widen `ManagerContext` for nothing.
-- The Phase 7 boxes "Keep `TestAssertions` as Drafts-side smoke test runner", "Integrate Drafts
-  MCP server" and "Add interfaces for mock classes" are overtaken: no test needs Drafts, the
-  Eval Draft probe covers runtime checks, and the typed fakes exist.
+  Draft, Update Status and Add to Pipeline; one real conversion to Ulysses, then the recent list
+  shows one entry; Add Sheet to Pipeline on a new sheet; the reworded prompts ("Choose
+  destination:", "Choose Status:", "This document is not in the Content Pipeline. Add it
+  now?"). He has run Items to Pack.
+- **Smaller, for the bug backlog when the docs are restructured:** `BearDoc.#updateTags` leaves
+  the old status tag; opening an untagged draft from the pipeline saves a blank destination in
+  recent records (that path loads no record to restore from); the simulator lacks Date.js
+  (`Date.prototype.format`), so Author Update cannot run in a flow; `BaseManager`'s unused `fs`
+  and `text` getters widen `ManagerContext` for nothing; `MockDatabase` returns `null` where
+  production returns `undefined` and is passed with one cast.
+- **Decided and done on 2026-12-06, for the record:** every owner question below is answered and
+  built. The fixtures in `Library/Tests/fixtures/` are `.ts` and the test files stay `.js`
+  (renamed, they share one global scope: 396 redeclaration errors and no references from
+  production into tests). The spelling sweep ran under the new rule in `drafts-change-workflow`.
+  The owner renamed six misspelled Drafts names; seven more are his to rename or delete
+  (Journal Choser, Convert Makdown, Archived Scrpits, DayOne: Inspirasion, Ulysses Document
+  Lifcycle, Auible Scrapper, Pensives), none named in code. The Phase 7 boxes about a
+  Drafts-side test runner, the Drafts MCP server and mock interfaces are overtaken: no test
+  needs Drafts, the Eval Draft probe covers runtime checks, and the typed fakes exist.
+- **Next:** `docs/plans/docs-restructure.md`, which harvests this file and removes it.
 
 By hand, when convenient:
 
@@ -758,7 +752,7 @@ The real iCloud folder was never touched. Each destination was seeded first with
 | `clean` | Both deleted the same 11 files. Trees identical |
 | Missing `<dest>/Library` | Both exit 1 at the pull step |
 | `op` failing with a socket error, simulated | Bun exits 1 with the 1Password hint and leaves the `.yaml` untouched |
-| First real `bun run sync` to iCloud (2026-10-16) | 26 JSON files pulled, 20 YAML converted, one changed file pushed, 84 ms. In Drafts: all production modules load, data files present, Destinations and DocumentFactory unit tests pass (77/77, 61/61). User confirmed Add Draft to Pipeline (author update), Genreate Query Letter, and BVR attendance work as expected |
+| First real `bun run sync` to iCloud (2026-10-16) | 26 JSON files pulled, 20 YAML converted, one changed file pushed, 84 ms. In Drafts: all production modules load, data files present, Destinations and DocumentFactory unit tests pass (77/77, 61/61). User confirmed Add Draft to Pipeline (author update), Generate Query Letter, and BVR attendance work as expected |
 
 The watch sequence was: edit a `.js`, add a `.md`, edit a source `.yaml`, edit a `.tpl`,
 delete the `.md`, do an atomic save (write to a temp file, then rename), and write a

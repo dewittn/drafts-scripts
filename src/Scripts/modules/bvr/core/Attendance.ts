@@ -188,7 +188,7 @@ class Attendance {
     if (msgConfig == undefined || dryRun) return true;
 
     const messageName = this.noOneAbsent ? "noAbsences" : "absences";
-    const built = meesageFactory(msgConfig, `${this.teamName}'s attendance message "${messageName}"`);
+    const built = messageFactory(msgConfig, `${this.teamName}'s attendance message "${messageName}"`);
     if ("problem" in built) {
       this.bvr.ui.displayAppMessage("error", built.problem);
       return false;

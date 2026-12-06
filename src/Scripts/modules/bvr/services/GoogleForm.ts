@@ -53,10 +53,10 @@ class GoogleForm {
 
   submit(): void {
     const queryString = this.fields
-      .map((feild) => {
-        const fieldData = this.#formData[feild.key];
+      .map((field) => {
+        const fieldData = this.#formData[field.key];
         if (fieldData != undefined) {
-          return `entry.${feild.entryID}=${encodeURIComponent(fieldData)}`;
+          return `entry.${field.entryID}=${encodeURIComponent(fieldData)}`;
         }
       })
       .join("&");

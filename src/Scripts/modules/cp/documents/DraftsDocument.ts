@@ -89,12 +89,12 @@ class DraftsDoc {
     return this.title;
   }
 
-  get scrubedTitle(): string {
-    if (this.#data.scrubedTitle == undefined) {
-      this.#data.scrubedTitle = this.#destinations.shownTitle(this.destination, this.title ?? "");
+  get scrubbedTitle(): string {
+    if (this.#data.scrubbedTitle == undefined) {
+      this.#data.scrubbedTitle = this.#destinations.shownTitle(this.destination, this.title ?? "");
     }
 
-    return this.#data.scrubedTitle;
+    return this.#data.scrubbedTitle;
   }
 
   get slug(): string {

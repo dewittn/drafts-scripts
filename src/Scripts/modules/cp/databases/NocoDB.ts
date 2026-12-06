@@ -65,7 +65,7 @@ class NocoController implements PipelineDatabase {
       docID: doc.docID,
       docIDType: doc.docIDType,
       Destination: doc.destinationName,
-      Title: doc.scrubedTitle,
+      Title: doc.scrubbedTitle,
       Slug: doc.slug,
       Status: doc.status,
       Priority: this.#settings.defaultPriority,

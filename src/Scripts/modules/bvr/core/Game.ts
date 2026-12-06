@@ -31,11 +31,11 @@ class Game {
   }
 
   static scoreColumns(maxValue: number): string[][] {
-    const columValues = Array.from(
+    const columnValues = Array.from(
       { length: maxValue + 1 },
       (e, i) => i.toString(),
     );
-    return [columValues, columValues];
+    return [columnValues, columnValues];
   }
 
   static parseCalendarTitle(title: string | undefined): CalendarGameTitle | undefined {
@@ -383,9 +383,9 @@ class Game {
 
   recordScore(): boolean {
     const { menuSettings, pickerData } = this.bvr.ui.settingsCopy("recordScore");
-    const pickerColums = Game.scoreColumns(this.sport.maxScore);
+    const pickerColumns = Game.scoreColumns(this.sport.maxScore);
 
-    pickerData.columns = pickerColums;
+    pickerData.columns = pickerColumns;
     pickerData.selectedRows = this.selectedRows;
     menuSettings.menuItems.push({
       type: "picker",
@@ -396,7 +396,7 @@ class Game {
     if (scorePrompt.show() == false) return false;
 
     const pickerValues: number[] = scorePrompt.fieldValues[pickerData.name];
-    const score = pickerValues.map((value, i) => pickerColums[i][value]);
+    const score = pickerValues.map((value, i) => pickerColumns[i][value]);
     this.#gameData.score = score;
     this.#gameData.result = Game.winLoseOrDraw(score);
     return true;
@@ -575,7 +575,7 @@ class Game {
   gameReportMessages(): BVRMessage[] | undefined {
     const templateTags = this.tmplSettingsMessage.templateTags;
     const built = (this.msgSettings ?? []).map((msgConfig, index) =>
-      meesageFactory({ ...msgConfig, templateTags }, `${this.teamName}'s game report message ${index + 1}`)
+      messageFactory({ ...msgConfig, templateTags }, `${this.teamName}'s game report message ${index + 1}`)
     );
     const problem = built.flatMap((result) => ("problem" in result ? [result.problem] : []))[0];
     if (problem != undefined) return this.ui.displayAppMessage("error", problem);

@@ -8,8 +8,8 @@ const sim = cpSimulation({
   replies: JSON.parse(cpSimFixture("replies/add-draft.json")),
   answers: {
     "Add to Pipeline": "yes",
-    "Chose Status:": "Drafting",
-    "Chose destination:": { button: "ok", fields: { destination: [0] } },
+    "Choose Status:": "Drafting",
+    "Choose destination:": { button: "ok", fields: { destination: [0] } },
   },
 });
 sim.run("Add Draft to Pipeline", "SIM-ESSAY");
@@ -54,8 +54,8 @@ const authorUpdate = cpSimulation({
   replies: JSON.parse(cpSimFixture("replies/add-draft.json")),
   answers: {
     "Add to Pipeline": "yes",
-    "Chose Status:": "Drafting",
-    "Chose destination:": { button: "ok", fields: { destination: [3] } },
+    "Choose Status:": "Drafting",
+    "Choose destination:": { button: "ok", fields: { destination: [3] } },
   },
 });
 authorUpdate.run("Add Draft to Pipeline", "SIM-UPDATE");
@@ -88,10 +88,10 @@ function cancelledRun(action, answers) {
 
 /** @type {[string, string, Record<string, unknown>][]} */
 const cancels = [
-  ["Add Draft to Pipeline", "Chose Status:", {}],
-  ["Add Draft to Pipeline", "Chose destination:", { "Chose Status:": "Drafting" }],
-  ["Update Status of Current Draft", "Chose Status:", {}],
-  ["Update Status of Current Draft", "Chose destination:", { "Chose Status:": "Drafting" }],
+  ["Add Draft to Pipeline", "Choose Status:", {}],
+  ["Add Draft to Pipeline", "Choose destination:", { "Choose Status:": "Drafting" }],
+  ["Update Status of Current Draft", "Choose Status:", {}],
+  ["Update Status of Current Draft", "Choose destination:", { "Choose Status:": "Drafting" }],
 ];
 for (const [action, picker, answers] of cancels) {
   const cancelled = cancelledRun(action, { ...answers, [picker]: { cancel: true } });
@@ -121,23 +121,23 @@ function addUntagged(answers) {
 }
 const sentDestination = (run) => entriesOf(run, "http", "PATCH").map((entry) => [entry.detail.body.fields.Destination, entry.detail.body.fields.Status]);
 
-const restored = addUntagged({ "Chose destination:": "ok" });
+const restored = addUntagged({ "Choose destination:": "ok" });
 assertRecordedFlow(test, "cp/add-draft-missing-destination", restored);
 test.assertDeepEqual(
   entriesOf(restored, "prompt").map((entry) => [entry.text, entry.detail.message]),
-  [["Chose destination:", missingDestination]],
+  [["Choose destination:", missingDestination]],
   "asks only for the destination, saying it is missing from the draft",
 );
 test.assertDeepEqual(restored.findDraft("SIM-ESSAY").tags, ["storytelling", "Pipeline::Drafting"], "Ok puts NocoDB's destination and status back on the draft");
 test.assertEqual(restored.findDraft("SIM-ESSAY").isArchived, true, "and archives it");
 test.assertDeepEqual([...entriesOf(restored, "http", "P"), ...entriesOf(restored, "file", "write")], [], "with nothing sent to NocoDB or saved to the recent records");
 
-const moved = addUntagged({ "Chose destination:": { button: "ok", fields: { destination: [1] } } });
+const moved = addUntagged({ "Choose destination:": { button: "ok", fields: { destination: [1] } } });
 test.assertDeepEqual(moved.findDraft("SIM-ESSAY").tags, ["nr.com", "Pipeline::Drafting"], "picking another destination tags the draft with it");
 test.assertDeepEqual(sentDestination(moved), [["NR.com", "Drafting"]], "and sends it to NocoDB with the status NocoDB had");
 test.assertDeepEqual(entriesOf(moved, "message(error)"), [], "with no error");
 
-const declined = addUntagged({ "Chose destination:": { cancel: true } });
+const declined = addUntagged({ "Choose destination:": { cancel: true } });
 test.assert(entriesOf(declined, "context", "cancel").length > 0, "cancelling the destination prompt cancels the run");
 test.assertDeepEqual(
   [...entriesOf(declined, "message"), ...entriesOf(declined, "http", "P"), ...entriesOf(declined, "file", "write"), ...entriesOf(declined, "draft", "update Sample Essay Title")],

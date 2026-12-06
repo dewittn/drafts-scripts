@@ -16,10 +16,10 @@ callback: ulysses://x-callback-url/read-sheet
       id: SIM-SHEET
       text: 'No'
       access-token: (hidden)
-prompt: Chose Status:
+prompt: Choose Status:
     message: Please select a status for: Sample Sheet Title
     buttons: Developing, Drafting, Writing, Editing, Polishing, On Deck, Not Publishing
-prompt: Chose destination:
+prompt: Choose destination:
     message: Please select a destination for: Sample Sheet Title
     fields: destination (picker)
     buttons: Ok

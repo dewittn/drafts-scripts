@@ -24,10 +24,10 @@ class CloudFS implements PipelineFileSystem {
   read(fileName: string | undefined): unknown {
     if (fileName == undefined) return undefined;
 
-    const extention = this.regEx.exec(fileName)?.[1];
+    const extension = this.regEx.exec(fileName)?.[1];
     let filePath = `${this.basePath}/${fileName}`;
 
-    switch (extention) {
+    switch (extension) {
       case "yaml":
         CloudFS.warnDeprecatedYAML(fileName);
         filePath = filePath.replace(/\.yaml$/, ".json");
@@ -43,10 +43,10 @@ class CloudFS implements PipelineFileSystem {
   }
 
   write(fileName: string, data: unknown): boolean {
-    const extention = this.regEx.exec(fileName)?.[1];
+    const extension = this.regEx.exec(fileName)?.[1];
     let filePath = `${this.basePath}/${fileName}`;
 
-    switch (extention) {
+    switch (extension) {
       case "yaml":
         CloudFS.warnDeprecatedYAML(fileName);
         filePath = filePath.replace(/\.yaml$/, ".json");

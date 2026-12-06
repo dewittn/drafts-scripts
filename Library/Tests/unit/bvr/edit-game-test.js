@@ -13,7 +13,7 @@ require("modules/bvr/storage/TeamFileStore.js");
 require("modules/bvr/storage/FormLinkStore.js");
 require("modules/bvr/messages/message_factory.js");
 
-const realMessageFactory = meesageFactory;
+const realMessageFactory = messageFactory;
 
 const test = new TestAssertions("Edit Game");
 
@@ -171,7 +171,7 @@ function setUp({ games, edits, yesNo = {}, openDraftID = "GAME-1", recordDraftID
   /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "REC" ? recordDraft : undefined) };
   const sent = [];
   const opened = [];
-  /** @type {any} */ (globalThis).meesageFactory = (config) => ({ message: { messageText: "score", compose() {}, send() { sent.push(config); } } });
+  /** @type {any} */ (globalThis).messageFactory = (config) => ({ message: { messageText: "score", compose() {}, send() { sent.push(config); } } });
   /** @type {any} */ (globalThis).app = { openURL: (url) => opened.push(url) };
 
   const game = new Game(team.dependencies, openDraftID);
@@ -400,7 +400,7 @@ function submitWithMessages(messageSettings) {
   /** @type {any} */ (globalThis).Draft = { find: (uuid) => (uuid == "GAME-1" ? run.reportDraft : run.recordDraft), create: templateDraft };
   /** @type {any} */ (globalThis).Mail = sender("email");
   /** @type {any} */ (globalThis).Message = sender("text");
-  /** @type {any} */ (globalThis).meesageFactory = realMessageFactory;
+  /** @type {any} */ (globalThis).messageFactory = realMessageFactory;
   run.game.submitReport();
   return { run, outbox, errors: run.ui.messages("error") };
 }

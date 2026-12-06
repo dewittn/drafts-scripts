@@ -304,7 +304,7 @@ Updated 2026-12-05 (BVR message types, PR #21): 368 errors in 331 entries, the
 4 BVR message real-bug candidates cleared and none added, after the owner's answers. The `system`
 message type and `SystemMessage` are deleted. A message's type in `bvr.d.ts` is `"text" | "email"`,
 and an email message requires `subjectLine`, so the settings check rejects an unknown type or an
-email without a subject. `meesageFactory()` takes the message's origin and returns the message or
+email without a subject. `messageFactory()` takes the message's origin and returns the message or
 the problem; `Attendance` and `Game` show the problem as one error naming the team and the message
 (attendance `absences` or `noAbsences`, or game report message 1, 2 ...) and stop before anything
 is sent. A game report checks all its messages before it sends any, and Edit Game stops after the

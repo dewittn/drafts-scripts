@@ -80,7 +80,7 @@ test.section("Convert Draft, sheet not saved");
 run = failingRun();
 let deletedDrafts = 0;
 run.context.setActiveDoc(pipelineDocWith({ title: "A Draft", docID: "DRAFT-1", docIDType: "DraftsID", status: "Writing", destination: "blog", content: "", delete: () => deletedDrafts++ }));
-run.context.destinations = { ...run.context.destinations, lookupDocConvertionData: () => ({ covertDoc: false, newDocType: "sheet" }) };
+run.context.destinations = { ...run.context.destinations, lookupDocConversionData: () => ({ convertDoc: false, newDocType: "sheet" }) };
 run.context.recentRecords = { ...run.context.recentRecords, save: () => run.dbCalls.push("recent.save") > 0 };
 const unsavedSheet = 'Destination "blog" has no Ulysses group ID.';
 let sheetErrorShown = false;

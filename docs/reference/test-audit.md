@@ -263,7 +263,7 @@ calls (`getCPTestSettings`, `getCPTestDestinations`, `getCPTestMockRecords`,
 `createMockFileSystem`), which go with `testData.js` and the mocks in round 3.
 
 **Round 2 is done (2026-12-05).** Three corrections to the tables above. The "case-insensitive
-convert check" is the status comparison in `lookupDocConvertionData`, while the mutation note
+convert check" is the status comparison in `lookupDocConversionData`, while the mutation note
 points at the name lookup; both are tested now. The dead code also included the
 `capitalizeTags` line in `TextService` and `DestinationInfo.draftAction`. And a fresh clone does
 not pass `bun run test --all` until round 3, because `ulysses-document-lifecycle-test.js` still
@@ -317,6 +317,6 @@ it. Still pinning real settings, outside the lines the audit listed: the choice-
 simulator, which read the real `forms.yaml` entry IDs. Round 7 has not started.
 
 1. **Tests that pin your real settings.** `attendance-form-test.js` 40-86 (form entry IDs, recipients, team IDs), `drafts-ui-test.js` 46-54 (your Things areas), `gmail-sender-test.js` 118-122, `whats-for-lunch-test.js` 44-46, `things-tags-test.js` 52-61 and 116-118, and `query-letter-test.js` 257 fail whenever you edit those YAML files, not when code breaks. Default: move the ones that guard a shape the code needs into `scripts/lib/settings-check.ts`, and delete the ones that only copy a value.
-2. **The Drafts "Tests" action groups.** The Content Pipeline group's four Unit and five Integration actions run files this plan deletes or rewrites. Default: remove them by hand after round 3, and keep "Welcome" (`cp/test-pipeline.js`) and the "Other" actions. The BVR group's "Test: Create Practice Plan" is run by a flow and stays. "Addendance Dry Run" (`bvr/record-attendance-dry-run.js`, 2 baselined errors, no test) stays unless you no longer use it.
+2. **The Drafts "Tests" action groups.** The Content Pipeline group's four Unit and five Integration actions run files this plan deletes or rewrites. Default: remove them by hand after round 3, and keep "Welcome" (`cp/test-pipeline.js`) and the "Other" actions. The BVR group's "Test: Create Practice Plan" is run by a flow and stays. "Attendance Dry Run" (`bvr/record-attendance-dry-run.js`, 2 baselined errors, no test) stays unless you no longer use it.
 3. **`key: null` in `teams.yaml`.** Should a `null` override clear a level's default, or keep it? Nothing pins it today. Default: keep the level's default (current behavior), and add a test that says so.
 4. **Dead production code.** `capitalizeTags`, `Destinations.lookupAction` and `getInfoFromKey`, the unused `ServiceContainer` methods, and `TestDoc` exist only for tests. Default: delete them in the round that deletes their tests.

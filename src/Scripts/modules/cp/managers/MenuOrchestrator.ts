@@ -12,7 +12,7 @@ class MenuOrchestrator extends BaseManager {
   showWelcome(): string {
     const { menuPicker, menuSettings, errorMessage } = this.settings.welcome;
 
-    this.ui.utilities.addRecordColomsToMenuPicker(
+    this.ui.utilities.addRecordColumnsToMenuPicker(
       menuPicker,
       menuSettings,
       this.recent.records,

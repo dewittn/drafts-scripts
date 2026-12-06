@@ -16,7 +16,7 @@ function chooseConvertStatus(docIDType) {
     ui,
     settings,
     database,
-    destinations: { select: () => undefined, lookupDocConvertionData: () => ({ covertDoc: true, newDocType: "sheet" }) },
+    destinations: { select: () => undefined, lookupDocConversionData: () => ({ convertDoc: true, newDocType: "sheet" }) },
     recentRecords: { records: [], save: () => saved.push("recent") > 0, delete: () => true, selectByIndex: () => undefined },
     activeDoc: pipelineDocWith({ title: "Essay", docID: "DOC-1", docIDType, status: "Drafting", destination: "essay site", inPipeline: true }),
   });

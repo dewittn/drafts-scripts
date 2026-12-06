@@ -78,7 +78,7 @@ class Ulysses implements UlyssesService {
       text: text,
     };
     if (this.#textFormatCheck(textFormat)) params["format"] = textFormat;
-    if (this.#potisionCheck(position)) params["position"] = position;
+    if (this.#positionCheck(position)) params["position"] = position;
     if (this.#newlineCheck(newline)) params["newline"] = newline;
 
     return this.#openCallback("insert", params);
@@ -312,8 +312,8 @@ class Ulysses implements UlyssesService {
     return Number.isInteger(index);
   }
 
-  #potisionCheck(potision: string | undefined): boolean {
-    return this.#optionalValueMatches(potision, /^(begin|end)$/, "#potisionCheck");
+  #positionCheck(position: string | undefined): boolean {
+    return this.#optionalValueMatches(position, /^(begin|end)$/, "#positionCheck");
   }
 
   #newlineCheck(newLine: string | undefined): boolean {
@@ -433,7 +433,7 @@ class Ulysses implements UlyssesService {
 
     console.log(message);
     console.log(`Params: ${JSON.stringify(shownParams)}\n`);
-    if (response) console.log(`Repsonse: ${JSON.stringify(response)}`);
+    if (response) console.log(`Response: ${JSON.stringify(response)}`);
   }
 
   #typeCheckString(variable: unknown, location: string): variable is string {

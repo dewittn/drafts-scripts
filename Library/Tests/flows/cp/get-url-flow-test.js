@@ -18,7 +18,7 @@ function runGetURL(replies, answers) {
 }
 
 test.section("picking a published post");
-const picked = runGetURL("replies/get-url.json", { "Select Content": { button: "select", fields: { recrodIndex: [0] } } });
+const picked = runGetURL("replies/get-url.json", { "Select Content": { button: "select", fields: { recordIndex: [0] } } });
 assertRecordedFlow(test, "cp/get-url", picked);
 test.assertEqual(picked.clipboard, "https://example.com/a-published-essay", "copies the post's link");
 

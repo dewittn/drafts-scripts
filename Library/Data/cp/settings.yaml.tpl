@@ -15,7 +15,7 @@ destinations:
     name: destination
     label: Destination
   menuSettings:
-    menuTitle: "Chose destination:"
+    menuTitle: "Choose destination:"
     menuMessage: Please select a destination for
     menuItems:
       - type: button
@@ -25,7 +25,7 @@ destinations:
 statuses:
   selectStatus:
     menuSettings:
-      menuTitle: "Chose Status:"
+      menuTitle: "Choose Status:"
       menuMessage: Please select a status
   statusList:
     - Developing
@@ -64,11 +64,11 @@ documentFactory:
             label: ""
   ulyssesDoc:
     excerptText: This is a placeholder for the excerpt!!
-    darftsCallbackData:
+    draftsCallbackData:
       baseURL: "drafts://x-callback-url/"
       runActionParams: runAction?action=
       uuidParams: "&text="
-    piplineLinks:
+    pipelineLinks:
       - linkText: "Content Pipeline: Update Status"
         actionName: updateStatusWithUlyssesID
       - linkText: "Content Pipeline: Sync Status"
@@ -229,7 +229,7 @@ modifyActiveDoc:
           value: selectDocByStatus
           isDefault: true
 updateStatusOfDoc:
-  errorMessage: "Success! Status has been updated to: "
+  missingDocument: "Error! The document could not be loaded. "
   errorMessage2: "Error! Title of recent record is missing. "
   successMessage: "Success! Status has been updated to: "
   missingDestination: "The destination is missing from this draft. NocoDB's destination is picked below: press Ok to keep it and save the new status, or pick another."
@@ -251,7 +251,7 @@ getPublishedPostURL:
           name: Choose a different year
           value: getPublishedPostURL
   menuPicker:
-    name: recrodIndex
+    name: recordIndex
     label: ""
 selectDocByStatus:
   menuSettings:
@@ -276,7 +276,7 @@ selectDocByStatus:
           value: selectDocByStatus
           isDefault: true
   menuPicker:
-    name: recrodIndex
+    name: recordIndex
     label: ""
 selectYear:
   infoMessage: ""

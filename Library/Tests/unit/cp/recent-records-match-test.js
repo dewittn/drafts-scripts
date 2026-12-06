@@ -49,7 +49,7 @@ test.section("save()");
 recent = recentWith(entries());
 recent.save({
   title: "Older Drafts format",
-  scrubedTitle: "Saved again",
+  scrubbedTitle: "Saved again",
   recordID: undefined,
   docID: "draft-2",
   docIDType: "DraftsID",
@@ -78,7 +78,7 @@ test.assertDeepEqual(writtenTitles(), ["Current format", "Older Drafts format"],
 recent = recentWith(withEmpty());
 recent.save({
   title: "New",
-  scrubedTitle: "New",
+  scrubbedTitle: "New",
   recordID: 9,
   docID: "draft-9",
   docIDType: "DraftsID",
@@ -93,7 +93,7 @@ test.assertDeepEqual(
 
 const doc = (number, changes = {}) => ({
   title: `Piece ${number}`,
-  scrubedTitle: `Piece ${number}`,
+  scrubbedTitle: `Piece ${number}`,
   recordID: number,
   docID: `doc-${number}`,
   docIDType: /** @type {DocIDType} */ ("DraftsID"),
@@ -111,7 +111,7 @@ function savedInOrder(...numbers) {
 
 test.section("save() on a new list");
 recent = recentWith([]);
-const savedNew = recent.save(doc(1, { scrubedTitle: "Scrubbed Piece 1" }));
+const savedNew = recent.save(doc(1, { scrubbedTitle: "Scrubbed Piece 1" }));
 const { Updated, ...savedFields } = recent.records[0].fields;
 test.assertEqual(savedNew, true, "save() reports the write");
 test.assertDeepEqual(

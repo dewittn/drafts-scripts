@@ -8,7 +8,7 @@ require("modules/bvr/core/Attendance.js");
 require("modules/bvr/core/Team.js");
 require("modules/bvr/messages/message_factory.js");
 
-const realMessageFactory = meesageFactory;
+const realMessageFactory = messageFactory;
 
 const test = new TestAssertions("Attendance form");
 
@@ -72,7 +72,7 @@ const editorText = [];
 };
 /** @type {any} */ (globalThis).editor = { setText: (text) => editorText.push(text) };
 /** @type {any} */ (globalThis).draft = { uuid: "OPEN-DRAFT", hasTag: () => false };
-/** @type {any} */ (globalThis).meesageFactory = (msgConfig) => ({
+/** @type {any} */ (globalThis).messageFactory = (msgConfig) => ({
   message: {
     compose(names) {
       this.names = names;
@@ -220,10 +220,10 @@ test.assert(isSubmitted(run.rosterDraft), "and still marks the draft");
 
 test.section("attendance messages through the real factory");
 
-const fakeMessageFactory = meesageFactory;
+const fakeMessageFactory = messageFactory;
 const levelAbsences = levels.ms.attendance.absences;
 const mailed = [];
-/** @type {any} */ (globalThis).meesageFactory = realMessageFactory;
+/** @type {any} */ (globalThis).messageFactory = realMessageFactory;
 /** @type {any} */ (globalThis).Draft.create = () => {
   const tags = {};
   return {
@@ -269,6 +269,6 @@ test.assertDeepEqual(mailed, [], "and sends nothing");
 test.assert(!isSubmitted(run.rosterDraft), "and stops before marking the draft");
 
 levels.ms.attendance.absences = levelAbsences;
-/** @type {any} */ (globalThis).meesageFactory = fakeMessageFactory;
+/** @type {any} */ (globalThis).messageFactory = fakeMessageFactory;
 
 test.summary();

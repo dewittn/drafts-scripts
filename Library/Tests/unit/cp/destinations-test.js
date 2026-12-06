@@ -29,7 +29,7 @@ function destinationsWith(ui = createMockUI()) {
         destinationsFile: "destinations.json",
         errorMessage2: "No destination was picked.",
         menuPicker: { name: "destination", label: "Destination" },
-        menuSettings: { menuTitle: "Chose destination:", menuMessage: "Please select a destination for", menuItems: [] },
+        menuSettings: { menuTitle: "Choose destination:", menuMessage: "Please select a destination for", menuItems: [] },
       },
     },
   }));
@@ -39,15 +39,15 @@ test.section("Converting on a status change");
 
 const destinations = destinationsWith();
 const conversions = [
-  { destination: "essay site", status: "Writing", expected: { covertDoc: true, newDocType: "sheet" }, label: "a capitalized status matches the settings' lowercase one" },
-  { destination: "essay site", status: "WRITING", expected: { covertDoc: true, newDocType: "sheet" }, label: "in any case" },
-  { destination: "essay site", status: "Editing", expected: { covertDoc: false, newDocType: "sheet" }, label: "another status does not convert" },
-  { destination: "Essay Site", status: "Writing", expected: { covertDoc: true, newDocType: "sheet" }, label: "a capitalized destination, as NocoDB names it, finds the lowercase entry" },
-  { destination: "book notes", status: "Writing", expected: { covertDoc: false, newDocType: "note" }, label: "a destination with no conversion status never converts on a status" },
-  { destination: "substack", status: "Writing", expected: { covertDoc: false, newDocType: undefined }, label: "an unknown destination does not convert" },
+  { destination: "essay site", status: "Writing", expected: { convertDoc: true, newDocType: "sheet" }, label: "a capitalized status matches the settings' lowercase one" },
+  { destination: "essay site", status: "WRITING", expected: { convertDoc: true, newDocType: "sheet" }, label: "in any case" },
+  { destination: "essay site", status: "Editing", expected: { convertDoc: false, newDocType: "sheet" }, label: "another status does not convert" },
+  { destination: "Essay Site", status: "Writing", expected: { convertDoc: true, newDocType: "sheet" }, label: "a capitalized destination, as NocoDB names it, finds the lowercase entry" },
+  { destination: "book notes", status: "Writing", expected: { convertDoc: false, newDocType: "note" }, label: "a destination with no conversion status never converts on a status" },
+  { destination: "substack", status: "Writing", expected: { convertDoc: false, newDocType: undefined }, label: "an unknown destination does not convert" },
 ];
 for (const { destination, status, expected, label } of conversions) {
-  test.assertDeepEqual(destinations.lookupDocConvertionData(destination, status), expected, `${destination}, ${status}: ${label}`);
+  test.assertDeepEqual(destinations.lookupDocConversionData(destination, status), expected, `${destination}, ${status}: ${label}`);
 }
 
 test.section("Destination names");
@@ -87,7 +87,7 @@ for (const { destination, title, shown, slug, label } of titles) {
 
 test.section("select()");
 
-const pickUI = createMockUI({ answersByTitle: { "Chose destination:": { fieldValues: { destination: [3] } } } });
+const pickUI = createMockUI({ answersByTitle: { "Choose destination:": { fieldValues: { destination: [3] } } } });
 test.assertEqual(destinationsWith(pickUI).select("Essay"), contentKeys[3], "returns the key at the picked row");
 const [menuSettings] = pickUI.menus;
 test.assertDeepEqual(menuSettings.menuItems.at(-1).data.columns, [contentKeys], "from a picker listing the destinations in order");
@@ -115,7 +115,7 @@ test.assertEqual(unknownUI.menus[0].menuItems.at(-1).data.selectedRows, undefine
 
 test.assertEqual(destinationsWith(createMockUI()).select("Essay"), undefined, "cancelling the picker returns nothing");
 
-const noPickUI = createMockUI({ answersByTitle: { "Chose destination:": { fieldValues: {} } } });
+const noPickUI = createMockUI({ answersByTitle: { "Choose destination:": { fieldValues: {} } } });
 test.assertEqual(destinationsWith(noPickUI).select("Essay"), undefined, "a picker with no row picked returns nothing");
 test.assertDeepEqual(noPickUI.allMessages, [["error", "No destination was picked."]], "and shows the settings' error");
 

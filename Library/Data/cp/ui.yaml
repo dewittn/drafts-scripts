@@ -136,7 +136,7 @@ modifyActiveDoc:
           value: selectDocByStatus
           isDefault: true
 updateStatusOfDoc:
-  errorMessage: "Success! Status has been updated to: "
+  missingDocument: "Error! The document could not be loaded. "
   errorMessage2: "Error! Title of recent record is missing. "
   successMessage: "Success! Status has been updated to: "
   missingDestination: "The destination is missing from this draft. NocoDB's destination is picked below: press Ok to keep it and save the new status, or pick another."
@@ -158,7 +158,7 @@ getPublishedPostURL:
           name: Choose a different year
           value: getPublishedPostURL
   menuPicker:
-    name: recrodIndex
+    name: recordIndex
     label: ""
 selectDocByStatus:
   menuSettings:
@@ -183,7 +183,7 @@ selectDocByStatus:
           value: selectDocByStatus
           isDefault: true
   menuPicker:
-    name: recrodIndex
+    name: recordIndex
     label: ""
 selectYear:
   infoMessage: ""

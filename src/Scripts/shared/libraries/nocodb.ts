@@ -405,7 +405,7 @@ class NocoTable {
     return response;
   }
 
-  #parseResponteText(text: string): unknown {
+  #parseResponseText(text: string): unknown {
     return JSON.parse(text);
   }
 

@@ -28,7 +28,7 @@ function dependencies(ui) {
       documentFactory: {
         promptForDocID: { menuSettings: { menuTitle: "Enter", menuMessage: "", menuItems: [] } },
         draftsDoc: { createNewDraft: { menuSettings: { menuTitle: "Working title?", menuMessage: "", menuItems: [] } } },
-        ulyssesDoc: { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } },
+        ulyssesDoc: { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } },
       },
     },
   });
@@ -44,8 +44,8 @@ test.assertDeepEqual(ui.allMessages, [["error", "Document could not be loaded!"]
 test.section("a missing title");
 
 ui = createMockUI();
-const untitledSheet = new UlyssesDoc(dependencies(ui), { darftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
-test.assertEqual(untitledSheet.scrubedTitle, "", "becomes empty text in the record's title, never \"undefined\"");
+const untitledSheet = new UlyssesDoc(dependencies(ui), { draftsCallbackData: { baseURL: "", runActionParams: "", uuidParams: "" } }, { docID: "SHEET-1" });
+test.assertEqual(untitledSheet.scrubbedTitle, "", "becomes empty text in the record's title, never \"undefined\"");
 
 test.section("a slug already in NocoDB");
 

@@ -75,7 +75,7 @@ function convertUntagged(destinationAnswer) {
     answers: {
       "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
       "Modify Current Draft": "convertDraft",
-      "Chose destination:": destinationAnswer,
+      "Choose destination:": destinationAnswer,
     },
   });
   run.run("Welcome", "SIM-ESSAY");
@@ -88,7 +88,7 @@ const newSheetGroup = (run) => entriesOf(run, "callback", "ulysses://x-callback-
 const confirmed = convertUntagged("ok");
 assertRecordedFlow(test, "cp/convert-draft-missing-destination", confirmed);
 test.assertDeepEqual(
-  entriesOf(confirmed, "prompt", "Chose destination:").map((entry) => entry.detail.message),
+  entriesOf(confirmed, "prompt", "Choose destination:").map((entry) => entry.detail.message),
   [missingDestination],
   "asks for the destination, saying it is missing from the draft",
 );
@@ -123,7 +123,7 @@ function convertWithTags(tags, { withoutStatus = false } = {}) {
     answers: {
       "Welcome to the Content Pipeline": { button: "useCurrentDraft", fields: { recent: [0] } },
       "Modify Current Draft": "convertDraft",
-      "Chose destination:": "ok",
+      "Choose destination:": "ok",
     },
   });
   run.run("Welcome", "SIM-ESSAY");
@@ -134,12 +134,12 @@ const sentStatus = (run) => entriesOf(run, "http", "PATCH").map((entry) => entry
 
 const noStatusTag = convertWithTags(["inbox"]);
 assertRecordedFlow(test, "cp/convert-draft-missing-status", noStatusTag);
-test.assertDeepEqual(entriesOf(noStatusTag, "prompt", "Chose destination:"), [], "the status comes back from NocoDB without a prompt");
+test.assertDeepEqual(entriesOf(noStatusTag, "prompt", "Choose destination:"), [], "the status comes back from NocoDB without a prompt");
 test.assertDeepEqual(sheetKeywords(noStatusTag), ["Pipeline, inbox, Writing"], "so the sheet gets NocoDB's status keyword");
 test.assertDeepEqual(sentStatus(noStatusTag), ["Writing"], "and NocoDB keeps its status");
 
 const noTags = convertWithTags([]);
-test.assertDeepEqual(entriesOf(noTags, "prompt", "Chose destination:").length, 1, "with neither tag, the destination is asked for");
+test.assertDeepEqual(entriesOf(noTags, "prompt", "Choose destination:").length, 1, "with neither tag, the destination is asked for");
 test.assertDeepEqual(sheetKeywords(noTags), ["Pipeline, inbox, Writing"], "and the status still comes back from NocoDB");
 test.assertDeepEqual(sentStatus(noTags), ["Writing"], "so NocoDB never gets an empty status");
 

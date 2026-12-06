@@ -102,12 +102,12 @@ class UlyssesDoc {
     return this.title;
   }
 
-  get scrubedTitle(): string {
-    if (this.#data?.scrubedTitle == undefined) {
-      this.#data.scrubedTitle = this.#destinations.shownTitle(this.destination, this.title ?? "");
+  get scrubbedTitle(): string {
+    if (this.#data?.scrubbedTitle == undefined) {
+      this.#data.scrubbedTitle = this.#destinations.shownTitle(this.destination, this.title ?? "");
     }
 
-    return this.#data.scrubedTitle;
+    return this.#data.scrubbedTitle;
   }
 
   get slug(): string {
@@ -240,8 +240,8 @@ class UlyssesDoc {
   attachDefaultNotes(): void {
     const {
       excerptText,
-      darftsCallbackData: cbData,
-      piplineLinks,
+      draftsCallbackData: cbData,
+      pipelineLinks,
     } = this.#settings;
     const sheet = this.sheet;
     const docID = this.docID;
@@ -256,8 +256,8 @@ class UlyssesDoc {
       this.#ulysses.attachNote(docID, excerptText);
     }
 
-    if (piplineLinks != undefined) {
-      const markdownNote = piplineLinks
+    if (pipelineLinks != undefined) {
+      const markdownNote = pipelineLinks
         .map(
           (link) =>
             `[${link.linkText}](${cbData.baseURL}${cbData.runActionParams}${link.actionName}${cbData.uuidParams}${docID})`,

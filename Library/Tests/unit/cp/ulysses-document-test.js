@@ -26,8 +26,8 @@ const destinationsFile = loadRepoYAML("cp/destinations.yaml");
 /** @type {UlyssesDocSettings} */
 const ulyssesDocSettings = {
   excerptText: "Excerpt placeholder",
-  darftsCallbackData: { baseURL: "drafts://x-callback-url/", runActionParams: "runAction?action=", uuidParams: "&text=" },
-  piplineLinks: [
+  draftsCallbackData: { baseURL: "drafts://x-callback-url/", runActionParams: "runAction?action=", uuidParams: "&text=" },
+  pipelineLinks: [
     { linkText: "Update Status", actionName: "updateStatusWithUlyssesID" },
     { linkText: "Sync Status", actionName: "syncStatusWithUlyssesID" },
   ],

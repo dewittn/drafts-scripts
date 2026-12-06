@@ -62,7 +62,7 @@ function recentWith(entries) {
   });
 }
 
-const doc = { title: "Essay", scrubedTitle: "Essay", recordID: 1, docID: "doc-1", docIDType: "DraftsID", destination: "Coto.Studio", status: "Writing" };
+const doc = { title: "Essay", scrubbedTitle: "Essay", recordID: 1, docID: "doc-1", docIDType: "DraftsID", destination: "Coto.Studio", status: "Writing" };
 
 test.section("save()");
 

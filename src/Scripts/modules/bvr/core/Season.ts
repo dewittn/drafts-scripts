@@ -107,8 +107,8 @@ class Season {
     return this.store.games;
   }
 
-  set currentSeasonRecord(arry: GameRecord[]) {
-    this.store.games = arry;
+  set currentSeasonRecord(games: GameRecord[]) {
+    this.store.games = games;
   }
 
   get seasonRecordDraftID(): string | undefined {

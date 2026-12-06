@@ -58,7 +58,7 @@ class RecentRecords {
     const currentRecord = {
       id: activeDoc.recordID,
       fields: {
-        Title: activeDoc.scrubedTitle,
+        Title: activeDoc.scrubbedTitle,
         docID: activeDoc.docID,
         docIDType: activeDoc.docIDType,
         Destination: activeDoc.destination.toLowerCase(),

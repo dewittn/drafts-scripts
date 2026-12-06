@@ -7,7 +7,7 @@ class StatusManager extends BaseManager {
   }
 
   updateStatus(docID?: string, docIDType?: DocIDType): StatusUpdateResult {
-    const { errorMessage, errorMessage2, successMessage, missingDestination, menuSettings } =
+    const { missingDocument, errorMessage2, successMessage, missingDestination, menuSettings } =
       this.settings.updateStatusOfDoc;
 
     if (this.activeDoc == undefined) {
@@ -18,8 +18,8 @@ class StatusManager extends BaseManager {
     }
 
     if (this.activeDoc == undefined) {
-      return this.displayAppMessage("error", errorMessage, {
-        errorMessage: errorMessage,
+      return this.displayAppMessage("error", missingDocument, {
+        errorMessage: missingDocument,
         class: "StatusManager",
         function: "updateStatus()",
         docID: docID,
@@ -64,12 +64,12 @@ class StatusManager extends BaseManager {
 
     this.activeDoc.status = newStatus;
 
-    const { covertDoc, newDocType } = this.destinations.lookupDocConvertionData(
+    const { convertDoc, newDocType } = this.destinations.lookupDocConversionData(
       this.activeDoc.destination,
       newStatus
     );
 
-    if (covertDoc && this.activeDoc.docIDType == "DraftsID") {
+    if (convertDoc && this.activeDoc.docIDType == "DraftsID") {
       return { action: "convertDoc", newDocType };
     }
 

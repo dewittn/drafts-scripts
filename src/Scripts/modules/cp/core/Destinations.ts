@@ -62,10 +62,10 @@ class Destinations {
       data: { ...menuPicker, columns: [this.keys], selectedRows: this.#selectedRows(selected) },
     });
 
-    const choseDestination = this.#ui.buildMenu(menuSettings);
+    const chooseDestination = this.#ui.buildMenu(menuSettings);
 
-    if (choseDestination.show() == false) return undefined;
-    const selectedDestination = choseDestination.fieldValues[menuPicker.name];
+    if (chooseDestination.show() == false) return undefined;
+    const selectedDestination = chooseDestination.fieldValues[menuPicker.name];
 
     if (selectedDestination == undefined) {
       return this.#ui.displayAppMessage("error", errorMessage2, {
@@ -73,7 +73,7 @@ class Destinations {
         class: "Destinations",
         function: "select()",
         menuSettings: menuSettings,
-        fieldValues: choseDestination.fieldValues,
+        fieldValues: chooseDestination.fieldValues,
         selectedDestination: selectedDestination,
       });
     }
@@ -117,10 +117,10 @@ class Destinations {
       : this.#text.titleCase(destination);
   }
 
-  lookupDocConvertionData(destination: string, status: string = ""): { covertDoc: boolean; newDocType: ConversionTarget | undefined } {
+  lookupDocConversionData(destination: string, status: string = ""): { convertDoc: boolean; newDocType: ConversionTarget | undefined } {
     const destData = this.#info(destination);
     return {
-      covertDoc:
+      convertDoc:
         destData?.statusWhenToConvert?.toLowerCase() == status.toLowerCase(),
       newDocType: destData?.convertTo,
     };

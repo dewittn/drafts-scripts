@@ -57,13 +57,13 @@ test.section("a draft in NocoDB that lost its destination tag");
 
 const missingDestination = JSON.parse(cpSimFixture("settings.json")).updateStatusOfDoc.missingDestination;
 
-const confirmed = updateUntagged({ "Chose destination:": "ok" });
+const confirmed = updateUntagged({ "Choose destination:": "ok" });
 assertRecordedFlow(test, "cp/update-status-missing-destination", confirmed);
 test.assertDeepEqual(
   entriesOf(confirmed, "prompt").map((entry) => [entry.text, entry.detail.message]),
   [
     ["Choose New Status", "The current status of Sample Essay Title is 'Drafting.'"],
-    ["Chose destination:", missingDestination],
+    ["Choose destination:", missingDestination],
   ],
   "asks for the status first, then for the destination, saying it is missing from the draft",
 );
@@ -79,19 +79,19 @@ test.assertDeepEqual(
 );
 test.assertDeepEqual(entriesOf(confirmed, "message").map((entry) => entry.text), ["Success! Status has been updated to: Editing"], "with no error on the way");
 
-const repicked = updateUntagged({ "Chose destination:": { button: "ok", fields: { destination: [1] } } });
+const repicked = updateUntagged({ "Choose destination:": { button: "ok", fields: { destination: [1] } } });
 test.assertDeepEqual(sentFields(repicked), [["NR.com", "Editing"]], "picking another destination sends that one to NocoDB");
 test.assertDeepEqual(repicked.findDraft("SIM-ESSAY").tags, ["nr.com", "Pipeline::Editing"], "and tags the draft with it");
 test.assertDeepEqual(savedRecent(repicked)[0], [101, "SIM-ESSAY", "nr.com", "Editing"], "and saves it in the recent records");
 
-const declinedDestination = updateUntagged({ "Chose destination:": { cancel: true } });
+const declinedDestination = updateUntagged({ "Choose destination:": { cancel: true } });
 test.assert(entriesOf(declinedDestination, "context", "cancel").length > 0, "cancelling the destination prompt cancels the run");
 test.assertDeepEqual(entriesOf(declinedDestination, "message"), [], "with no message");
 test.assertDeepEqual(untouched(declinedDestination), [], "and changes nothing in the draft, NocoDB or the recent records");
 test.assertDeepEqual(declinedDestination.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its old status and still has no destination");
 
 const declinedStatus = updateUntagged({ "Choose New Status": { cancel: true } });
-test.assertDeepEqual(entriesOf(declinedStatus, "prompt", "Chose destination:"), [], "cancelling the status picker asks nothing more");
+test.assertDeepEqual(entriesOf(declinedStatus, "prompt", "Choose destination:"), [], "cancelling the status picker asks nothing more");
 test.assert(entriesOf(declinedStatus, "context", "cancel").length > 0, "and cancels the run");
 test.assertDeepEqual(untouched(declinedStatus), [], "changing nothing in the draft, NocoDB or the recent records");
 test.assertDeepEqual(declinedStatus.findDraft("SIM-ESSAY").tags, ["Pipeline::Drafting"], "so the draft keeps its tags");

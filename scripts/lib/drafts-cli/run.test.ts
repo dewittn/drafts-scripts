@@ -81,8 +81,8 @@ describe("bun run drafts", () => {
       "--answers",
       writeJSON("add-draft.json", {
         "Add to Pipeline": "yes",
-        "Chose Status:": "Drafting",
-        "Chose destination:": { button: "ok", fields: { destination: [0] } },
+        "Choose Status:": "Drafting",
+        "Choose destination:": { button: "ok", fields: { destination: [0] } },
       }),
     ]);
     expect(run.code).toBe(0);

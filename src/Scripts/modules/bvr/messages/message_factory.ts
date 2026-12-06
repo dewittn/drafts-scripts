@@ -1,7 +1,7 @@
 require("modules/bvr/messages/text_message.js");
 require("modules/bvr/messages/email_message.js");
 
-function meesageFactory(msgConfig: MessageConfig, origin: string): BuiltMessage {
+function messageFactory(msgConfig: MessageConfig, origin: string): BuiltMessage {
   const type = `${msgConfig.type}`.toLowerCase();
   if (type == "text") return { message: new TextMessage(msgConfig) };
   if (type != "email") return { problem: messageSetupError(origin, `has the unknown type "${msgConfig.type}"`) };

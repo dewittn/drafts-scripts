@@ -4,7 +4,7 @@ credential: NocoDB
 http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?sort={"field":"Publish Date","direction":"desc"}&fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=('Status',eq,'Published 2026✨')
 prompt: Select Content
     message: Please pick content to work with:
-    fields: recrodIndex (picker)
+    fields: recordIndex (picker)
     buttons: Select, Choose a different year
 context: cancel
 script end: Get URL

@@ -15,7 +15,7 @@ class UIUtilities implements UIUtilitiesService {
     return prompt.fieldValues[menuPicker.name][0];
   }
 
-  addRecordColomsToMenuPicker(menuPicker: MenuPicker, menuSettings: MenuSettings, records: (TitledRecord | null)[] | undefined): void {
+  addRecordColumnsToMenuPicker(menuPicker: MenuPicker, menuSettings: MenuSettings, records: (TitledRecord | null)[] | undefined): void {
     if (menuPicker["columns"] != undefined) return;
 
     menuPicker["columns"] = this.createPickerFromRecords(records);

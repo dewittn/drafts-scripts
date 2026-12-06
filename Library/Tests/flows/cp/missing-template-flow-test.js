@@ -39,7 +39,7 @@ const toCreateNewDraft = {
 test.section("Create New Draft, with the default template");
 const plain = runWithoutTemplates("Welcome", {
   ...toCreateNewDraft,
-  "Chose destination:": { button: "ok", fields: { destination: [0] } },
+  "Choose destination:": { button: "ok", fields: { destination: [0] } },
   "Working title?": { button: "Drafting", fields: { workingTitle: "A New Essay" } },
 });
 assertRecordedFlow(test, "cp/create-from-missing-template", plain);
@@ -48,7 +48,7 @@ assertStoppedCleanly(plain, "cp/default.md", "Create New Draft");
 test.section("Create New Draft, with a destination's own template");
 const ownTemplate = runWithoutTemplates("Welcome", {
   ...toCreateNewDraft,
-  "Chose destination:": { button: "ok", fields: { destination: [4] } },
+  "Choose destination:": { button: "ok", fields: { destination: [4] } },
   "Beyond The Book": { button: "go", fields: { workingTitle: "A Chapter" } },
 });
 assertStoppedCleanly(ownTemplate, missingFile, "Create New Draft for Beyond the Book");

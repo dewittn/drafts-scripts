@@ -137,4 +137,4 @@ Two settings on a destination in `Library/Data/cp/destinations.yaml` handle a se
 | `scrubText` | The prefix. Matched as plain text, in any case, only at the start of the title. The slug is always made from the title without it, because a Ghost collection gives each series its own path (`author-update/<slug>/`). |
 | `keepPrefixInTitle` | `true` keeps the prefix in the title the pipeline shows and saves: the recent records list in Drafts and the Title in NocoDB. Left out, the prefix is hidden there too. Author Update sets it, because "December 2026" on its own is hard to recognise. |
 
-`Destinations.shownTitle()` and `Destinations.slugFor()` apply both. Each document's `scrubedTitle` is the shown title.
+`Destinations.shownTitle()` and `Destinations.slugFor()` apply both. Each document's `scrubbedTitle` is the shown title.
