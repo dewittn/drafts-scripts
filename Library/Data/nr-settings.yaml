@@ -241,12 +241,20 @@ kutt:
       - type: textField
         data:
           name: url
-          label: Link
+          label: Page URL
           options:
             keyboard: url
             autocapitalization: none
             autocorrect: false
             wantsFocus: true
+      - type: textField
+        data:
+          name: address
+          label: Short address
+          options:
+            placeholder: Optional, e.g. spring-sale
+            autocapitalization: none
+            autocorrect: false
       - type: textField
         data:
           name: description
@@ -305,7 +313,7 @@ kutt:
     shortened: "Copied [[link]]"
     synced: "Synced [[count]] links from Kutt."
     noLinks: "No saved links yet. Run Sync Kutt Links first."
-    updated: "Updated [[link]]"
+    updated: "Updated and copied [[link]]"
     noChanges: "Nothing changed."
     deleted: "Deleted [[link]]"
 lunchMenu: &lunchMenu

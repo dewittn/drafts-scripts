@@ -82,6 +82,7 @@ interface ShortLinkRequest {
   target: string;
   domain: string;
   description: string;
+  address: string;
 }
 
 interface ShortLinkChanges {

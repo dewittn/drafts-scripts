@@ -21,12 +21,12 @@ class ShortLinks {
     const answer = this.#askForLink();
     if (answer == undefined) return false;
 
-    const { target, domain, description } = answer;
+    const { target, domain, description, address } = answer;
     if (!LinkShortener.isURL(target)) return this.#fail(this.#message("invalidURL", { url: target }));
     if (this.shortener.isShortLink(target)) return this.#fail(this.#message("alreadyShort", { url: target }));
 
     this.#syncIfStale();
-    const result = this.shortener.shorten(target, { domain, description });
+    const result = this.shortener.shorten(target, { domain, description, address });
     if (!result.link) return this.#fail(result.error ?? "Kutt did not return a short link.");
 
     return this.#deliver(result.link);
@@ -58,8 +58,7 @@ class ShortLinks {
     const result = this.shortener.update(link, changes);
     if (result.success === false) return this.#fail(result.error);
 
-    this.#ui.displayAppMessage("success", this.#message("updated", { link: result.link }));
-    return result.link;
+    return this.#deliver(result.link, "updated");
   }
 
   sync(): number | false {
@@ -132,10 +131,10 @@ class ShortLinks {
     return values[name] ?? "";
   }
 
-  #deliver(link: string): string {
+  #deliver(link: string, message: "shortened" | "updated" = "shortened"): string {
     this.#ui.insertAtCursor(link);
     app.setClipboard(link);
-    this.#ui.displayAppMessage("success", this.#message("shortened", { link }));
+    this.#ui.displayAppMessage("success", this.#message(message, { link }));
     return link;
   }
 
@@ -189,8 +188,9 @@ class ShortLinks {
 
     const target = String(menu.fieldValues[field.data.name] ?? "").trim();
     const description = String(menu.fieldValues["description"] ?? "").trim();
+    const address = String(menu.fieldValues["address"] ?? "").trim();
     const pickedRow = domainMenu ? menu.fieldValues[domainMenu.data.name]?.[0] : undefined;
-    return { target, domain: domains[pickedRow ?? 0], description };
+    return { target, domain: domains[pickedRow ?? 0], description, address };
   }
 
   #fillDomainMenu(menuSettings: MenuSettings, domains: string[]): MenuItem | undefined {

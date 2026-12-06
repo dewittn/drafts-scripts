@@ -368,7 +368,9 @@ interface KuttDeleted {
   message?: string;
 }
 
-type KuttCreateOptions = { domain?: string; description?: string };
+type KuttCreateOptions = { domain?: string; description?: string; customurl?: string; reuse?: boolean };
+
+type ShortenOptions = { domain?: string; description?: string; address?: string };
 
 type KuttLinkChanges = { target?: string; address?: string; description?: string };
 

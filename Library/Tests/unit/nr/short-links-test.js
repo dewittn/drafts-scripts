@@ -116,6 +116,14 @@ kuttClient.createLink("https://example.com/post", { domain: "go.test" });
 test.assertEqual(http.requests[0].data.domain, "go.test", "sends a custom domain when given");
 
 serve();
+kuttClient.createLink("https://example.com/post", { customurl: "launch", reuse: false });
+test.assertDeepEqual(
+  http.requests[0].data,
+  { target: "https://example.com/post", reuse: false, customurl: "launch" },
+  "sends a custom address without asking Kutt to reuse a link",
+);
+
+serve();
 kuttClient.updateLink("uuid-1", { description: "New title" });
 test.assertEqual(http.requests[0].url, "https://lnk.test/api/v2/links/uuid-1", "updates a link by its id");
 test.assertEqual(http.requests[0].method, "PATCH", "with PATCH");
@@ -319,7 +327,7 @@ let ui = createMockUI(typedLink("https://example.com/1"));
 let links = new ShortLinks(settings, ui, new LinkShortener(makeKutt(), makeFiles(savedFile([link(1)]))));
 test.assertEqual(links.shortenPrompted(), "https://lnk.test/s1", "returns the short link");
 test.assertEqual(ui.menus[0].menuItems[0].data.initialText, "https://example.com/1", "starts with the clipboard link");
-test.assertDeepEqual(menuTypes(ui.menus[0]), ["textField", "textField", "button"], "leaves out the domain menu with one domain");
+test.assertDeepEqual(menuTypes(ui.menus[0]), ["textField", "textField", "textField", "button"], "leaves out the domain menu with one domain");
 test.assertDeepEqual(ui.inserted, ["https://lnk.test/s1"], "inserts the short link at the cursor");
 test.assertDeepEqual(fakeApp.copied, ["https://lnk.test/s1"], "copies the short link");
 test.assertDeepEqual(ui.allMessages, [["success", "Copied https://lnk.test/s1"]], "says it was copied");
@@ -384,6 +392,19 @@ kutt = makeKutt();
 ui = createMockUI(typedLink("https://example.com/1", { description: "Ignored" }));
 new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();
 test.assertEqual(kutt.created.length, 0, "returns an existing link without changing its description");
+
+reset();
+kutt = makeKutt();
+ui = createMockUI(typedLink("https://example.com/1", { address: " spring-sale " }));
+new ShortLinks(settings, ui, new LinkShortener(kutt, makeFiles(savedFile([link(1)])))).shortenPrompted();
+test.assertDeepEqual(
+  kutt.created,
+  [{ target: "https://example.com/1", customurl: "spring-sale", reuse: false }],
+  "a typed short address makes a new link with that address, even when the page has one",
+);
+
+const textFields = (prompt) => prompt.menuItems.filter((item) => item.type == "textField").map((item) => item.data.label);
+test.assertDeepEqual(textFields(settings.shortenPrompt), textFields(settings.editPrompt), "Shorten Link asks for the same fields Edit Short Link can change");
 
 reset();
 kutt = makeKutt();
@@ -520,8 +541,9 @@ const editMenu = ui.menus[0];
 test.assertEqual(editMenu.menuMessage, "https://lnk.test/s2", "names the link being edited");
 test.assertDeepEqual(editMenu.menuItems.filter((item) => item.type == "textField").map((item) => item.data.initialText), ["https://example.com/2", "s2", "Old title"], "fills the page URL, short address and description");
 test.assertDeepEqual(kutt.updates, [{ id: "id2", changes: { description: "New title" } }], "sends only what changed, trimmed");
-test.assertDeepEqual(ui.allMessages, [["success", "Updated https://lnk.test/s2"]], "says it was updated");
-test.assertDeepEqual(ui.inserted, [], "inserts nothing");
+test.assertDeepEqual(ui.inserted, ["https://lnk.test/s2"], "inserts the link at the cursor, like Shorten and Find");
+test.assertDeepEqual(fakeApp.copied, ["https://lnk.test/s2"], "copies it");
+test.assertDeepEqual(ui.allMessages, [["success", "Updated and copied https://lnk.test/s2"]], "says it was updated and copied");
 
 reset();
 preview = { pages: [], continued: true, link: "https://lnk.test/s2" };

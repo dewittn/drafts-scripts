@@ -90,6 +90,7 @@ NocoDB is the Content Pipeline's database (`shared/libraries/nocodb.ts`, `module
 - A rejected request comes back as `{ error: "..." }`. A request that never reached Kutt has the reason in `response.error` instead.
 - Kutt's reply to an update can give a custom-domain link the default domain, so the short link is worked out locally.
 - The Shorten Link description is sent only when a new link is made. An existing link for the same page keeps its own description.
+- A short address typed in Shorten Link is sent as Kutt's `customurl` with `reuse: false`, so it always makes a new link with that address, even when the page already has one. Kutt refuses an address that is already in use.
 
 ## Fastmail
 

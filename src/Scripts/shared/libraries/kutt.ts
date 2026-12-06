@@ -154,14 +154,14 @@ class LinkShortener {
     return this.#links.get(LinkShortener.normalizeURL(target));
   }
 
-  shorten(target: string, { domain = this.#kutt.host, description = "" }: KuttCreateOptions = {}): KuttLink | KuttFailure {
+  shorten(target: string, { domain = this.#kutt.host, description = "", address = "" }: ShortenOptions = {}): KuttLink | KuttFailure {
     target = target.trim();
 
-    const found = this.lookup(target) ?? this.#lookupNewest(target);
+    const found = address.trim() == "" ? (this.lookup(target) ?? this.#lookupNewest(target)) : undefined;
     if (found) return found;
 
     console.log(`No short link for ${target}, creating one on ${domain}`);
-    const result = this.#kutt.createLink(target, this.#createOptions(domain, description));
+    const result = this.#kutt.createLink(target, this.#createOptions(domain, description, address));
 
     if (result.link) {
       this.#remember(result);
@@ -170,10 +170,11 @@ class LinkShortener {
     return result;
   }
 
-  #createOptions(domain: string, description: string): KuttCreateOptions {
+  #createOptions(domain: string, description: string, address: string): KuttCreateOptions {
     const options: KuttCreateOptions = {};
     if (domain != this.#kutt.host) options.domain = domain;
     if (description.trim()) options.description = description.trim();
+    if (address.trim()) Object.assign(options, { customurl: address.trim(), reuse: false });
     return options;
   }
 
