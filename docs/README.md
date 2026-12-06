@@ -30,13 +30,14 @@ Runtime behaviour, data formats and tooling rules. A file stays as long as it is
 An audit, a survey or a measurement, with its raw data beside it under the same name. The date is in the file name, and the top of each says what makes it obsolete. Remove a report once it is.
 
 - [Actions audit, 2026-12-06](reports/actions-audit-2026-12-06.md) - Which Drafts actions the owner does not really run
+- [TypeScript migration estimates, 2026-12-06](reports/typescript-migration-estimates-2026-12-06.md) - What the migration plan estimated against the sessions, days and commits it took
 
 ## `plans/`: work in progress
 
 What is being built, what is decided and what is left. A plan is removed when its work is done, after what a later session needs has moved into reference or the skill. The bug backlog is the one standing file.
 
 - [Bug backlog](plans/bug-backlog.md) - Known bugs and test gaps, found by reading the code
-- [TypeScript migration leftovers](plans/typescript-migration-leftovers.md) - The owner's checks in Drafts, the hold on main for Submit Game Report, two code follow-ups
+- [TypeScript migration leftovers](plans/typescript-migration-leftovers.md) - The owner's checks in Drafts, the hold on main for Submit Game Report, one code follow-up
 - [BVR season cleanup](plans/bvr-season-cleanup.md) - Old files and settings to retire after the season rebuild
 
 ## Adding a document
