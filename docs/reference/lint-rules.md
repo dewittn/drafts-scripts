@@ -24,7 +24,7 @@ Existing violations are suppressed with ESLint's bulk suppressions in `eslint-su
 
 ### Hook
 
-`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` file in a linted folder, it lints that one file in process with the project config and the baseline. An edit to a file in `Library/Scripts` or `Library/Actions` gets a message naming the `src/` file to edit instead, since the next build overwrites the edit. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
+`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` or `.ts` file in `src/Scripts`, `src/Actions` or `Library/Tests`, it lints that one file in process with the project config and the baseline. An edit to a file in `Library/Scripts` or `Library/Actions` gets a message naming the `src/` file to edit instead, since the next build overwrites the edit. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
 
 ## Rules
 
@@ -53,7 +53,7 @@ Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundActi
 
 **Catches:** `context.cancel` and `context.fail`, called or not, anywhere except `shared/libraries/DraftsRuntime.ts`.
 
-**Why:** Neither call stops the script, and neither stops an action queued with `app.queueAction()`, whether it was queued before or after the call. Drafts has no "was cancelled" property and no way to unqueue an action. Eval Draft probes showed this on 2026-12-03, when 38 calls in 23 files cancelled or failed directly. A run that cancelled and then reached a queue, in the same function or in a caller, still ran the next action of a chain the cancel was meant to end.
+**Why:** Neither call stops the script, and neither stops an action queued with `app.queueAction()`, whether it was queued before or after the call. The script runs to its end, then the action's later steps are skipped; cancel stops silently, adding its message to the action log. `app.queueAction()` still returns `true` after either call. Drafts has no "was cancelled" property and no way to unqueue an action. Eval Draft probes on the Mac showed this on 2026-12-03, when 38 calls in 23 files cancelled or failed directly. A run that cancelled and then reached a queue, in the same function or in a caller, still ran the next action of a chain the cancel was meant to end.
 
 `DraftsRuntime.cancel(message)` and `DraftsRuntime.fail(message)` set a flag for the run, then make the same `context` call and return what it returns (`undefined`). So they replace the direct calls one for one, `return context.cancel();` included. Once the flag is set, `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()` queue nothing, note the skipped action in the action log and return `false`. Every run gets a fresh context, so an action that was queued starts with the flag clear.
 
@@ -134,7 +134,7 @@ new CloudFS("/Library/Data").write("itj.json", showDict);
 
 **Baselined:** `src/Actions/cabin23/itj-generate-show-links.js`, and `LinkShortener.#saveCache()` in `shared/libraries/kutt.ts`. The `LinkShortener` one is a raw `FileManager`: its constructor defaults `#files` to `FileManager.createCloud()`, and `ShortLinks` constructs it with no arguments. Only the unit test passes a stub.
 
-**Limits:** The rule checks the method name, not the receiver. Telling a `FileManager` apart from anything else would mean following values through constructor defaults and private fields, which is how `kutt.js` gets its `FileManager`, and a receiver-tracking rule would miss exactly that case. No class in `src/Scripts` or `src/Actions` defines a `writeJSON` method, so the name alone has no false positives today. A new wrapper should name its method `write`, as `CloudFS` does, rather than `writeJSON`.
+**Limits:** The rule checks the method name, not the receiver. Telling a `FileManager` apart from anything else would mean following values through constructor defaults and private fields, which is how `kutt.ts` gets its `FileManager`, and a receiver-tracking rule would miss exactly that case. No class in `src/Scripts` or `src/Actions` defines a `writeJSON` method, so the name alone has no false positives today. A new wrapper should name its method `write`, as `CloudFS` does, rather than `writeJSON`.
 
 ### `drafts/no-date-only-string`
 
@@ -160,7 +160,7 @@ alert(JSON.stringify(value));
 ui.displayDebugMessage(value, "value");
 ```
 
-**Baselined:** `shared/libraries/airtable-v2.js`. Airtable is legacy and gets no edits.
+**Baselined:** nothing. The one baselined file, `shared/libraries/airtable-v2.js`, was deleted with the legacy Airtable code on 2026-12-04.
 
 **Limits:** `globalThis.alert()` is not flagged.
 
@@ -177,7 +177,7 @@ DraftsUI.displayError("Agent list draft could not be found!");
 
 **Allowed in:** `shared/libraries/DraftsUI.ts`.
 
-**Baselined:** `shared/libraries/airtable-v2.js`.
+**Baselined:** nothing. The one baselined file, `shared/libraries/airtable-v2.js`, was deleted with the legacy Airtable code on 2026-12-04.
 
 **Limits:** Only the call on the global `app` is checked. Private helpers named `#displayErrorMessage` (`bear.ts`, `ulysses-v2.ts`) are fine; they call `DraftsUI.displayError()`.
 

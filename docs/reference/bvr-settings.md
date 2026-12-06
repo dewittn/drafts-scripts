@@ -49,7 +49,7 @@ Each anniversary of a `coachingSince` or `headCoachSince` date starts the next y
 
 Middle school texts attendance to coaches and staff. Upper school uses the school's attendance form instead: Record Attendance asks which absences are unexcused, fills in the form, and opens it to submit by hand.
 
-The attendance-office email in `us.yaml` is commented out, not deleted, since the form replaced it. To turn it back on, uncomment the `absences` block. It is sent after the form when both are set; remove `form` to send only the email. While it is commented out, Start New Season shows the attendance recipients field blank, and anything typed there is unused.
+`us.yaml` has no `attendance.absences` message, since the form replaced the email to the attendance office. To send that email again, add an `absences` email message there (see "Messages" below). It is sent after the form when both are set; remove `form` to send only the email. While there is no `absences` message, Start New Season shows the attendance recipients field blank, and anything typed there is unused.
 
 ### Messages
 
@@ -101,6 +101,8 @@ Why `false` (owner, 2026-12-06): blanks were only ever a convenience, so that a 
 | Weekly email | `bvr/weekly-schedule.mustache`, tagged `<defaultTag>/weekly-email` | `templates.weeklySchedule` |
 | Weekly summary prompt | `bvr/weekly-summary-prompt.mustache`, the prompt for the email's opening | `templates.weeklySummaryPrompt` |
 | Roster draft | `bvr/attendance.md` | `templates.attendance` |
+| Team email | `bvr/team-email.mustache`, the email Email Team and Cancel Game write | `templates.teamEmail` |
+| Team email list | `bvr/team-emails.mustache`, the draft of player and parent addresses Email Team makes when the season has none | `templates.teamEmailList` |
 | Season record row and table | `bvr/game-record-row.md`, `bvr/game-season-record.md` | `templates.recordRow`, `templates.seasonRecord` |
 | Welcome letter | The level's `templates.welcomeLetter` | `templates.welcomeLetter`, or `false` for none |
 

@@ -438,8 +438,6 @@ explicitly). The callers (`BearSender`, `ShortLinks`, `ThingsProjects`, Morning 
 | Test-only | 0 | Test patterns TypeScript cannot follow (214 at baseline; 107 from the remaining scripts of 2026-12-05; test audit rounds 1 to 3 removed 106, 12 and 34 the same day, round 4's typed fakes another 135, and the `ManagerContext` builder of 2026-12-06 the last 2) |
 | Settings sources | 0 | A settings source and its declared type disagree. The 8 of 2026-12-04 and the 2 of 2026-12-05 were settled the day they were found |
 
-Line numbers below are as of commit `94e0a92` plus this branch.
-
 ## Why the baseline instead of `@ts-ignore`
 
 The migration plan allowed a few `@ts-ignore` comments for real-bug candidates. A
@@ -525,14 +523,13 @@ the "Eval Draft" action.
 
 | Location | Error | Question |
 |----------|-------|----------|
-| `src/Scripts/modules/bvr/core/Team.ts:326`, `src/Scripts/modules/nr/QueryLetter.ts:36` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
-| `src/Scripts/modules/cp/templates/AuthorUpdate.ts:84,87` | `format` does not exist on `Date` | Not declared anywhere. Drafts may bundle a date library that adds it. The upstream docs use `(3).days().fromNow()`, which is Date.js syntax. If it exists, declare it. If not, this template throws. |
-| `src/Scripts/shared/libraries/DraftsUI.ts:42,43` | `prompt.title` and `prompt.message` get `undefined` when a menu has none | Menus without a message exist (CriticMarkup). Does Drafts show an empty message or the word "undefined"? If empty, pass `?? ""` or loosen the definition. |
+| `Team.archiveNotes()` in `modules/bvr/core/Team.ts`, the `sourceDraft` getter in `modules/nr/QueryLetter.ts` | `Draft.query` expects 5-7 arguments, got 3 | Upstream marks `omitTags` and `sort` required. `QueryLetter` is recent, tested code, which suggests Drafts accepts the short form. If so, loosen the definition in `types/drafts-extensions.d.ts`. |
+| `AuthorUpdate.#getMonths()` in `modules/cp/templates/AuthorUpdate.ts` (2) | `format` does not exist on `Date` | Answered 2026-12-06: Drafts loads Date.js, so `format()` exists (`drafts-runtime.md`, "Drafts API return values"). What is left is to declare the Date.js methods in `types/drafts-extensions.d.ts`, which clears both entries. |
+| `DraftsUI.buildMenu()` in `shared/libraries/DraftsUI.ts` (2) | `prompt.title` and `prompt.message` get `undefined` when a menu has none | Menus without a message exist (CriticMarkup). Does Drafts show an empty message or the word "undefined"? If empty, pass `?? ""` or loosen the definition. |
 
 ## Checker limitations in source
 
-Valid JavaScript that TypeScript cannot follow without annotations. These need types or
-JSDoc in Phases 4 and 5. Do not "fix" them now.
+Valid JavaScript that TypeScript cannot follow without annotations or a rewrite.
 
 | Pattern | Errors | Detail |
 |---------|--------|--------|
@@ -557,18 +554,18 @@ became `.ts` on 2026-12-05.
 The shared library checker limitations left, by fix (the definitions, filter, constructor,
 two-step object and caller-guard groups were rewritten in the fix round of 2026-12-05):
 
-- **One menu item shape for every type (8, `DraftsUI.ts:68-89`).** `MenuItemData` makes `label`
+- **One menu item shape for every type (8, the `prompt.add...()` calls in `DraftsUI.buildMenu()`).** `MenuItemData` makes `label`
   optional because buttons have none, so every `prompt.add...()` call gets `string | undefined`.
   A union per item type does not clear them without a behaviour change: `buildMenu()` gives every
   item the same defaults, so a switch still gets `initialValue = ""` and a picker an undefined
   `selectedRows`, which the union would report on the same lines. Settle those two defaults
   first, then split the type.
-- **A file read with no shape (1, `ContentPipeline.ts:115`).** `settings.ui` is `unknown`, and
+- **A file read with no shape (1, the `cpUI` factory in the `ContentPipeline` constructor).** `settings.ui` is `unknown`, and
   the pipeline's `UIService` has no section types. Typing `cpUI` as `UIService<CPUISettings>`
   changes the type of every pipeline `#ui` and re-keys four baselined test casts, and no pipeline
   code reads a section through it (only `AuthorUpdate` and `BeyondTheBook` do, through their own
   `DraftsUI`). Left until Phase 7 types the mocks.
-- **A generic return (1, `DraftsUI.ts:32`).** `settings()` returns `{}` when the UI was built with
+- **A generic return (1, `DraftsUI.settings()`).** `settings()` returns `{}` when the UI was built with
   no settings, which the checker cannot match to a section. No caller reads settings from such a
   UI. Leave it, or give a settings-less `DraftsUI` its own type.
 
@@ -595,9 +592,8 @@ fix round of 2026-12-05.
 ## JSDoc does not match the code
 
 No errors left where a `@returns` or `@param` tag disagrees with what the code does. The
-code is the source of truth. Since 2026-11-20, a change that touches one of these files corrects
-its tags (see "JSDoc on shared public methods" in the `drafts-change-workflow` skill); the rest
-wait for Phase 5 of the migration plan (renumbered 2026-12-03).
+code is the source of truth, so a tag that disagrees is fixed, not the code (see "Types in the
+signature" in the `drafts-change-workflow` skill).
 
 - **Menu managers return action objects, not booleans.** Fixed 2026-12-01 in the comment
   sweep: the `@returns` tags in `StatusManager`, `NavigationManager`, `MenuOrchestrator`,
@@ -611,7 +607,7 @@ wait for Phase 5 of the migration plan (renumbered 2026-12-03).
 None are left (2026-12-06). The 294 of 2026-12-05 went by deleting tests that repeated a flow or
 tested a fake (152) and by typed shared fakes (135). The last 2 were tests that passed a partial
 `ManagerContext`, which named classes with `#private` fields that no fake can match. `ManagerContext`
-now names interfaces of what the managers read, and `managerContextWith()` in `fixtures/cp-fakes.js`
+now names interfaces of what the managers read, and `managerContextWith()` in `fixtures/cp-fakes.ts`
 builds a checked fake.
 
 ## Fixed in the definitions
@@ -648,7 +644,7 @@ loads the using file also loads the class through another file (`BVR.js`, `Seaso
 
 Noticed while reading code. These are outside the checked files.
 
-- `src/Scripts/vendor/nr.js:36` sets `this.isAchived`, a misspelling of
-  `isArchived`. `draft.archive()` from `nr.js` therefore does not archive. The vendor
+- `Draft.prototype.archive()` in `src/Scripts/vendor/nr.js` set `this.isAchived`, a
+  misspelling of `isArchived`. `draft.archive()` from `nr.js` therefore does not archive. The vendor
   folder was excluded from checking. Fixed in the bug fix round of 2026-12-06, and
   `nr.js` has been checked since the same day.

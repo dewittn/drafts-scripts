@@ -154,9 +154,13 @@ fills it in and saves it, which creates the file. Every action that needs a
 season stops before any prompt with "<team> has no team file. Run Start New
 Season first." Nothing writes the empty file until Start New Season saves it.
 
-A team file with no current season (`currentSeason: null`) stops Record Game
-Score, Submit Game Report, and both practice plan actions before any prompt,
-with a message to run Start New Season. The season template tags render empty.
+A team file with no current season (`currentSeason: null`) stops every action
+that works on the season (Record Game Score, Submit Game Report, Edit Game,
+the practice plan actions, Email Team, Edit Season, Update Roster) once the
+team is chosen and before any other prompt, with a message to run Start New
+Season. `Season.ensureCurrentSeason()`
+makes the check and gives this message and the no-team-file one. The season
+template tags render empty.
 
 Start New Season with the name of a season that already exists completes it
 instead of refusing: it becomes current, keeps its own start date (or takes
@@ -356,7 +360,9 @@ exists and whose `endDate` is null or today or later. A season counts from
 Start New Season, before its first day, so preseason work (welcome letter,
 Update Roster, the first practice plan) finds it.
 
-- One team in season is used without asking ("Using MS Ultimate Frisbee.").
+- One team in season is used without asking ("Using MS Ultimate Frisbee."),
+  except in Create Weekly Schedule, Email Team and Cancel Game, which always
+  ask (`alwaysAsk` in the `Team` constructor).
 - Two or more are offered in the Select Team prompt.
 - None in season offers every team.
 - Start New Season always offers every team.

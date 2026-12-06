@@ -6,6 +6,8 @@ How Ulysses answers the calls these scripts make is in [Ulysses Runtime Behavior
 
 A fact that `bun run lint` enforces is one line here naming its rule. The rule's message gives the fix, and [Lint Rules](lint-rules.md) has the full story.
 
+Code has no comments, so a Drafts quirk the code works around is written down here, not beside the code (`drafts/no-comments`).
+
 ## Every action run starts from scratch
 
 Each action run gets a fresh JavaScriptCore context. Globals and class static fields reset on every run, and the JS heap is freed when the run ends. Verified 2026-10-12 on Drafts 54.1: a `globalThis` counter and a `static` counter both read 1 on four consecutive runs.
@@ -15,6 +17,8 @@ Caching or singletons that rely on state surviving between runs cannot work. Wit
 The October 2025 singleton work (`getInstance()` on BVR, Team, ContentPipeline) assumed otherwise and was removed in PR #7.
 
 Within one run, an action and every file it requires share one global scope, so a top-level `draft`, `editor` or other Drafts global name hides that global from all of them (`drafts/no-shadow-drafts-global`). Shown in the simulator on 2026-12-05; in Drafts it is inferred from required classes being visible to the action and from two test files clashing on `const test` in one Eval run, not probed directly.
+
+Drafts resolves every `require()` path from `Library/Scripts/`, whatever file the call is in (`drafts/require-path`).
 
 ## Drafts writes the global `draft` back when a script step ends
 
@@ -39,7 +43,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - `app.queueAction()` works on a draft that was never saved. The queued action runs and sees the draft's content, and the draft is still not in the store when it runs (`Draft.find(draft.uuid)` is `undefined`); it is saved only if the queued action saves it. So a draft made just to hand to another action, such as Items to Pack's packing list for Things Parser, needs no `update()` first. Verified 2026-12-06 on the Mac with an Eval Draft probe that queued Eval Draft on an unsaved draft.
 - An x-callback step (Shortcuts, Bear and other apps) opens the called app in the foreground, then returns to Drafts. Callbacks never run in the background, so the action waits for the return. Verified by the user on iOS, 2026-12-03; not checked on the Mac.
 - `CallbackURL.open()` returns `true` only when the app answers x-success. A cancel, an x-error, a timeout or an invalid URL returns `false` with the reason in `status`, and the reply need not carry an `error` field, so judge a callback by what `open()` returns, not by the reply alone. `Bear` and `Ulysses` count any callback they wait on that is not confirmed as an error, so `BearSender` keeps the draft (bug fix rounds, 2026-12-06). From the Drafts documentation (`types/drafts.d.ts`), not probed in the app.
-- `context.cancel(message)` and `context.fail(message)` do not stop the script. It runs to its end, then the action's later steps are skipped; cancel stops silently, adding its message to the action log. Actions queued with `app.queueAction()` still run, whether they were queued before or after the call, and `app.queueAction()` still returns `true`. Verified 2026-12-03 on the Mac with Eval Draft probes. Cancel and fail through `DraftsRuntime.cancel()` and `DraftsRuntime.fail()`, which make `DraftsRuntime.queueAction()` and `queueFoundAction()` skip any later queue in the same run (`drafts/cancel-or-fail`). An action queued before the cancel still runs, so queue after the work that can fail.
+- `context.cancel()` and `context.fail()` do not stop the script or an action it queues, so cancel and fail through `DraftsRuntime`, and queue after the work that can fail (`drafts/cancel-or-fail`).
 - What happens to a draft after an action succeeds (nothing, archive or trash) is the user's After Success setting: a global default, overridden per action. Code can't see it, so nothing in the repo may rely on it. Only code that trashes or archives a draft moves it.
 - `Draft.query()` returns an empty array, not `undefined`, when nothing matches.
 - Drafts loads the Date.js library, so `Date.prototype` carries its methods: `format()`, `addDays()`, `addMonths()`, `clearTime()`, `isToday()` and the rest. `format()` does not take Unicode patterns: `new Date(2026, 11, 6).format("MMMM yyyy")` gives `DecDecDecDec 26262626`. Author Update passes `"%B Y"` from `templates.yaml` for "December 2026"; what other letters mean has not been checked. Verified 2026-12-06 on the Mac with an Eval Draft probe. `types/drafts.d.ts` does not declare them, and the simulator does not provide them.
@@ -77,7 +81,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## iCloud files
 
-- A half-synced iCloud copy of a JSON file reads as empty or null. Code that reads runtime JSON (team files, `formLinks.json`) throws on a file that exists but is not usable, so it is never overwritten or replaced by a fallback. `DataFile.loadValidated()` and `DataFile.saveValidated()` in `modules/cp/filesystems/CloudFS.js` do this, called from `TeamFileStore.load()` and `FormLinkStore.load()`. A missing file is different. A missing `formLinks.json` starts empty and is created, with its folder, on first save. A missing team file is treated as a new, empty one that only Start New Season saves (`TeamFileStore.create()`).
+- A half-synced iCloud copy of a JSON file reads as empty or null. Code that reads runtime JSON (team files, `formLinks.json`) throws on a file that exists but is not usable, so it is never overwritten or replaced by a fallback. `DataFile.loadValidated()` and `DataFile.saveValidated()` in `modules/cp/filesystems/CloudFS.ts` do this, called from `TeamFileStore.load()` and `FormLinkStore.load()`. A missing file is different. A missing `formLinks.json` starts empty and is created, with its folder, on first save. A missing team file is treated as a new, empty one that only Start New Season saves (`TeamFileStore.create()`).
 
 ## Dates and calendars
 

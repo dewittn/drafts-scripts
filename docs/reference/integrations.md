@@ -136,7 +136,7 @@ BVR fills in school forms (`bvr/forms.yaml`; see [BVR Settings](bvr-settings.md#
 - Type 8 is a section break, which starts a new page. Items without answers are display only. A grid has one answer entry per row.
 - A direct submit needs a `pageHistory` listing every page from 0. That only fits a form read straight through, without branching.
 - A checkbox accepts only its exact option text. The US attendance form's "All athletes are present" box takes `Yes, all the athletes are present` character for character, as listed in `forms.yaml`.
-- `formBaseURL` in `scripts/lib/gform.ts` matches `GoogleForm.baseURL` in the Drafts scripts: it drops the query string, a trailing `/viewform`, `/formResponse` or `/edit`, and the trailing slash. A `forms.gle` link is fetched as is and redirects.
+- `baseFormURL()` in `scripts/lib/gform.ts` matches `GoogleForm.baseURL` in the Drafts scripts: it drops the query string, a trailing `/viewform`, `/formResponse` or `/edit`, and the trailing slash. A `forms.gle` link is fetched as is and redirects.
 
 ## Known issues
 
