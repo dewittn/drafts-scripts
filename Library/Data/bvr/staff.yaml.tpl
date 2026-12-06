@@ -26,6 +26,7 @@ people:
     name: "{{op://BVR/ME/first name}} {{op://BVR/ME/last name}}"
     coachName: Coach Nelson
     email: op://BVR/ME/email
+    cell: "op://BVR/ME/Address/cell"
     coachingSince: "2016-02-29"
     headCoachSince:
       ultimate: "2021-02-22"
