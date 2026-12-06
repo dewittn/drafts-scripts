@@ -20,10 +20,10 @@ test.assertEqual(lines[0], "# FU Weekly Email: Week of Oct 12", "it is titled fo
 test.assert(lines.some((line) => line.startsWith(summary)), "the model's summary opens the email");
 test.assert(!lines.includes("Last Week:"), "so the last-week list is left out of the email");
 test.assert(
-  lines.includes("Wednesday - **Game: Home Field vs. Sample School Field 2, 4:00**"),
+  lines.includes("- Wednesday - **Game: Home Field vs. Sample School Field 2, 4:00**"),
   "the schedule lists the game with its notes",
 );
-test.assert(lines.includes("Friday - **No Practice** (Teacher conferences)"), "and the day off with its reason");
+test.assert(lines.includes("- Friday - **No Practice** (Teacher conferences)"), "and the day off with its reason");
 test.assertEqual(lines[lines.length - 2], "Fixture Coach", "the coaches sign off");
 test.assert(email.isArchived, "it is archived");
 
