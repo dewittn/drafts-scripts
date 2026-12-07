@@ -1,0 +1,11 @@
+run: Edit Game Score
+workspace: BVR
+prompt: Edit Game
+    message: Change the opponent, location, or score. Highlights and comments in the report are left as they are.
+    fields: opponent (textField), location (select), score (picker)
+    buttons: Save
+draft: update Game Report: FU vs Sample School (10-14-2026)
+draft: update Season Record: FU 2026 Fall (1-1-0)
+file: write /Library/Data/bvr/teams/fixture-us.json
+message(success): Score 15 - 11 → 12 - 15, now a Loss.
+script end: Edit Game Score

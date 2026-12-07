@@ -1,0 +1,23 @@
+run: Edit Game Score
+workspace: BVR
+prompt: Edit Game
+    message: Change the opponent, location, or score. Highlights and comments in the report are left as they are.
+    fields: opponent (textField), location (select), score (picker)
+    buttons: Save
+draft: update Game Report: FU vs Sample School (10-14-2026)
+draft: update Season Record: FU 2026 Fall (1-1-0)
+file: write /Library/Data/bvr/teams/fixture-us.json
+prompt: Re-send the score texts?
+    message: This game was already submitted. Send the score texts again with the new details?
+    buttons: Yes, No
+text message: to 555-0100 (sent)
+    body: Fixture US recorded a loss at home against Sample School, with a score of 12 - 15 on 10-14-2026.
+prompt: Open the score forms?
+    message: Open each score form, filled in with the new details, to correct the submission? Nothing is sent until you submit the form yourself.
+    buttons: Yes, No
+url: https://docs.google.com/forms/d/e/SIM-SCORE-FORM/viewform?usp=pp_url&entry.1006=12%20-%2015
+prompt: Google Form Submitted
+    message: Has the Google Form been submitted?
+    buttons: Yes, No
+message(success): Score 15 - 11 → 12 - 15, now a Loss.
+script end: Edit Game Score

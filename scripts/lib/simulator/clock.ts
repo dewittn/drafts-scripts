@@ -35,6 +35,10 @@ export class Clock {
     return this.#now;
   }
 
+  forgetReads(): void {
+    this.#readsInARow = 0;
+  }
+
   finishWait(): number {
     const waitedMs = this.#waitedMs;
     this.#readsInARow = 0;

@@ -1,0 +1,38 @@
+run: Beyond The Book
+prompt: Beyond The Book
+    message: What is your working title (no markdown):
+    fields: workingTitle (textField)
+    buttons: Go
+draft: update Beyond The Book: The Chapter That Got Away
+workspace: Default (reset, no workspace given)
+editor: load Beyond The Book: The Chapter That Got Away
+editor: activate
+queue: Add Draft to Pipeline
+    draft: Beyond The Book: The Chapter That Got Away
+script end: Beyond The Book
+run: Add Draft to Pipeline
+workspace: Content Pipeline
+credential: NocoDB
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=(docID,eq,SIM-DRAFT-3)&limit=1
+http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?where=(DraftsID,eq,SIM-DRAFT-3)&limit=1
+prompt: Add to Pipeline
+    message: This document is not in the Content Pipeline. Add it now?
+    buttons: Yes, No
+prompt: Choose Status:
+    message: Please select a status for: Beyond The Book: The Chapter That Got Away
+    buttons: Developing, Drafting, Writing, Editing, Polishing, On Deck, Not Publishing
+draft: update Beyond The Book: The Chapter That Got Away
+http: POST https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records
+    body:
+      fields:
+        docID: SIM-DRAFT-3
+        docIDType: DraftsID
+        Destination: Beyond The Book
+        Title: The Chapter That Got Away
+        Slug: the-chapter-that-got-away
+        Status: Drafting
+draft: update Beyond The Book: The Chapter That Got Away
+file: write /Library/Data/cp/recentRecords.json
+draft: update Content Pipeline Log
+message(success): Document was added to the Content Pipeline.
+script end: Add Draft to Pipeline

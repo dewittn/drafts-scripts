@@ -1,0 +1,7 @@
+run: Clear Attendance
+workspace: BVR
+editor: load Attendance: FU 2026 Fall
+editor: set text of Attendance: FU 2026 Fall
+draft: update Attendance: FU 2026 Fall
+message(info): Every player has been unchecked.
+script end: Clear Attendance

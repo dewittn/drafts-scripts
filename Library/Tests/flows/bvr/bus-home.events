@@ -1,0 +1,7 @@
+run: Bus Home
+workspace: BVR
+editor: load Attendance: FU 2026 Fall
+editor: set text of Attendance: FU 2026 Fall
+draft: update Attendance: FU 2026 Fall
+message(info): Bus list: checked players are not riding the bus.
+script end: Bus Home

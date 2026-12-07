@@ -1,0 +1,9 @@
+run: Update Roster
+workspace: BVR
+prompt: Please Verify
+    message: Would you like to update the roster with this content?
+    fields: content (label)
+    buttons: Yes, No
+draft: update Attendance: FU 2026 Fall
+editor: load Attendance: FU 2026 Fall
+script end: Update Roster

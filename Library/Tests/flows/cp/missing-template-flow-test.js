@@ -6,11 +6,9 @@ const test = new TestAssertions("Content Pipeline documents made from a missing 
 const missingFile = "cp/no-such-template.md";
 const templates = loadRepoYAML("cp/templates.yaml");
 templates.beyondTheBook.templateSettings.templateFile = missingFile;
+templates.authorUpdate.templateSettings.templateFile = missingFile;
 
-const actions = {
-  Welcome: { file: "cp/welcome.js" },
-  "Beyond the Book": { file: "cp/beyond-the-book.js" },
-};
+const actions = { Welcome: { file: "cp/welcome.js" } };
 
 function runWithoutTemplates(action, answers) {
   const sim = cpSimulation({ actions, answers, files: { "/Library/Data/cp/templates.json": templates } });
@@ -53,10 +51,14 @@ const ownTemplate = runWithoutTemplates("Welcome", {
 });
 assertStoppedCleanly(ownTemplate, missingFile, "Create New Draft for Beyond the Book");
 
-test.section("the Beyond the Book action");
-const beyondTheBook = runWithoutTemplates("Beyond the Book", { "Beyond The Book": { button: "go", fields: { workingTitle: "A Chapter" } } });
-assertStoppedCleanly(beyondTheBook, missingFile, "Beyond the Book");
+test.section("the Beyond The Book action");
+const beyondTheBook = runWithoutTemplates("Beyond The Book", { "Beyond The Book": { button: "go", fields: { workingTitle: "A Chapter" } } });
+assertStoppedCleanly(beyondTheBook, missingFile, "Beyond The Book");
 
-test.assertDeepEqual([plain, ownTemplate, beyondTheBook].flatMap((sim) => sim.unverified), [], "the runs rely only on Drafts behavior verified in the app");
+test.section("the Author Update action");
+const authorUpdate = runWithoutTemplates("Author Update", { "Author Update": "October 2026" });
+assertStoppedCleanly(authorUpdate, missingFile, "Author Update");
+
+test.assertDeepEqual([plain, ownTemplate, beyondTheBook, authorUpdate].flatMap((sim) => sim.unverified), [], "the runs rely only on Drafts behavior verified in the app");
 
 test.summary();

@@ -1,0 +1,19 @@
+run: Game Day Tasks
+workspace: BVR
+prompt: Day of Game
+    message: When was the game played?
+    buttons: Today, Another Day
+calendar: Fixture US: events from 2026-10-14 to 2026-10-15
+prompt: Name of Opponent
+    message: Please enter who you played
+    fields: opponent (textField)
+    buttons: Ok
+prompt: Location of Game
+    message: Where did you play?
+    buttons: Home, Away
+queue: Things Parser
+    draft: Game Day - FU vs Sample School: @area(Fixture Coaching) @when(10-14-2026)
+script end: Game Day Tasks
+run: Things Parser
+leave Drafts: Things (Things Parser)
+return to Drafts

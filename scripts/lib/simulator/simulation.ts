@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAction } from "./action-registry";
 import { callbackSeconds, Clock, installClock, logWaits } from "./clock";
+import { installDateJS } from "./datejs";
 import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsavedChanges, sameDraft, sameExceptContent, stateKey, titleOf } from "./draft-store";
 import { defaultWorkspace, draftsGlobals, type DraftsState, type Platform, platforms, type QueuedAction } from "./drafts-globals";
 import { type EventListener, EventLog, Failures } from "./event-log";
@@ -188,6 +189,8 @@ export class Simulation {
     const runDraft = new globals.Draft(target) as unknown as DraftObject;
     Object.assign(context, globals, { draft: runDraft });
     installClock(context, this.state.clock);
+    installDateJS(context);
+    this.state.clock.forgetReads();
 
     try {
       runFile(file);

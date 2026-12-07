@@ -22,6 +22,7 @@ function bvrSimFiles(): Record<string, unknown> {
     "/Library/Data/bvr/levels/us.json": loadRepoYAML("bvr/levels/us.yaml"),
     "/Library/Data/bvr/sports.json": loadRepoYAML("bvr/sports.yaml"),
     "/Library/Templates/bvr/fixture-us-practice-plan.md": bvrSimFixture("practice-plan-template.md"),
+    "/Library/Templates/bvr/fixture-us-game-day-project.mustache": bvrSimFixture("game-day-project.mustache"),
     "/Library/Templates/bvr/team-email.mustache": bvrSimTemplate("team-email.mustache"),
     "/Library/Templates/bvr/game-report.md": bvrSimTemplate("game-report.md"),
     "/Library/Templates/bvr/game-record-row.md": bvrSimTemplate("game-record-row.md"),
@@ -56,7 +57,7 @@ type BVRSimulationExtras = {
   withoutFiles?: string[];
   drafts?: SimDraftSeed[];
   replies?: SimReplies;
-  actions?: Record<string, { file: string }>;
+  actions?: Record<string, { file: string } | { callbackApp: string }>;
 };
 
 function bvrSimulation(answers: Record<string, any> = {}, { now = bvrSimNow, files = {}, withoutFiles = [], drafts = [], replies, actions }: BVRSimulationExtras = {}): DraftsSimulator {

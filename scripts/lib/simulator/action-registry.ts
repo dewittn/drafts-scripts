@@ -5,6 +5,11 @@ export type ActionRegistry = Record<string, RegisteredAction>;
 
 export const actionRegistry: ActionRegistry = {
   "Record Attendance": { file: "bvr/record-attendance.js" },
+  "Bus Home": { file: "bvr/bus-ride-home.js" },
+  "Clear Attendance": { file: "bvr/clear-attendance.js" },
+  "Update Roster": { file: "bvr/update-roster.js" },
+  "Game Day Tasks": { file: "bvr/create-game-day-tasks.js" },
+  "Edit Game Score": { file: "bvr/edit-game.js" },
   "Create Practice Plan": { file: "bvr/practice-plan-create.js" },
   "Load Practice Plan": { file: "bvr/practice-plan-load.js" },
   "Delete Practice Plan": { file: "bvr/practice-plan-delete.js" },
@@ -23,6 +28,8 @@ export const actionRegistry: ActionRegistry = {
   "Add Sheet to Pipeline": { file: "cp/add-sheet-to-pipeline.js" },
   updateStatusWithUlyssesID: { file: "cp/update-status-with-ulysses-id-v2.js" },
   syncStatusWithUlyssesID: { file: "cp/sync-status-with-ulysses-id.js" },
+  "Author Update": { file: "nr/author-update.js" },
+  "Beyond The Book": { file: "cp/beyond-the-book.js" },
   "Send to Fastmail": { file: "nr/send-to-fastmail.js" },
   "Send to Gmail": { file: "nr/send-to-gmail.js" },
   "Morning Pages": { file: "nr/morning-pages.js" },
