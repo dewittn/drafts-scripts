@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
 
-const dateJSDir = dirname(require.resolve("datejs/package.json"));
+const dateJSDir = dirname(require.resolve("datejs-coolite/package.json"));
+const draftsBuild = ["build/date.js", "build/extras.js"];
 
 export function dateJSModuleFiles(): string[] {
-  const index = readFileSync(join(dateJSDir, "index.js"), "utf8");
-  return [...index.matchAll(/require\("\.\/([\w/.-]+\.js)"\)/g)].map(([, file]) => join(dateJSDir, file));
+  return draftsBuild.map((file) => join(dateJSDir, file));
 }
 
 let compiled: vm.Script[] | undefined;

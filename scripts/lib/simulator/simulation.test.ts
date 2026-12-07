@@ -128,6 +128,26 @@ describe("queue", () => {
     expect(sim.events).toContain("queue: nothing (the action is undefined, so Drafts ignores the call)");
   });
 
+  test("template tags set on a draft carry over to an action queued on it, saved or not", () => {
+    const sim = simulate({
+      ...action("Tag", `
+        const unsaved = new Draft();
+        unsaved.setTemplateTag("probe_tag", "carried");
+        app.queueAction(Action.find("Read Tag"), unsaved);
+        const saved = new Draft();
+        saved.setTemplateTag("probe_tag", "carried");
+        saved.update();
+        app.queueAction(Action.find("Read Tag"), saved);
+      `),
+      ...action("Read Tag", `app.displayInfoMessage(draft.getTemplateTag("probe_tag") + " " + draft.processTemplate("[[probe_tag]]"));`),
+    });
+    sim.run("Tag");
+    expect(sim.events.filter((event) => event.startsWith("message"))).toEqual([
+      "message(info): carried carried",
+      "message(info): carried carried",
+    ]);
+  });
+
   test("an action that keeps queueing itself is stopped", () => {
     const sim = simulate(action("Loop", `app.queueAction(Action.find("Loop"), draft);`), { maxRuns: 3 });
     expect(() => sim.run("Loop")).toThrow("More than 3 actions ran");

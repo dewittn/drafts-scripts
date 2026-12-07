@@ -143,7 +143,7 @@ class LinkShortener {
 
   needsSync(days: number, now: Date = new Date()): boolean {
     if (this.#syncedAt == undefined) return true;
-    return now.getTime() - Date.parse(this.#syncedAt) > days * 24 * 60 * 60 * 1000;
+    return now.getTime() - new Date(this.#syncedAt).getTime() > days * 24 * 60 * 60 * 1000;
   }
 
   byShortLink(url: string): KuttLink | undefined {

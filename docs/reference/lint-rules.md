@@ -138,7 +138,7 @@ new CloudFS("/Library/Data").write("itj.json", showDict);
 
 ### `drafts/no-date-only-string`
 
-**Catches:** a date-only string (`YYYY-MM-DD`, nothing else) passed to `new Date(...)` or `Date.parse(...)`, as a string literal or a template literal with no `${}`.
+**Catches:** a date-only string (`YYYY-MM-DD`, nothing else) passed to `new Date(...)`, as a string literal or a template literal with no `${}`.
 
 **Why:** `new Date("2026-09-07")` parses as UTC midnight, which is the day before in US time zones. `BVRUtilities.parseDateYMD()` splits the text into a local date.
 
@@ -147,7 +147,26 @@ const start = new Date("2026-09-07");
 const start = BVRUtilities.parseDateYMD("2026-09-07");
 ```
 
+`Date.parse("2026-09-07")` is `drafts/no-date-parse`'s, which flags every `Date.parse`. Until 2026-12-07 this rule also flagged `Date.parse` with date-only text, on the belief that it too read the text as UTC. In Drafts it does not: Date.js's parser returns a `Date` at local midnight.
+
 **Limits:** Only literal text is seen. `new Date(row.startDate)` or `` new Date(`${year}-09-07`) `` can hold a date-only string and is not flagged.
+
+### `drafts/no-date-parse`
+
+**Catches:** `Date.parse`, called or not, with any argument.
+
+**Why:** Drafts loads Date.js, which replaces `Date.parse()` with its own parser (`drafts-runtime.md`, Date.js). It returns a `Date` or `null`, never a number. It returns `null` for a timestamp with milliseconds, the form `toISOString()` writes (`"2026-12-01T15:30:45.123Z"`). It reads a timestamp without milliseconds as local time, ignoring the `Z`, so `"2026-12-01T15:30:45Z"` came back five hours late on a Mac in US Eastern time. Arithmetic hides the `null`: `now.getTime() - null` is the whole timestamp. An Eval Draft probe on the Mac showed all of this on 2026-12-07. Bun's own `Date.parse()` reads these timestamps correctly, so the unit tests passed until the test runner loaded Date.js too, the same day.
+
+The bug: `LinkShortener.needsSync()` in `shared/libraries/kutt.ts` read back the `syncedAt` it stores with `toISOString()` through `Date.parse()`. In Drafts that was `null`, so the link cache always counted as stale, and every Shorten Link, Find Short Link and Edit Short Link run first synced every link from Kutt. It now reads the time with `new Date()`.
+
+```javascript
+const age = now.getTime() - Date.parse(syncedAt);
+const age = now.getTime() - new Date(syncedAt).getTime();
+```
+
+The first line is flagged; the second is the fix. A date-only string is read with `BVRUtilities.parseDateYMD()`, as for `drafts/no-date-only-string`.
+
+**Limits:** Only `Date.parse` on the global `Date` is seen. Aliasing `Date` gets past it. Date.js's other parsers, `Date.parseExact()` and `Date._parse()`, are not flagged; nothing calls them.
 
 ### `drafts/no-alert`
 

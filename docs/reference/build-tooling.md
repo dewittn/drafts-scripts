@@ -163,6 +163,7 @@ A file that moves from `.js` to `.ts` to gain types must not change what Drafts 
 - Each test file runs in its own fresh context, so globals cannot leak between tests.
 - The only Drafts stub is a read-only `FileManager` over the local `Library/`. Writes are refused, so a test that needs them reports "needs Drafts" instead of passing. Any other Drafts global used without a stub also gives "needs Drafts", not a failure.
 - `loadRepoYAML(path)` parses a committed `Library/Data` YAML file as yaml2json would. It refuses a `.yaml` that has a `.yaml.tpl` beside it, because that file holds secrets.
+- Each context loads Date.js as a simulated run does, so a unit test sees Drafts' `Date`, its `Date.parse()` included. The clock is the real one.
 - Require paths resolve relative to `Library/Scripts/`, read from `src/` (see build above), falling back to the requiring file's folder for older tests. `typecheck.ts` resolves the same way.
 - Contexts and `require` come from `scripts/lib/simulator/script-loader.ts`, which the Drafts simulator uses too, so both load scripts the same way.
 - Every test also gets `DraftsSimulator` and `assertRecordedFlow` (below). Their types are in `types/test-runner.d.ts`.
@@ -186,10 +187,10 @@ It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run insi
 | `draft-store.ts`, `editor.ts` | Drafts in memory, the per-run `Draft` class, `editor` |
 | `prompt.ts` | `Prompt`, and `AnswerScript`, which takes each answer from the scripted answers, then from a `terminal` if there is one |
 | `answer-check.ts`, `answer-help.ts` | Checking an answer against its prompt (shared by scripted and terminal answers), date text in answers, and the description and suggested answers-file entry a missing answer prints |
-| `fixture-context.ts` | The context the test runner and `bun run drafts` load fixture builders and tests in: the read-only `FileManager` and `loadRepoYAML()` |
+| `fixture-context.ts` | The context the test runner and `bun run drafts` load fixture builders and tests in: the read-only `FileManager`, `loadRepoYAML()` and Date.js, so unit tests see Drafts' `Date` |
 | `file-store.ts` | An in-memory `FileManager` |
 | `clock.ts` | The simulated clock, the `Date` each run sees, recognising a busy-wait and logging it as `sleep`, and `adjustDate()` |
-| `datejs.ts` | Loads the Date.js library (the `datejs` package) into each run, as Drafts does |
+| `datejs.ts` | Loads the Date.js build Drafts bundles (`build/date.js` and `build/extras.js` from the `datejs-coolite` package) into each run and into the test runner's context, as Drafts does. `datejs-in-drafts-2026-12-07.json` beside it holds the Date.js members a probe found in Drafts, which `datejs.test.ts` compares with the simulator's |
 | `event-log.ts` | The event log, and `strict()`, which turns a missing member into an error |
 | `transcript.ts` | The event lines with their details indented under them, the form flow recordings take |
 | `recorded-flow.ts` | `assertRecordedFlow`: compares a run with its recording, or writes it under `--record` |
@@ -281,7 +282,8 @@ Two deliberate changes to `DraftsUI` failed flows in more than one module on 202
 | Prompt `fieldValues` start from each field's initial value | None | No, assumed |
 | `editor.setText()` saves to the draft loaded in the editor | None | No, assumed |
 | `new Date()` and `Date.now()` read the simulated clock, which moves only on callbacks and waits. Date-only strings still parse as UTC | Dates and calendars: date-only strings | Parsing yes; the clock is the simulator's own |
-| Each run loads Date.js: the `datejs` package, version 1.0.0-rc3 from npm, after the clock, so its methods read the simulated clock. `format("%B Y")` gives "December 2026" and `format("MMMM yyyy")` gives "DecDecDecDec 26262626" | Drafts API return values: Date.js | `format()` with those two patterns yes, 2026-12-06. That Drafts bundles this version, and the rest of the library (`Date.parse()` returning a `Date`, the other `format()` letters), is assumed |
+| Each run loads Date.js as Drafts bundles it: the Datejs 1.0 Alpha-1 build and its extras, from the `datejs-coolite` package (1.0.0 on npm, the same code as `build/` in github.com/datejs/Datejs), after the clock, so its methods read the simulated clock. It has the same `Date` and `Date.prototype` members as Drafts' and none of the later fork's (`getDayName()`, `Date.i18n`, `TimeSpan`). `format("%B Y")` gives "December 2026" and `format("MMMM yyyy")` gives "DecDecDecDec 26262626". `Date.parse()` is Date.js's: null for a timestamp with milliseconds, local time for one without | Drafts API return values: Date.js; Dates and calendars: `Date.parse()` | Yes, on the Mac, 2026-12-07: every member name, those `format()` results, and `Date.parse()` on timestamps, a date-only string, words and empty text. The rest of the library is the same code, not checked call by call |
+| `app.queueAction()` hands the queued action a copy of the draft, template tags set with `setTemplateTag()` included, whether or not it was saved | Drafts API return values: template tags and queued actions | Yes, on the Mac, 2026-12-07, for tags set before the draft was saved |
 | A script that reads the clock more than `readsBeforeWaiting` (1000) times with no event in between is busy-waiting, as `DraftsRuntime.sleep()` does: each further read moves the clock on 1 ms, so the wait ends after the time it asked for. The next event is preceded by `sleep: <seconds>s`. A read right after a wait with no event in between still counts toward it | None | Not Drafts behavior: Drafts has no sleep, so the code busy-waits and the simulator has to see it |
 | `Workspace.find()` finds only the workspaces in `workspaces`. `applyWorkspace(undefined)` resets the window to "Default", so `DraftsRuntime.loadWorkspace("default")` always resets | Workspaces: `applyWorkspace(undefined)` | Yes |
 | `app.currentWorkspace` still works and writes a deprecation warning to the action log | Workspaces: `app.currentWorkspace` | Yes. The warning's wording is the simulator's |

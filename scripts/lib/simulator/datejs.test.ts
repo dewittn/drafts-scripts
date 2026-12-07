@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { dateJSModuleFiles } from "./datejs";
 import { scratchActions } from "./test-kit";
 
 const { action, simulate, cleanUp } = scratchActions();
 afterAll(cleanUp);
+
+const inDrafts = JSON.parse(readFileSync(join(import.meta.dir, "datejs-in-drafts-2026-12-07.json"), "utf8"));
 
 const shown = (source: string, options = {}) => {
   const sim = simulate(action("Dates", `app.displayInfoMessage(String(${source}));`), options);
@@ -13,17 +15,41 @@ const shown = (source: string, options = {}) => {
   return sim.events[1].replace("message(info): ", "");
 };
 
+const engineStatics = `["length", "name", "prototype", "now", "parse", "UTC"]`;
+const engineMethod = `/^(get|set|to(Date|ISO|JSON|Locale|Time|UTC|GMT|Temporal)|valueOf|constructor|toString$)/`;
+
 describe("Date.js", () => {
-  test("every module the datejs package loads is found, in the package's order", () => {
+  test("loads the Datejs 1.0 Alpha-1 build and its extras, in that order", () => {
     const files = dateJSModuleFiles();
-    expect(files.map((file) => basename(file)).slice(0, 3)).toEqual(["i18n.js", "core.js", "core-prototypes.js"]);
-    expect(files.map((file) => basename(file))).toContain("extras.js");
+    expect(files.map((file) => basename(file))).toEqual(["date.js", "extras.js"]);
     expect(files.every((file) => existsSync(file))).toBe(true);
+  });
+
+  test("adds the same Date statics as Drafts, no more and no fewer", () => {
+    const names = shown(`Object.getOwnPropertyNames(Date).filter((n) => !${engineStatics}.includes(n)).sort()`);
+    expect(names.split(",")).toEqual(inDrafts.staticNames);
+  });
+
+  test("adds the same Date.prototype methods as Drafts, no more and no fewer", () => {
+    const names = shown(`Object.getOwnPropertyNames(Date.prototype).filter((n) => !${engineMethod}.test(n)).sort()`);
+    expect(names.split(",")).toEqual(inDrafts.prototypeNames);
   });
 
   test("format() gives what Drafts gave on 2026-12-06, Unicode patterns included", () => {
     expect(shown(`new Date(2026, 11, 6).format("%B Y")`)).toBe("December 2026");
     expect(shown(`new Date(2026, 11, 6).format("MMMM yyyy")`)).toBe("DecDecDecDec 26262626");
+  });
+
+  test("Date.parse() gives what Drafts gave on 2026-12-07", () => {
+    expect(shown(`Date.parse("2026-12-01T15:30:45.123Z")`)).toBe("null");
+    expect(shown(`Date.parse("2026-12-01T15:30:45Z").toString("yyyy-MM-dd HH:mm:ss")`)).toBe("2026-12-01 15:30:45");
+    expect(shown(`Date.parse("2026-10-14") instanceof Date`)).toBe("true");
+    expect(shown(`Date.parse("not a date")`)).toBe("null");
+    expect(shown(`Date.parse("")`)).toBe("null");
+  });
+
+  test("new Date() still reads a timestamp correctly", () => {
+    expect(shown(`new Date("2026-12-01T15:30:45.123Z").toISOString()`)).toBe("2026-12-01T15:30:45.123Z");
   });
 
   test("its methods read the simulated clock", () => {

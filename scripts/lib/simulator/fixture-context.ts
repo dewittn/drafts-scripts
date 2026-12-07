@@ -3,6 +3,7 @@ import { join } from "node:path";
 import vm from "node:vm";
 import yaml from "js-yaml";
 import { repoRoot } from "../drafts-paths";
+import { installDateJS } from "./datejs";
 import { createScriptContext, type ScriptContext } from "./script-loader";
 
 const dataDir = join(repoRoot, "Library", "Data");
@@ -47,5 +48,6 @@ function createYAMLLoader(context: vm.Context) {
 export function createFixtureContext(globals: Record<string, unknown>): ScriptContext {
   const scriptContext = createScriptContext({ FileManager: createFileManagerStub(), ...globals });
   scriptContext.context.loadRepoYAML = createYAMLLoader(scriptContext.context);
+  installDateJS(scriptContext.context);
   return scriptContext;
 }

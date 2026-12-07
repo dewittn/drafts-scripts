@@ -65,11 +65,18 @@ export const restrictions: Record<string, Restriction> = {
     selectors: [
       `NewExpression[callee.name='Date'] > Literal.arguments[value=${dateOnly}]`,
       `NewExpression[callee.name='Date'] > TemplateLiteral.arguments[expressions.length=0] > TemplateElement[value.cooked=${dateOnly}]`,
-      `CallExpression[callee.object.name='Date'][callee.property.name='parse'] > Literal.arguments[value=${dateOnly}]`,
     ],
     message:
       'Date-only text such as "2026-09-07" parses as UTC midnight, the day before in US time zones. ' +
       "Parse it as a local date with BVRUtilities.parseDateYMD()",
+  },
+  "no-date-parse": {
+    selectors: ["MemberExpression[object.name='Date'][property.name='parse']"],
+    message:
+      "Date.parse() in Drafts is Date.js's parser, not the built-in one: it returns a Date or null, never a number. " +
+      'It returns null for a timestamp with milliseconds, the form toISOString() writes ("2026-12-01T15:30:45.123Z"), ' +
+      "and reads one without milliseconds as local time, ignoring the Z. Read a timestamp with new Date(text), " +
+      "and a date-only string with BVRUtilities.parseDateYMD()",
   },
   "no-alert": {
     selectors: ["CallExpression[callee.name='alert']"],

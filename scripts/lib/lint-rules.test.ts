@@ -153,12 +153,26 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
     allowedIn: "src/Scripts/modules/cp/filesystems/CloudFS.js",
   },
   "no-date-only-string": {
-    invalid: ['new Date("2026-09-07");', "new Date(`2026-09-07`);", 'Date.parse("2026-09-07");'],
+    invalid: ['new Date("2026-09-07");', "new Date(`2026-09-07`);"],
     valid: [
       'new Date("2026-09-07T10:00:00");',
       "new Date(2026, 8, 7);",
       'BVRUtilities.parseDateYMD("2026-09-07");',
       "new Date(`${year}-09-07`);",
+    ],
+  },
+  "no-date-parse": {
+    invalid: [
+      "const syncedAt = Date.parse(cache.syncedAt);",
+      'Date.parse("2026-12-01T15:30:45.123Z");',
+      'Date.parse("2026-09-07");',
+      "const read = Date.parse;",
+    ],
+    valid: [
+      "const syncedAt = new Date(cache.syncedAt);",
+      'BVRUtilities.parseDateYMD("2026-09-07");',
+      "JSON.parse(text);",
+      "Date.now();",
     ],
   },
   "no-alert": {

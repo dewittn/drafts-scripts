@@ -317,8 +317,12 @@ test.section("needsSync");
 const now = new Date("2026-11-15T12:00:00Z");
 test.assertTruthy(new LinkShortener(makeKutt(), makeFiles()).needsSync(7, now), "with no links.json");
 test.assertTruthy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], null))).needsSync(7, now), "with no sync recorded");
-test.assertFalsy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "2026-11-09T12:00:00Z"))).needsSync(7, now), "not after six days");
-test.assertTruthy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "2026-11-08T11:00:00Z"))).needsSync(7, now), "after more than seven days");
+test.assertFalsy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "2026-11-09T12:00:00.000Z"))).needsSync(7, now), "not after six days");
+test.assertTruthy(new LinkShortener(makeKutt(), makeFiles(savedFile([], [], "2026-11-08T11:00:00.000Z"))).needsSync(7, now), "after more than seven days");
+
+files = makeFiles();
+new LinkShortener(makeKutt(server), files).sync(now);
+test.assertFalsy(new LinkShortener(makeKutt(), files).needsSync(7, now), "not right after a sync, reading the time sync wrote");
 
 test.section("Shorten Link prompt");
 
