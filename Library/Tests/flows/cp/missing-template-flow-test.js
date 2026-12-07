@@ -31,7 +31,7 @@ function assertStoppedCleanly(sim, file, label) {
   test.assertDeepEqual(entriesOf(sim, "queue").map((entry) => entry.text), ["Open Error Draft"], "and queues nothing but the error draft's opener");
   test.assertDeepEqual(
     entriesOf(sim, "editor").map((entry) => entry.text),
-    [`load Error in ${action}`, "activate"],
+    [`load Error: ${action}`, "activate"],
     "and opens nothing but the error draft, after the run",
   );
 }

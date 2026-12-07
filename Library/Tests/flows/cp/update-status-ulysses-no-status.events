@@ -11,12 +11,12 @@ http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/reco
 draft: update Content Pipeline Log
 clipboard: "Sample Sheet Title" has no status in NocoDB. Add it there, then try again. | - errorMessage: "\"Sample Sheet Title\" has no status in NocoDB. Add it there, then try again." | - class: "NocoDBClass" | - function: "#pipelineRecord()" | - fields: {"Title":"Sample Sheet Title","Destination":"inbox","UlyssesID":"SIM-SHEET","Slug":"sample-sheet-title","docID":"SIM-SHEET","docIDType":"UlyssesID"}
 message(error): "Sample Sheet Title" has no status in NocoDB. Add it there, then try again.
-draft: update Error in updateStatusWithUlyssesID
+draft: update Error: updateStatusWithUlyssesID
 queue: Open Error Draft
-    draft: Error in updateStatusWithUlyssesID
+    draft: Error: updateStatusWithUlyssesID
 context: cancel
 script end: updateStatusWithUlyssesID
 run: Open Error Draft
-editor: load Error in updateStatusWithUlyssesID
+editor: load Error: updateStatusWithUlyssesID
 editor: activate
 script end: Open Error Draft

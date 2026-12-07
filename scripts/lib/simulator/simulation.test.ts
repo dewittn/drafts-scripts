@@ -609,12 +609,6 @@ describe("what an error draft needs", () => {
     expect(sim.run("Named")).toContain("message(info): Named at 2026-10-14 15:00");
   });
 
-  test("a draft's permalink opens it by its uuid", () => {
-    const sim = simulate(action("Link", `app.displayInfoMessage(draft.permalink);`));
-    const uuid = sim.addDraft({ content: "linked" });
-    expect(sim.run("Link", uuid)).toContain(`message(info): drafts://open?uuid=${uuid}`);
-  });
-
   test("an action set to null is taken out of the registry", () => {
     const sim = simulate({ ...action("Find", `app.displayInfoMessage(String(Action.find("Record Attendance")));`), "Record Attendance": null });
     expect(sim.run("Find")).toContain("message(info): undefined");

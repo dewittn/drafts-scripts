@@ -380,17 +380,17 @@ test.assertLines(
     "workspace: BVR",
     "clipboard: gameReportDraft could not be found | - draftID: undefined",
     "message(error): gameReportDraft could not be found",
-    "draft: update Error in Submit Game Report",
+    "draft: update Error: Submit Game Report",
     "queue: Open Error Draft",
     "script end: Submit Game Report",
     "run: Open Error Draft",
-    "editor: load Error in Submit Game Report",
+    "editor: load Error: Submit Game Report",
     "editor: activate",
     "script end: Open Error Draft",
   ],
   "says the report could not be found, before any prompt, and copies the error",
 );
-assertNothingSentOrSaved(notReportSim, notReportSim.events, "not a report", false, ["draft: update Error in Submit Game Report"]);
+assertNothingSentOrSaved(notReportSim, notReportSim.events, "not a report", false, ["draft: update Error: Submit Game Report"]);
 
 test.section("a message set up wrong");
 
@@ -404,17 +404,17 @@ test.assertLines(
     "workspace: BVR",
     "clipboard: Fixture US's game report message 2 is an email with no subjectLine. Fix it in teams.yaml or the team's level file.",
     "message(error): Fixture US's game report message 2 is an email with no subjectLine. Fix it in teams.yaml or the team's level file.",
-    "draft: update Error in Submit Game Report",
+    "draft: update Error: Submit Game Report",
     "queue: Open Error Draft",
     "script end: Submit Game Report",
     "run: Open Error Draft",
-    "editor: load Error in Submit Game Report",
+    "editor: load Error: Submit Game Report",
     "editor: activate",
     "script end: Open Error Draft",
   ],
   "names the message to fix",
 );
-assertNothingSentOrSaved(setupSim, setupRun, "a message set up wrong", false, ["draft: update Error in Submit Game Report"]);
+assertNothingSentOrSaved(setupSim, setupRun, "a message set up wrong", false, ["draft: update Error: Submit Game Report"]);
 
 const setupLaterSim = submitSimulation({ "Google Form Submitted": "yes" }, { messages: [textMessage, noSubject], game: { submittedSteps: stepsDone(true, false, true) } });
 assertRun(setupLaterSim, submitRun(setupLaterSim), {

@@ -209,11 +209,11 @@ for (const [label, rosterID, error] of [
   test.assertIncludes(run.events, error, `${label}: stops with an error that says what to do`);
   test.assertDeepEqual(
     run.events.filter((event) => /^(editor|draft|queue|prompt):/.test(event)),
-    ["draft: update Error in Record Attendance", "queue: Open Error Draft", "editor: load Error in Record Attendance", "editor: activate"],
+    ["draft: update Error: Record Attendance", "queue: Open Error Draft", "editor: load Error: Record Attendance", "editor: activate"],
     `${label}: before loading, pinning, asking or queueing anything, only the error draft is made, then opened after the run`,
   );
   test.assertEqual(run.findDraft("SIM-ATTENDANCE-FU").content, bvrSimFixture("attendance.md"), `${label}: and the old roster is left alone`);
-  test.assertEqual(run.editor.title, "Error in Record Attendance", `${label}: the error draft is what is open`);
+  test.assertEqual(run.editor.title, "Error: Record Attendance", `${label}: the error draft is what is open`);
 }
 
 test.section("the error draft");
@@ -230,7 +230,7 @@ test.assertLines(
     "Fixture US has no roster draft. Run Start New Season first.",
     "",
     `- ${errorWording.labels.when}: 2026-10-14 15:00`,
-    `- ${errorWording.labels.ranOn}: [Attendance: FU 2026 Fall](drafts://open?uuid=SIM-ATTENDANCE-FU)`,
+    `- ${errorWording.labels.ranOn}: [[Attendance: FU 2026 Fall]]`,
     '- team: "fixture-us"',
     "- rosterDraftID: undefined",
   ],
@@ -238,7 +238,7 @@ test.assertLines(
 );
 test.assertDeepEqual(
   noRosterRun.events.slice(noRosterRun.events.indexOf("script end: Record Attendance")),
-  ["script end: Record Attendance", "run: Open Error Draft", "editor: load Error in Record Attendance", "editor: activate", "script end: Open Error Draft"],
+  ["script end: Record Attendance", "run: Open Error Draft", "editor: load Error: Record Attendance", "editor: activate", "script end: Open Error Draft"],
   "it opens only after Record Attendance has ended, through Open Error Draft",
 );
 test.assertDeepEqual(noRosterRun.unverified, [], "making and opening it relies only on Drafts behavior verified in the app");
@@ -270,7 +270,7 @@ test.assertDeepEqual(
   ["queue: Open Error Draft"],
   "whose opener is queued once",
 );
-test.assertEqual(noActions.editor.title, "Error in Record Attendance", "and is what is open when the run ends");
+test.assertEqual(noActions.editor.title, "Error: Record Attendance", "and is what is open when the run ends");
 test.assertDeepEqual(noActions.unverified, [], "the run relies only on Drafts behavior verified in the app");
 
 const noShortcut = bvrSimulation(answers, { actions: { "Shortcut: Attendance Taken": null } });

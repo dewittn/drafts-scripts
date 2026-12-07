@@ -76,7 +76,7 @@ type ErrorDraftSettings = {
   heading: string;
   unknownAction: string;
   timeFormat: string;
-  labels: { when: string; ranOn: string; untitled: string };
+  labels: { when: string; ranOn: string };
 };
 
 interface UIService<Sections = Record<string, unknown>> {

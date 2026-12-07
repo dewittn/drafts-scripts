@@ -25,10 +25,6 @@ class StoredDraft {
     return this.content.split("\n")[0].replace(/^#+\s*/, "");
   }
 
-  get permalink() {
-    return `drafts://open?uuid=${this.uuid}`;
-  }
-
   addTag(tag) {
     this.tags.push(tag);
   }
@@ -70,7 +66,7 @@ setDraftsGlobals({
 });
 require("shared/libraries/DraftsUI.js");
 
-const settings = { tag: "errors", heading: "Failed:", unknownAction: "a script", timeFormat: "%H:%M", labels: { when: "At", ranOn: "From", untitled: "no title" } };
+const settings = { tag: "errors", heading: "Failed:", unknownAction: "a script", timeFormat: "%H:%M", labels: { when: "At", ranOn: "From" } };
 const errorDrafts = () => [...saved.values()].filter((stored) => stored.tags.includes(settings.tag));
 
 test.section("when the error draft cannot be made");
@@ -96,10 +92,10 @@ test.assertLines(
     "No Drafts action named \"Shortcut: Attendance Taken\", so the shortcut did not run.",
     "",
     "- At: %H:%M(true)",
-    "- From: [Attendance: FU 2026 Fall](drafts://open?uuid=ROSTER)",
+    "- From: [[Attendance: FU 2026 Fall]]",
     '- draftID: "ROSTER"',
   ],
-  "the draft is tagged and names the action, and holds the whole message, the time, a link back to the draft the action ran on, and the details",
+  "the draft is tagged and names the action, and holds the whole message, the time, a wiki-link back to the draft the action ran on, by its title, and the details",
 );
 test.assertDeepEqual(
   steps,
@@ -130,6 +126,6 @@ const untitled = new StoredDraft("UNTITLED");
 saved.set(untitled.uuid, untitled);
 setDraftsGlobals({ draft: untitled });
 ui.displayAppMessage("error", "Nothing to send.");
-test.assertIncludes(errorDraft.content.split("\n"), "- From: [no title](drafts://open?uuid=UNTITLED)", "links back under the untitled label");
+test.assertIncludes(errorDraft.content.split("\n"), "- From: [[u:UNTITLED]]", "wiki-links back to it by its uuid");
 
 test.summary();

@@ -50,7 +50,7 @@ class ErrorDraft {
 
   static #ranOn(settings: ErrorDraftSettings): string[] {
     if (typeof draft == "undefined" || Draft.find(draft.uuid) == undefined) return [];
-    const title = draft.displayTitle || settings.labels.untitled;
-    return [`- ${settings.labels.ranOn}: [${title}](${draft.permalink})`];
+    const target = draft.displayTitle || `u:${draft.uuid}`;
+    return [`- ${settings.labels.ranOn}: [[${target}]]`];
   }
 }

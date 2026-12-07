@@ -174,7 +174,7 @@ test.assertDeepEqual(sends(noCellRun), [], "a head coach with no cell sends noth
 test.assert(noCellRun.some((event) => event.startsWith("message(error): The head coach (HC) has no cell")), "the error says why");
 test.assertDeepEqual(lastSummary(noCellSim), [summary.newGame, summary.stopped, summary.next], "and the summary says the run stopped, without repeating it");
 test.assertEqual(noCellSim.findDraft(testGame(noCellSim)?.draftID)?.isTrashed, true, "after the stop: the report ends in the trash");
-test.assertEqual(noCellSim.editor.title, "Error in Submit Game Report Test", "and the error draft, opened after the run, is what is left in the editor");
+test.assertEqual(noCellSim.editor.title, "Error: Submit Game Report Test", "and the error draft, opened after the run, is what is left in the editor");
 
 test.section("a run from any other draft starts over");
 

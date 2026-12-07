@@ -63,7 +63,7 @@ goneRoster.run("Clear Attendance", rosterUUID);
 test.assertIncludes(goneRoster.events, "message(error): Fixture US's roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season.", "stops with an error that says what to do");
 test.assertDeepEqual(
   goneRoster.events.filter((event) => /^(editor|draft):/.test(event)),
-  ["draft: update Error in Clear Attendance", "editor: load Error in Clear Attendance", "editor: activate"],
+  ["draft: update Error: Clear Attendance", "editor: load Error: Clear Attendance", "editor: activate"],
   "and loads and saves nothing but the error draft",
 );
 test.assertEqual(goneRoster.findDraft(rosterUUID).content, roster, "the old roster is left alone");

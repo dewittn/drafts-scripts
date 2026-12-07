@@ -121,6 +121,6 @@ test.assert(
   "says the team has no team file",
 );
 test.assertEqual(noFileSim.events.filter((event) => event.startsWith("prompt:")).length, 0, "before any prompt");
-assertNothingDeleted(noFileSim, "no team file", ["draft: update Error in Delete Practice Plan"]);
+assertNothingDeleted(noFileSim, "no team file", ["draft: update Error: Delete Practice Plan"]);
 
 test.summary();

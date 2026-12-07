@@ -90,18 +90,18 @@ test.assertLines(
     "prompt: Prepare for a trip.",
     `clipboard: ${missingTemplate} | - class: "Template" | - templateFile: "/Library/Templates/nr/items-to-pack.md"`,
     `message(error): ${missingTemplate}`,
-    "draft: update Error in Items to Pack",
+    "draft: update Error: Items to Pack",
     "queue: Open Error Draft",
     `context: cancel: ${missingTemplate}`,
     "script end: Items to Pack",
     "run: Open Error Draft",
-    "editor: load Error in Items to Pack",
+    "editor: load Error: Items to Pack",
     "editor: activate",
     "script end: Open Error Draft",
   ],
   "shows an error naming the file and stops",
 );
-test.assertDeepEqual(savedDrafts(noTemplate), ["update Error in Items to Pack"], "saves no draft but the error draft");
+test.assertDeepEqual(savedDrafts(noTemplate), ["update Error: Items to Pack"], "saves no draft but the error draft");
 test.assertDeepEqual(queuedDrafts(noTemplate).map(([action]) => action), ["Open Error Draft"], "and queues nothing but the error draft's opener");
 
 test.assertDeepEqual([created, modified, cancelled, noTemplate].flatMap((sim) => sim.unverified), [], "the runs rely only on Drafts behavior verified in the app");

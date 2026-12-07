@@ -136,7 +136,7 @@ test.assert(
 );
 test.assertDeepEqual(
   noTemplateSim.events.filter((event) => /^(file: write|draft: (create|update))/.test(event)),
-  ["draft: update Error in Record Game Score"],
+  ["draft: update Error: Record Game Score"],
   "and writes nothing but the error draft: no report draft, no team file, no season record",
 );
 test.assertEqual(

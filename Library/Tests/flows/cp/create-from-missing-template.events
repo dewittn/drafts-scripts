@@ -18,13 +18,13 @@ prompt: Working title?
     buttons: Developing, Drafting
 clipboard: The template file "cp/default.md" is missing. Nothing was made or changed. | - class: "Template" | - templateFile: "/Library/Templates/cp/default.md"
 message(error): The template file "cp/default.md" is missing. Nothing was made or changed.
-draft: update Error in Welcome
+draft: update Error: Welcome
 queue: Open Error Draft
-    draft: Error in Welcome
+    draft: Error: Welcome
 context: cancel: The template file "cp/default.md" is missing. Nothing was made or changed.
 context: cancel
 script end: Welcome
 run: Open Error Draft
-editor: load Error in Welcome
+editor: load Error: Welcome
 editor: activate
 script end: Open Error Draft
