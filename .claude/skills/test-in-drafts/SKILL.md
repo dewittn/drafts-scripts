@@ -31,7 +31,7 @@ So write the smallest script that asks the question, using made-up drafts, promp
 5. **Record what it taught.**
    - Add each finding to `docs/reference/drafts-runtime.md`, in the section it belongs to, ending "Verified <date> on the Mac with an Eval Draft probe".
    - If the simulator behaves differently, teach it (`scripts/lib/simulator/`) and re-record the flows it changes.
-   - If the finding is a pattern code can get wrong, consider a lint rule (the change workflow skill, section 6).
+   - If the finding is a pattern code can get wrong, consider a lint rule (the change workflow skill, "When the round fixed a bug, ask whether it can be a lint rule").
 6. **Clean up.** Trash the probe draft, and any drafts the probe made, with `drafts_trash`.
 
 Unit tests don't run this way any more. Their fixtures in `Library/Tests/fixtures/` are TypeScript, and sync copies `Library/Tests` without building it, so a probe can't `require` them. Run tests with `bun run test`, and write a probe's stand-ins inline.
