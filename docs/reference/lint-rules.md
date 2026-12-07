@@ -217,6 +217,23 @@ roster.update();
 
 **Limits:** The two assignments must be statements in the same block; the rule does not check that they are on the same object. `isTrashed = false` on its own is not flagged: it is the way to move a trashed draft to the inbox, and also moves one that was archived before it was trashed to the inbox, which only the runtime doc can warn about.
 
+### `drafts/wiki-link`
+
+**Catches:** a template literal with `[[` right before an expression, such as `` `[[${title}]]` ``, outside `shared/libraries/DraftsRuntime.ts` and `modules/nr/ShortLinks.ts`.
+
+**Why:** Drafts reads a `/` inside a wiki-link as a section marker, so a title with a slash has to be written as `\/`. Create Practice Plan began linking the season's attendance draft by its title on 2026-12-07, and a roster title such as `Attendance: MSGB 26/27 Winter` would have linked the wrong place. `DraftsRuntime.wikiLink(title)` escapes every slash, and the practice plan roster link, the coaching document's plan links and the error draft's link back all go through it.
+
+```javascript
+const link = `[[${roster.displayTitle}]]`;
+const link = DraftsRuntime.wikiLink(roster.displayTitle);
+```
+
+**Allowed in:** `shared/libraries/DraftsRuntime.ts`, which builds the link, and `modules/nr/ShortLinks.ts`, which fills its own `[[key]]` placeholders in messages, not wiki-links.
+
+**Baselined:** nothing.
+
+**Limits:** A link built with `+` (`"[[" + title + "]]"`) is not flagged. Fixed links typed out in full, such as `"[[BVR Coaching]]"`, and template tags in `.md` templates are not code and are not checked.
+
 ### `drafts/no-shadow-drafts-global`
 
 **Catches:** a top-level `const`, `let`, `var`, `function` or `class` named `draft`, `editor`, `app`, `context`, `device`, `action` or `console`, in `src/Scripts` or `src/Actions`.

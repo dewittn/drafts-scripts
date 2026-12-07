@@ -127,6 +127,11 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
     valid: ["DraftsRuntime.cancel();", 'DraftsRuntime.fail("Things did not add the to-dos");'],
     allowedIn: "src/Scripts/shared/libraries/DraftsRuntime.js",
   },
+  "wiki-link": {
+    invalid: ["const link = `[[${title}]]`;", "const line = `- Ran on: [[${draft.displayTitle}]]`;"],
+    valid: ["const link = DraftsRuntime.wikiLink(title);", "const coaching = \"[[BVR Coaching]]\";", "const tag = `[[week_id]]`;"],
+    allowedIn: "src/Scripts/modules/nr/ShortLinks.js",
+  },
   "no-structured-clone": {
     invalid: ["const copy = structuredClone(settings);", "globalThis.structuredClone(settings);"],
     valid: ["const copy = JSON.parse(JSON.stringify(settings));"],

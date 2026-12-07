@@ -80,7 +80,7 @@ class CoachingDocument {
   // **********************
 
   static link(title: string): string {
-    return `[[${title}]]`;
+    return DraftsRuntime.wikiLink(title);
   }
 
   static heading(teamName: string): string {

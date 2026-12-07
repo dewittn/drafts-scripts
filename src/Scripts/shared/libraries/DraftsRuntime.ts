@@ -6,6 +6,10 @@ class DraftsRuntime {
     return Draft.find(uuid);
   }
 
+  static wikiLink(title: string): string {
+    return `[[${title.replaceAll("/", "\\/")}]]`;
+  }
+
   static isOpenDraft(uuid: string | undefined): boolean {
     return typeof draft != "undefined" && uuid != undefined && draft.uuid == uuid;
   }

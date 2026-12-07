@@ -101,6 +101,13 @@ export const restrictions: Record<string, Restriction> = {
       "isArchived = true moves a trashed draft to the inbox, not the archive. To restore a trashed draft to the " +
       "archive, set isArchived = true alone, then update()",
   },
+  "wiki-link": {
+    selectors: ["TemplateLiteral > TemplateElement[tail=false][value.cooked=/\\[\\[$/]"],
+    message:
+      "A / in a wiki-link title is read by Drafts as a section marker, so [[Attendance: MSGB 26/27]] links " +
+      "the wrong draft. Build the link with DraftsRuntime.wikiLink(title), which escapes it as \\/",
+    allowedIn: ["src/Scripts/shared/libraries/DraftsRuntime.js", "src/Scripts/modules/nr/ShortLinks.js"],
+  },
   "no-shadow-drafts-global": {
     selectors: [
       `Program > VariableDeclaration > VariableDeclarator > Identifier.id[name=${draftsGlobal}]`,

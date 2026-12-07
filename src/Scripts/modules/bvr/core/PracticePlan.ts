@@ -185,7 +185,7 @@ class PracticePlan {
   #rosterLink(): string {
     const rosterID = this.team.attendanceDraftID;
     const roster = rosterID == undefined ? undefined : DraftsRuntime.findDraft(rosterID);
-    return roster == undefined ? "" : `[[${roster.displayTitle}]]`;
+    return roster == undefined ? "" : DraftsRuntime.wikiLink(roster.displayTitle);
   }
 
   #insertPracticePlanLink(title: string): void {
