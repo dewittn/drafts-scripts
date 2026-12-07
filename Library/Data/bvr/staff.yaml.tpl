@@ -35,3 +35,6 @@ people:
     name: "{{ op://BVR/WK/first name }} {{ op://BVR/WK/last name }}"
     email: op://BVR/WK/email
     cell: "{{ op://BVR/WK/cell }}"
+  NR:
+    email: "op://BVR/NR/Internet Details/email"
+    cell: "op://BVR/NR/Address/cell"
