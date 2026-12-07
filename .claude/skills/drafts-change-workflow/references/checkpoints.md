@@ -55,11 +55,11 @@ Whenever commits have settled, run `bun run checkpoint promote` without asking a
 
 ## When to hold main
 
-A hold stops one thing: a workflow the user depends on (attendance at school, a game report on the bus) failing to run when he needs it. It is not there to keep small bugs off main. Those are fixed as 🐛 commits when they show up. So hold main in two cases.
+A hold stops one thing: a mission-critical workflow (the list is in SKILL.md section 5; attendance at school and a game report on the bus are two) failing completely when the user is away from the computer and needs it. It is not there to keep small bugs off main. Those are fixed as 🐛 commits when they show up. So hold main in two cases.
 
 The first is a feature still in testing: the user is mid-test on a change to a production workflow and has to leave before finishing, so they fall back to main for the day (see "Working on main" in SKILL.md). Don't promote again until they say the feature works.
 
-The second is a committed round to a workflow the user runs often whose test left a Drafts fact open (SKILL.md section 5) that could stop the workflow from running. Rounds are committed as soon as their checks pass, so this is the one case where unproven code could reach main. Promote once a probe or his run has settled the fact. A round whose flows pass on verified behavior is not held, however much the workflow matters.
+The second is a committed round to a mission-critical workflow whose test left a Drafts fact open (SKILL.md section 5) that could stop the workflow from running. Rounds are committed as soon as their checks pass, so this is the one case where unproven code could reach main. Promote once a probe or his run has settled the fact. A round whose flows pass on verified behavior is not held, however much the workflow matters.
 
 Don't hold main for an action run rarely and not for months (Start New Season, end-of-season tasks): a hold that long would keep every other round off main, and a break that shows up next season is fixed then, with the CalVer tags as the fallback.
 

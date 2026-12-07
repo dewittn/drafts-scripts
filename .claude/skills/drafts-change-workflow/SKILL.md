@@ -135,9 +135,19 @@ If `bun run watch` is running, it already syncs every save. Mention it before sw
 
 ## 5. Test in Drafts
 
-Testing in Drafts and holding main (section 6) exist to stop one thing: the user reaches for a workflow he depends on, such as attendance at school, and the script does not run. They are not there to catch every bug. A small one, like a `_For:` line that is not written back, is fine to meet in use and fix as a 🐛 commit. So the simulator is the test, and the user's time in Drafts goes to what the repo cannot find out.
+Testing in Drafts and holding main (section 6) exist to stop one thing: the user is away from the computer, has to run a task such as taking attendance, and it fails completely with no clear explanation. That happened often when he wrote the code by hand, without the tests the repo has now. They are not there to catch every bug. A small one, like a `_For:` line that is not written back, is fine to meet in use and fix as a 🐛 commit. The aim is that when the tests pass here, the script can be expected to run in Drafts. So the simulator is the test, and the user's time in Drafts goes to what the repo cannot find out.
 
-<!-- 2026-12-06, user: "the point of testing and holding back main isn't to catch all bugs but to prevent something catastrophic from breaking, like i go to run the attendance workflow and the script completely breaks. A minor hiccup like a _for_ not being handle correctly is fine and can be submitted as a bug fix." -->
+Only some workflows are mission critical, meaning a failure blocks his work:
+
+- anything with a complex, multistep workflow
+- scripts that go through the Content Pipeline
+- BVR attendance
+- BVR game day
+- Morning Pages
+
+Everywhere else a broken script is annoying and blocks nothing. The CriticMarkup actions are the example: a convenience, and not the end of the world if one stops working. So only a mission-critical workflow can justify asking for his run to settle a fact, or holding main.
+
+<!-- 2026-12-06, user: "the point of testing and holding back main isn't to catch all bugs but to prevent something catastrophic from breaking ... A minor hiccup like a _for_ not being handle correctly is fine and can be submitted as a bug fix." 2026-12-07, user: "what I'm trying to prevent is being away from the computer and having to run a task like take attendance and have it completely fail without a clear explaination"; the list above is his, as is "if the tests pass here, we can expect the script to run without issue, and we may already be there." -->
 
 A round is simulator-tested when a flow runs the changed code and relies only on Drafts behavior `drafts-runtime.md` has verified. When no flow reaches the code, add the flow or a unit test (section 4). A missing test is not a reason to ask.
 
@@ -145,11 +155,11 @@ Ask for a run in Drafts only when you can name the fact about Drafts that is sti
 
 - **"It should behave as before."** The flows answer that.
 - **The action reaches a service or another app.** Sending a text, filling in a form and running a shortcut happen outside Drafts, and the script does not control them. It controls what it sends and what it does with each answer: sent, cancelled, failed, timed out. The recording shows the first, and a flow given that answer shows the second. What Drafts hands back for an answer is a fact, when the runtime doc lacks it.
-- **The workflow matters.** A report that texts parents is checked in its recording, which shows who gets what. High stakes with nothing unknown do not make a run worth more.
+- **What a message says.** The user is responsible for content. An action that goes out to parents has to run and send, and the wording is his: don't review it, and don't ask him to check it. Spelling is the one exception (section 3), because that help is useful to him.
 
-Settle the fact with a probe when you can, following the `test-in-drafts` skill: a probe with no prompts needs nobody. Ask the user when it takes his taps, and say which fact each step settles. Either way the run ends as a line in `drafts-runtime.md` and a simulator that knows the fact (`scripts/lib/simulator/`), with the flows it changes re-recorded. Then nobody asks again, and the simulator covers more each time. If it's a pattern in the code, add a lint rule too (section 6).
+Settle the fact with a probe when you can, following the `test-in-drafts` skill: a probe with no prompts needs nobody. When it takes the user's taps, ask him if the workflow is mission critical, and say which fact each step settles. For any other action, name the open fact in the report and leave it to use. Either way the run ends as a line in `drafts-runtime.md` and a simulator that knows the fact (`scripts/lib/simulator/`), with the flows it changes re-recorded. Then nobody asks again, and the simulator covers more each time. If it's a pattern in the code, add a lint rule too (section 6).
 
-<!-- 2026-12-06, user, on asks that name the unknown fact and end as a runtime-doc line: "That way the simulator gets better and covers more over time." Found when the four Submit Game Report checks he was asked to run, which also held main, turned out to be sections of its flow already. The service and stakes bullets are Claude's reading of his point that the text, the form and the shortcut "all happen outside of drafts". -->
+<!-- 2026-12-06, user, on asks that name the unknown fact and end as a runtime-doc line: "That way the simulator gets better and covers more over time." Found when the four Submit Game Report checks he was asked to run, which also held main, turned out to be sections of its flow already. The service bullet is Claude's reading of his point that the text, the form and the shortcut "all happen outside of drafts". 2026-12-07, user: "I am responsible for content. So an action that goes out to parents just needs to work ... (Spelling is the one exception because that is genuinly helpful to me.)" Leaving an open fact in a non-critical action to use, instead of asking, is Claude's reading of the mission-critical list. -->
 
 Two things still go to the user as a short checklist, because they are taste and only use can judge them: how an editor action feels (cursor, selection, repeated presses; see "Editor actions" in section 3) and how a new prompt or message looks. Give the action to run, on what kind of draft, and what to look at.
 
@@ -170,7 +180,7 @@ What the user finds when they try it lands as its own commit:
 
 Don't squash, amend or rewrite pushed commits. History is not a concern in this repo.
 
-Hold main for a round only when it changes a workflow the user depends on and runs often (attendance, a game-day action) and its test left a Drafts fact open (section 5) that could stop that workflow from running. Say so in the report, with the fact ("When to hold main" in the checkpoints reference). A round whose flows pass on verified behavior settles like any other, however much the workflow matters. So does an action run rarely and not for months, such as Start New Season: if it breaks when it next runs, it gets fixed then.
+Hold main for a round only when it changes a mission-critical workflow (section 5) and its test left a Drafts fact open that could stop that workflow from running. Say so in the report, with the fact ("When to hold main" in the checkpoints reference). A round whose flows pass on verified behavior settles like any other, however much the workflow matters. So does an action run rarely and not for months, such as Start New Season: if it breaks when it next runs, it gets fixed then.
 
 <!-- 2026-12-06, user: "I don't think we need to hold main for an action that is run infrequently months from now. If it breaks we fix it then." -->
 
