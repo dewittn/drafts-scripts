@@ -486,14 +486,10 @@ class Game {
   }
 
   #readCalendarData(): false | void {
-    const cal = Calendar.find(this.team.calendar);
-    if (cal == undefined) return;
+    const calendar = GameCalendar.find(this.team.calendar);
+    if (calendar == undefined) return;
 
-    const startDate = adjustDate(this.date, "-12 hours");
-    const endDate = adjustDate(this.date, "+12 hours");
-
-    const events = cal.events(startDate, endDate);
-    const match = Game.parseCalendarTitle(events[0]?.title);
+    const match = calendar.firstGameOn(this.date);
 
     if (match == undefined) {
       this.bvr.ui.displayAppMessage(

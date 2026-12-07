@@ -56,7 +56,7 @@ test.assertEqual(current.findDraft(rosterUUID).content, bvrSimFixture("attendanc
 test.section("missing data");
 
 const goneRoster = updateRoster({}, { files: bvrSimTeamFileWith({ attendanceDraftID: "SIM-NO-SUCH-DRAFT" }) });
-test.assertIncludes(goneRoster.events, "message(error): Fixture US has no roster draft.", "a roster draft that is gone is an error");
+test.assertIncludes(goneRoster.events, "message(error): Fixture US's roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season.", "a roster draft that is gone is an error");
 test.assertEqual(goneRoster.findDraft(rosterUUID).content, lastSeason, "and nothing changes");
 
 const noTeamFile = updateRoster({}, { withoutFiles: [teamFilePath] });

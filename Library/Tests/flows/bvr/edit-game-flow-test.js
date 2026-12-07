@@ -140,7 +140,7 @@ test.section("missing data");
 
 const notAReport = bvrSimulation();
 notAReport.run("Edit Game Score", recordUUID);
-test.assertIncludes(notAReport.events, "message(error): Run Edit Game on a game report from the current season.", "run from a draft that is not a game report, it says what to run it on");
+test.assertIncludes(notAReport.events, "message(error): Run Edit Game Score on a game report from the current season.", "run from a draft that is not a game report, it says what to run it on");
 test.assertDeepEqual(notAReport.events.filter((event) => event.startsWith("prompt:")), [], "before any prompt");
 
 const noRecordDraft = editGame(newScore, { season: { seasonRecordDraftID: "SIM-NO-SUCH-DRAFT" } });

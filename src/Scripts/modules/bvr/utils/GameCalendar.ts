@@ -56,8 +56,18 @@ class GameCalendar {
   }
 
   gamesOn(date: Date): CalendarGame[] {
+    return GameCalendar.gamesIn(this.#eventsOn(date));
+  }
+
+  firstGameOn(date: Date): CalendarGameTitle | undefined {
+    return this.#eventsOn(date)
+      .map((event) => Game.parseCalendarTitle(event.title))
+      .find((game) => game != undefined);
+  }
+
+  #eventsOn(date: Date): Event[] {
     const start = GameCalendar.startOfDay(date);
-    return GameCalendar.gamesIn(this.#calendar.events(start, WeeklySchedule.addDays(start, 1)));
+    return this.#calendar.events(start, WeeklySchedule.addDays(start, 1));
   }
 
   upcoming(now: Date, { count, daysAhead }: { count: number; daysAhead: number }): CalendarGame[] {

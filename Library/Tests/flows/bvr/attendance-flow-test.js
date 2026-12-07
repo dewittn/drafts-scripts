@@ -3,11 +3,12 @@ require("../Tests/fixtures/bvr-sim.js");
 
 const test = new TestAssertions("Record Attendance in the simulator");
 
-const sim = bvrSimulation({
+const answers = {
   "Unexcused Absences": { button: "fill", fields: { unexcused: ["Jordan Lee"] } },
   "Attendance Form Submitted?": "yes",
   "Outstanding Todos": "ok",
-});
+};
+const sim = bvrSimulation(answers);
 sim.run("Record Attendance", "SIM-ATTENDANCE-FU");
 
 const formURL = [
@@ -162,5 +163,56 @@ test.assertDeepEqual(
   ["- [x] Recorded", "- [x] Submitted"],
   "the roster is marked both recorded and submitted",
 );
+
+test.section("a roster draft in the trash");
+
+const trashedRoster = [{ uuid: "SIM-ATTENDANCE-FU", content: bvrSimFixture("attendance.md"), tags: ["bvr/fixture/us"], isTrashed: true }];
+const folderOf = (run) => {
+  const roster = run.findDraft("SIM-ATTENDANCE-FU");
+  return { isTrashed: roster.isTrashed, isArchived: roster.isArchived };
+};
+
+const fromTrashedRoster = bvrSimulation(answers, { drafts: trashedRoster });
+fromTrashedRoster.run("Record Attendance", "SIM-ATTENDANCE-FU");
+test.assertDeepEqual(folderOf(fromTrashedRoster), { isTrashed: false, isArchived: true }, "run from the roster: it is moved to the archive");
+test.assertLines(
+  fromTrashedRoster.events,
+  [...sim.events.slice(0, 2), "draft: update Attendance: FU 2026 Fall", ...sim.events.slice(2)],
+  "run from the roster: then attendance runs as in the main path, with no prompt or message",
+);
+test.assert(fromTrashedRoster.findDraft("SIM-ATTENDANCE-FU").content.includes("- [x] Submitted"), "run from the roster: and is submitted");
+
+const fromPlanWithTrashedRoster = bvrSimulation(answers, { drafts: trashedRoster });
+fromPlanWithTrashedRoster.run("Record Attendance", "SIM-PLAN-FU-W6");
+test.assertDeepEqual(folderOf(fromPlanWithTrashedRoster), { isTrashed: false, isArchived: true }, "run from another draft: it is moved to the archive");
+test.assertDeepEqual(
+  fromPlanWithTrashedRoster.editor,
+  { uuid: "SIM-ATTENDANCE-FU", title: "Attendance: FU 2026 Fall", pinningEnabled: true },
+  "run from another draft: and opened and pinned, as in the main path",
+);
+fromPlanWithTrashedRoster.run("Record Attendance", "SIM-ATTENDANCE-FU");
+test.assert(
+  fromPlanWithTrashedRoster.findDraft("SIM-ATTENDANCE-FU").content.includes("- [x] Submitted"),
+  "run from another draft: the next run from the roster submits attendance",
+);
+test.assertDeepEqual(folderOf(fromPlanWithTrashedRoster), { isTrashed: false, isArchived: true }, "run from another draft: and the roster stays in the archive");
+test.assertDeepEqual(fromPlanWithTrashedRoster.unverified, [], "the run relies only on Drafts behavior verified in the app");
+
+test.section("a missing roster draft");
+
+for (const [label, rosterID, error] of [
+  ["no roster draft", null, "message(error): Fixture US has no roster draft. Run Start New Season first."],
+  ["a roster draft not on this device", "SIM-NO-SUCH-DRAFT", "message(error): Fixture US's roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season."],
+]) {
+  const run = bvrSimulation({}, { files: bvrSimTeamFileWith({ attendanceDraftID: rosterID }) });
+  run.run("Record Attendance", "SIM-ATTENDANCE-FU");
+  test.assertIncludes(run.events, error, `${label}: stops with an error that says what to do`);
+  test.assertDeepEqual(
+    run.events.filter((event) => /^(editor|draft|queue|prompt):/.test(event)),
+    [],
+    `${label}: before loading, pinning, asking or queueing anything`,
+  );
+  test.assertEqual(run.findDraft("SIM-ATTENDANCE-FU").content, bvrSimFixture("attendance.md"), `${label}: and the old roster is left alone`);
+}
 
 test.summary();

@@ -12,15 +12,12 @@ const fmCloud = FileManager.createCloud();
 const modified = fmCloud.getModificationDate("/Library/Scripts/modules/bvr/core/Attendance.js");
 const hasEditorFix = Attendance.prototype.submitted.toString().includes("editor.setText");
 const hasDryRun = Attendance.prototype.submit.toString().includes("dryRun");
-const hasLoadDraftFix = Attendance.prototype.toString().includes("this.loadDraft()")
-  || Object.getOwnPropertyNames(Attendance.prototype).includes("loadDraft");
 const attendanceDraft = team.attendance.attendanceDraft;
 team.bvr.ui.debug = true;
 team.bvr.ui.displayDebugMessage(
   `Attendance.js modified: ${modified}\n` +
     `editor.setText fix present: ${hasEditorFix}\n` +
     `dryRun support present: ${hasDryRun}\n` +
-    `loadDraft helper present: ${hasLoadDraftFix}\n` +
     `Open draft uuid: ${draft.uuid}\n` +
     `Attendance draft uuid: ${team.attendanceDraftID}\n` +
     `Open draft is attendance draft: ${draft.uuid == team.attendanceDraftID}\n` +

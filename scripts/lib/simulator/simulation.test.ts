@@ -513,3 +513,61 @@ describe("setup", () => {
     expect(() => new Simulation({ platform: "macOS" as "iOS" })).toThrow('no platform "macOS"');
   });
 });
+
+describe("inbox, archive and trash are one state", () => {
+  const trashArchived = `const found = Draft.find("ROSTER"); found.isTrashed = true; found.update();`;
+  const trashedThen = (steps: string, { fromItself = false } = {}) => {
+    const target = fromItself ? "draft" : `Draft.find("ROSTER")`;
+    const sim = simulate({
+      ...action("Trash", trashArchived),
+      ...action("Steps", `const found = ${target};\n${steps}\nfound.update();`),
+    });
+    sim.addDraft({ uuid: "ROSTER", content: "roster", isArchived: true });
+    const other = sim.addDraft({ content: "other" });
+    sim.run("Trash", other);
+    sim.run("Steps", fromItself ? "ROSTER" : other);
+    const { isTrashed, isArchived } = sim.findDraft("ROSTER")!;
+    return { isTrashed, isArchived };
+  };
+  const inbox = { isTrashed: false, isArchived: false };
+  const archive = { isTrashed: false, isArchived: true };
+
+  test("trashing an archived draft takes it out of the archive", () => {
+    expect(trashedThen("")).toEqual({ isTrashed: true, isArchived: false });
+  });
+
+  test("Draft.find() finds a trashed draft, in the trash and not the archive", () => {
+    const sim = simulate({
+      ...action("Trash", trashArchived),
+      ...action("Read", `const found = Draft.find("ROSTER"); draft.content = JSON.stringify([found.isTrashed, found.isArchived]); draft.update();`),
+    });
+    sim.addDraft({ uuid: "ROSTER", content: "roster", isArchived: true });
+    const other = sim.addDraft({ content: "other" });
+    sim.run("Trash", other);
+    sim.run("Read", other);
+    expect(sim.findDraft(other)?.content).toBe("[true,false]");
+  });
+
+  test("isTrashed = false moves a trashed draft to the inbox, even one archived before it was trashed", () => {
+    expect(trashedThen("found.isTrashed = false;")).toEqual(inbox);
+  });
+
+  test("isArchived = true moves a trashed draft to the archive, from a copy or the run's own draft", () => {
+    expect(trashedThen("found.isArchived = true;")).toEqual(archive);
+    expect(trashedThen("found.isArchived = true;", { fromItself: true })).toEqual(archive);
+  });
+
+  test("isTrashed = false, then isArchived = true, ends in the archive", () => {
+    expect(trashedThen("found.isTrashed = false;\nfound.isArchived = true;")).toEqual(archive);
+  });
+
+  test("isArchived = true, then isTrashed = false, ends in the inbox", () => {
+    expect(trashedThen("found.isArchived = true;\nfound.isTrashed = false;")).toEqual(inbox);
+  });
+
+  test("a draft seeded in both the trash and the archive is in the trash", () => {
+    const sim = simulate({});
+    const seeded = sim.addDraft({ content: "both", isTrashed: true, isArchived: true });
+    expect(sim.findDraft(seeded)).toMatchObject({ isTrashed: true, isArchived: false });
+  });
+});

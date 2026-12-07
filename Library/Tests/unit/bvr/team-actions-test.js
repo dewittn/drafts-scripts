@@ -204,8 +204,8 @@ test.assertEqual(rosterDraft.updates, 0, "or a save");
 
 updateRosterWith(undefined);
 test.assert(
-  ui.messages("error").includes("Fixture MS has no roster draft."),
-  "a missing roster draft is an error",
+  ui.messages("error").includes("Fixture MS's roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season."),
+  "a roster draft that is gone is an error",
 );
 
 test.section("No roster draft");
@@ -220,12 +220,12 @@ const draftLookups = [];
 
 ({ team, ui } = makeTeam("fixture-ms", {}, noRoster));
 team.updateRoster();
-test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft."], "Update Roster on a team with no roster draft ID says so");
+test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft. Run Start New Season first."], "Update Roster on a team with no roster draft ID says so");
 test.assertDeepEqual(draftLookups, [], "without looking up a draft with no ID");
 
 ({ team, ui } = makeTeam("fixture-ms", {}, noRoster));
 team.insertPlayerName();
-test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft."], "Insert Player Name gives the same message");
+test.assertDeepEqual(ui.messages("error"), ["Fixture MS has no roster draft. Run Start New Season first."], "Insert Player Name gives the same message");
 test.assertEqual(ui.menus.length, 0, "and shows no player picker");
 test.assertDeepEqual(draftLookups, [], "and looks up nothing");
 

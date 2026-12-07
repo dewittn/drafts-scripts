@@ -58,9 +58,16 @@ type BVRSimulationExtras = {
   drafts?: SimDraftSeed[];
   replies?: SimReplies;
   actions?: Record<string, { file: string } | { callbackApp: string }>;
+  calendarEvents?: SimCalendarEvent[];
 };
 
-function bvrSimulation(answers: Record<string, any> = {}, { now = bvrSimNow, files = {}, withoutFiles = [], drafts = [], replies, actions }: BVRSimulationExtras = {}): DraftsSimulator {
+function bvrSimCalendars(calendarEvents: SimCalendarEvent[]): Record<string, SimCalendarEvent[]> {
+  const calendars = JSON.parse(bvrSimFixture("calendar.json") as string);
+  calendars["Fixture US"].push(...calendarEvents);
+  return calendars;
+}
+
+function bvrSimulation(answers: Record<string, any> = {}, { now = bvrSimNow, files = {}, withoutFiles = [], drafts = [], replies, actions, calendarEvents = [] }: BVRSimulationExtras = {}): DraftsSimulator {
   const simFiles = { ...bvrSimFiles(), ...files };
   withoutFiles.forEach((path) => delete simFiles[path]);
   return new DraftsSimulator({
@@ -69,7 +76,7 @@ function bvrSimulation(answers: Record<string, any> = {}, { now = bvrSimNow, fil
     files: simFiles,
     drafts: [...bvrSimDrafts(), ...drafts],
     workspaces: ["BVR"],
-    calendars: JSON.parse(bvrSimFixture("calendar.json") as string),
+    calendars: bvrSimCalendars(calendarEvents),
     answers,
     replies,
   });

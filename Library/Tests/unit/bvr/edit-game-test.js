@@ -236,7 +236,7 @@ test.assertEqual(run.file.saves + run.reportDraft.updates + run.recordDraft.upda
 
 run = setUp({ games: twoGames(), edits: { score: [1, 2] }, openDraftID: "NOT-A-GAME" });
 run.game.editGame();
-test.assertEqual(lastMessage(run.ui), "Run Edit Game on a game report from the current season.", "another draft gets the error");
+test.assertEqual(lastMessage(run.ui), "Run Edit Game Score on a game report from the current season.", "another draft gets the error");
 test.assertEqual(run.ui.menus.length, 0, "before any prompt");
 
 run = setUp({ games: [gameEntry("GAME-1", "Old Rivals", "Home", ["14", "2"], "Win", "10/1/2026")], edits: { opponent: "Old Rivals", location: ["Home"], score: [3, 2] } });

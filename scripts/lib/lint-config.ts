@@ -91,6 +91,16 @@ export const restrictions: Record<string, Restriction> = {
       'ui.displayErrorMessage() or ui.displayAppMessage("error", ...) instead of app.displayErrorMessage()',
     allowedIn: ["src/Scripts/shared/libraries/DraftsUI.js"],
   },
+  "archive-from-trash": {
+    selectors: [
+      "ExpressionStatement:has(> AssignmentExpression[left.property.name='isArchived'][right.value=true]) ~ " +
+        "ExpressionStatement > AssignmentExpression[left.property.name='isTrashed'][right.value=false]",
+    ],
+    message:
+      "A draft is in one of inbox, archive or trash, and the last setter wins: isTrashed = false after " +
+      "isArchived = true moves a trashed draft to the inbox, not the archive. To restore a trashed draft to the " +
+      "archive, set isArchived = true alone, then update()",
+  },
   "no-shadow-drafts-global": {
     selectors: [
       `Program > VariableDeclaration > VariableDeclarator > Identifier.id[name=${draftsGlobal}]`,

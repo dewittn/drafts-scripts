@@ -314,9 +314,8 @@ class Team {
 
     if (typeof Game == "undefined") require("modules/bvr/core/Game.js");
     const game = new Game(this.dependencies);
-    game.recordDate();
-    game.recordOpponent();
-    game.recordLocation();
+    const steps = [() => game.recordDate(), () => game.recordOpponent(), () => game.recordLocation()];
+    if (!steps.every((step) => step())) return;
 
     this.#queueThingsProject(game.generateTmplSettings("thingsProject"));
   }
@@ -344,7 +343,7 @@ class Team {
 
   insertPlayerName(): void {
     const { menuSettings, pickerData } = this.bvr.ui.settingsCopy("insertPlayerName");
-    this.attendanceDraft = this.#findRosterDraft();
+    this.attendanceDraft = this.findRosterDraft();
     if (this.attendanceDraft == undefined) return;
 
     const names = this.attendanceDraft.tasks
@@ -371,7 +370,7 @@ class Team {
     const seasonLabel = this.season.currentSeasonLabel;
     if (seasonLabel == undefined) return;
 
-    const attendanceDraft = this.#findRosterDraft();
+    const attendanceDraft = this.findRosterDraft();
     if (attendanceDraft == undefined) return;
 
     const title = Team.rosterTitle(this.abbr, seasonLabel);
@@ -413,15 +412,30 @@ class Team {
     return [title, ...promoted].join("\n");
   }
 
+  findRosterDraft(): Draft | undefined {
+    const rosterID = this.attendanceDraftID;
+    if (rosterID == undefined) return this.#rosterDraftProblem(`${this.name} has no roster draft. Run Start New Season first.`);
+
+    const roster = DraftsRuntime.findDraft(rosterID);
+    if (roster == undefined) {
+      return this.#rosterDraftProblem(`${this.name}'s roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season.`);
+    }
+    if (roster.isTrashed) Team.#restoreToArchive(roster);
+    return roster;
+  }
+
   // **********************
   // Private Functions
   // **********************
 
-  #findRosterDraft(): Draft | undefined {
-    const rosterID = this.attendanceDraftID;
-    const roster = rosterID == undefined ? undefined : DraftsRuntime.findDraft(rosterID);
-    if (roster == undefined) this.ui.displayAppMessage("error", `${this.name} has no roster draft.`);
-    return roster;
+  static #restoreToArchive(trashed: Draft): void {
+    trashed.isArchived = true;
+    trashed.update();
+  }
+
+  #rosterDraftProblem(message: string): undefined {
+    this.ui.displayErrorMessage(message, { team: this.id, rosterDraftID: this.attendanceDraftID });
+    return undefined;
   }
 
   #submitTestGameReport(): void {

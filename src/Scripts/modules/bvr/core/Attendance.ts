@@ -84,10 +84,6 @@ class Attendance {
     return this.team.name;
   }
 
-  get attendanceDraftID(): string | undefined {
-    return this.team.attendanceDraftID;
-  }
-
   static hasBeenRecorded(attendanceDraft: Draft): boolean {
     return /\[x\]/.test(attendanceDraft.lines[3]);
   }
@@ -131,11 +127,6 @@ class Attendance {
 
   get noOneAbsent(): boolean {
     return this.names.length == 0;
-  }
-
-  loadDraft(draftID: string): Draft {
-    if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
-    return DraftsRuntime.findDraft(draftID);
   }
 
   take(): boolean {
@@ -372,14 +363,7 @@ class Attendance {
   }
 
   #loadAttendanceDraft(): Draft | undefined {
-    if (this.attendanceDraftID == undefined) {
-      this.ui.displayErrorMessage("attendanceDraftID is undefined!", {
-        class: "Attendance",
-        function: "#loadAttendanceDraft()",
-      });
-      return undefined;
-    }
-    this.attendanceDraft = this.loadDraft(this.attendanceDraftID);
+    this.attendanceDraft = this.team.findRosterDraft();
     return this.attendanceDraft;
   }
 

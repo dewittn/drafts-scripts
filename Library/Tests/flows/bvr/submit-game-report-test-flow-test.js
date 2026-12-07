@@ -90,8 +90,8 @@ const report = sim.findDraft(reportID);
 test.assertEqual(report?.content.split("\n")[0], "# Game Report: FU vs TEST - do not submit (10-14-2026)", "the report is made from the team's game report template");
 test.assertDeepEqual(
   [report?.flagType, report?.isArchived, testUI.mark.tags.every((tag) => report?.tags.includes(tag)), report?.tags.includes("bvr/fixture/us")],
-  [1, true, true, true],
-  "and is flagged red, archived and tagged test, with the team's tag so a run from it finds the team",
+  [1, false, true, true],
+  "and is flagged red and tagged test, with the team's tag so a run from it finds the team, and trashing it took it out of the archive",
 );
 assertTrashedAndOpen(sim, "first run");
 test.assertDeepEqual(sends(firstRun), [textToCoach, mailToCoach, formOpened, shortcutRan], "the text and the email go only to the head coach, the form opens prefilled without submitting, the shortcut runs");

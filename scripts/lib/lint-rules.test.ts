@@ -184,6 +184,18 @@ const restrictionCases: Record<string, { invalid: string[]; valid: string[]; all
     valid: ['DraftsUI.displayError("Failed");', 'ui.displayErrorMessage("Failed");'],
     allowedIn: "src/Scripts/shared/libraries/DraftsUI.js",
   },
+  "archive-from-trash": {
+    invalid: [
+      "roster.isArchived = true;\nroster.isTrashed = false;\nroster.update();",
+      "function restore(found) {\n  found.isArchived = true;\n  found.flagged = false;\n  found.isTrashed = false;\n}",
+    ],
+    valid: [
+      "roster.isArchived = true;\nroster.update();",
+      "roster.isTrashed = false;\nroster.isArchived = true;\nroster.update();",
+      "report.isTrashed = false;\nreport.update();",
+      "draft.isArchived = false;\ndraft.isTrashed = false;",
+    ],
+  },
   "no-shadow-drafts-global": {
     invalid: [
       "const draft = new AuthorUpdate();",

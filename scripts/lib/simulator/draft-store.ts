@@ -62,6 +62,7 @@ export class DraftStore {
   seed(seed: DraftSeed): string {
     const createdAt = seed.createdAt == undefined ? this.#clock.now - seededDraftAge : new Date(seed.createdAt as number).getTime();
     const state = { ...this.blank(), ...seed, createdAt, modifiedAt: createdAt } as DraftState;
+    if (state.isTrashed) state.isArchived = false;
     this.save(state);
     return state.uuid;
   }
@@ -196,6 +197,7 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
 
     set isArchived(value: boolean) {
       this[stateKey].isArchived = value;
+      if (value) this[stateKey].isTrashed = false;
     }
 
     get isTrashed(): boolean {
@@ -204,6 +206,7 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
 
     set isTrashed(value: boolean) {
       this[stateKey].isTrashed = value;
+      if (value || this[savedKey].isTrashed) this[stateKey].isArchived = false;
     }
 
     setTemplateTag(name: unknown, value: unknown): void {

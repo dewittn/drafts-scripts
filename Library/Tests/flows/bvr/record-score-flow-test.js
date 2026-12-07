@@ -76,6 +76,40 @@ test.assertDeepEqual(
   "and the game is saved with the opponent typed in, on the picked day",
 );
 
+test.section("finding the game in the calendar");
+
+const scoreFromCalendar = (dayOfGame, now, calendarEvents = []) => {
+  const run = bvrSimulation(
+    {
+      "Day of Game": dayOfGame,
+      "Name of Opponent": "ok",
+      "Location of Game": "Home",
+      "What was the score?": { button: "go", fields: { score: [15, 11] } },
+    },
+    { now, calendarEvents },
+  );
+  run.run("Record Game Score", "SIM-SEASON-RECORD");
+  const runGames = JSON.parse(run.readFile("/Library/Data/bvr/teams/fixture-us.json")).seasons["2026-fall"].games;
+  return { run, saved: runGames[runGames.length - 1] };
+};
+const startingOpponent = (run) => run.entries.find((entry) => entry.type == "prompt" && entry.text == "Name of Opponent")?.detail.fields[0]?.value;
+
+const eveningGame = scoreFromCalendar("today", new Date(2026, 9, 28, 7, 0), [
+  { title: "Game: Home Field vs Evening Academy", startDate: "2026-10-28T19:00:00", endDate: "2026-10-28T20:30:00" },
+]);
+test.assertEqual(startingOpponent(eveningGame.run), "Evening Academy", "run at 07:00, today's 19:00 game is found");
+test.assertEqual(eveningGame.saved.opponent, "Evening Academy", "and saved as the opponent");
+
+const dayAfterGame = scoreFromCalendar(["other", { fields: { date: "2026-10-15" } }], new Date(2026, 9, 15, 5, 0));
+test.assertIncludes(dayAfterGame.run.events, "message(info): There does not appear to be a game today.", "run at 05:00 for the day after a game, no game is found that day");
+test.assertEqual(startingOpponent(dayAfterGame.run), "", "so the opponent does not start as the day before's game");
+
+const practiceFirst = scoreFromCalendar("today", new Date(2026, 10, 4, 18, 0), [
+  { title: "Practice", startDate: "2026-11-04T13:00:00", endDate: "2026-11-04T14:00:00" },
+  { title: "Game: Away Park vs Late Hill", startDate: "2026-11-04T16:00:00", endDate: "2026-11-04T17:30:00" },
+]);
+test.assertEqual(startingOpponent(practiceFirst.run), "Late Hill", "a practice earlier the same day does not hide the game");
+
 test.section("cancelling the game date");
 
 const cancelSim = bvrSimulation({ "Day of Game": ["other", { cancel: true }] }, { now: new Date(2026, 9, 14, 19, 0) });

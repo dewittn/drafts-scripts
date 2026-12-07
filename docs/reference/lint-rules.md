@@ -200,6 +200,23 @@ DraftsUI.displayError("Agent list draft could not be found!");
 
 **Limits:** Only the call on the global `app` is checked. Private helpers named `#displayErrorMessage` (`bear.ts`, `ulysses-v2.ts`) are fine; they call `DraftsUI.displayError()`.
 
+### `drafts/archive-from-trash`
+
+**Catches:** an assignment `isTrashed = false` in a statement that follows an `isArchived = true` assignment in the same block.
+
+**Why:** A draft is in exactly one of inbox, archive or trash, and `isTrashed` and `isArchived` are two views of that one state, so the last setter wins. On a trashed draft, `isArchived = true` alone moves it to the archive, but `isArchived = true` followed by `isTrashed = false` ends in the inbox. The roster restore in `Team.findRosterDraft()` was first written as `isTrashed = false; isArchived = true`, which happens to end in the archive; the probe of 2026-12-07 showed the other order does not (see "Inbox, archive and trash" in `drafts-runtime.md`).
+
+```javascript
+roster.isArchived = true;
+roster.isTrashed = false;
+roster.update();
+
+roster.isArchived = true;
+roster.update();
+```
+
+**Limits:** The two assignments must be statements in the same block; the rule does not check that they are on the same object. `isTrashed = false` on its own is not flagged: it is the way to move a trashed draft to the inbox, and also moves one that was archived before it was trashed to the inbox, which only the runtime doc can warn about.
+
 ### `drafts/no-shadow-drafts-global`
 
 **Catches:** a top-level `const`, `let`, `var`, `function` or `class` named `draft`, `editor`, `app`, `context`, `device`, `action` or `console`, in `src/Scripts` or `src/Actions`.

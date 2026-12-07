@@ -44,7 +44,7 @@ recordScore:
           name: Go
           value: go
 editGame:
-  notFoundMessage: Run Edit Game on a game report from the current season.
+  notFoundMessage: Run Edit Game Score on a game report from the current season.
   reportSections:
     - "## Opponent"
     - "## Result"

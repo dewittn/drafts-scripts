@@ -34,18 +34,41 @@ test.assertEqual(fromPlan.editor.uuid, rosterUUID, "and opened in the editor");
 test.assertEqual(fromPlan.findDraft("SIM-PLAN-FU-W6").content, bvrSimFixture("practice-plan.md"), "the draft it ran from is left alone");
 test.assertDeepEqual(fromPlan.unverified, [], "nothing relies on unverified write-back");
 
+test.section("a roster draft in the trash");
+
+for (const [label, runFrom] of [
+  ["run from the roster", rosterUUID],
+  ["run from another draft", "SIM-PLAN-FU-W6"],
+]) {
+  const run = bvrSimulation({}, { drafts: [{ uuid: rosterUUID, content: roster, tags: ["bvr/fixture/us"], isTrashed: true }] });
+  run.run("Clear Attendance", runFrom);
+  const restored = run.findDraft(rosterUUID);
+  test.assertDeepEqual([restored.isTrashed, restored.isArchived], [false, true], `${label}: the roster is moved to the archive`);
+  test.assertEqual(restored.content, cleared.join("\n"), `${label}: and cleared as usual`);
+  test.assertIncludes(run.events, "message(info): Every player has been unchecked.", `${label}: with the usual message`);
+  test.assertDeepEqual(run.unverified, [], `${label}: relying only on Drafts behavior verified in the app`);
+}
+
 test.section("a team with no roster draft");
 
 const noRoster = bvrSimulation({}, { files: bvrSimTeamFileWith({ attendanceDraftID: null }) });
 noRoster.run("Clear Attendance", rosterUUID);
-test.assertIncludes(noRoster.events, "message(error): attendanceDraftID is undefined!", "stops with an error");
+test.assertIncludes(noRoster.events, "message(error): Fixture US has no roster draft. Run Start New Season first.", "stops with an error that says to run Start New Season");
 test.assertEqual(noRoster.findDraft(rosterUUID).content, roster, "and changes nothing");
+
+test.section("a roster draft that is not on this device");
+
+const goneRoster = bvrSimulation({}, { files: bvrSimTeamFileWith({ attendanceDraftID: "SIM-NO-SUCH-DRAFT" }) });
+goneRoster.run("Clear Attendance", rosterUUID);
+test.assertIncludes(goneRoster.events, "message(error): Fixture US's roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season.", "stops with an error that says what to do");
+test.assertDeepEqual(goneRoster.events.filter((event) => /^(editor|draft):/.test(event)), [], "and loads and saves nothing");
+test.assertEqual(goneRoster.findDraft(rosterUUID).content, roster, "the old roster is left alone");
 
 test.section("a team with no team file");
 
 const noTeamFile = bvrSimulation({}, { withoutFiles: [teamFilePath] });
 noTeamFile.run("Clear Attendance", rosterUUID);
-test.assertIncludes(noTeamFile.events, "message(error): attendanceDraftID is undefined!", "stops with the same error");
+test.assertIncludes(noTeamFile.events, "message(error): Fixture US has no roster draft. Run Start New Season first.", "stops with the same error");
 test.assertEqual(noTeamFile.findDraft(rosterUUID).content, roster, "changes nothing");
 test.assertEqual(noTeamFile.readFile(teamFilePath), undefined, "and writes no team file");
 
