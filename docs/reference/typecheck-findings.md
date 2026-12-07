@@ -592,7 +592,7 @@ fix round of 2026-12-05.
 ## JSDoc does not match the code
 
 No errors left where a `@returns` or `@param` tag disagrees with what the code does. The
-code is the source of truth, so a tag that disagrees is fixed, not the code (see "Types in the
+code is the source of truth, so a tag that disagrees is fixed, not the code (see "Types go in the
 signature" in the `drafts-change-workflow` skill).
 
 - **Menu managers return action objects, not booleans.** Fixed 2026-12-01 in the comment

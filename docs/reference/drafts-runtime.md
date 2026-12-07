@@ -87,7 +87,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 ## Dates and calendars
 
 - `new Date("2026-09-07")` parses as UTC midnight, the day before in US time zones (`drafts/no-date-only-string`).
-- `Date.parse()` is Date.js's parser: it returns a Date or null, returns null for a timestamp with milliseconds as `toISOString()` writes it, and reads one without milliseconds as local time. `new Date(text)` reads both correctly (`drafts/no-date-parse`). Verified 2026-12-07 on the Mac with an Eval Draft probe.
+- `Date.parse()` is Date.js's parser and returns null for the timestamp `toISOString()` writes; read a timestamp with `new Date(text)` (`drafts/no-date-parse`).
 - A multi-day all-day calendar event's `endDate` comes back either as the last day at 23:59:59 or as the next day at midnight. Code must handle both. Weekly Schedule shows an event on every day it covers, and an event ending exactly at midnight stops the day before.
 
 ## Names that must match something outside the repo
