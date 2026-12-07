@@ -8,5 +8,12 @@ prompt: Welcome to the Content Pipeline
 draft: update Content Pipeline Log
 clipboard: The menu settings name a step that does not exist: "addContnet". | - class: "ContentPipeline" | - function: "#functionToRunNext()" | - step: "addContnet" | - settingsFile: "cp/settings.json"
 message(error): The menu settings name a step that does not exist: "addContnet".
+draft: update Error in Welcome
+queue: Open Error Draft
+    draft: Error in Welcome
 context: cancel: The menu settings name a step that does not exist: "addContnet".
 script end: Welcome
+run: Open Error Draft
+editor: load Error in Welcome
+editor: activate
+script end: Open Error Draft

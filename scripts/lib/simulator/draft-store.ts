@@ -118,6 +118,10 @@ export function makeDraftClass({ store, log, actionLog, clock, failures }: Draft
       return this[stateKey].uuid;
     }
 
+    get permalink(): string {
+      return `drafts://open?uuid=${this.uuid}`;
+    }
+
     get content(): string {
       return this[stateKey].content;
     }

@@ -24,13 +24,13 @@ test.assertEqual(
 test.assertDeepEqual(teamFile.seasons["2026-fall"].practicePlans, {}, "the team file no longer lists the plan");
 test.assertEqual(teamFile.seasons["2026-fall"].games.length, 1, "and keeps the rest of the season");
 
-function assertNothingDeleted(run, label) {
+function assertNothingDeleted(run, label, saved = []) {
   test.assertEqual(run.findDraft("SIM-PLAN-FU-W6").isTrashed, false, `${label}: the plan draft is not trashed`);
   test.assertEqual(run.findDraft("SIM-COACHING").content, coachingFixture, `${label}: the coaching document is unchanged`);
-  test.assertEqual(
-    run.events.filter((event) => event.startsWith("file: write") || event.startsWith("draft: update")).length,
-    0,
-    `${label}: nothing is saved`,
+  test.assertDeepEqual(
+    run.events.filter((event) => event.startsWith("file: write") || event.startsWith("draft: update")),
+    saved,
+    `${label}: nothing is saved${saved.length == 0 ? "" : " but the error draft"}`,
   );
 }
 
@@ -121,6 +121,6 @@ test.assert(
   "says the team has no team file",
 );
 test.assertEqual(noFileSim.events.filter((event) => event.startsWith("prompt:")).length, 0, "before any prompt");
-assertNothingDeleted(noFileSim, "no team file");
+assertNothingDeleted(noFileSim, "no team file", ["draft: update Error in Delete Practice Plan"]);
 
 test.summary();

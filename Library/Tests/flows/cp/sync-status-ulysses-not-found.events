@@ -6,4 +6,11 @@ http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/reco
 draft: update Content Pipeline Log
 clipboard: No record found with that Target ID! | - errorMessage: "No record found with that Target ID!" | - class: "StatusManager" | - function: "syncStatusFromDatabase()" | - targetId: "SIM-SHEET" | - docData: {"docID":"SIM-SHEET","docIDType":"UlyssesID"} | - record: undefined
 message(error): No record found with that Target ID!
+draft: update Error in syncStatusWithUlyssesID
+queue: Open Error Draft
+    draft: Error in syncStatusWithUlyssesID
 script end: syncStatusWithUlyssesID
+run: Open Error Draft
+editor: load Error in syncStatusWithUlyssesID
+editor: activate
+script end: Open Error Draft

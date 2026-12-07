@@ -131,6 +131,6 @@ test.assertDeepEqual(queued(noProject), [], "and queues nothing");
 const noThingsParser = bvrSimulation(gameDayAnswers);
 noThingsParser.run("Game Day Tasks", "SIM-ATTENDANCE-FU");
 test.assertIncludes(noThingsParser.events, 'message(error): No Drafts action named "Things Parser".', "a missing Things Parser action is an error that names it");
-test.assertDeepEqual(queued(noThingsParser), [], "and nothing is queued");
+test.assertDeepEqual(queued(noThingsParser).map((entry) => entry.text), ["Open Error Draft"], "and only the error draft's opener is queued");
 
 test.summary();

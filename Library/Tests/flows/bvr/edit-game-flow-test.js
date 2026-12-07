@@ -153,6 +153,6 @@ test.assertDeepEqual(savedGame(noRecordDraft).score, ["12", "15"], "after the te
 
 const noTeamFile = editGame(newScore, { withoutFiles: [teamFilePath] });
 test.assertIncludes(noTeamFile.events, "message(error): Fixture US has no team file. Run Start New Season first.", "a team with no team file says to run Start New Season");
-test.assertDeepEqual(writes(noTeamFile), [], "and saves nothing");
+test.assertDeepEqual(writes(noTeamFile), ["draft: update Error in Edit Game Score"], "and saves nothing but the error draft");
 
 test.summary();

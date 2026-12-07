@@ -8,6 +8,7 @@ import { type FileStore, makeFileManager } from "./file-store";
 import { makeGitHubMarkdown, makeMustacheTemplate } from "./mustache";
 import { outsideAppGlobals, type SendBook } from "./outside-apps";
 import { type AnswerScript, makePromptClass } from "./prompt";
+import { strftime } from "./strftime";
 import { type CallbackReply, type Credentials, type HTTPReply, type ReplyBook, serviceGlobals } from "./services";
 
 export const platforms = {
@@ -44,7 +45,7 @@ export type DraftsState = {
 
 export const defaultWorkspace = "Default";
 
-type RunTools = { parseJSON: (text: string) => unknown; makeDate: (value: unknown) => Date };
+type RunTools = { parseJSON: (text: string) => unknown; makeDate: (value: unknown) => Date; actionName: string };
 
 function makeApp(state: DraftsState, queuedThisRun: string[]) {
   const { log, failures } = state;
@@ -126,13 +127,19 @@ function makeFinders(state: DraftsState) {
   return { Action, ActionGroup, Workspace };
 }
 
-function makeContext({ log, failures }: DraftsState, queuedThisRun: string[]) {
+const meantToRunAfterStop = (registry: ActionRegistry, name: string) => {
+  const registered = registry[name];
+  return registered != undefined && "file" in registered && registered.queuedToRunAfterStop == true;
+};
+
+function makeContext({ log, failures, registry }: DraftsState, queuedThisRun: string[]) {
   const stop = (outcome: string) => (message?: string) => {
     log.add("context", `${outcome}${message ? `: ${message}` : ""}`);
-    if (queuedThisRun.length == 0) return;
+    const unintended = queuedThisRun.filter((name) => !meantToRunAfterStop(registry, name));
+    if (unintended.length == 0) return;
     log.add(
       "warning",
-      `${outcome} after queueing ${queuedThisRun.join(", ")}. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail`,
+      `${outcome} after queueing ${unintended.join(", ")}. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail`,
     );
   };
   return strict("context", { cancel: stop("cancel"), fail: stop("fail") }, failures);
@@ -143,7 +150,7 @@ function makeConsole(actionLog: string[]) {
   return { log: write, info: write, warn: write, error: write, debug: write };
 }
 
-export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTools) {
+export function draftsGlobals(state: DraftsState, { parseJSON, makeDate, actionName }: RunTools) {
   const { log, failures } = state;
   const Draft = makeDraftClass(state);
   const findDraft = (uuid: string) => Draft.find(uuid);
@@ -155,6 +162,8 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     app: makeApp(state, queuedThisRun),
     context: makeContext(state, queuedThisRun),
     device: strict("device", { ...platforms[state.platform] }, failures),
+    action: strict("action", { name: actionName }, failures),
+    strftime: (date: Date, format: string) => strftime(date, format, (message) => failures.record(message)),
     alert: (text: unknown) => log.add("alert", `${oneLine(text)} (blocks until someone taps OK)`),
     Prompt: strict("Prompt", makePromptClass({ ...state, makeDate }), failures),
     FileManager: makeFileManager({ ...state, parseJSON }),

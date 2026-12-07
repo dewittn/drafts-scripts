@@ -55,7 +55,11 @@ test.section("a roster draft that is not on this device");
 const goneRoster = bvrSimulation({}, { files: bvrSimTeamFileWith({ attendanceDraftID: "SIM-NO-SUCH-DRAFT" }), drafts: submittedRoster });
 goneRoster.run("Bus Home", rosterUUID);
 test.assertIncludes(goneRoster.events, "message(error): Fixture US's roster draft is not on this device. Wait for Drafts to sync, or start a new roster draft in Edit Season.", "stops with an error that says what to do");
-test.assertDeepEqual(goneRoster.events.filter((event) => /^(editor|draft):/.test(event)), [], "and loads and saves nothing");
+test.assertDeepEqual(
+  goneRoster.events.filter((event) => /^(editor|draft):/.test(event)),
+  ["draft: update Error in Bus Home", "editor: load Error in Bus Home", "editor: activate"],
+  "and loads and saves nothing but the error draft",
+);
 test.assertEqual(goneRoster.findDraft(rosterUUID).content, submitted, "the old roster is left alone");
 
 test.summary();

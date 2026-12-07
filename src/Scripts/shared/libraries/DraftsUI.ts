@@ -1,5 +1,6 @@
 require("shared/libraries/UIUtilities.js");
 if (typeof DraftsRuntime == "undefined") require("shared/libraries/DraftsRuntime.js");
+if (typeof ErrorDraft == "undefined") require("shared/libraries/ErrorDraft.js");
 
 class DraftsUI<Sections = Record<string, unknown>> implements UIService<Sections> {
   #settings: DraftsUISettings<Sections> | undefined;
@@ -171,11 +172,15 @@ class DraftsUI<Sections = Record<string, unknown>> implements UIService<Sections
   static displayError(message: string, details?: ErrorDetails): void {
     app.setClipboard(DraftsUI.errorReport(message, details));
     app.displayErrorMessage(message);
+    ErrorDraft.record(message, DraftsUI.detailLines(details));
   }
 
-  static errorReport(message: string, details: ErrorDetails = {}): string {
-    const lines = Object.entries(details).map(([key, value]) => `- ${key}: ${JSON.stringify(value)}`);
-    return [message, ...lines].join("\n");
+  static errorReport(message: string, details?: ErrorDetails): string {
+    return [message, ...DraftsUI.detailLines(details)].join("\n");
+  }
+
+  static detailLines(details: ErrorDetails = {}): string[] {
+    return Object.entries(details).map(([key, value]) => `- ${key}: ${JSON.stringify(value)}`);
   }
 
   displayWarningMessage(warningMessage: string, stackTrace?: ErrorDetails): void {

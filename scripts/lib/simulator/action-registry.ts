@@ -1,9 +1,16 @@
-export type ScriptAction = { file: string };
+export type ScriptAction = { file: string; queuedToRunAfterStop?: boolean };
 export type CallbackAction = { callbackApp: string };
 export type RegisteredAction = ScriptAction | CallbackAction;
 export type ActionRegistry = Record<string, RegisteredAction>;
+export type ActionChanges = Record<string, RegisteredAction | null>;
+
+export function changedRegistry(registry: ActionRegistry, changes: ActionChanges = {}): ActionRegistry {
+  const changed = { ...registry, ...changes };
+  return Object.fromEntries(Object.entries(changed).filter((entry): entry is [string, RegisteredAction] => entry[1] != null));
+}
 
 export const actionRegistry: ActionRegistry = {
+  "Open Error Draft": { file: "nr/open-error-draft.js", queuedToRunAfterStop: true },
   "Record Attendance": { file: "bvr/record-attendance.js" },
   "Bus Home": { file: "bvr/bus-ride-home.js" },
   "Clear Attendance": { file: "bvr/clear-attendance.js" },

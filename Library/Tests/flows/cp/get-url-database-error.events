@@ -4,5 +4,12 @@ credential: NocoDB
 http: GET https://nocodb.example.com/api/v3/data/SIM-BASE/SIM-TABLE-CONTENT/records?sort={"field":"Publish Date","direction":"desc"}&fields=Title,Status,Destination,UlyssesID,DraftsID,Slug,Link,docID,docIDType&where=('Status',eq,'Published 2026✨')
 clipboard: NocoDB Error: 500 - Internal Server Error | - statusCode: 500
 message(error): NocoDB Error: 500 - Internal Server Error
+draft: update Error in Get URL
+queue: Open Error Draft
+    draft: Error in Get URL
 context: cancel
 script end: Get URL
+run: Open Error Draft
+editor: load Error in Get URL
+editor: activate
+script end: Open Error Draft

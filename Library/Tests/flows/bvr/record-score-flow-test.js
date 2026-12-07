@@ -136,8 +136,8 @@ test.assert(
 );
 test.assertDeepEqual(
   noTemplateSim.events.filter((event) => /^(file: write|draft: (create|update))/.test(event)),
-  [],
-  "and writes nothing: no report draft, no team file, no season record",
+  ["draft: update Error in Record Game Score"],
+  "and writes nothing but the error draft: no report draft, no team file, no season record",
 );
 test.assertEqual(
   JSON.parse(noTemplateSim.readFile("/Library/Data/bvr/teams/fixture-us.json")).seasons["2026-fall"].games.length,

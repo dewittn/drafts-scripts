@@ -209,10 +209,77 @@ for (const [label, rosterID, error] of [
   test.assertIncludes(run.events, error, `${label}: stops with an error that says what to do`);
   test.assertDeepEqual(
     run.events.filter((event) => /^(editor|draft|queue|prompt):/.test(event)),
-    [],
-    `${label}: before loading, pinning, asking or queueing anything`,
+    ["draft: update Error in Record Attendance", "queue: Open Error Draft", "editor: load Error in Record Attendance", "editor: activate"],
+    `${label}: before loading, pinning, asking or queueing anything, only the error draft is made, then opened after the run`,
   );
   test.assertEqual(run.findDraft("SIM-ATTENDANCE-FU").content, bvrSimFixture("attendance.md"), `${label}: and the old roster is left alone`);
+  test.assertEqual(run.editor.title, "Error in Record Attendance", `${label}: the error draft is what is open`);
 }
+
+test.section("the error draft");
+
+const errorWording = loadRepoYAML("error-draft.yaml");
+const errorDraftsOf = (run) => run.drafts.filter((stored) => stored.tags.includes(errorWording.tag));
+const noRosterRun = bvrSimulation({}, { files: bvrSimTeamFileWith({ attendanceDraftID: null }) });
+noRosterRun.run("Record Attendance", "SIM-ATTENDANCE-FU");
+test.assertLines(
+  errorDraftsOf(noRosterRun).map((stored) => stored.content).join("\n").split("\n"),
+  [
+    `# ${errorWording.heading} Record Attendance`,
+    "",
+    "Fixture US has no roster draft. Run Start New Season first.",
+    "",
+    `- ${errorWording.labels.when}: 2026-10-14 15:00`,
+    `- ${errorWording.labels.ranOn}: [Attendance: FU 2026 Fall](drafts://open?uuid=SIM-ATTENDANCE-FU)`,
+    '- team: "fixture-us"',
+    "- rosterDraftID: undefined",
+  ],
+  "it names the action and holds the error, the time, a link back to the roster and the details",
+);
+test.assertDeepEqual(
+  noRosterRun.events.slice(noRosterRun.events.indexOf("script end: Record Attendance")),
+  ["script end: Record Attendance", "run: Open Error Draft", "editor: load Error in Record Attendance", "editor: activate", "script end: Open Error Draft"],
+  "it opens only after Record Attendance has ended, through Open Error Draft",
+);
+test.assertDeepEqual(noRosterRun.unverified, [], "making and opening it relies only on Drafts behavior verified in the app");
+
+const noOpener = bvrSimulation({}, { files: bvrSimTeamFileWith({ attendanceDraftID: null }), actions: { "Open Error Draft": null } });
+noOpener.run("Record Attendance", "SIM-ATTENDANCE-FU");
+test.assertArrayLength(errorDraftsOf(noOpener), 1, "with no Open Error Draft action in Drafts, the error draft is still made");
+test.assertDeepEqual(
+  noOpener.events.filter((event) => /^(queue|message\(\w+\)|editor):/.test(event)),
+  ["message(error): Fixture US has no roster draft. Run Start New Season first."],
+  "and nothing is queued or opened, with no second error about the missing action",
+);
+
+test.section("Attendance Taken and Load Practice Plan missing from Drafts");
+
+const noActions = bvrSimulation(answers, { actions: { "Shortcut: Attendance Taken": null, "Load Practice Plan": null } });
+noActions.run("Record Attendance", "SIM-ATTENDANCE-FU");
+test.assert(noActions.findDraft("SIM-ATTENDANCE-FU").content.includes("- [x] Submitted"), "the roster is still marked submitted");
+test.assertEqual(noActions.findDraft("SIM-ATTENDANCE-FU").content.includes("# Error"), false, "and the roster's text is not written into the error draft, or the error into the roster");
+const [bothErrors] = errorDraftsOf(noActions);
+test.assertArrayLength(errorDraftsOf(noActions), 1, "both errors go into one error draft");
+test.assert(
+  bothErrors.content.includes('"Shortcut: Attendance Taken", so the Attendance Taken shortcut did not run.') &&
+    bothErrors.content.includes('"Load Practice Plan", so the practice plan did not load.'),
+  "which holds both errors",
+);
+test.assertDeepEqual(
+  noActions.events.filter((event) => event.startsWith("queue:")),
+  ["queue: Open Error Draft"],
+  "whose opener is queued once",
+);
+test.assertEqual(noActions.editor.title, "Error in Record Attendance", "and is what is open when the run ends");
+test.assertDeepEqual(noActions.unverified, [], "the run relies only on Drafts behavior verified in the app");
+
+const noShortcut = bvrSimulation(answers, { actions: { "Shortcut: Attendance Taken": null } });
+noShortcut.run("Record Attendance", "SIM-ATTENDANCE-FU");
+test.assertDeepEqual(
+  noShortcut.events.filter((event) => event.startsWith("run:")),
+  ["run: Record Attendance", "run: Open Error Draft", "run: Load Practice Plan"],
+  "with only the shortcut missing, Load Practice Plan, queued after the error, runs after the opener",
+);
+test.assertEqual(noShortcut.editor.title, "FU Practice Plan W6", "so the practice plan, not the error draft, is open at the end");
 
 test.summary();

@@ -9,5 +9,12 @@ callback: ulysses://x-callback-url/read-sheet
       access-token: (hidden)
 clipboard: Ulysses Error 31 - Sheet not found
 message(error): Ulysses Error 31 - Sheet not found
+draft: update Error in updateStatusWithUlyssesID
+queue: Open Error Draft
+    draft: Error in updateStatusWithUlyssesID
 context: cancel
 script end: updateStatusWithUlyssesID
+run: Open Error Draft
+editor: load Error in updateStatusWithUlyssesID
+editor: activate
+script end: Open Error Draft

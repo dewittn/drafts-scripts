@@ -71,6 +71,14 @@ interface UIUtilitiesService {
 
 type DraftsUISettings<Sections> = Sections & { draftLogUUID?: string };
 
+type ErrorDraftSettings = {
+  tag: string;
+  heading: string;
+  unknownAction: string;
+  timeFormat: string;
+  labels: { when: string; ranOn: string; untitled: string };
+};
+
 interface UIService<Sections = Record<string, unknown>> {
   debug: boolean;
   readonly draftLogUUID: string | undefined;

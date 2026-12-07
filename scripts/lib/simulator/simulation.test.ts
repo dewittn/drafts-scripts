@@ -122,6 +122,37 @@ describe("queue", () => {
     });
   });
 
+  test("an action meant to run after a stop, such as Open Error Draft, is left out of the warning", () => {
+    const sim = simulate({
+      ...action("Error", `
+        app.queueAction(Action.find("Open Error Draft"), draft);
+        app.queueAction(Action.find("Next"), draft);
+        context.cancel();
+      `),
+      ...action("Next", ``),
+      "Open Error Draft": { file: join(dir, "Next.js"), queuedToRunAfterStop: true },
+    });
+    sim.run("Error");
+    expect(sim.events).toContain(
+      "warning: cancel after queueing Next. Queued actions still run and nothing can recall them, so queue after the work that can cancel or fail",
+    );
+  });
+
+  test("a queued action sees its draft as last saved, even when saved after it was queued", () => {
+    const sim = simulate({
+      ...action("Queue then change", `
+        app.queueAction(Action.find("Read"), draft);
+        draft.content = "changed";
+        draft.update();
+      `),
+      ...action("Read", `app.displayInfoMessage(draft.content);`),
+    });
+    const uuid = sim.addDraft({ content: "original" });
+    sim.run("Queue then change", uuid);
+    expect(sim.events).toContain("message(info): changed");
+    expect(sim.unverified).toEqual([]);
+  });
+
   test("Action.find returns undefined for an unknown name, and queueing it does nothing", () => {
     const sim = simulate(action("Missing", `app.queueAction(Action.find("No Such Action"), draft);`));
     sim.run("Missing");
@@ -569,5 +600,23 @@ describe("inbox, archive and trash are one state", () => {
     const sim = simulate({});
     const seeded = sim.addDraft({ content: "both", isTrashed: true, isArchived: true });
     expect(sim.findDraft(seeded)).toMatchObject({ isTrashed: true, isArchived: false });
+  });
+});
+
+describe("what an error draft needs", () => {
+  test("the action global names the running action, and strftime reads the simulated clock", () => {
+    const sim = simulate(action("Named", `app.displayInfoMessage(action.name + " at " + strftime(new Date(), "%Y-%m-%d %H:%M"));`));
+    expect(sim.run("Named")).toContain("message(info): Named at 2026-10-14 15:00");
+  });
+
+  test("a draft's permalink opens it by its uuid", () => {
+    const sim = simulate(action("Link", `app.displayInfoMessage(draft.permalink);`));
+    const uuid = sim.addDraft({ content: "linked" });
+    expect(sim.run("Link", uuid)).toContain(`message(info): drafts://open?uuid=${uuid}`);
+  });
+
+  test("an action set to null is taken out of the registry", () => {
+    const sim = simulate({ ...action("Find", `app.displayInfoMessage(String(Action.find("Record Attendance")));`), "Record Attendance": null });
+    expect(sim.run("Find")).toContain("message(info): undefined");
   });
 });

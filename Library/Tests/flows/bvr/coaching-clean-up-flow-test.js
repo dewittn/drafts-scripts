@@ -94,7 +94,13 @@ test.assertLines(
     "workspace: BVR",
     "clipboard: The BVR Coaching draft was not found. Check coachingDraftID in bvr/settings.",
     "message(error): The BVR Coaching draft was not found. Check coachingDraftID in bvr/settings.",
+    "draft: update Error in Clean Up Coaching Document",
+    "queue: Open Error Draft",
     "script end: Clean Up Coaching Document",
+    "run: Open Error Draft",
+    "editor: load Error in Clean Up Coaching Document",
+    "editor: activate",
+    "script end: Open Error Draft",
   ],
   "says the coaching draft was not found, and reports nothing else",
 );

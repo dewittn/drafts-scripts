@@ -21,6 +21,7 @@ function bvrSimFiles(): Record<string, unknown> {
     "/Library/Data/bvr/forms.json": loadRepoYAML("bvr/forms.yaml"),
     "/Library/Data/bvr/levels/us.json": loadRepoYAML("bvr/levels/us.yaml"),
     "/Library/Data/bvr/sports.json": loadRepoYAML("bvr/sports.yaml"),
+    "/Library/Data/error-draft.json": loadRepoYAML("error-draft.yaml"),
     "/Library/Templates/bvr/fixture-us-practice-plan.md": bvrSimFixture("practice-plan-template.md"),
     "/Library/Templates/bvr/fixture-us-game-day-project.mustache": bvrSimFixture("game-day-project.mustache"),
     "/Library/Templates/bvr/team-email.mustache": bvrSimTemplate("team-email.mustache"),
@@ -57,7 +58,7 @@ type BVRSimulationExtras = {
   withoutFiles?: string[];
   drafts?: SimDraftSeed[];
   replies?: SimReplies;
-  actions?: Record<string, { file: string } | { callbackApp: string }>;
+  actions?: Record<string, { file: string } | { callbackApp: string } | null>;
   calendarEvents?: SimCalendarEvent[];
 };
 

@@ -15,7 +15,7 @@ type NRSimulationOptions = {
   drafts?: SimDraftSeed[];
   replies?: SimReplies;
   files?: Record<string, unknown>;
-  actions?: Record<string, { file: string } | { callbackApp: string }>;
+  actions?: Record<string, { file: string } | { callbackApp: string } | null>;
 };
 
 function nrSimulation({ answers = {}, drafts = [], replies, files = {}, actions }: NRSimulationOptions = {}): DraftsSimulator {
@@ -23,6 +23,7 @@ function nrSimulation({ answers = {}, drafts = [], replies, files = {}, actions 
     now: nrSimNow,
     files: {
       "/Library/Data/nr-settings.json": JSON.parse(nrSimFixture("nr-settings.json") as string),
+      "/Library/Data/error-draft.json": loadRepoYAML("error-draft.yaml"),
       "/Library/Templates/morning-pages.md": FileManager.createCloud().readString("Library/Templates/morning-pages.md"),
       ...files,
     },

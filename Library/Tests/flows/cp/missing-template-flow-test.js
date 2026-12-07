@@ -20,12 +20,19 @@ const entriesOf = (sim, type, start = "") => sim.entries.filter((entry) => entry
 const missingMessage = (file) => `The template file "${file}" is missing. Nothing was made or changed.`;
 
 function assertStoppedCleanly(sim, file, label) {
+  const action = sim.events[0].replace("run: ", "");
   test.assertDeepEqual(entriesOf(sim, "message").map((entry) => entry.text), [missingMessage(file)], `${label}: shows one error naming the file`);
   test.assert(entriesOf(sim, "context", "cancel").length > 0, "and cancels the run");
   test.assertDeepEqual(
-    [...entriesOf(sim, "draft", "create"), ...entriesOf(sim, "http", "POST"), ...entriesOf(sim, "file", "write"), ...entriesOf(sim, "queue"), ...entriesOf(sim, "editor")],
+    [...entriesOf(sim, "draft", "create"), ...entriesOf(sim, "http", "POST"), ...entriesOf(sim, "file", "write")],
     [],
-    "makes no draft, adds nothing to NocoDB or the recent records, queues nothing and opens nothing",
+    "makes no draft and adds nothing to NocoDB or the recent records",
+  );
+  test.assertDeepEqual(entriesOf(sim, "queue").map((entry) => entry.text), ["Open Error Draft"], "and queues nothing but the error draft's opener");
+  test.assertDeepEqual(
+    entriesOf(sim, "editor").map((entry) => entry.text),
+    [`load Error in ${action}`, "activate"],
+    "and opens nothing but the error draft, after the run",
   );
 }
 

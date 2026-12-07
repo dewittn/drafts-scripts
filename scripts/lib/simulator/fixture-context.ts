@@ -3,14 +3,21 @@ import { join } from "node:path";
 import vm from "node:vm";
 import yaml from "js-yaml";
 import { repoRoot } from "../drafts-paths";
+import { yamlToJSON } from "../yaml-data";
 import { installDateJS } from "./datejs";
 import { createScriptContext, type ScriptContext } from "./script-loader";
 
 const dataDir = join(repoRoot, "Library", "Data");
 
+export const settingsFromSources: Record<string, string> = {
+  "/Library/Data/error-draft.json": "Library/Data/error-draft.yaml",
+};
+
 function createFileManagerStub() {
   const readString = (path: string) => {
+    const source = settingsFromSources[path];
     try {
+      if (source != undefined) return yamlToJSON(readFileSync(join(repoRoot, source), "utf8"));
       return readFileSync(join(repoRoot, path), "utf8");
     } catch {
       return undefined;

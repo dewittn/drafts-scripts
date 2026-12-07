@@ -37,6 +37,12 @@ class DraftsRuntime {
     return app.queueAction(action, target);
   }
 
+  static queueEvenIfStopped(actionName: string, target: Draft): boolean {
+    const action = Action.find(actionName);
+    if (action == undefined) return false;
+    return app.queueAction(action, target);
+  }
+
   static sleep(seconds: number): void {
     const delay = seconds * 1000;
     let dtCurrent = new Date().getTime();

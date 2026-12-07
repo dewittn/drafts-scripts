@@ -130,9 +130,9 @@ function assertRun(sim, events, { label, sent, steps, stepsRun }) {
   test.assertDeepEqual(writes(events), Array(stepsRun).fill(teamFileWrite), `${label}: the team file is saved after each of the ${stepsRun} steps that ran, and nothing else is written`);
 }
 
-function assertNothingSentOrSaved(sim, events, label, submitted = false) {
+function assertNothingSentOrSaved(sim, events, label, submitted = false, saved = []) {
   test.assertDeepEqual(sends(events), [], `${label}: no message, mail, form or shortcut goes out`);
-  test.assertDeepEqual(writes(events), [], `${label}: nothing is saved`);
+  test.assertDeepEqual(writes(events), saved, `${label}: nothing is saved${saved.length == 0 ? "" : " but the error draft"}`);
   test.assertEqual(savedGame(sim).submitted, submitted, `${label}: the game's submitted flag is unchanged`);
 }
 
@@ -380,11 +380,17 @@ test.assertLines(
     "workspace: BVR",
     "clipboard: gameReportDraft could not be found | - draftID: undefined",
     "message(error): gameReportDraft could not be found",
+    "draft: update Error in Submit Game Report",
+    "queue: Open Error Draft",
     "script end: Submit Game Report",
+    "run: Open Error Draft",
+    "editor: load Error in Submit Game Report",
+    "editor: activate",
+    "script end: Open Error Draft",
   ],
   "says the report could not be found, before any prompt, and copies the error",
 );
-assertNothingSentOrSaved(notReportSim, notReportSim.events, "not a report");
+assertNothingSentOrSaved(notReportSim, notReportSim.events, "not a report", false, ["draft: update Error in Submit Game Report"]);
 
 test.section("a message set up wrong");
 
@@ -398,11 +404,17 @@ test.assertLines(
     "workspace: BVR",
     "clipboard: Fixture US's game report message 2 is an email with no subjectLine. Fix it in teams.yaml or the team's level file.",
     "message(error): Fixture US's game report message 2 is an email with no subjectLine. Fix it in teams.yaml or the team's level file.",
+    "draft: update Error in Submit Game Report",
+    "queue: Open Error Draft",
     "script end: Submit Game Report",
+    "run: Open Error Draft",
+    "editor: load Error in Submit Game Report",
+    "editor: activate",
+    "script end: Open Error Draft",
   ],
   "names the message to fix",
 );
-assertNothingSentOrSaved(setupSim, setupRun, "a message set up wrong");
+assertNothingSentOrSaved(setupSim, setupRun, "a message set up wrong", false, ["draft: update Error in Submit Game Report"]);
 
 const setupLaterSim = submitSimulation({ "Google Form Submitted": "yes" }, { messages: [textMessage, noSubject], game: { submittedSteps: stepsDone(true, false, true) } });
 assertRun(setupLaterSim, submitRun(setupLaterSim), {

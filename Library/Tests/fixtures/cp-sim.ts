@@ -19,6 +19,7 @@ function cpSimFiles(): Record<string, unknown> {
     "/Library/Data/cp/ui.json": { ...loadRepoYAML("cp/ui.yaml"), draftLogUUID: cpSimLogUUID },
     "/Library/Data/cp/destinations.json": loadRepoYAML("cp/destinations.yaml"),
     "/Library/Data/cp/templates.json": loadRepoYAML("cp/templates.yaml"),
+    "/Library/Data/error-draft.json": loadRepoYAML("error-draft.yaml"),
     "/Library/Templates/cp/author-update.md": cpSimTemplate("author-update.md"),
     "/Library/Templates/cp/beyond-the-book.md": cpSimTemplate("beyond-the-book.md"),
   };
@@ -33,7 +34,7 @@ type CPSimulationOptions = {
   answers?: Record<string, any>;
   drafts?: SimDraftSeed[];
   replies?: SimReplies;
-  actions?: Record<string, { file: string } | { callbackApp: string }>;
+  actions?: Record<string, { file: string } | { callbackApp: string } | null>;
   clipboard?: string;
   files?: Record<string, unknown>;
 };

@@ -1,0 +1,9 @@
+---
+tag: error
+heading: Error in
+unknownAction: a script
+timeFormat: "%Y-%m-%d %H:%M"
+labels:
+  when: When
+  ranOn: Ran on
+  untitled: an untitled draft

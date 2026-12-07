@@ -71,7 +71,7 @@ The first line is flagged; the second is the fix. A file that calls `DraftsRunti
 - The third-party files in `src/Scripts/vendor/` are not linted. `vendor/nr.js` is.
 - Only the global named `context` is seen. Aliasing it or reading `context["cancel"]` gets past the rule.
 - The flag stops only queues made after the cancel. An action queued before it still runs, and nothing can recall it. The Drafts simulator logs a `warning` event when a run queues an action and then cancels or fails. The fix is to queue after the work that can fail.
-- The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it, and `drafts/queue-action` reports one anywhere but `DraftsRuntime`.
+- The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it, and `drafts/queue-action` reports one anywhere but `DraftsRuntime`. `DraftsRuntime.queueEvenIfStopped()` ignores it on purpose, for `ErrorDraft` alone: the error draft's opener has to run after the cancel the error makes. It queues nothing and reports nothing when the action is missing, because reporting it would be another error.
 - Nothing checks that a file calling `DraftsRuntime` requires it. A missing require is a `ReferenceError` that only shows up in Drafts, or in a test that loads the file on its own.
 
 ### `drafts/no-structured-clone`
@@ -187,7 +187,7 @@ ui.displayDebugMessage(value, "value");
 
 **Catches:** `app.displayErrorMessage(...)` outside `shared/libraries/DraftsUI.ts`.
 
-**Why:** The message banner is gone before anyone can read it. Errors shown through `DraftsUI` are also logged and copied to the clipboard with their details. Use `DraftsUI.displayError()` in libraries, and `ui.displayErrorMessage()` or `ui.displayAppMessage("error", ...)` where a `DraftsUI` instance exists.
+**Why:** The message banner is gone before anyone can read it. Errors shown through `DraftsUI` are also logged, copied to the clipboard with their details, and written to an error draft that opens once the run ends, so the owner can read the whole error and hand it to a coding agent (see "Prompts and previews" in `drafts-runtime.md`). Use `DraftsUI.displayError()` in libraries, and `ui.displayErrorMessage()` or `ui.displayAppMessage("error", ...)` where a `DraftsUI` instance exists.
 
 ```javascript
 app.displayErrorMessage("Agent list draft could not be found!");

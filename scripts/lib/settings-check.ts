@@ -18,6 +18,7 @@ const fixedSources: SettingsSource[] = [
   { file: "Library/Data/bvr/sports.yaml", type: "SportsFile" },
   { file: "Library/Data/bvr/staff.yaml.tpl", type: "StaffFile" },
   { file: "Library/Data/nr-settings.yaml", type: "NRSettings" },
+  { file: "Library/Data/error-draft.yaml", type: "ErrorDraftSettings" },
   { file: "Library/Tests/fixtures/cp/sim/settings.json", type: "CPSettingsSource" },
 ];
 

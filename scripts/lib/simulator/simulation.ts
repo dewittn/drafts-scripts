@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { type ActionRegistry, actionRegistry, type CallbackAction, isCallbackAction } from "./action-registry";
+import { type ActionChanges, actionRegistry, type CallbackAction, changedRegistry, isCallbackAction } from "./action-registry";
 import { callbackSeconds, Clock, installClock, logWaits } from "./clock";
 import { installDateJS } from "./datejs";
 import { type DraftObject, type DraftSeed, type DraftState, DraftStore, hasUnsavedChanges, sameDraft, sameExceptContent, stateKey, titleOf } from "./draft-store";
@@ -19,7 +19,7 @@ export type SimulationOptions = {
   files?: Record<string, unknown>;
   drafts?: DraftSeed[];
   answers?: Answers;
-  actions?: ActionRegistry;
+  actions?: ActionChanges;
   actionGroups?: Record<string, string[]>;
   clipboard?: string;
   maxRuns?: number;
@@ -59,7 +59,7 @@ export class Simulation {
       files: new FileStore(options.files),
       editor: { uuid: undefined, pinningEnabled: false },
       answers: new AnswerScript(options.answers, options.terminal, options.onAnswer),
-      registry: { ...actionRegistry, ...options.actions },
+      registry: changedRegistry(actionRegistry, options.actions),
       actionGroups: options.actionGroups ?? {},
       platform,
       queue: [],
@@ -185,7 +185,7 @@ export class Simulation {
     const { context, runFile } = createScriptContext({});
     const parseJSON = (text: string) => evaluateIn<JSON>(context, "JSON").parse(text);
     const makeDate = (value: unknown) => new (evaluateIn<DateConstructor>(context, "Date"))(value as string);
-    const globals = draftsGlobals(this.state, { parseJSON, makeDate });
+    const globals = draftsGlobals(this.state, { parseJSON, makeDate, actionName: name });
     const runDraft = new globals.Draft(target) as unknown as DraftObject;
     Object.assign(context, globals, { draft: runDraft });
     installClock(context, this.state.clock);
