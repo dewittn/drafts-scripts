@@ -1,5 +1,6 @@
 # US Ultimate: Practice Plan [[week_id]]
 [[BVR Coaching]]
+[[roster_link]]
 
 ## Warm Ups
 
