@@ -62,6 +62,8 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 - A picker prompt's `fieldValues[name]` is an array of selected row indexes, one per column (`{ score: [4, 8] }`), not the values. Map them back through the column arrays, as `Game` does.
 - A date picker field cannot be left empty. Edit Season uses a "Has a last day" switch so a season can have no last day.
+- A date picker in `date` mode does not return midnight. It returns the picked day at the time of day of its initial date, or of the moment the prompt was built when it has none. Left untouched, it returns the initial date, or that moment. So the date `Game` gets from Another Day carries the time the action was run. Verified 2026-12-07 on the Mac with an Eval Draft probe.
+- A button added with `addButton(title)` and no value reports its title in `buttonPressed`. Verified 2026-12-07 on the Mac with an Eval Draft probe.
 - Prompts show Markdown as typed, so strip markers such as `**` before showing text in one (What's for Lunch does this).
 - In an HTML preview, `Drafts.send("link", value)` reaches the script in `context.previewValues` only after the preview closes.
 - The message banner is gone before anyone can read it. `DraftsUI` therefore always logs errors and warnings too, to the action log or the log draft when one is set. Every error shown through `DraftsUI` (`displayErrorMessage`, `displayAppMessage("error")`, or the static `DraftsUI.displayError()` that libraries use) is also copied to the clipboard with its details, so it can be pasted straight into a bug report or a coding session.

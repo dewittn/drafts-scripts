@@ -60,6 +60,17 @@ test.assertDeepEqual(
   "with its headings",
 );
 
+test.section("another day with a game");
+
+const anotherDay = gameDayTasks({ ...gameDayAnswers, "Day of Game": ["other", { fields: { date: "2026-10-21" } }] });
+const anotherDayOpponent = anotherDay.entries.find((entry) => entry.type == "prompt" && entry.text == "Name of Opponent")?.detail.fields[0];
+test.assertEqual(anotherDayOpponent?.value, "Test Prep", "the opponent starts as the picked day's game in the calendar");
+test.assertEqual(
+  queued(anotherDay)[0]?.detail.target.content.split("\n")[0],
+  "Game Day - FU vs Test Prep: @area(Fixture Coaching) @when(10-21-2026)",
+  "and the project is for that game on the picked day",
+);
+
 test.section("an away game");
 
 const away = gameDayTasks({ ...gameDayAnswers, "Location of Game": "Away" });

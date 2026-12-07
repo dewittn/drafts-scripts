@@ -1,5 +1,6 @@
-import { answerProblem, findButton, withDates } from "./answer-check";
+import { answerProblem, findButton, isDayPicker, onDayAtTimeOf, withDates } from "./answer-check";
 import { missingAnswerMessage } from "./answer-help";
+import type { Clock } from "./clock";
 import { type EventLog, type Failures, strict } from "./event-log";
 
 export type AnswerDetail = { button?: string; fields?: Record<string, unknown>; cancel?: boolean };
@@ -11,7 +12,7 @@ export type Field = { type: string; name: string; label?: string; value?: unknow
 export type ShownPrompt = { title: string; message: string; buttons: Button[]; fields: Field[]; isCancellable: boolean; showing: number };
 export type Terminal = { ask: (prompt: ShownPrompt, problem?: string) => AnswerDetail };
 export type AnswerListener = (prompt: ShownPrompt, answer: AnswerDetail, typed: boolean) => void;
-type PromptDeps = { log: EventLog; answers: AnswerScript; failures: Failures };
+type PromptDeps = { log: EventLog; answers: AnswerScript; failures: Failures; clock: Clock; makeDate: (value: unknown) => Date };
 
 const asDetail = (answer: Answer | undefined): AnswerDetail | undefined => (typeof answer == "string" ? { button: answer } : answer);
 
@@ -70,7 +71,16 @@ export class AnswerScript {
 const initialValues = (fields: Field[]) =>
   Object.fromEntries(fields.filter((field) => field.type != "label").map((field) => [field.name, field.value]));
 
-export function makePromptClass({ log, answers, failures }: PromptDeps) {
+export function makePromptClass({ log, answers, failures, clock, makeDate }: PromptDeps) {
+  const pickedDays = (fields: Field[], answered: Record<string, unknown>) =>
+    Object.fromEntries(
+      fields.filter(isDayPicker).map(({ name, value }) => {
+        const start = value as Date;
+        const day = (answered[name] ?? start) as Date;
+        return [name, makeDate(onDayAtTimeOf(day, start).getTime())];
+      }),
+    );
+
   const create = () => {
     const buttons: Button[] = [];
     const fields: Field[] = [];
@@ -102,8 +112,9 @@ export function makePromptClass({ log, answers, failures }: PromptDeps) {
       addSwitch(name: string, label: string, initialValue = false) {
         addField("switch", name, label, initialValue);
       },
-      addDatePicker(name: string, label: string, initialDate: Date) {
-        addField("datePicker", name, label, initialDate);
+      addDatePicker(name: string, label: string, initialDate?: Date, options?: { mode?: string }) {
+        const field = { type: "datePicker", name, label, value: initialDate, options };
+        fields.push(isDayPicker(field) ? { ...field, value: initialDate ?? makeDate(clock.now) } : field);
       },
       addPicker(name: string, label: string, columns: unknown[][] = [[]], selectedRows?: number[]) {
         addField("picker", name, label, selectedRows ?? columns.map(() => 0), columns);
@@ -120,7 +131,7 @@ export function makePromptClass({ log, answers, failures }: PromptDeps) {
         const answer = answers.answerFor(shown, failures);
         if (answer.cancel) return cancel();
 
-        prompt.fieldValues = { ...initialValues(fields), ...answer.fields };
+        prompt.fieldValues = { ...initialValues(fields), ...answer.fields, ...pickedDays(fields, answer.fields ?? {}) };
         prompt.buttonPressed = findButton(buttons, answer.button)?.value;
         return true;
       },

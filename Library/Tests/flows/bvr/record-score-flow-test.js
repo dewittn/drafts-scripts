@@ -39,6 +39,43 @@ test.assertEqual(sim.editor.uuid, saved.draftID, "the game report is open in the
 test.assert(report.content.includes("## Score\n\n15 - 11\n"), "the report has the score");
 test.assertDeepEqual(sim.unverified, [], "the season record is the run's own draft, so nothing relies on unverified write-back");
 
+test.section("another day");
+
+const scoreOnAnotherDay = (date, answers) => {
+  const run = bvrSimulation(
+    {
+      "Day of Game": ["other", { fields: { date } }],
+      "Location of Game": "Away",
+      "What was the score?": { button: "go", fields: { score: [9, 15] } },
+      ...answers,
+    },
+    { now: new Date(2026, 9, 22, 19, 0) },
+  );
+  run.run("Record Game Score", "SIM-SEASON-RECORD");
+  const runGames = JSON.parse(run.readFile("/Library/Data/bvr/teams/fixture-us.json")).seasons["2026-fall"].games;
+  return { run, saved: runGames[runGames.length - 1] };
+};
+
+const withGame = scoreOnAnotherDay("2026-10-21", { "Name of Opponent": "ok" });
+test.assertEqual(
+  withGame.run.entries.find((entry) => entry.type == "prompt" && entry.text == "Name of Opponent")?.detail.fields[0]?.value,
+  "Test Prep",
+  "a picked day with a game starts the opponent as that day's game",
+);
+test.assertDeepEqual(
+  [withGame.saved.opponent, withGame.saved.formattedDate, withGame.saved.result],
+  ["Test Prep", "10-21-2026", "Loss"],
+  "and the game is saved for that opponent on the picked day",
+);
+
+const noGame = scoreOnAnotherDay("2026-10-19", { "Name of Opponent": { button: "ok", fields: { opponent: "Scrimmage School" } } });
+test.assertIncludes(noGame.run.events, "message(info): There does not appear to be a game today.", "a picked day with no game says so");
+test.assertDeepEqual(
+  [noGame.saved.opponent, noGame.saved.formattedDate],
+  ["Scrimmage School", "10-19-2026"],
+  "and the game is saved with the opponent typed in, on the picked day",
+);
+
 test.section("cancelling the game date");
 
 const cancelSim = bvrSimulation({ "Day of Game": ["other", { cancel: true }] }, { now: new Date(2026, 9, 14, 19, 0) });

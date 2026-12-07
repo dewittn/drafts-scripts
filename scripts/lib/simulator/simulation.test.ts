@@ -318,6 +318,68 @@ describe("prompt fields", () => {
   });
 });
 
+describe("a date picker in date mode, as probed in Drafts on 2026-12-07", () => {
+  const builtAt = new Date(2026, 9, 14, 7, 23, 15, 521);
+  const dayPicker = (initialDate: string, mode = "date") =>
+    action(`Day Picker ${initialDate} ${mode}`, `
+      const p = Prompt.create();
+      p.title = "Day";
+      p.addDatePicker("date", "Date", ${initialDate}, { mode: "${mode}" });
+      p.addButton("OK");
+      const shown = p.show();
+      const picked = p.fieldValues.date;
+      app.displayInfoMessage([shown, p.buttonPressed, picked instanceof Date, picked.toISOString()].join(" "));
+    `);
+  const pickDay = (initialDate: string, answer: unknown, mode = "date") => {
+    const sim = simulate(dayPicker(initialDate, mode), { now: builtAt, answers: { Day: answer as never } });
+    sim.run(`Day Picker ${initialDate} ${mode}`);
+    return sim;
+  };
+  const shownAs = (date: Date) => `message(info): true OK true ${date.toISOString()}`;
+  const fromOctober14 = "new Date(2026, 9, 14, 15, 30)";
+
+  test("with no initial date, the picked day keeps the time of day the prompt was built at", () => {
+    const sim = pickDay("undefined", { fields: { date: "2026-10-13" } });
+    expect(sim.events).toContain(shownAs(new Date(2026, 9, 13, 7, 23, 15, 521)));
+  });
+
+  test("with no initial date, an untouched picker gives the moment the prompt was built, and the clock does not move", () => {
+    const sim = pickDay("undefined", "OK");
+    expect(sim.events).toContain(shownAs(builtAt));
+    expect(sim.now).toEqual(builtAt);
+    expect(sim.events.filter((event) => event.startsWith("sleep"))).toEqual([]);
+  });
+
+  test("with an initial date, the picked day takes the initial date's time of day", () => {
+    const sim = pickDay(fromOctober14, { fields: { date: new Date(2026, 9, 15) } });
+    expect(sim.events).toContain(shownAs(new Date(2026, 9, 15, 15, 30)));
+  });
+
+  test("show() returns true and a button added with no value reports its title", () => {
+    const sim = pickDay(fromOctober14, { button: "OK" });
+    expect(sim.events).toContain(shownAs(new Date(2026, 9, 14, 15, 30)));
+  });
+
+  test("an answer that carries another time of day fails, since the owner can pick only a day", () => {
+    expect(() => pickDay(fromOctober14, { fields: { date: "2026-10-21T09:00" } })).toThrow("a picker in date mode lets the owner pick only a day");
+    expect(() => pickDay(fromOctober14, { fields: { date: new Date(2026, 9, 21, 9, 0) } })).toThrow('answer with the day ("YYYY-MM-DD")');
+  });
+
+  test("an answer at the picker's own time of day names a day, as the terminal's Enter does", () => {
+    const sim = pickDay(fromOctober14, { fields: { date: "2026-10-21T15:30" } });
+    expect(sim.events).toContain(shownAs(new Date(2026, 9, 21, 15, 30)));
+  });
+
+  test("a missing answer suggests the day alone", () => {
+    expect(() => pickDay(fromOctober14, undefined)).toThrow('Add to the answers file: "Day": {"button":"OK","fields":{"date":"2026-10-14"}}');
+  });
+
+  test("a picker in another mode keeps the answer's own time, as before", () => {
+    const sim = pickDay(fromOctober14, { fields: { date: "2026-10-21T09:00" } }, "dateAndTime");
+    expect(sim.events.join("\n")).toContain(new Date(2026, 9, 21, 9, 0).toISOString());
+  });
+});
+
 describe("workspaces", () => {
   test("only saved workspaces are found, and applying none resets the window to Default", () => {
     const sim = simulate(action("Switch", `

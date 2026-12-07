@@ -156,7 +156,7 @@ export function draftsGlobals(state: DraftsState, { parseJSON, makeDate }: RunTo
     context: makeContext(state, queuedThisRun),
     device: strict("device", { ...platforms[state.platform] }, failures),
     alert: (text: unknown) => log.add("alert", `${oneLine(text)} (blocks until someone taps OK)`),
-    Prompt: strict("Prompt", makePromptClass(state), failures),
+    Prompt: strict("Prompt", makePromptClass({ ...state, makeDate }), failures),
     FileManager: makeFileManager({ ...state, parseJSON }),
     console: makeConsole(state.actionLog),
     Calendar: makeCalendar({ ...state, makeDate }),

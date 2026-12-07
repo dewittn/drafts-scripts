@@ -37,9 +37,25 @@ function pickerProblem({ options }: Field, value: unknown): string | undefined {
   return `a picker's value is a list of row indexes, one per column (rows ${rows}), not the values. ${runtimeDocPrompts}`;
 }
 
-function datePickerProblem(_field: Field, value: unknown): string | undefined {
-  if (isDate(value)) return undefined;
-  return `a date picker cannot be left empty and gives a Date (in an answers file, ${localDateFormat}). ${runtimeDocPrompts}`;
+export const isDayPicker = ({ type, options }: Field): boolean =>
+  type == "datePicker" && (options as { mode?: unknown } | undefined)?.mode == "date";
+
+const msOfDay = (date: Date) => ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds();
+
+export const onDayAtTimeOf = (day: Date, time: Date): Date =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds());
+
+const namesOnlyADay = (field: Field, value: Date) => msOfDay(value) == 0 || msOfDay(value) == msOfDay(field.value as Date);
+
+function datePickerProblem(field: Field, value: unknown): string | undefined {
+  if (!isDate(value)) {
+    return `a date picker cannot be left empty and gives a Date (in an answers file, ${localDateFormat}). ${runtimeDocPrompts}`;
+  }
+  if (!isDayPicker(field) || namesOnlyADay(field, value)) return undefined;
+  return (
+    `a picker in date mode lets the owner pick only a day, so answer with the day ("YYYY-MM-DD"). ` +
+    `Drafts gives back that day at the time of day the picker starts with. ${runtimeDocPrompts}`
+  );
 }
 
 function selectProblem({ options, allowMultiple }: Field, value: unknown): string | undefined {
