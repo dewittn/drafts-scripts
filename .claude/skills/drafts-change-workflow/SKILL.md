@@ -135,21 +135,25 @@ If `bun run watch` is running, it already syncs every save. Mention it before sw
 
 ## 5. Test in Drafts
 
-A passing flow test counts as the test when the round changes only logic and flow, a flow runs the changed code, and that flow relies only on Drafts behavior `drafts-runtime.md` has verified. The user decided this on 2026-12-03, so the simulator can take over the "does it still work" runs they used to do by hand. A round still needs the user's run in Drafts when it touches:
+Testing in Drafts and holding main (section 6) exist to stop one thing: the user reaches for a workflow he depends on, such as attendance at school, and the script does not run. They are not there to catch every bug. A small one, like a `_For:` line that is not written back, is fine to meet in use and fix as a 🐛 commit. So the simulator is the test, and the user's time in Drafts goes to what the repo cannot find out.
 
-- how the editor feels: cursor, selection, repeated presses (see "Editor actions" in section 3)
-- a service outside Drafts. The simulator replays hand-written replies, so it can't tell whether the real service agrees
-- Drafts behavior the runtime doc hasn't verified. The flow's events end in `[not verified in Drafts]`, and `sim.unverified` lists them
-- how a prompt or message looks
+<!-- 2026-12-06, user: "the point of testing and holding back main isn't to catch all bugs but to prevent something catastrophic from breaking, like i go to run the attendance workflow and the script completely breaks. A minor hiccup like a _for_ not being handle correctly is fine and can be submitted as a bug fix." -->
 
-Say in the report which one the round got: "simulator-tested", or "needs a Drafts test" with the checklist below. The user can override either way. Neither holds a commit (section 6), and the 3-day settle rule still gives a simulator-tested round real use before it reaches main.
+A round is simulator-tested when a flow runs the changed code and relies only on Drafts behavior `drafts-runtime.md` has verified. When no flow reaches the code, add the flow or a unit test (section 4). A missing test is not a reason to ask.
 
-When a Drafts run shows behavior the simulator didn't know, record it in `drafts-runtime.md`, teach the simulator (`scripts/lib/simulator/`) and re-record the flows it changes. If it's a pattern in the code, add a lint rule too (section 6).
+Ask for a run in Drafts only when you can name the fact about Drafts that is still unknown: what Drafts does at one point, which neither `drafts-runtime.md` nor the simulator can say. A flow marks the ones it met with `[not verified in Drafts]`, and `sim.unverified` lists them. With no fact to name, a run settles nothing, and every needless ask makes the one that matters more likely to be waved through. These are not facts:
 
-For the rounds that need Drafts:
+- **"It should behave as before."** The flows answer that.
+- **The action reaches a service or another app.** Sending a text, filling in a form and running a shortcut happen outside Drafts, and the script does not control them. It controls what it sends and what it does with each answer: sent, cancelled, failed, timed out. The recording shows the first, and a flow given that answer shows the second. What Drafts hands back for an answer is a fact, when the runtime doc lacks it.
+- **The workflow matters.** A report that texts parents is checked in its recording, which shows who gets what. High stakes with nothing unknown do not make a run worth more.
 
-- **Logic with no UI, or a question about Drafts itself:** write a probe and run it with Eval Draft, following the `test-in-drafts` skill. A probe builds the condition with stand-in code; running the real action is not a test, because it touches real data and rarely reproduces the exact sequence a bug needs.
-- **Anything interactive** (prompts, menus, editor changes): give the user a short checklist: which action to run, on what kind of draft, and what should happen.
+Settle the fact with a probe when you can, following the `test-in-drafts` skill: a probe with no prompts needs nobody. Ask the user when it takes his taps, and say which fact each step settles. Either way the run ends as a line in `drafts-runtime.md` and a simulator that knows the fact (`scripts/lib/simulator/`), with the flows it changes re-recorded. Then nobody asks again, and the simulator covers more each time. If it's a pattern in the code, add a lint rule too (section 6).
+
+<!-- 2026-12-06, user, on asks that name the unknown fact and end as a runtime-doc line: "That way the simulator gets better and covers more over time." Found when the four Submit Game Report checks he was asked to run, which also held main, turned out to be sections of its flow already. The service and stakes bullets are Claude's reading of his point that the text, the form and the shortcut "all happen outside of drafts". -->
+
+Two things still go to the user as a short checklist, because they are taste and only use can judge them: how an editor action feels (cursor, selection, repeated presses; see "Editor actions" in section 3) and how a new prompt or message looks. Give the action to run, on what kind of draft, and what to look at.
+
+Say in the report which one the round got: "simulator-tested", or "needs a Drafts test" with the fact or the checklist. The user can override either way. Neither holds a commit (section 6), and the 3-day settle rule still gives a simulator-tested round real use before it reaches main.
 
 Expect a few rounds. The user often doesn't have the full picture until they use the script, so treat each round's feedback as normal refinement, not failure. Tests, typecheck and lint now answer "does the code work?", so the user's test is mostly about taste: does the workflow feel right. It never holds a commit (section 6).
 
@@ -166,14 +170,14 @@ What the user finds when they try it lands as its own commit:
 
 Don't squash, amend or rewrite pushed commits. History is not a concern in this repo.
 
-If a round changes a workflow the user runs often but won't run before it settles in 3 days (a game-day action between games), say so in the report and hold main for it ("When to hold main" in the checkpoints reference). Don't hold main for an action run rarely and not for months, such as Start New Season: it settles like any other round, and if it breaks when it next runs, it gets fixed then.
+Hold main for a round only when it changes a workflow the user depends on and runs often (attendance, a game-day action) and its test left a Drafts fact open (section 5) that could stop that workflow from running. Say so in the report, with the fact ("When to hold main" in the checkpoints reference). A round whose flows pass on verified behavior settles like any other, however much the workflow matters. So does an action run rarely and not for months, such as Start New Season: if it breaks when it next runs, it gets fixed then.
 
 <!-- 2026-12-06, user: "I don't think we need to hold main for an action that is run infrequently months from now. If it breaks we fix it then." -->
 
 <!-- dev-insights: 2026-12-03, drafts-scripts, user: "the testing phase is becoming more about taste, rather than trying to assess 'does the code work?'"; holding commits until tested "was more useful with the older code base" -->
 
 - **On dev:** commit and push, with no PR. The global commit skill opens a PR for any branch other than main. Skip that here, because main only moves through checkpoints.
-- **On a feature branch:** commit and push each round once its checks pass. As soon as a round works in Drafts and production workflows still work, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 onward). Later refinements and ideas are ordinary commits on `dev`.
+- **On a feature branch:** commit and push each round once its checks pass. As soon as a round is tested (section 5) and the flows of the production workflows pass, run a checkpoint on `dev`, so main holds the newest settled work before the riskiest change lands. Don't hold the merge for commits still settling. Then open a PR into `dev`, merge it with a merge commit, and delete the branch (as with PRs #4 onward). Later refinements and ideas are ordinary commits on `dev`.
 
 ### When the round fixed a bug, ask whether it can be a lint rule
 
