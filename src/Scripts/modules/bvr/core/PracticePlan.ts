@@ -77,6 +77,10 @@ class PracticePlan {
     return this.bvr.weekIDTemplateTag;
   }
 
+  get rosterLinkTemplateTag(): string {
+    return this.bvr.rosterLinkTemplateTag;
+  }
+
   get coachingDocument(): CoachingDocument {
     if (typeof CoachingDocument == "undefined") require("modules/bvr/core/CoachingDocument.js");
     return new CoachingDocument(this.bvr);
@@ -102,6 +106,7 @@ class PracticePlan {
       templateSettings.templateTags = {};
     }
     templateSettings.templateTags[this.weekIDTemplateTag] = this.weekID;
+    templateSettings.templateTags[this.rosterLinkTemplateTag] = this.#rosterLink();
     Object.assign(templateSettings.templateTags, this.#scheduleTags());
     PracticePlan.#requireTemplate();
     const newPlan = new Template(templateSettings).archive();
@@ -175,6 +180,12 @@ class PracticePlan {
     if (previous == undefined) return;
     previous.isFlagged = false;
     previous.update();
+  }
+
+  #rosterLink(): string {
+    const rosterID = this.team.attendanceDraftID;
+    const roster = rosterID == undefined ? undefined : DraftsRuntime.findDraft(rosterID);
+    return roster == undefined ? "" : `[[${roster.displayTitle}]]`;
   }
 
   #insertPracticePlanLink(title: string): void {

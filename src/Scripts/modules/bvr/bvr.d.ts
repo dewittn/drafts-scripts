@@ -19,6 +19,7 @@ interface BVRSettings {
   levelsDir: string;
   defaultTemplateFile: string;
   weekIDTemplateTag: string;
+  rosterLinkTemplateTag: string;
   workspace: string;
   coachingDraftID: string;
   msgTeamNameTag: string;

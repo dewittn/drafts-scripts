@@ -1,5 +1,6 @@
 # FU Practice Plan [[week_id]]
 [[BVR Coaching]]
+[[roster_link]]
 
 ## Todos
 - [ ] 

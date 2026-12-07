@@ -10,6 +10,7 @@
   "levelsDir": "levels/",
   "defaultTemplateFile": "practice-plan.md",
   "weekIDTemplateTag": "week_id",
+  "rosterLinkTemplateTag": "roster_link",
   "workspace": "BVR",
   "msgTeamNameTag": "team_name",
   "headCoach": "HC",

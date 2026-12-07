@@ -26,6 +26,7 @@ test.assert(plan.content.includes("## Monday\n- \n"), "Monday's practice is left
 test.assert(plan.content.includes("## Wednesday\n- **Game: Away Park vs Test Prep**\n"), "the week's game is highlighted");
 test.assert(plan.content.includes("## Friday\n- \n"), "an empty day gets an empty bullet");
 test.assert(!plan.content.includes("[[week_id]]"), "the week tag is filled in");
+test.assert(plan.content.includes("[[BVR Coaching]]\n[[Attendance: FU 2026 Fall]]\n"), "the plan links the season's attendance draft by its title");
 test.assertEqual(sim.findDraft("SIM-PLAN-FU-W6").isFlagged, false, "last week's plan is unflagged");
 test.assert(
   sim.findDraft("SIM-COACHING").content.includes("## Fixture US\n[[FU Practice Plan W6]]\n[[FU Practice Plan W7]]\n"),

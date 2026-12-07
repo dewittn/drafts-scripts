@@ -92,6 +92,10 @@ class BVR {
     return this.settings.weekIDTemplateTag;
   }
 
+  get rosterLinkTemplateTag(): string {
+    return this.settings.rosterLinkTemplateTag;
+  }
+
   get workspace(): string {
     return this.settings.workspace;
   }

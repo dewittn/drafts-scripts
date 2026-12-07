@@ -10,6 +10,7 @@ formsFile: forms.json
 levelsDir: levels/
 defaultTemplateFile: practice-plan.md
 weekIDTemplateTag: week_id
+rosterLinkTemplateTag: roster_link
 workspace: BVR
 coachingDraftID: 4BDFFB76-6271-4B64-A9BD-A01D0D4583E8
 msgTeamNameTag: team_name

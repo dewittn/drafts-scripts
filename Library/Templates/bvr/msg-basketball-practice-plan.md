@@ -1,7 +1,7 @@
 # MS GB Practice Plan: [[week_id]]
 
 [[BVR Coaching]]
-[[MSGB: Roster 26/27]]
+[[roster_link]]
 
 ## Todos
 

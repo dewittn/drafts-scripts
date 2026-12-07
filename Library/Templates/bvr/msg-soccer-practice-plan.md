@@ -1,7 +1,7 @@
 # MS GS Practice Plan: [[week_id]]
 
 [[BVR Coaching]]
-[[MSGS: Roster 2026]]
+[[roster_link]]
 
 ## Todos
 
