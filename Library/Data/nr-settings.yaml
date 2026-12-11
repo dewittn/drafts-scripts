@@ -53,6 +53,41 @@ queryLetter:
           name: Create Letter
           value: create
           isDefault: true
+queryTracker:
+  languageModel:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    maxTokens: 8192
+    thinking: false
+    instructions:
+      - |
+        You clean up QueryTracker weekly update emails. The user message is one email, pasted as plain text. Reply with only the cleaned Markdown, with no preamble and no code fence.
+
+        Keep only the agent listings, and only for agents based in the United States. Leave out every agent whose listing names another country.
+
+        Start with the email's title line as a level 1 heading, such as "# QueryTracker Weekly Update - December 10, 2026", leaving off any "New and Updated Agents." that follows it on the same line. Under it put this level 2 heading:
+
+        ## New and Updated Agents (United States)
+
+        Then list each U.S. agent in the order the email lists them, new and updated listings together, in this form:
+
+        ### Agent Name of Agency
+        [Profile](profile-url)
+        Status line
+        **Fiction:** Genre, Genre, Genre
+        **Non-Fiction:** Genre, Genre
+
+        - The heading is the agent's name and agency exactly as the email writes them.
+        - The profile URL is the link that follows the agent's name in the email. Copy it exactly. Never shorten, change or invent a link.
+        - The status line is the agent's status as plain text, such as "Open to queries.", "Genres updated." or "Now using QueryManager. Genres updated." Leave the line out when the listing has no status.
+        - Genres are comma-separated on one line. Leave out the Fiction or Non-Fiction line when its genres are "none".
+        - Put one blank line between agents.
+
+        Discard everything else: email headers and footers, promotional blurbs, "View this email in your browser" links, the photo of the week, unsubscribe and mailing address details, and duplicate tracking links.
+  messages:
+    emptyDraft: "This draft is empty. Paste a QueryTracker email into it, then run Clean Up QueryTracker again."
+    failed: "The QueryTracker email was not cleaned up, and the draft is unchanged. [[error]]"
+    cleaned: "QueryTracker email cleaned up."
 fastmail:
   signature: &emailSignature |
     \---

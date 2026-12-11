@@ -1,0 +1,22 @@
+{
+  "http": [
+    {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": {
+        "id": "msg_SIM_QUERY_TRACKER",
+        "type": "message",
+        "role": "assistant",
+        "model": "sim-model",
+        "content": [
+          {
+            "type": "text",
+            "text": "# QueryTracker Weekly Update - October 14, 2026\n## New and Updated Agents (United States)\n\n### Pat Example of Sample Literary Agency\n[Profile](https://us.list-manage.com/SIM-PAT?e=SIM)\nOpen to queries. Genres updated.\n**Fiction:** Fantasy, Literary Fiction\n**Non-Fiction:** Memoir, Narrative\n\n### Sam Fixture of Placeholder Books\n[Profile](https://us.list-manage.com/SIM-SAM?e=SIM)\nNow using QueryManager.\n**Fiction:** Romance\n"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 900, "output_tokens": 120 }
+      }
+    }
+  ]
+}

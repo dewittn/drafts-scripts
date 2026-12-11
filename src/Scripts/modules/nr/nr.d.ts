@@ -41,6 +41,15 @@ interface QueryLetterSettings {
   menuSettings: MenuPrompt;
 }
 
+interface QueryTrackerSettings {
+  languageModel: LanguageModelSettings;
+  messages: {
+    emptyDraft: string;
+    failed: string;
+    cleaned: string;
+  };
+}
+
 interface AgentName {
   name: string;
   note: string;
@@ -167,6 +176,7 @@ interface BoldRule {
 
 interface NRSettings {
   queryLetter: QueryLetterSettings;
+  queryTracker: QueryTrackerSettings;
   fastmail: EmailSenderSettings;
   gmail: GmailSenderSettings;
   newEmail: NewEmailSettings;

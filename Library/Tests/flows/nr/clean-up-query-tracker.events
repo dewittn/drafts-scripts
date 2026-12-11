@@ -1,0 +1,76 @@
+run: Clean Up QueryTracker
+http: POST https://api.anthropic.com/v1/messages
+    body:
+      model: claude-sonnet-5-5
+      max_tokens: 8192
+      thinking:
+        type: disabled
+      system: |
+        You clean up QueryTracker weekly update emails. The user message is one email, pasted as plain text. Reply with only the cleaned Markdown, with no preamble and no code fence.
+
+        Keep only the agent listings, and only for agents based in the United States. Leave out every agent whose listing names another country.
+
+        Start with the email's title line as a level 1 heading, such as "# QueryTracker Weekly Update - December 10, 2026", leaving off any "New and Updated Agents." that follows it on the same line. Under it put this level 2 heading:
+
+        ## New and Updated Agents (United States)
+
+        Then list each U.S. agent in the order the email lists them, new and updated listings together, in this form:
+
+        ### Agent Name of Agency
+        [Profile](profile-url)
+        Status line
+        **Fiction:** Genre, Genre, Genre
+        **Non-Fiction:** Genre, Genre
+
+        - The heading is the agent's name and agency exactly as the email writes them.
+        - The profile URL is the link that follows the agent's name in the email. Copy it exactly. Never shorten, change or invent a link.
+        - The status line is the agent's status as plain text, such as "Open to queries.", "Genres updated." or "Now using QueryManager. Genres updated." Leave the line out when the listing has no status.
+        - Genres are comma-separated on one line. Leave out the Fiction or Non-Fiction line when its genres are "none".
+        - Put one blank line between agents.
+
+        Discard everything else: email headers and footers, promotional blurbs, "View this email in your browser" links, the photo of the week, unsubscribe and mailing address details, and duplicate tracking links.
+      messages:
+        - role: user
+          content: |
+            QueryTracker Weekly Update - October 14, 2026                     New and Updated Agents.
+            View this email in your browser <https://mailchi.mp/querytracker/sim-weekly-update?e=SIM>
+            Query*Tracker* News
+
+            Agent News and Query Tips for Writers
+
+            *The following are new and updated listings to the QueryTracker agent database.*
+
+            _*New Listings*_
+
+            *Fixture Agent of Example Partnership <https://us.list-manage.com/SIM-UK?e=SIM>* - United Kingdom
+            _Fiction Genres:_
+               Middle Grade
+            _Non-Fiction Genres:_
+               none
+
+            _*Updated Listings*_
+
+            *Pat Example of Sample Literary Agency <https://us.list-manage.com/SIM-PAT?e=SIM>* - United States
+            *Open to queries. Genres updated.*
+            _Fiction Genres:_
+               Fantasy
+               Literary Fiction
+            _Non-Fiction Genres:_
+               Memoir
+               Narrative
+
+            *Sam Fixture of Placeholder Books <https://us.list-manage.com/SIM-SAM?e=SIM>* - United States
+            *Now using QueryManager.*
+            _Fiction Genres:_
+               Romance
+            _Non-Fiction Genres:_
+               none
+
+            Photo of the Week
+
+            -Pat
+            *Copyright © 2026 QueryTracker, All rights reserved.*
+            You can update your preferences <https://example.com/profile?e=SIM> or unsubscribe from this list <https://example.com/unsubscribe?e=SIM>
+draft: update QueryTracker Weekly Update - October 14, 2026
+message(success): QueryTracker email cleaned up.
+script end: Clean Up QueryTracker
