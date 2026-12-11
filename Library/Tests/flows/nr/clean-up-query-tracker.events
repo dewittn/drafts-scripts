@@ -1,10 +1,10 @@
-run: Clean Up QueryTracker
+run: Clean Up Query Tracker
 http: POST https://api.anthropic.com/v1/messages
     body:
       model: claude-sonnet-5-5
       max_tokens: 8192
       thinking:
-        type: disabled
+        type: between_tools
       system: |
         You clean up QueryTracker weekly update emails. The user message is one email, pasted as plain text. Reply with only the cleaned Markdown, with no preamble and no code fence.
 
@@ -73,4 +73,4 @@ http: POST https://api.anthropic.com/v1/messages
             You can update your preferences <https://example.com/profile?e=SIM> or unsubscribe from this list <https://example.com/unsubscribe?e=SIM>
 draft: update QueryTracker Weekly Update - October 14, 2026
 message(success): QueryTracker email cleaned up.
-script end: Clean Up QueryTracker
+script end: Clean Up Query Tracker

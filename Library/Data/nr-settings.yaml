@@ -58,7 +58,7 @@ queryTracker:
     provider: anthropic
     model: claude-sonnet-5-5
     maxTokens: 8192
-    thinking: false
+    thinking: between_tools
     instructions:
       - |
         You clean up QueryTracker weekly update emails. The user message is one email, pasted as plain text. Reply with only the cleaned Markdown, with no preamble and no code fence.
@@ -85,7 +85,7 @@ queryTracker:
 
         Discard everything else: email headers and footers, promotional blurbs, "View this email in your browser" links, the photo of the week, unsubscribe and mailing address details, and duplicate tracking links.
   messages:
-    emptyDraft: "This draft is empty. Paste a QueryTracker email into it, then run Clean Up QueryTracker again."
+    emptyDraft: "This draft is empty. Paste a QueryTracker email into it, then run Clean Up Query Tracker again."
     failed: "The QueryTracker email was not cleaned up, and the draft is unchanged. [[error]]"
     cleaned: "QueryTracker email cleaned up."
 fastmail:

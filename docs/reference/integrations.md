@@ -120,10 +120,10 @@ Other behaviour:
 
 ## Language models
 
-`shared/libraries/LanguageModel.ts` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`. Removing that key skips generated text.
+`shared/libraries/LanguageModel.ts` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`, and Clean Up Query Tracker with `queryTracker.languageModel` in `nr-settings.yaml`. Removing BVR's key skips generated text.
 
 - `{ provider: "apple", mode }` uses Drafts' `ModelSession` (iOS and macOS 27, Apple Intelligence) with Drafts' tools turned off. `mode` is `onDevice` (the default), `pcc` (Private Cloud Compute), or another mode `ModelSession.availableModes()` lists.
-- `{ provider: "anthropic", model, maxTokens, thinking }` uses Drafts' `AnthropicAI`. The API key lives in Drafts' credentials. `thinking: false` turns thinking off.
+- `{ provider: "anthropic", model, maxTokens, thinking }` uses Drafts' `AnthropicAI`. The API key lives in Drafts' credentials. `thinking` is sent as the API's thinking type (`"thinking": { "type": <thinking> }`); left out, the model's default applies. The value that turns thinking off depends on the model: Haiku 5.5 takes `disabled`, and Sonnet 5.5 refuses `disabled` and takes `between_tools` (Clean Up Query Tracker's first run in Drafts, 2026-12-11).
 - Both take optional `instructions` (a list of strings) and `temperature`.
 - Use `AnthropicAI.request()`, not `quickPrompt()`. Newer models such as Haiku 5.5 can open the reply with a thinking block, and `quickPrompt` reads only the first block, so it returns nothing.
 - Thinking counts toward `max_tokens`. A limit of 1024 cut off a two-sentence reply on 2026-11-06, hence the 4096 default.

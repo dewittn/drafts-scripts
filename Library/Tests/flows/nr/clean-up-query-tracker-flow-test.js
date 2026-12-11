@@ -1,7 +1,7 @@
 require("../Tests/fixtures/assertions.js");
 require("../Tests/fixtures/nr-sim.js");
 
-const test = new TestAssertions("Clean Up QueryTracker in the simulator");
+const test = new TestAssertions("Clean Up Query Tracker in the simulator");
 
 const emailID = "SIM-QUERY-TRACKER";
 const email = nrSimFixture("query-tracker/email.md") ?? "";
@@ -14,7 +14,7 @@ const cleanUp = (content, replies) => {
     replies: replies && JSON.parse(nrSimFixture(replies) ?? "{}"),
     files: { "/Library/Data/nr-settings.json": nrSettings },
   });
-  sim.run("Clean Up QueryTracker", emailID);
+  sim.run("Clean Up Query Tracker", emailID);
   return sim;
 };
 
@@ -36,7 +36,7 @@ test.assertIncludes(cleaned.events, "message(success): QueryTracker email cleane
 test.section("an empty draft");
 
 const empty = cleanUp("  \n");
-const emptyMessage = "This draft is empty. Paste a QueryTracker email into it, then run Clean Up QueryTracker again.";
+const emptyMessage = "This draft is empty. Paste a QueryTracker email into it, then run Clean Up Query Tracker again.";
 test.assertIncludes(empty.events, `message(error): ${emptyMessage}`, "says to paste the email first");
 test.assertDeepEqual(requests(empty), [], "and sends nothing to Anthropic");
 

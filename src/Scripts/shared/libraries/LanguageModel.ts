@@ -53,7 +53,7 @@ class AnthropicLanguageModel {
   get options(): AnthropicOptions {
     const { model, maxTokens = 4096, instructions = [], temperature, thinking } = this.#settings;
     const options: AnthropicOptions = { model, max_tokens: maxTokens };
-    if (thinking === false) options.thinking = { type: "disabled" };
+    if (thinking != undefined) options.thinking = { type: thinking };
     if (instructions.length > 0) options.system = instructions.join("\n");
     if (temperature != undefined) options.temperature = temperature;
     return options;

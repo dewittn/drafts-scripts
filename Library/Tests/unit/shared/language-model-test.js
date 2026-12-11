@@ -103,9 +103,9 @@ test.assertDeepEqual(
   "maxTokens and temperature come from settings; no system prompt without instructions",
 );
 test.assertDeepEqual(
-  anthropicOptions({ model: "m", thinking: false }),
-  { model: "m", max_tokens: 4096, thinking: { type: "disabled" } },
-  "thinking: false turns thinking off",
+  anthropicOptions({ model: "m", thinking: "between_tools" }),
+  { model: "m", max_tokens: 4096, thinking: { type: "between_tools" } },
+  "thinking is sent as the thinking type",
 );
 
 anthropicResponse = reply([{ type: "thinking", thinking: "" }, { type: "text", text: "Two wins. " }, { type: "text", text: "One to go." }]);

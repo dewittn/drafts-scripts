@@ -26,7 +26,7 @@ interface BVRSettings {
   headCoach?: string;
   attendanceOffice: string;
   globalTemplateTags?: TemplateTags;
-  languageModel: { provider: string; model: string; thinking: boolean };
+  languageModel: { provider: string; model: string; thinking: string };
 }
 
 type BVRSettingsFile = Settings & BVRSettings;

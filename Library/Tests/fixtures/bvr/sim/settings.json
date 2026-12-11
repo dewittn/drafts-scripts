@@ -19,6 +19,6 @@
   "languageModel": {
     "provider": "anthropic",
     "model": "sim-model",
-    "thinking": false
+    "thinking": "disabled"
   }
 }

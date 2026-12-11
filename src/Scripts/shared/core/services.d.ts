@@ -227,7 +227,7 @@ interface LanguageModelSettings {
   maxTokens?: number;
   instructions?: string[];
   temperature?: number;
-  thinking?: boolean;
+  thinking?: string;
 }
 
 interface AnthropicOptions {

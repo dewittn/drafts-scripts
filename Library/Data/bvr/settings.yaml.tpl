@@ -19,4 +19,4 @@ attendanceOffice: ATT
 languageModel:
   provider: anthropic
   model: claude-haiku-5-5
-  thinking: false
+  thinking: disabled
