@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { shortMessage, type CheckError } from "./bun-check";
 import { yamlToJSON } from "./yaml-data";
 
 export type SettingsSource = { file: string; type: string };
@@ -66,18 +67,10 @@ export function propertyPath(source: ts.SourceFile, position: number): string {
 
 export type SettingsFinding = { file: string; path: string; code: number; message: string };
 
-const leafMessage = (diagnostic: ts.Diagnostic): string => {
-  const chain = diagnostic.messageText;
-  if (typeof chain == "string") return chain;
-  let last: ts.DiagnosticMessageChain = chain;
-  while (last.next != undefined && last.next.length > 0) last = last.next[0];
-  return last == chain ? chain.messageText : `${chain.messageText} ${last.messageText}`;
-};
-
-export function settingsFinding(diagnostic: ts.Diagnostic, file: string): SettingsFinding {
-  const source = diagnostic.file;
-  const path = source == undefined || diagnostic.start == undefined ? "(top level)" : propertyPath(source, diagnostic.start);
-  return { file, path, code: diagnostic.code, message: leafMessage(diagnostic) };
+export function settingsFinding(error: CheckError, text: string, file: string): SettingsFinding {
+  const source = ts.createSourceFile("settings.ts", text, ts.ScriptTarget.ES2022, true);
+  const position = source.getPositionOfLineAndCharacter(error.line - 1, error.column - 1);
+  return { file, path: propertyPath(source, position), code: error.code, message: shortMessage(error) };
 }
 
 export const describeFinding = ({ file, path, message }: SettingsFinding) => `${file}: ${path}: ${message}`;

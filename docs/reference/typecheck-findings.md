@@ -428,6 +428,11 @@ one declaration. Checking it found 2 errors, both fixed, none baselined: `displa
 explicitly). The callers (`BearSender`, `ShortLinks`, `ThingsProjects`, Morning Pages and
 `nr-helpers-test.js`) already matched the new types.
 
+Updated 2026-12-29 (`bun check`, `repo-convert`): 19 errors, unchanged. The check moved from the
+`typescript` package (5.9) to Bun's built-in checker (TypeScript 7.1), which reports the same 19
+with the same messages. It found one new error, fixed: a default callback in
+`team-config-test.js` took no parameter while a test passed one that did.
+
 | Group | Errors | Meaning |
 |-------|--------|---------|
 | Real-bug candidates | 1 | Likely wrong at runtime when the line runs. All production-path and action findings were fixed 2026-12-02, and the legacy code holding the rest was deleted 2026-12-04. The ones the strict types of 2026-12-04 exposed were fixed the same day, and the 31 from the BVR line conversion of 2026-12-05 were fixed that day too. The Content Pipeline documents of 2026-12-05 brought 50, all fixed that day. The shared libraries of 2026-12-05 brought 6; 5 were fixed the same day and 1 is left on purpose. The BVR module of 2026-12-05 brought 4, fixed after the owner's answers the same day. The remaining scripts of 2026-12-05 brought 3, fixed in their fix round the same day |
@@ -617,7 +622,7 @@ These were definition problems, fixed in `types/` and not baselined. See
 
 - **CommonJS detection.** TypeScript treats any `.js` file that calls `require("x")` as
   a module, which hid every class from every other file. The checker rewrites
-  `require(` to `Require(` in memory, so files stay scripts. No compiler option does
+  `require(` to `Require(` in a temporary copy, so files stay scripts. No compiler option does
   this (`moduleDetection` and `module: none` / `preserve` were tried).
 - **Per-run scope.** Each action and test is checked with only the files it requires,
   because Drafts gives every run a fresh context. That removed about 170 false
