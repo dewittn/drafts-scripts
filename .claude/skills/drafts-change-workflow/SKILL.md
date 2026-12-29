@@ -71,9 +71,9 @@ Where things usually live:
 | Need | Look at |
 |---|---|
 | Prompts, menus, yes/no, success and error messages | `shared/libraries/DraftsUI.ts` (`buildMenu`, `yesNoPrompt`, `display*Message`, `settingsCopy`) |
-| The open draft, switching workspaces, queueing an action, cancelling or failing a run | `shared/libraries/DraftsRuntime.ts` (`findDraft`, `isOpenDraft`, `loadWorkspace`, `queueAction`, `queueFoundAction`, `cancel`, `fail`, `sleep`) |
+| The open draft, linking to a draft, switching workspaces, queueing an action, cancelling or failing a run | `shared/libraries/DraftsRuntime.ts` (`findDraft`, `isOpenDraft`, `wikiLink`, `loadWorkspace`, `queueAction`, `queueFoundAction`, `cancel`, `fail`, `sleep`) |
 | Loading settings, new drafts, templates, tags | `vendor/nr.js` (`loadSettings`, `newDraft`, `fetchTemplate`, `appendTags`) |
-| Service APIs | `shared/libraries/` (`nocodb.ts`, `fastmail.ts`, `gmail.ts`, `bear.ts`, `ulysses-v2.ts`, `kutt.ts`, `PushoverAlert.ts`) |
+| Service APIs | `shared/libraries/` (`nocodb.ts`, `fastmail.ts`, `gmail.ts`, `bear.ts`, `ulysses-v2.ts`, `kutt.ts`, `LanguageModel.ts`, `PushoverAlert.ts`) |
 | Pickers built from records, action menus | `shared/libraries/UIUtilities.ts`, `ActionMenu.ts` |
 | Text and date helpers | `modules/cp/utils/TextUtilities.ts`, `modules/bvr/utils/BVRUtilities.ts` (`parseDateYMD`, `yearCount`, `ordinal`), `BVR.formatDateYMD()` in `modules/bvr/core/BVR.ts` |
 | How a similar action is put together | Sibling files in `src/Actions/<area>/` |

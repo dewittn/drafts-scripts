@@ -114,6 +114,8 @@ Why `false` (owner, 2026-12-06): blanks were only ever a convenience, so that a 
 - `ac_names` joins every assistant's name ("A and B", "A, B, and C"). `ac_many` is true with more than one assistant. `assistants` is a list for Mustache only; Drafts template tags cannot hold lists, so email and text messages skip it.
 - `current_year` exists because Mustache templates cannot use Drafts' `[[date|%Y]]`.
 - Only the team's own `level_<level>` tag is set (`level_ms: true`). Mustache treats the missing ones as false.
+- `week_id` and `roster_link` are set only for a practice plan. Their names come from `weekIDTemplateTag` and `rosterLinkTemplateTag` in `settings.yaml.tpl`.
+- `roster_link` is a wiki-link to the team's roster draft, by the title it has when the plan is made. It is blank when the team has no roster draft or the draft is not on this device. Use it in a practice plan template instead of a typed link, because the roster's title changes every season.
 - `current_season` is the season ID and `current_season_label` its label. Both are `""`, never "null", for a team file with no current season.
 
 ## forms.yaml

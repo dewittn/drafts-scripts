@@ -221,7 +221,7 @@ roster.update();
 
 **Catches:** a template literal with `[[` right before an expression, such as `` `[[${title}]]` ``, outside `shared/libraries/DraftsRuntime.ts` and `modules/nr/ShortLinks.ts`.
 
-**Why:** Drafts reads a `/` inside a wiki-link as a section marker, so a title with a slash has to be written as `\/`. Create Practice Plan began linking the season's attendance draft by its title on 2026-12-07, and a roster title such as `Attendance: MSGB 26/27 Winter` would have linked the wrong place. `DraftsRuntime.wikiLink(title)` escapes every slash, and the practice plan roster link, the coaching document's plan links and the error draft's link back all go through it.
+**Why:** Drafts reads a `/` inside a wiki-link as a section marker, so a slash in a title has to be written as `\/` (`[[Attendance: MSGB 26\/27 Winter]]`). This is the owner's finding of 2026-12-07, not checked by a probe. Create Practice Plan began linking the season's attendance draft by its title the same day, and a roster title such as `Attendance: MSGB 26/27 Winter` would have linked the wrong place. `DraftsRuntime.wikiLink(title)` escapes every slash, and the practice plan roster link, the coaching document's plan links and the error draft's link back all go through it.
 
 ```javascript
 const link = `[[${roster.displayTitle}]]`;
