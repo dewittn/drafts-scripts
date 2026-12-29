@@ -12,7 +12,7 @@ There is no recommended rule set and no `no-undef`. `bun run typecheck` already 
 - **Scripts.** Files are parsed as classic scripts (`sourceType: "script"`), as Drafts runs them.
 - **Inline directives do nothing.** `linterOptions.noInlineConfig` is on, so `// eslint-disable` comments have no effect. ESLint warns about them and `drafts/no-comments` reports them. Fix the code or, for code that broke a rule before the rule existed, use the baseline.
 - **Messages.** Each says what is wrong, why (the Drafts fact) and what to use instead, and ends with the rule id.
-- **Tests.** `scripts/lib/lint-rules.test.ts` runs the custom rules through ESLint's `RuleTester`, and lints valid and invalid samples for every restricted-syntax rule through the real config. It runs in `bun run test:scripts`.
+- **Tests.** `scripts/lib/lint-rules.test.ts` runs the custom rules through ESLint's `RuleTester`, and lints valid and invalid samples for every restricted-syntax rule through the real config.
 
 ### Baseline
 
