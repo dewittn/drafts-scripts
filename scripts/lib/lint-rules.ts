@@ -5,9 +5,11 @@ import { resolveDraftsRequire } from "./source-tree";
 type LineComment = Comment & { loc: AST.SourceLocation };
 
 const sectionBorder = /^\s*\*{3,}\s*$/;
+const sectionHeader = /^\s*-{3,}\s+\S.*\s-{3,}\s*$/;
 
 const isJSDoc = (comment: Comment) => comment.type == "Block" && comment.value.startsWith("*");
 const isBorder = (comment: Comment) => sectionBorder.test(comment.value);
+const isHeader = (comment: Comment) => sectionHeader.test(comment.value);
 
 function standsAlone(comment: Comment, sourceCode: SourceCode) {
   const before = sourceCode.getTokenBefore(comment, { includeComments: true });
@@ -28,7 +30,7 @@ function outsideSectionMarkers(run: LineComment[]) {
   const borders = run.flatMap((comment, index) => (isBorder(comment) ? [index] : []));
   const first = borders[0] ?? Infinity;
   const last = borders.at(-1) ?? -Infinity;
-  return run.filter((comment, index) => !isBorder(comment) && !(first < index && index < last));
+  return run.filter((comment, index) => !isBorder(comment) && !isHeader(comment) && !(first < index && index < last));
 }
 
 export const noComments: Rule.RuleModule = {
@@ -38,8 +40,8 @@ export const noComments: Rule.RuleModule = {
     messages: {
       comment:
         "No comments: names and small functions carry the meaning, and Drafts quirks go in " +
-        "docs/reference/drafts-runtime.md. Only JSDoc blocks (/** ... */) and boxed // **** section " +
-        "markers are allowed (drafts/no-comments).",
+        "docs/reference/drafts-runtime.md. Only JSDoc blocks (/** ... */) and section headers, boxed in " +
+        "// **** or written // --- Title ---, are allowed (drafts/no-comments).",
     },
   },
   create(context) {

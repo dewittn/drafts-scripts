@@ -249,15 +249,17 @@ const authorUpdate = new AuthorUpdate();
 
 ### `drafts/no-comments`
 
-**Catches:** every comment except JSDoc blocks and boxed section markers.
+**Catches:** every comment except JSDoc blocks and section headers.
 
-**Why:** Code in this repo has no comments. Small functions with names that say what they do carry the meaning. A comment is loaded into context as fact and nothing keeps it true when the code changes. Drafts quirks go in `docs/reference/drafts-runtime.md`.
+**Why:** Code in this repo has no comments. Small functions with names that say what they do carry the meaning. A comment is loaded into context as fact and nothing keeps it true when the code changes. Drafts quirks go in `docs/reference/drafts-runtime.md`. Section headers stay because they help the owner see how a file is laid out. They name a section and describe no behavior, so they have nothing to drift from.
 
 Allowed:
 
 - A JSDoc block, any block comment that starts with `/**`, including inline casts such as `/** @type {any} */ (value)`.
 - A border line: `//` followed by three or more asterisks and nothing else. One on its own is allowed.
 - Title lines (`// * Title` or `// Title`) inside a box: a run of whole-line `//` comments on consecutive lines, with a border line above and below them in the same run.
+
+- A one-line header: a title between dashes, three or more on each side (`// --- Title ---`), on a line of its own.
 
 ```javascript
 // **********************
@@ -267,6 +269,8 @@ Allowed:
 // ***************
 // * Kutt Class
 // ***************
+
+// --- season IDs ---
 ```
 
 Flagged:
@@ -276,7 +280,7 @@ Flagged:
 - A title with no border below it, or a box broken by a blank line.
 - `// eslint-disable` and other directive comments.
 
-**Baselined:** 14 in the tooling, all `// --- title ---` section headings, from when the rule was extended to `scripts/` (2026-12-29): `build.ts` (2), `bvr-migrate.ts` (3), `lib/bvr-team-file.ts` (6) and `lib/gform.ts` (3). Nothing in `src/`.
+**Baselined:** nothing (`eslint-suppressions.json` holds no `drafts/no-comments` entry).
 
 **Limits:** Anything between two borders passes, so commented-out code inside a box is not caught.
 
