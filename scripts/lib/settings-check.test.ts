@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import ts from "typescript";
+import { runBunCheck } from "./bun-check";
 import { repoRoot } from "./drafts-paths";
 import { describeFinding, settingsFinding, settingsSources, virtualSettingsText, type SettingsFinding } from "./settings-check";
 
@@ -14,46 +15,42 @@ interface SampleSettings {
 }
 `;
 
-function findingsFor(data: unknown, types = declarations, typeName = "SampleSettings"): SettingsFinding[] {
-  const files = new Map([
-    ["/virtual/types.d.ts", types],
-    ["/virtual/source.ts", virtualSettingsText(JSON.stringify(data, null, 2), typeName)],
-  ]);
-  const options: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ["lib.es2022.d.ts"], types: [] };
-  const host = ts.createCompilerHost(options);
-  const defaultGetSourceFile = host.getSourceFile;
-  host.getSourceFile = (fileName, version, onError, shouldCreate) => {
-    const text = files.get(fileName);
-    return text == undefined ? defaultGetSourceFile(fileName, version, onError, shouldCreate) : ts.createSourceFile(fileName, text, version, true);
-  };
-  const defaultFileExists = host.fileExists;
-  host.fileExists = (fileName) => files.has(fileName) || defaultFileExists(fileName);
-  const program = ts.createProgram([...files.keys()], options, host);
-  const source = program.getSourceFile("/virtual/source.ts");
-  return program.getSemanticDiagnostics(source).map((diagnostic) => settingsFinding(diagnostic, "Library/Data/sample.yaml"));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), "settings-check-")));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+async function findingsFor(data: unknown, types = declarations, typeName = "SampleSettings"): Promise<SettingsFinding[]> {
+  const text = virtualSettingsText(JSON.stringify(data, null, 2), typeName);
+  const compilerOptions = { strict: true, noEmit: true, target: "ES2022", lib: ["ES2022"], types: [] };
+  writeFileSync(join(dir, "types.d.ts"), types);
+  writeFileSync(join(dir, "source.ts"), text);
+  writeFileSync(join(dir, "project.json"), JSON.stringify({ compilerOptions, files: ["types.d.ts", "source.ts"] }));
+  const { errors } = await runBunCheck(dir, "project.json");
+  return errors
+    .filter(({ file }) => file == join(dir, "source.ts"))
+    .map((error) => settingsFinding(error, text, "Library/Data/sample.yaml"));
 }
 
 const valid = { title: "Pipeline", menu: [{ value: "welcome" }, { value: "openDoc" }] };
 
 describe("checking a settings source against its type", () => {
-  test("a source that matches passes", () => {
-    expect(findingsFor(valid)).toEqual([]);
+  test("a source that matches passes", async () => {
+    expect(await findingsFor(valid)).toEqual([]);
   });
 
-  test("a misspelled key is reported with its path", () => {
-    const [finding] = findingsFor({ ...valid, cuont: 3 });
+  test("a misspelled key is reported with its path", async () => {
+    const [finding] = await findingsFor({ ...valid, cuont: 3 });
     expect(describeFinding(finding)).toStartWith("Library/Data/sample.yaml: cuont: ");
     expect(finding.message).toContain("'\"cuont\"' does not exist in type 'SampleSettings'");
   });
 
-  test("a missing required key is reported on the object that lacks it", () => {
-    const [finding] = findingsFor({ menu: valid.menu });
+  test("a missing required key is reported on the object that lacks it", async () => {
+    const [finding] = await findingsFor({ menu: valid.menu });
     expect(describeFinding(finding)).toStartWith("Library/Data/sample.yaml: (top level): ");
     expect(finding.message).toContain("Property 'title' is missing");
   });
 
-  test("a value outside a literal union is reported, so step names are not widened to string", () => {
-    const [finding] = findingsFor({ ...valid, menu: [{ value: "welcome" }, { value: "openDco" }] });
+  test("a value outside a literal union is reported, so step names are not widened to string", async () => {
+    const [finding] = await findingsFor({ ...valid, menu: [{ value: "welcome" }, { value: "openDco" }] });
     expect(finding.path).toBe("menu[1].value");
     expect(finding.message).toContain("'\"openDco\"' is not assignable to type 'Step'");
   });
@@ -62,9 +59,9 @@ describe("checking a settings source against its type", () => {
 describe("destinations", () => {
   const cpTypes = readFileSync(join(repoRoot, "src/Scripts/modules/cp/cp.d.ts"), "utf8");
 
-  test("a destination converts only to a sheet or a note, never back into a draft", () => {
-    expect(findingsFor({ blog: { convertTo: "sheet" } }, cpTypes, "Record<string, DestinationInfo>")).toEqual([]);
-    const [finding] = findingsFor({ blog: { convertTo: "draft" } }, cpTypes, "Record<string, DestinationInfo>");
+  test("a destination converts only to a sheet or a note, never back into a draft", async () => {
+    expect(await findingsFor({ blog: { convertTo: "sheet" } }, cpTypes, "Record<string, DestinationInfo>")).toEqual([]);
+    const [finding] = await findingsFor({ blog: { convertTo: "draft" } }, cpTypes, "Record<string, DestinationInfo>");
     expect(finding?.path).toBe("blog.convertTo");
     expect(finding?.message).toContain("'\"draft\"' is not assignable");
   });
@@ -84,9 +81,9 @@ describe("Things date menu", () => {
     ],
   });
 
-  test("Insert Things Date needs a date and time picker named date, a reminder switch, and when or due buttons", () => {
-    expect(findingsFor(dateMenu("when"), nrTypes, "ThingsDateMenu")).toEqual([]);
-    const [finding] = findingsFor(dateMenu("deadline"), nrTypes, "ThingsDateMenu");
+  test("Insert Things Date needs a date and time picker named date, a reminder switch, and when or due buttons", async () => {
+    expect(await findingsFor(dateMenu("when"), nrTypes, "ThingsDateMenu")).toEqual([]);
+    const [finding] = await findingsFor(dateMenu("deadline"), nrTypes, "ThingsDateMenu");
     expect(finding?.message).toContain("'\"deadline\"' is not assignable to type 'ThingsDateButton'");
   });
 });
@@ -115,23 +112,23 @@ describe("settingsSources", () => {
 describe("switching a BVR level default off", () => {
   const bvrTypes = readFileSync(join(repoRoot, "src/Scripts/modules/bvr/bvr.d.ts"), "utf8");
 
-  test("a team may write false for its welcome letter, game-day project and practice plan", () => {
-    expect(findingsFor({ welcomeLetter: false, thingsProject: false, practicePlan: false }, bvrTypes, "TeamTemplateFiles")).toEqual([]);
+  test("a team may write false for its welcome letter, game-day project and practice plan", async () => {
+    expect(await findingsFor({ welcomeLetter: false, thingsProject: false, practicePlan: false }, bvrTypes, "TeamTemplateFiles")).toEqual([]);
   });
 
-  test("false is rejected for a template every team needs", () => {
-    const [finding] = findingsFor({ gameReport: false }, bvrTypes, "TeamTemplateFiles");
+  test("false is rejected for a template every team needs", async () => {
+    const [finding] = await findingsFor({ gameReport: false }, bvrTypes, "TeamTemplateFiles");
     expect(finding?.path).toBe("gameReport");
     expect(finding?.message).toContain("'boolean' is not assignable to type 'string'");
   });
 
-  test("a level cannot switch its own default off", () => {
-    const [finding] = findingsFor({ welcomeLetter: false }, bvrTypes, "LevelTemplateFiles");
+  test("a level cannot switch its own default off", async () => {
+    const [finding] = await findingsFor({ welcomeLetter: false }, bvrTypes, "LevelTemplateFiles");
     expect(finding?.path).toBe("welcomeLetter");
   });
 
-  test("practicePlan takes only false, since the practice plan file is named after the team", () => {
-    const [finding] = findingsFor({ practicePlan: "bvr/other-practice-plan.md" }, bvrTypes, "TeamTemplateFiles");
+  test("practicePlan takes only false, since the practice plan file is named after the team", async () => {
+    const [finding] = await findingsFor({ practicePlan: "bvr/other-practice-plan.md" }, bvrTypes, "TeamTemplateFiles");
     expect(finding?.path).toBe("practicePlan");
   });
 });

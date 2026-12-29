@@ -12,6 +12,7 @@ const draftsGlobal = "/^(draft|editor|app|context|device|action|console)$/";
 export const lintedFiles = ["src/Scripts/**/*.js", "src/Actions/**/*.js", "src/Scripts/**/*.ts", "src/Actions/**/*.ts"];
 export const testFiles = ["Library/Tests/**/*.js", "Library/Tests/**/*.ts"];
 export const typeScriptFiles = ["**/*.ts"];
+export const toolingFiles = ["scripts/**/*.ts"];
 export const ignoredFiles = ["src/Scripts/vendor/*", "!src/Scripts/vendor/nr.js", "Library/Scripts/", "Library/Actions/"];
 
 export const restrictions: Record<string, Restriction> = {
@@ -148,6 +149,14 @@ const allowances: Linter.Config[] = ruleIds.flatMap((id) => {
 });
 
 const requirePathRule: Linter.RuleEntry = ["error", { repo: repoRoot }];
+
+export const toolingConfig: Linter.Config = {
+  files: toolingFiles,
+  languageOptions: { sourceType: "module" },
+  linterOptions: { noInlineConfig: true },
+  plugins: { drafts: plugin },
+  rules: { "drafts/no-comments": "error", "@typescript-eslint/no-floating-promises": "error" },
+};
 
 export default [
   { ignores: ignoredFiles },

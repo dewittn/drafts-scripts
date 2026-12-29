@@ -77,10 +77,10 @@ describe("recorded flows", () => {
   test("a missing recording fails and says how to record it", () => {
     const test = fakeTest();
     recordedFlowAssertion({ record: false, dir: recordings })(test, "area/flow", run);
-    expect(test.checks).toEqual([{ passed: false, message: expect.stringContaining('bun run test --record area/flow') }]);
+    expect(test.checks).toEqual([{ passed: false, message: expect.stringContaining('bun run test:record area/flow') }]);
   });
 
-  test("--record writes the transcript, and later runs compare against it", () => {
+  test("recording writes the transcript, and later runs compare against it", () => {
     const recorder = fakeTest();
     recordedFlowAssertion({ record: true, dir: recordings })(recorder, "area/flow", run);
     expect(readFileSync(join(recordings, "area", "flow.events"), "utf8")).toBe("run: Ask\n    message: Hi\n");

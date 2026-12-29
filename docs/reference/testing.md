@@ -8,7 +8,7 @@ How the tests are organized, how to run them, and how to write one that earns it
 |---|---|---|---|
 | Unit | `Library/Tests/unit/<area>/<subject>-test.js` | `bun run test` | One class or function, built for real, through the branches and edge cases no flow reaches |
 | Flow | `Library/Tests/flows/<area>/<flow>-flow-test.js`, with its recording `<flow>.events` beside it | `bun run test` | A whole production action run in the Drafts simulator, compared line for line with its recording |
-| Tooling | `scripts/**/*.test.ts` | `bun run test:scripts` | The Bun tooling itself, the simulator included. Written with `bun:test` |
+| Tooling | `scripts/**/*.test.ts` | `bun run test` | The Bun tooling itself, the simulator included. Written with `bun:test` |
 
 The areas are `bvr`, `cabin23`, `cp`, `nr` and `shared`. Shared fakes and simulator worlds live in `Library/Tests/fixtures/`.
 
@@ -16,16 +16,11 @@ Flows and unit tests do different jobs. A flow shows the main path of an action 
 
 ## Running
 
-- `bun run test` runs every file ending in `-test.js` under `unit/` and `flows/`. Each file runs in its own fresh context, so globals never leak between files.
-- `bun run test <filter>...` runs only the files whose path contains one of the filters, such as `bun run test recent-records cp/update-status`.
-- `bun run test --record <filter>` writes the recordings of the matched flow tests instead of comparing them. Read the diff before committing: a recording of wrong behavior makes the bug the expected result.
-- `bun run test:scripts` runs `bun test` over `scripts/`.
+- `bun run test` runs all three kinds with `bun test`. Each unit and flow file is one Bun test, named by its path under `Library/Tests/`, and runs in its own fresh context, so globals never leak between files.
+- `bun run test -t <pattern>` runs only the tests whose name matches the pattern, a regular expression: `bun run test -t "recent-records|cp/update-status"`. A plain argument, as in `bun run test recent-records`, filters Bun's own test files instead and matches none of these.
+- `bun run test:record <pattern>` writes the recordings of the matching flow tests instead of comparing them. Read the diff before committing: a recording of wrong behavior makes the bug the expected result.
 
-`bun run test` prints one line per file, marked as passed, failed (with the failing assertions under it) or "needs Drafts", then the count of each. It exits with 1 only when a file failed.
-
-**"Needs Drafts"** means the file threw a `ReferenceError`, or an error reading "`<name>` is not defined". The test used a Drafts global nothing stands in for (`app`, `Draft`, `editor`, ...), or tried to write through the runner's read-only `FileManager`. The file stops at that line, never reaches its assertions, and does not fail the run. No test reports it today, and none should. Give the test the fake it lacks, or test the code through a flow.
-
-To check how Drafts itself behaves, use the Eval Draft probe in [Drafts Runtime Behavior](drafts-runtime.md#testing-inside-drafts-with-the-eval-draft-action). It is not a place to keep tests.
+A failing file lists its failed assertions. A Drafts global that nothing stands in for fails the file too, at the line that used it: give the test the fake it lacks.
 
 ## Where a new test goes
 
@@ -79,7 +74,7 @@ test.summary();
 - **Fake only Drafts and outside services.** Install a missing Drafts global with `setDraftsGlobals()` from `fixtures/drafts-globals.ts` before the code calls it, as `unit/nr/fastmail-sender-test.js` does: `setDraftsGlobals({ app: new RecordingApp(), context: new RecordingContext() })`. Fake a service such as Ulysses, NocoDB or Fastmail at the class the code calls, and let everything between the test and that fake be real.
 - **Read settings from tracked sources.** `loadRepoYAML("cp/destinations.yaml")` parses a committed YAML file under `Library/Data/` the way the build does. It refuses a `.yaml` that has a `.yaml.tpl` beside it. Settings with secrets or contact details come from fictional copies in `fixtures/`, read with `FileManager.createCloud().readString("Library/Tests/fixtures/...")` or `readJSON`. `unit/cp/settings-test.js` points the code's `FileManager` at fixture files this way.
 - **Never read rendered settings.** Do not read a `.json` under `Library/Data/`, or a `.yaml` with a `.yaml.tpl` beside it. Those files hold secrets and personal data, and they do not exist in a fresh clone.
-- **End with `test.summary()`.** It throws when any assertion failed, and that is what fails the file. A file without it passes whatever happens.
+- **End with `test.summary()`.** It throws when any assertion failed, and that is what fails the file. A file that never calls it fails.
 - **Name the behavior.** Each message says what should be true ("a document with no title is not saved"), so a failure reads as a sentence.
 
 | `TestAssertions` method | Passes when |
@@ -135,7 +130,7 @@ assertRecordedFlow(test, "cp/update-status", sim);
 test.assertDeepEqual(sim.unverified, [], "the run relies only on Drafts behavior verified in the app");
 ```
 
-After the recording, assert what matters beyond it: what was saved, sent or opened (`sim.readFile()`, `sim.findDraft()`, `sim.entries`). Record a new flow with `bun run test --record <area>/<flow>`, then read the recording against the code and [Drafts Runtime Behavior](drafts-runtime.md). Seeding, answers, replies, results and the action registry are in the [Drafts simulator](build-tooling.md#drafts-simulator) section.
+After the recording, assert what matters beyond it: what was saved, sent or opened (`sim.readFile()`, `sim.findDraft()`, `sim.entries`). Record a new flow with `bun run test:record <area>/<flow>`, then read the recording against the code and [Drafts Runtime Behavior](drafts-runtime.md). Seeding, answers, replies, results and the action registry are in the [Drafts simulator](build-tooling.md#drafts-simulator) section.
 
 ## Rules for a new test
 
@@ -144,5 +139,5 @@ The test audit of 2026-12-05 judged every test by the first four of these, and d
 1. **A flow does not already cover it.** Read the recordings of the flows that run the code. Do not assert again what a recording shows. Test what it does not reach, or extend the flow when the behavior is an action's main path.
 2. **It tests the code, not a fake.** Assert on what the real code produced, not on what a fake was told or what a fixture already holds. A fake that does part of the code's job, such as handing over keys already in lowercase, hides the bug it should expose. Never define the logic under test inside the test.
 3. **It can fail for a real reason.** It fails when the behavior breaks, and only then. Do not copy values from the owner's settings (form IDs, recipients, area lists): editing them would fail the test with no code broken. When the code needs a setting to have a certain shape, declare it as a type the settings check enforces, as `ThingsDateMenu` in `nr.d.ts` is, instead of asserting it in a test. Do not use `assert(true)`, assertions behind an `if` that skips silently, or cases that cannot tell two outcomes apart, such as a tally with as many losses as draws.
-4. **It runs.** It passes under `bun run test` in a fresh clone: no "needs Drafts", no rendered settings.
-5. **Prove it can fail.** Break the source line the test guards (flip a comparison, drop a `.toLowerCase()`), run `bun run test <filter>`, and watch the test fail. Then undo the change. If nothing fails, the test does not guard that line. For a bug fix, run the new test before the fix: it should fail.
+4. **It runs.** It passes under `bun run test` in a fresh clone, with no rendered settings.
+5. **Prove it can fail.** Break the source line the test guards (flip a comparison, drop a `.toLowerCase()`), run `bun run test -t <pattern>`, and watch the test fail. Then undo the change. If nothing fails, the test does not guard that line. For a bug fix, run the new test before the fix: it should fail.

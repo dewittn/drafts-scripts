@@ -1,10 +1,9 @@
 #!/usr/bin/env bun
-import { ESLint } from "eslint";
 import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { repoRoot as root } from "./lib/drafts-paths";
 
-const lintedPaths = [/^src\/Scripts\/.+\.[jt]s$/, /^src\/Actions\/.+\.[jt]s$/, /^Library\/Tests\/.+\.[jt]s$/];
+const lintedPaths = [/^src\/Scripts\/.+\.[jt]s$/, /^src\/Actions\/.+\.[jt]s$/, /^Library\/Tests\/.+\.[jt]s$/, /^scripts\/.+\.ts$/];
 const buildOutput = /^Library\/(Scripts|Actions)\//;
 
 function editedFile(input: string): unknown {
@@ -28,10 +27,11 @@ if (typeof file == "string" && buildOutput.test(repoPath(file))) {
 }
 if (!isLinted(file)) process.exit(0);
 
-const eslint = new ESLint({ cwd: root, applySuppressions: true, warnIgnored: false });
-const results = await eslint.lintFiles([file]);
-if (ESLint.getErrorResults(results).length == 0) process.exit(0);
+const lint = Bun.spawnSync(
+  [process.execPath, "lint", "--no-script", "--format", "stylish", "--quiet", "--pass-on-unpruned-suppressions", "--no-warn-ignored", file],
+  { cwd: root, stdout: "pipe", stderr: "pipe" },
+);
+if (lint.exitCode == 0) process.exit(0);
 
-const formatter = await eslint.loadFormatter("stylish");
-process.stderr.write(await formatter.format(results));
+process.stderr.write(`${lint.stdout}${lint.stderr}`);
 process.exit(2);

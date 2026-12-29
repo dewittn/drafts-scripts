@@ -1,1 +1,3 @@
-export { default } from "./scripts/lib/lint-config";
+import draftsConfig, { toolingConfig } from "./scripts/lib/lint-config";
+
+export default [...draftsConfig, toolingConfig];

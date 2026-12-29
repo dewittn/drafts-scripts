@@ -21,3 +21,6 @@ staff.yaml
 .build/
 
 .pi/
+
+# Agent worktrees
+.claude/worktrees/

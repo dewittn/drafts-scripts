@@ -44,7 +44,7 @@ const baseTeam = {
   practicePlan: { draftTags: ["bvr/hoops/practice/plan"] },
 };
 
-const config = (team, templateExists = () => false) =>
+const config = (team, templateExists = (_file) => false) =>
   new TeamConfig({ team: { ...baseTeam, ...team }, level, forms, staff, attendanceOffice: "ATT", templateExists });
 
 test.section("merge");

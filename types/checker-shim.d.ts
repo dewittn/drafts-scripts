@@ -1,6 +1,6 @@
 // Declarations used only by scripts/typecheck.ts.
 //
-// The checker reads project scripts with two same-length, in-memory rewrites so
+// The checker reads project scripts with two same-length rewrites, in a temporary copy, so
 // TypeScript treats them as shared-scope scripts instead of CommonJS modules:
 //   require(        ->  Require(
 //   module.exports  ->  module.Exports

@@ -28,12 +28,12 @@ export function recordedFlowAssertion({ record, dir = flowsDir }: RecordingOptio
       return test.assert(true, `recorded ${shown}`);
     }
     if (!existsSync(file)) {
-      return test.assert(false, `${shown} does not exist. Run "bun run test --record ${name}" to record this flow, then read the recording.`);
+      return test.assert(false, `${shown} does not exist. Run "bun run test:record ${name}" to record this flow, then read the recording.`);
     }
     test.assertLines(
       sim.transcript,
       fromText(readFileSync(file, "utf8")),
-      `the run matches ${shown} (if the change is intended, run "bun run test --record ${name}" and read the diff)`,
+      `the run matches ${shown} (if the change is intended, run "bun run test:record ${name}" and read the diff)`,
     );
   };
 }

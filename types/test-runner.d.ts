@@ -1,4 +1,4 @@
-// Globals scripts/test-runner.js gives unit tests. Nothing here exists in Drafts.
+// Globals scripts/lib/simulator/library-test.ts gives the tests in Library/Tests. Nothing here exists in Drafts.
 
 /**
  * Parse a plain committed YAML file under Library/Data/ (e.g. "bvr/ui.yaml")
@@ -67,6 +67,6 @@ declare class DraftsSimulator {
 
 /**
  * Compare a simulator run's transcript with Library/Tests/flows/<name>.events.
- * Under "bun run test --record" it writes the recording instead.
+ * Under "bun run test:record" it writes the recording instead.
  */
 declare function assertRecordedFlow(test: TestAssertions, name: string, sim: DraftsSimulator): void;

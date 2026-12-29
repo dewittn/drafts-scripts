@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot as root } from "./drafts-paths";
-import { restrictions } from "./lint-config";
+import draftsConfig, { restrictions } from "./lint-config";
 import { noComments, requirePath, settingsCopy } from "./lint-rules";
 
 RuleTester.describe = describe;
@@ -24,11 +24,16 @@ ruleTester.run("drafts/no-comments", noComments, {
     "// ****\n// * First\n// ****\n// * Second\n// ****",
     "class Team {\n  // *******\n  // Getters/Setters\n  // *******\n  get name() {\n    return 1;\n  }\n}",
     "// **********************",
+    "// --- season IDs ----------------\nrun();",
+    "// --- Input ---\n\nrun();",
   ],
   invalid: [
     { code: "// explains the next line\nrun();", errors: comment },
     { code: "run(); // trailing note", errors: comment },
     { code: "run(); // ****", errors: comment },
+    { code: "run(); // --- Input ---", errors: comment },
+    { code: "// --- explains the next line\nrun();", errors: comment },
+    { code: "// --- Input ---\n// stray note\nrun();", errors: comment },
     { code: "/* block comment */\nrun();", errors: comment },
     { code: "// eslint-disable-next-line\nrun();", errors: comment },
     { code: "// * Kutt Class\nclass Kutt {}", errors: comment },
@@ -109,7 +114,7 @@ ruleTester.run("drafts/settings-copy", settingsCopy, {
   ],
 });
 
-const eslint = new ESLint({ cwd: root });
+const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: draftsConfig });
 
 async function ruleIdsFor(code: string, file = "src/Actions/lint-sample.js") {
   const [result] = await eslint.lintText(code, { filePath: join(root, file) });
