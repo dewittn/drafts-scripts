@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot as root } from "./drafts-paths";
-import { restrictions } from "./lint-config";
+import draftsConfig, { restrictions } from "./lint-config";
 import { noComments, requirePath, settingsCopy } from "./lint-rules";
 
 RuleTester.describe = describe;
@@ -109,7 +109,7 @@ ruleTester.run("drafts/settings-copy", settingsCopy, {
   ],
 });
 
-const eslint = new ESLint({ cwd: root });
+const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: draftsConfig });
 
 async function ruleIdsFor(code: string, file = "src/Actions/lint-sample.js") {
   const [result] = await eslint.lintText(code, { filePath: join(root, file) });

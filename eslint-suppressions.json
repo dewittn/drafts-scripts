@@ -1,4 +1,24 @@
 {
+  "scripts/build.ts": {
+    "drafts/no-comments": {
+      "count": 2
+    }
+  },
+  "scripts/bvr-migrate.ts": {
+    "drafts/no-comments": {
+      "count": 3
+    }
+  },
+  "scripts/lib/bvr-team-file.ts": {
+    "drafts/no-comments": {
+      "count": 6
+    }
+  },
+  "scripts/lib/gform.ts": {
+    "drafts/no-comments": {
+      "count": 3
+    }
+  },
   "src/Actions/cabin23/itj-generate-show-links.js": {
     "drafts/write-json": {
       "count": 1

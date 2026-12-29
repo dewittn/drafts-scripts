@@ -46,7 +46,7 @@
     "test:record": "RECORD_FLOWS=1 bun test -t",
     "typecheck": "bun scripts/typecheck.ts",
     "equivalence": "bun scripts/equivalence.ts",
-    "lint": "bun --bun eslint src/Scripts src/Actions Library/Tests",
+    "lint": "bun lint src/Scripts src/Actions Library/Tests scripts",
     "checkpoint": "bun scripts/checkpoint.ts",
     "bvr:backup": "bun scripts/bvr-backup.ts",
     "bvr:migrate": "bun scripts/bvr-migrate.ts",

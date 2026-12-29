@@ -4,27 +4,27 @@ The full story of each project lint rule: what it catches, the bug or reason beh
 
 ## How the lint runs
 
-`bun run lint` runs ESLint on the `.js` and `.ts` files in `src/Scripts` and `src/Actions`, skipping the third-party files in `src/Scripts/vendor/`. `vendor/nr.js` is the owner's own helpers and is linted like any other script. The build output in `Library/Scripts` and `Library/Actions` is ignored. `.ts` files are parsed with `@typescript-eslint/parser`. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there.
+`bun run lint` runs `bun lint` with the project's ESLint config on the `.js` and `.ts` files in `src/Scripts` and `src/Actions`, skipping the third-party files in `src/Scripts/vendor/`. `vendor/nr.js` is the owner's own helpers and is linted like any other script. The build output in `Library/Scripts` and `Library/Actions` is ignored. `.ts` files are parsed with `@typescript-eslint/parser`. `Library/Tests` gets only `drafts/require-path`. Tests stub `app.queueAction()` and other Drafts calls on purpose, so the other rules would only report noise there. The Bun tooling in `scripts/` gets `drafts/no-comments` and `@typescript-eslint/no-floating-promises`, which catches a promise nobody awaits.
 
 There is no recommended rule set and no `no-undef`. `bun run typecheck` already catches undefined names. Only the rules below run, so every message is about Drafts or this repo's conventions.
 
-- **Config.** `eslint.config.ts` re-exports `scripts/lib/lint-config.ts`. The restricted-syntax rules are data there (`restrictions`): an id, its selectors, its message and the files where it is allowed. Each one is ESLint's built-in `no-restricted-syntax`, registered under its own `drafts/` name (through `eslint/use-at-your-own-risk`) so it gets its own rule id and its own baseline count. The three custom rules are in `scripts/lib/lint-rules.ts`.
+- **Config.** `eslint.config.ts` joins the two configs in `scripts/lib/lint-config.ts`: the default export for Drafts code and `toolingConfig` for `scripts/`. The restricted-syntax rules are data there (`restrictions`): an id, its selectors, its message and the files where it is allowed. Each one is ESLint's built-in `no-restricted-syntax`, registered under its own `drafts/` name (through `eslint/use-at-your-own-risk`) so it gets its own rule id and its own baseline count. The three custom rules are in `scripts/lib/lint-rules.ts`.
 - **Scripts.** Files are parsed as classic scripts (`sourceType: "script"`), as Drafts runs them.
-- **Inline directives do nothing.** `linterOptions.noInlineConfig` is on, so `// eslint-disable` comments have no effect. ESLint warns about them and `drafts/no-comments` reports them. Fix the code or, for code that broke a rule before the rule existed, use the baseline.
+- **Inline directives do nothing.** `linterOptions.noInlineConfig` is on, so `// eslint-disable` comments have no effect. The linter warns about them and `drafts/no-comments` reports them. Fix the code or, for code that broke a rule before the rule existed, use the baseline.
 - **Messages.** Each says what is wrong, why (the Drafts fact) and what to use instead, and ends with the rule id.
-- **Tests.** `scripts/lib/lint-rules.test.ts` runs the custom rules through ESLint's `RuleTester`, and lints valid and invalid samples for every restricted-syntax rule through the real config.
+- **Tests.** `scripts/lib/lint-rules.test.ts` runs the custom rules through ESLint's `RuleTester`, and lints valid and invalid samples for every restricted-syntax rule through the real Drafts config.
 
 ### Baseline
 
-Existing violations are suppressed with ESLint's bulk suppressions in `eslint-suppressions.json`. Only new ones fail.
+Existing violations are suppressed with bulk suppressions, in ESLint's format, in `eslint-suppressions.json`. Only new ones fail.
 
-- Suppressions count violations per file and per rule, not per line. A file with one baselined `drafts/queue-action` fails as soon as it has two, and ESLint then lists both, including the old one. Find the new one by what you just changed.
+- Suppressions count violations per file and per rule, not per line. A file with one baselined `drafts/queue-action` fails as soon as it has two, and the linter then lists both, including the old one. Find the new one by what you just changed.
 - A baselined violation that no longer occurs makes `bun run lint` fail with "There are suppressions left that do not occur anymore". Run `bun run lint --prune-suppressions` to drop it, then commit the updated file.
 - `bun run lint --suppress-all` baselines every current violation. Use it only when a new rule lands and existing code already breaks it. Never use it to get a new violation past the check.
 
 ### Hook
 
-`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` or `.ts` file in `src/Scripts`, `src/Actions` or `Library/Tests`, it lints that one file in process with the project config and the baseline. An edit to a file in `Library/Scripts` or `Library/Actions` gets a message naming the `src/` file to edit instead, since the next build overwrites the edit. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
+`.claude/settings.json` runs `scripts/lint-hook.ts` after every `Edit` or `Write` (a `PostToolUse` hook). It reads the hook's JSON from stdin and takes `tool_input.file_path`. For an existing `.js` or `.ts` file in `src/Scripts`, `src/Actions` or `Library/Tests`, or a `.ts` file in `scripts`, it lints that one file with the project config and the baseline. An edit to a file in `Library/Scripts` or `Library/Actions` gets a message naming the `src/` file to edit instead, since the next build overwrites the edit. On errors it prints them to stderr and exits 2, which shows them to Claude next to the tool result (the edit has already happened). Otherwise it exits 0 silently, including for other files, missing input or bad JSON. It ignores stale suppressions, so fixing a baselined violation does not trip it; `bun run lint` asks for the prune.
 
 ## Rules
 
@@ -276,7 +276,7 @@ Flagged:
 - A title with no border below it, or a box broken by a blank line.
 - `// eslint-disable` and other directive comments.
 
-**Baselined:** nothing (`eslint-suppressions.json` holds no `drafts/no-comments` entry).
+**Baselined:** 14 in the tooling, all `// --- title ---` section headings, from when the rule was extended to `scripts/` (2026-12-29): `build.ts` (2), `bvr-migrate.ts` (3), `lib/bvr-team-file.ts` (6) and `lib/gform.ts` (3). Nothing in `src/`.
 
 **Limits:** Anything between two borders passes, so commented-out code inside a box is not caught.
 
