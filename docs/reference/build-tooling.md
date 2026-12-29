@@ -216,7 +216,7 @@ It lives in `scripts/lib/simulator/`, not under `Library/Tests/`. Tests run insi
 | `datejs.ts` | Loads the Date.js build Drafts bundles (`build/date.js` and `build/extras.js` from the `datejs-coolite` package) into each run and into the test runner's context, as Drafts does. `datejs-in-drafts-2026-12-07.json` beside it holds the Date.js members a probe found in Drafts, which `datejs.test.ts` compares with the simulator's |
 | `event-log.ts` | The event log, and `strict()`, which turns a missing member into an error |
 | `transcript.ts` | The event lines with their details indented under them, the form flow recordings take |
-| `recorded-flow.ts` | `assertRecordedFlow`: compares a run with its recording, or writes it under `--record` |
+| `recorded-flow.ts` | `assertRecordedFlow`: compares a run with its recording, or writes it under `bun run test:record` |
 | `action-registry.ts` | Drafts action names and what runs for each |
 | `script-loader.ts` | Fresh contexts and `require`, shared with the test runner |
 
