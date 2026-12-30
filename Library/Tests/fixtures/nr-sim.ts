@@ -8,6 +8,7 @@ function nrSimFixture(name: string): string | undefined {
 const nrSimCredentials = {
   Fastmail: { username: "writer@example.com", token: "SIM-FASTMAIL-TOKEN" },
   "Gmail Drafts": { url: "https://script.example.com/macros/s/SIM-GMAIL/exec", secret: "SIM-GMAIL-SECRET" },
+  "Morning Pages Webhook": { url: "https://example.com/hook", secret: "SIM-WEBHOOK-SECRET" },
 };
 
 type NRSimulationOptions = {
@@ -15,10 +16,11 @@ type NRSimulationOptions = {
   drafts?: SimDraftSeed[];
   replies?: SimReplies;
   files?: Record<string, unknown>;
+  credentials?: Record<string, Record<string, string>>;
   actions?: Record<string, { file: string } | { callbackApp: string } | null>;
 };
 
-function nrSimulation({ answers = {}, drafts = [], replies, files = {}, actions }: NRSimulationOptions = {}): DraftsSimulator {
+function nrSimulation({ answers = {}, drafts = [], replies, files = {}, credentials = {}, actions }: NRSimulationOptions = {}): DraftsSimulator {
   return new DraftsSimulator({
     now: nrSimNow,
     files: {
@@ -28,7 +30,7 @@ function nrSimulation({ answers = {}, drafts = [], replies, files = {}, actions 
       ...files,
     },
     drafts,
-    credentials: nrSimCredentials,
+    credentials: { ...nrSimCredentials, ...credentials },
     answers,
     replies,
     actions,

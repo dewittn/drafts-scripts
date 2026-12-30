@@ -3,7 +3,7 @@ import { callbackSeconds } from "./clock";
 import { type EventLog, type Failures, strict } from "./event-log";
 import type { SendReply } from "./outside-apps";
 
-export type HTTPReply = { method?: string; url?: string; pattern?: string; status?: number; body?: unknown; repeat?: boolean };
+export type HTTPReply = { method?: string; url?: string; pattern?: string; status?: number; body?: unknown; error?: string; repeat?: boolean };
 export type CallbackReply = { url?: string; pattern?: string; status?: "success" | "cancel" | "error" | "timeout"; response?: Record<string, unknown>; repeat?: boolean };
 export type Replies = { http?: HTTPReply[]; callbacks?: CallbackReply[]; mail?: SendReply[]; messages?: SendReply[] };
 export type Credentials = Record<string, Record<string, string>>;
@@ -79,7 +79,7 @@ function respond({ log, failures, http, parseJSON }: ServiceState, { url, method
       responseText,
       responseData: parsedBody(responseText, parseJSON),
       headers: {},
-      error: statusCode >= 400 ? `HTTP ${statusCode}` : undefined,
+      error: reply.error ?? "Unknown error",
     },
     failures,
   );

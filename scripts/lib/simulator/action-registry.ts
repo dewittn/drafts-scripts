@@ -40,6 +40,7 @@ export const actionRegistry: ActionRegistry = {
   "Send to Fastmail": { file: "nr/send-to-fastmail.js" },
   "Send to Gmail": { file: "nr/send-to-gmail.js" },
   "Morning Pages": { file: "nr/morning-pages.js" },
+  "Morning Pages Webhook": { file: "nr/morning-pages-webhook.js" },
   "Clean Up Query Tracker": { file: "nr/clean-up-query-tracker.js" },
   "Send To-do’s to things": { file: "nr/send-todos-to-things.js" },
   DayOne: { callbackApp: "Day One" },

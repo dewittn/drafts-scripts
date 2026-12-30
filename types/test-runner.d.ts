@@ -20,7 +20,7 @@ type SimDraftSeed = {
 type SimAnswer = string | { button?: string; fields?: Record<string, unknown>; cancel?: boolean };
 
 type SimReplies = {
-  http?: { method?: string; url?: string; pattern?: string; status?: number; body?: unknown; repeat?: boolean }[];
+  http?: { method?: string; url?: string; pattern?: string; status?: number; body?: unknown; error?: string; repeat?: boolean }[];
   callbacks?: {
     url?: string;
     pattern?: string;

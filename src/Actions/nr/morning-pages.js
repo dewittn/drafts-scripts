@@ -32,6 +32,7 @@ function saveMorningPages() {
   let d = Draft.find(draft.uuid);
   d.setTemplateTag("journal", "Journal");
   DraftsRuntime.queueAction("DayOne", d);
+  DraftsRuntime.queueOptionalAction("Morning Pages Webhook", draft);
 
   const baseURL =
     "streaks://x-callback-url/completed/80A47244-0FF2-4F55-919A-D783EF8CF3F2";

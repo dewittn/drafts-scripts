@@ -36,6 +36,12 @@ class DraftsRuntime {
     return DraftsRuntime.queueFoundAction(action, target);
   }
 
+  static queueOptionalAction(actionName: string, target: Draft): boolean {
+    const action = Action.find(actionName);
+    if (action == undefined) return DraftsRuntime.#warnMissingAction(actionName);
+    return DraftsRuntime.queueFoundAction(action, target);
+  }
+
   static queueFoundAction(action: Action, target: Draft): boolean {
     if (DraftsRuntime.#stoppedBy != undefined) return DraftsRuntime.#skipQueue(action.name);
     return app.queueAction(action, target);
@@ -62,6 +68,12 @@ class DraftsRuntime {
 
   static #skipQueue(actionName: string): false {
     console.log(`Skipped queueing "${actionName}": the run ${DraftsRuntime.#stoppedBy}.`);
+    return false;
+  }
+
+  static #warnMissingAction(actionName: string): false {
+    if (typeof DraftsUI == "undefined") require("shared/libraries/DraftsUI.js");
+    new DraftsUI().displayWarningMessage(`Skipped "${actionName}": no Drafts action has that name.`);
     return false;
   }
 
