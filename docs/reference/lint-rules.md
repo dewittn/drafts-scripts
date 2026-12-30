@@ -41,6 +41,8 @@ DraftsRuntime.queueAction("Things Parser", draft);
 
 The first line is flagged; the second is the fix.
 
+`DraftsRuntime.queueOptionalAction(name, draft)` looks the action up too, but shows a warning when it is missing instead of an error, so no error draft opens. Morning Pages uses it for its webhook.
+
 Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundAction(action, draft)`, which makes the same cancel check without looking the action up again. `ActionMenu` does this for actions from an action group, where a lookup by name could find a different action with the same name. `Attendance` does it too, because it reports a missing action in its own words ("so the practice plan did not load") and in the BVR log draft.
 
 **Allowed in:** `shared/libraries/DraftsRuntime.ts`.
@@ -55,7 +57,7 @@ Code that already holds an `Action` queues it with `DraftsRuntime.queueFoundActi
 
 **Why:** Neither call stops the script, and neither stops an action queued with `app.queueAction()`, whether it was queued before or after the call. The script runs to its end, then the action's later steps are skipped; cancel stops silently, adding its message to the action log. `app.queueAction()` still returns `true` after either call. Drafts has no "was cancelled" property and no way to unqueue an action. Eval Draft probes on the Mac showed this on 2026-12-03, when 38 calls in 23 files cancelled or failed directly. A run that cancelled and then reached a queue, in the same function or in a caller, still ran the next action of a chain the cancel was meant to end.
 
-`DraftsRuntime.cancel(message)` and `DraftsRuntime.fail(message)` set a flag for the run, then make the same `context` call and return what it returns (`undefined`). So they replace the direct calls one for one, `return context.cancel();` included. Once the flag is set, `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()` queue nothing, note the skipped action in the action log and return `false`. Every run gets a fresh context, so an action that was queued starts with the flag clear.
+`DraftsRuntime.cancel(message)` and `DraftsRuntime.fail(message)` set a flag for the run, then make the same `context` call and return what it returns (`undefined`). So they replace the direct calls one for one, `return context.cancel();` included. Once the flag is set, `DraftsRuntime.queueAction()`, `DraftsRuntime.queueOptionalAction()` and `DraftsRuntime.queueFoundAction()` queue nothing, note the skipped action in the action log and return `false`. Every run gets a fresh context, so an action that was queued starts with the flag clear.
 
 ```javascript
 if (menu.show() == false) return context.cancel();
@@ -71,7 +73,7 @@ The first line is flagged; the second is the fix. A file that calls `DraftsRunti
 - The third-party files in `src/Scripts/vendor/` are not linted. `vendor/nr.js` is.
 - Only the global named `context` is seen. Aliasing it or reading `context["cancel"]` gets past the rule.
 - The flag stops only queues made after the cancel. An action queued before it still runs, and nothing can recall it. The Drafts simulator logs a `warning` event when a run queues an action and then cancels or fails. The fix is to queue after the work that can fail.
-- The flag covers only queues made through `DraftsRuntime.queueAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it, and `drafts/queue-action` reports one anywhere but `DraftsRuntime`. `DraftsRuntime.queueEvenIfStopped()` ignores it on purpose, for `ErrorDraft` alone: the error draft's opener has to run after the cancel the error makes. It queues nothing and reports nothing when the action is missing, because reporting it would be another error.
+- The flag covers only queues made through `DraftsRuntime.queueAction()`, `DraftsRuntime.queueOptionalAction()` and `DraftsRuntime.queueFoundAction()`. A direct `app.queueAction()` ignores it, and `drafts/queue-action` reports one anywhere but `DraftsRuntime`. `DraftsRuntime.queueEvenIfStopped()` ignores it on purpose, for `ErrorDraft` alone: the error draft's opener has to run after the cancel the error makes. It queues nothing and reports nothing when the action is missing, because reporting it would be another error.
 - Nothing checks that a file calling `DraftsRuntime` requires it. A missing require is a `ReferenceError` that only shows up in Drafts, or in a test that loads the file on its own.
 
 ### `drafts/no-structured-clone`

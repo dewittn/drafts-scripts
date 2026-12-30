@@ -121,6 +121,15 @@ declare var birchoutline: {
 };
 
 /**
+ * The global src/Scripts/vendor/crypto-js.js defines. Its wrapper assigns
+ * `exports` when there is one, so TypeScript reads the file as a CommonJS module
+ * and does not see the global. Only the part MorningPagesWebhook uses is typed.
+ */
+declare var CryptoJS: {
+  HmacSHA256(message: string, key: string): { toString(): string };
+};
+
+/**
  * Set in a Drafts action's Script step before it requires a menu action such
  * as src/Actions/nr/insert-md-characters.js: the names of the actions the
  * menu offers, in order. Kept in Drafts so the menu can change without a sync.

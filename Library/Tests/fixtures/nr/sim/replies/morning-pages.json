@@ -1,4 +1,11 @@
 {
+  "http": [
+    {
+      "method": "POST",
+      "url": "https://example.com/hook",
+      "status": 202
+    }
+  ],
   "callbacks": [
     {
       "url": "streaks://x-callback-url/completed/"

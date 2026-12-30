@@ -18,6 +18,8 @@ queue: Send To-do’s to things
     draft: Morning Pages for 10/14/2026
 queue: DayOne
     draft: Morning Pages for 10/14/2026
+queue: Morning Pages Webhook
+    draft: Morning Pages for 10/14/2026
 callback: streaks://x-callback-url/completed/80A47244-0FF2-4F55-919A-D783EF8CF3F2
 draft: update Morning Pages for 10/14/2026
 script end: Morning Pages
@@ -27,3 +29,7 @@ script end: Send To-do’s to things
 run: DayOne
 leave Drafts: Day One (DayOne)
 return to Drafts
+run: Morning Pages Webhook
+credential: Morning Pages Webhook
+http: POST https://example.com/hook
+script end: Morning Pages Webhook

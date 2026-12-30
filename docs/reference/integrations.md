@@ -118,6 +118,16 @@ Other behaviour:
 - Recipient names are quoted in the To header, because a comma in a name would otherwise split the recipient list.
 - After creating the draft, Send to Gmail asks whether to open Gmail. Yes opens the Gmail app on iPhone and iPad (`gmail.draftsAppURL` in `nr-settings.yaml`) and the web Drafts folder on a Mac (`gmail.draftsURL`, ending `/mail/u/0/#drafts`). The number after `/u/` is the account's position among those signed in to the browser, from 0.
 
+## Morning Pages webhook
+
+`shared/libraries/MorningPagesWebhook.ts` tells the owner's assistant that Morning Pages are saved. The Morning Pages Webhook action runs it, and Morning Pages queues that action last, after the to-dos and Day One. The assistant also checks at a set time, so a missed webhook costs little and is not retried.
+
+- It is a `POST` with an empty body and no page text. `X-Webhook-Timestamp` is the time in whole unix seconds. `X-Webhook-Signature-V2` is the lowercase hex HMAC-SHA256 of the timestamp and a full stop (`1798650000.`), keyed with the secret.
+- The server answers 202 when it accepts. A wrong signature, or a clock more than 5 minutes off, gets a 404, so a 404 can mean the secret is wrong as well as the address.
+- The address and secret are in the "Morning Pages Webhook" credential, which Drafts asks for once on each device. The repo is public, so neither is written here or in a test.
+- Every failure shows one warning and logs the reason. It never cancels, fails or makes an error draft. A reason that names the address or the secret is left out of the log.
+- Redirects are not followed, because a followed one could answer 200 without the webhook being accepted.
+
 ## Language models
 
 `shared/libraries/LanguageModel.ts` writes generated text, such as the weekly email's opening. BVR configures it with `languageModel` in `bvr/settings.yaml.tpl`, and Clean Up Query Tracker with `queryTracker.languageModel` in `nr-settings.yaml`. Removing BVR's key skips generated text.

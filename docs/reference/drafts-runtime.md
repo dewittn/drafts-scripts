@@ -38,7 +38,7 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 
 ## Drafts API return values
 
-- Check `Action.find()` before queueing: queue through `DraftsRuntime.queueAction()`, or `DraftsRuntime.queueFoundAction()` for an `Action` already found (`drafts/queue-action`).
+- Check `Action.find()` before queueing: queue through `DraftsRuntime.queueAction()`, `DraftsRuntime.queueOptionalAction()` when a missing action should only warn, or `DraftsRuntime.queueFoundAction()` for an `Action` already found (`drafts/queue-action`).
 - `app.queueAction()` runs the queued action only after the current script ends, never inline. So any prompt or message the same script shows after queuing appears before the queued action runs. To run something after a queued action, queue it too: queued actions run in order, and an action with a callback step (such as `Shortcut: Attendance Taken`) finishes before the next one starts (see the next entry). Record Attendance queues Load Practice Plan behind the shortcut for this reason.
 - `app.queueAction()` works on a draft that was never saved. The queued action runs and sees the draft's content, and the draft is still not in the store when it runs (`Draft.find(draft.uuid)` is `undefined`); it is saved only if the queued action saves it. So a draft made just to hand to another action, such as Items to Pack's packing list for Things Parser, needs no `update()` first. Verified 2026-12-06 on the Mac with an Eval Draft probe that queued Eval Draft on an unsaved draft.
 - Template tags set with `draft.setTemplateTag()` carry over to an action queued on that draft, whether or not the draft was saved. In the queued run, `draft.getTemplateTag()` and `draft.processTemplate()` see them, and `draft.uuid` is the same. So Things Parser, queued by Game Day Tasks, fills a game-day project's `[[game_date]]` with `draft.processTemplate()`. Verified 2026-12-07 on the Mac with an Eval Draft probe that set a tag, then queued Eval Draft on an unsaved draft and on a draft saved after the tag was set.
@@ -60,6 +60,16 @@ A draft that a script opens in the editor gets the same treatment. Create Practi
 - Drafts' flag colors, in the order of their `flagType` numbers 0 to 6, are orange, red, purple, blue, yellow, green, gray (`Template.flagColors`). Setting `flagType` also flags the draft. An unknown color name leaves it unflagged.
 - `FileManager.writeJSON()` can crash Drafts; write JSON through `CloudFS` (`drafts/write-json`).
 - `structuredClone` is unreliable in Drafts (`drafts/no-structured-clone`).
+
+## HTTP and vendor scripts
+
+Verified 2026-12-30 on the Mac with Eval Draft probes against a server on `127.0.0.1`.
+
+- `HTTP.request()` with method `POST` and no `data` sends an empty body (`Content-Length: 0`), with `Content-Type: application/json`. With `data: {}` and JSON encoding it sends `{}`, so leave `data` out when the body must be empty.
+- A request that gets no answer does not throw. `success` is `false`, `statusCode` is `-1` and `error` says why ("The request timed out.", "Could not connect to the server.", "unsupported URL").
+- When the server does answer, `error` is "Unknown error", on a 202 as well as a 404. Judge a request by `success`, never by `error`.
+- `http.timeout` is in seconds and is honored. With `http.followRedirects = false`, a 302 comes back as a failure with `statusCode` 302.
+- `require("vendor/crypto-js.js")` defines the `CryptoJS` global: `exports`, `module` and `define` are all undefined in a Drafts script. `CryptoJS.HmacSHA256(message, key)` reads text as UTF-8 and matches `node:crypto`.
 
 ## Prompts and previews
 
@@ -105,6 +115,8 @@ Scripts find these by name. Renaming one in Drafts, Shortcuts or Things breaks t
 | `Things Parser` | Drafts action | BVR `Team` (game-day and end-of-season projects), Items to Pack |
 | `Send To-do’s to things` (curly apostrophe) | Drafts action | Morning Pages |
 | `New from selection`, `DayOne` | Drafts actions | Morning Pages |
+| `Morning Pages Webhook` | Drafts action | Morning Pages queues it last; without it the pages are saved as usual and one warning shows |
+| `Morning Pages Webhook`, with the fields `url` and `secret` | Drafts credential | `MorningPagesWebhook`; under another name Drafts asks for the address and secret again |
 | `Shortcut: Attendance Taken` | Drafts action | Record Attendance, after the attendance is sent |
 | `Load Practice Plan` | Drafts action | Record Attendance queues it after `Shortcut: Attendance Taken`, on a scratch draft tagged with the team's tag, so the todos pop-up comes last |
 | `Clear Clipboard` | Drafts action | Link Tools |
